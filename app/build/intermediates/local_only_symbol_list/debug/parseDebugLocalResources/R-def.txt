@@ -1,0 +1,16 @@
+R_DEF: Internal format may change without notice
+local
+drawable ic_astra_launcher
+drawable widget_bg
+id widget_btn_water_250
+id widget_btn_water_500
+id widget_calories_text
+id widget_open_hint
+id widget_root
+id widget_title
+id widget_water_text
+layout widget_astra_quick
+string app_name
+style Theme.ASTRA
+xml astra_quick_widget_info
+xml file_paths

@@ -1,0 +1,1184 @@
+package com.astra.app.ui.screens
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.astra.app.data.local.SeedData
+import com.astra.app.data.local.entity.HabitEntity
+import com.astra.app.data.local.entity.JournalEntryEntity
+import com.astra.app.data.local.entity.MoodLogEntity
+import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.model.BreathingPattern
+import com.astra.app.data.model.JournalType
+import com.astra.app.data.model.RoutineTime
+import com.astra.app.ui.AstraUiState
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+enum class WellnessSection(val label: String) {
+    MIND("Mind"),
+    SLEEP("Sleep"),
+    HABITS("Habits")
+}
+
+@Composable
+fun WellnessScreen(
+    state: AstraUiState,
+    onLogMood: (Int, Int, Int, String) -> Unit,
+    onDeleteMoodLog: (MoodLogEntity) -> Unit,
+    onSaveJournal: (JournalType, String, String) -> Unit,
+    onDeleteJournal: (JournalEntryEntity) -> Unit,
+    onLogSleep: (Double, Int, String, String, List<String>, String) -> Unit,
+    onDeleteSleepLog: (SleepLogEntity) -> Unit,
+    onUpdateSleepSettings: (Double, Boolean) -> Unit,
+    onAddHabit: (String, RoutineTime, String) -> Unit,
+    onDeleteHabit: (HabitEntity) -> Unit,
+    onToggleHabit: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text("Mind, Sleep & Habits", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(10.dp))
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                WellnessSection.entries.forEachIndexed { index, item ->
+                    SegmentedButton(
+                        selected = section == item,
+                        onClick = { section = item },
+                        shape = SegmentedButtonDefaults.itemShape(index, WellnessSection.entries.size),
+                        label = { Text(item.label) }
+                    )
+                }
+            }
+        }
+
+        when (section) {
+            WellnessSection.MIND -> MindTabContent(
+                state = state,
+                onLogMood = onLogMood,
+                onDeleteMoodLog = onDeleteMoodLog,
+                onSaveJournal = onSaveJournal,
+                onDeleteJournal = onDeleteJournal
+            )
+            WellnessSection.SLEEP -> SleepTabContent(
+                state = state,
+                onLogSleep = onLogSleep,
+                onDeleteSleepLog = onDeleteSleepLog,
+                onUpdateSleepSettings = onUpdateSleepSettings
+            )
+            WellnessSection.HABITS -> HabitsTabContent(
+                state = state,
+                onAddHabit = onAddHabit,
+                onDeleteHabit = onDeleteHabit,
+                onToggleHabit = onToggleHabit
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MindTabContent(
+    state: AstraUiState,
+    onLogMood: (Int, Int, Int, String) -> Unit,
+    onDeleteMoodLog: (MoodLogEntity) -> Unit,
+    onSaveJournal: (JournalType, String, String) -> Unit,
+    onDeleteJournal: (JournalEntryEntity) -> Unit
+) {
+    var selectedMood by remember { mutableIntStateOf(4) }
+    var stressLevel by remember { mutableIntStateOf(2) }
+    var energyLevel by remember { mutableIntStateOf(3) }
+    var moodNote by remember { mutableStateOf("") }
+
+    var showBreathingSheet by remember { mutableStateOf(false) }
+    var showGroundingDialog by remember { mutableStateOf(false) }
+    var showJournalDialog by remember { mutableStateOf(false) }
+    var calmMinutesRemaining by remember { mutableIntStateOf(0) }
+    var calmRunning by remember { mutableStateOf(false) }
+
+    LaunchedEffect(calmRunning) {
+        while (calmRunning && calmMinutesRemaining > 0) {
+            delay(1_000L)
+            calmMinutesRemaining -= 1
+            if (calmMinutesRemaining <= 0) {
+                calmRunning = false
+            }
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Daily Mood & Stress Check-In
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Mood & Stress Check-In", style = MaterialTheme.typography.titleLarge)
+                    }
+
+                    val moodOptions = listOf(
+                        1 to "😞 Low",
+                        2 to "😕 Meh",
+                        3 to "😐 Okay",
+                        4 to "🙂 Good",
+                        5 to "😄 Great"
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        moodOptions.forEach { (score, label) ->
+                            FilterChip(
+                                selected = selectedMood == score,
+                                onClick = { selectedMood = score },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+
+                    Text("Stress: $stressLevel / 5   •   Energy: $energyLevel / 5", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Stress", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Slider(
+                                value = stressLevel.toFloat(),
+                                onValueChange = { stressLevel = it.roundToInt() },
+                                valueRange = 1f..5f,
+                                steps = 3
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Energy", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Slider(
+                                value = energyLevel.toFloat(),
+                                onValueChange = { energyLevel = it.roundToInt() },
+                                valueRange = 1f..5f,
+                                steps = 3
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = moodNote,
+                        onValueChange = { moodNote = it },
+                        label = { Text("Quick note (optional)") },
+                        placeholder = { Text("What's influencing your headspace?") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                onLogMood(selectedMood, stressLevel, energyLevel, moodNote)
+                                moodNote = ""
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Save Check-In") }
+
+                        if (stressLevel >= 4) {
+                            OutlinedButton(onClick = { showGroundingDialog = true }) {
+                                Text("Coping Reset")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Guided Breathing & Calm Session Card
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.SelfImprovement, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Breathing & Calm Sessions", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text(
+                        text = "Short nervous-system resets: Box Breathing (4-4-4-4), 4-7-8 Relax, or a silent calm timer.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { showBreathingSheet = true },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Guided Breathing") }
+                        OutlinedButton(onClick = { showGroundingDialog = true }) {
+                            Text("5-4-3-2-1 Grounding")
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    if (calmRunning || calmMinutesRemaining > 0) {
+                        val m = calmMinutesRemaining / 60
+                        val s = calmMinutesRemaining % 60
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Calm Meditation: ${m}:${s.toString().padStart(2, '0')}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            TextButton(onClick = {
+                                calmRunning = false
+                                calmMinutesRemaining = 0
+                            }) { Text("End") }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(3, 5, 10).forEach { mins ->
+                                FilledTonalButton(
+                                    onClick = {
+                                        calmMinutesRemaining = mins * 60
+                                        calmRunning = true
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("${mins}m Calm") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Journaling & Gratitude Card
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Journal & Gratitude", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Button(onClick = { showJournalDialog = true }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Text(" Write")
+                        }
+                    }
+
+                    if (state.journalEntries.isEmpty()) {
+                        Text(
+                            text = "Capture a quick reflection, gratitude note, or stress check-in.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        state.journalEntries.take(5).forEach { entry ->
+                            val dateStr = LocalDate.ofEpochDay(entry.dateEpochDay)
+                                .format(DateTimeFormatter.ofPattern("d MMM"))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${entry.entryType.label} • $dateStr",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        if (entry.prompt.isNotBlank()) {
+                                            Text(
+                                                text = entry.prompt,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(entry.content, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                    IconButton(onClick = { onDeleteJournal(entry) }) {
+                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete journal entry")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recent Mood Logs
+        if (state.moodLogs.isNotEmpty()) {
+            item {
+                Text("Recent Mood Check-Ins", style = MaterialTheme.typography.titleMedium)
+            }
+            items(state.moodLogs.take(7), key = { it.id }) { log ->
+                val dateStr = LocalDate.ofEpochDay(log.dateEpochDay)
+                    .format(DateTimeFormatter.ofPattern("EEE, d MMM"))
+                val emoji = when (log.moodScore) {
+                    1 -> "😞"
+                    2 -> "😕"
+                    3 -> "😐"
+                    4 -> "🙂"
+                    else -> "😄"
+                }
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "$emoji Mood ${log.moodScore}/5 • Stress ${log.stressLevel}/5 • Energy ${log.energyLevel}/5",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (log.note.isBlank()) dateStr else "$dateStr • ${log.note}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { onDeleteMoodLog(log) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete mood log")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Important Wellness Boundary Note (PDF Module 4)
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.FavoriteBorder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Wellness Note: ASTRA supports day-to-day mindfulness and mood awareness, not clinical therapy or medical care. If you're going through persistent distress, please reach out to a licensed mental health professional.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+
+    if (showBreathingSheet) {
+        GuidedBreathingDialog(onDismiss = { showBreathingSheet = false })
+    }
+
+    if (showGroundingDialog) {
+        GroundingDialog(onDismiss = { showGroundingDialog = false })
+    }
+
+    if (showJournalDialog) {
+        JournalEntryDialog(
+            onDismiss = { showJournalDialog = false },
+            onSave = { type, prompt, content ->
+                onSaveJournal(type, prompt, content)
+                showJournalDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SleepTabContent(
+    state: AstraUiState,
+    onLogSleep: (Double, Int, String, String, List<String>, String) -> Unit,
+    onDeleteSleepLog: (SleepLogEntity) -> Unit,
+    onUpdateSleepSettings: (Double, Boolean) -> Unit
+) {
+    val profile = state.profile ?: return
+    val summary = state.sleepSummary
+    var showLogSleepDialog by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sleep & Recovery", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Button(onClick = { showLogSleepDialog = true }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Text(" Log Sleep")
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        SleepStatTile(
+                            label = "7d Average",
+                            value = if (summary.loggedNightsLast7Days > 0) "${summary.avgHoursLast7Days}h" else "--",
+                            sub = "Target ${profile.sleepTargetHours}h",
+                            modifier = Modifier.weight(1f)
+                        )
+                        SleepStatTile(
+                            label = "Sleep Debt (7d)",
+                            value = "${summary.sleepDebtHours}h",
+                            sub = if (summary.sleepDebtHours > 3.0) "Owed vs target" else "Well recovered",
+                            modifier = Modifier.weight(1f)
+                        )
+                        SleepStatTile(
+                            label = "Avg Quality",
+                            value = if (summary.loggedNightsLast7Days > 0) "${summary.avgQualityLast7Days}/5" else "--",
+                            sub = "${summary.loggedNightsLast7Days} nights",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    Text("Target Sleep Hours", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(7.0, 7.5, 8.0, 8.5).forEach { target ->
+                            FilterChip(
+                                selected = profile.sleepTargetHours == target,
+                                onClick = { onUpdateSleepSettings(target, profile.windDownRemindersEnabled) },
+                                label = { Text("${target}h") }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Evening Wind-Down Reminder", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Daily nudge at 10:00 PM to step away from screens",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = profile.windDownRemindersEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateSleepSettings(profile.sleepTargetHours, enabled)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("Sleep History (${state.sleepLogs.size})", style = MaterialTheme.typography.titleLarge)
+        }
+
+        if (state.sleepLogs.isEmpty()) {
+            item {
+                Text(
+                    text = "No sleep logs yet. Log last night's sleep to track your sleep debt and mood correlations.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(state.sleepLogs.take(14), key = { it.id }) { log ->
+                val dateStr = LocalDate.ofEpochDay(log.dateEpochDay)
+                    .format(DateTimeFormatter.ofPattern("EEE, d MMM"))
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${log.durationHours}h • Quality ${log.qualityRating}/5",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "$dateStr (${log.bedtimeLabel} → ${log.wakeTimeLabel})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (log.factorsCsv.isNotBlank()) {
+                                Text(
+                                    text = "Factors: ${log.factorsCsv}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        IconButton(onClick = { onDeleteSleepLog(log) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete sleep log")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showLogSleepDialog) {
+        LogSleepDialog(
+            defaultTarget = profile.sleepTargetHours,
+            onDismiss = { showLogSleepDialog = false },
+            onSave = { hrs, qual, bed, wake, factors, note ->
+                onLogSleep(hrs, qual, bed, wake, factors, note)
+                showLogSleepDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HabitsTabContent(
+    state: AstraUiState,
+    onAddHabit: (String, RoutineTime, String) -> Unit,
+    onDeleteHabit: (HabitEntity) -> Unit,
+    onToggleHabit: (Long) -> Unit
+) {
+    var filterRoutine by remember { mutableStateOf<RoutineTime?>(null) }
+    var showAddHabitDialog by remember { mutableStateOf(false) }
+
+    val filtered = remember(state.habitStats, filterRoutine) {
+        state.habitStats.filter { filterRoutine == null || it.habit.routineTime == filterRoutine }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Daily Habits & Routines", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = "Forgiving streaks: 1 missed day preserves resilience.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Button(onClick = { showAddHabitDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Text(" Habit")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = filterRoutine == null,
+                    onClick = { filterRoutine = null },
+                    label = { Text("All (${state.habitStats.size})") }
+                )
+                RoutineTime.entries.forEach { routine ->
+                    FilterChip(
+                        selected = filterRoutine == routine,
+                        onClick = { filterRoutine = routine },
+                        label = { Text(routine.label) }
+                    )
+                }
+            }
+        }
+
+        items(filtered, key = { it.habit.id }) { stats ->
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleHabit(stats.habit.id) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (stats.completedToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = "Toggle habit",
+                            tint = if (stats.completedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stats.habit.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            val stackText = if (stats.habit.stackAnchor.isNotBlank()) {
+                                "${stats.habit.routineTime.label} • Stack: ${stats.habit.stackAnchor}"
+                            } else {
+                                stats.habit.routineTime.label
+                            }
+                            Text(
+                                text = stackText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.LocalFireDepartment,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "${stats.forgivingStreakDays}d streak • ${stats.resiliencePercent}% resilience",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (stats.missedYesterdayPreserved) {
+                                Text(
+                                    text = "1 miss forgiven — complete today to keep your streak!",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+                    }
+                    IconButton(onClick = { onDeleteHabit(stats.habit) }) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete habit")
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddHabitDialog) {
+        AddHabitDialog(
+            onDismiss = { showAddHabitDialog = false },
+            onAdd = { title, routine, anchor ->
+                onAddHabit(title, routine, anchor)
+                showAddHabitDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun SleepStatTile(
+    label: String,
+    value: String,
+    sub: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GuidedBreathingDialog(onDismiss: () -> Unit) {
+    var pattern by remember { mutableStateOf(BreathingPattern.BOX) }
+    var running by remember { mutableStateOf(true) }
+    var phaseText by remember { mutableStateOf("Inhale") }
+    var secondsLeft by remember { mutableIntStateOf(pattern.inhaleSec) }
+    var targetScale by remember { mutableFloatStateOf(1.0f) }
+    var cyclesDone by remember { mutableIntStateOf(0) }
+
+    val animatedScale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(durationMillis = 900),
+        label = "breathScale"
+    )
+
+    LaunchedEffect(pattern, running) {
+        if (!running) return@LaunchedEffect
+        val steps = buildList {
+            add(Triple("Inhale", pattern.inhaleSec, 1.0f))
+            if (pattern.holdAfterInhaleSec > 0) add(Triple("Hold", pattern.holdAfterInhaleSec, 1.0f))
+            add(Triple("Exhale", pattern.exhaleSec, 0.52f))
+            if (pattern.holdAfterExhaleSec > 0) add(Triple("Hold", pattern.holdAfterExhaleSec, 0.52f))
+        }
+        while (running) {
+            for ((label, duration, scale) in steps) {
+                phaseText = label
+                targetScale = scale
+                for (sec in duration downTo 1) {
+                    secondsLeft = sec
+                    delay(1_000L)
+                    if (!running) break
+                }
+                if (!running) break
+            }
+            if (running) cyclesDone += 1
+        }
+    }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val container = MaterialTheme.colorScheme.primaryContainer
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Guided Breathing") },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BreathingPattern.entries.forEach { p ->
+                        FilterChip(
+                            selected = pattern == p,
+                            onClick = {
+                                pattern = p
+                                cyclesDone = 0
+                            },
+                            label = { Text(p.title.substringBefore(" (")) }
+                        )
+                    }
+                }
+                Text(
+                    text = pattern.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Box(
+                    modifier = Modifier.size(160.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.size(150.dp)) {
+                        drawCircle(
+                            color = container,
+                            radius = (size.minDimension / 2f) * animatedScale
+                        )
+                        drawCircle(
+                            color = primary.copy(alpha = 0.35f),
+                            radius = (size.minDimension / 2f) * animatedScale * 0.78f
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(phaseText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("${secondsLeft}s", style = MaterialTheme.typography.headlineMedium, color = primary)
+                    }
+                }
+
+                Text("Cycles completed: $cyclesDone", style = MaterialTheme.typography.labelMedium)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { running = !running }) {
+                Text(if (running) "Pause" else "Resume")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        }
+    )
+}
+
+@Composable
+private fun GroundingDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("5-4-3-2-1 Grounding Reset") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Slow down your breath and name gently:", style = MaterialTheme.typography.bodyMedium)
+                Text("• 5 things you can see around you", style = MaterialTheme.typography.bodyMedium)
+                Text("• 4 things you can physically feel", style = MaterialTheme.typography.bodyMedium)
+                Text("• 3 things you can hear right now", style = MaterialTheme.typography.bodyMedium)
+                Text("• 2 things you can smell", style = MaterialTheme.typography.bodyMedium)
+                Text("• 1 thing you appreciate or are grateful for", style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text("I Feel Steadier") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JournalEntryDialog(
+    onDismiss: () -> Unit,
+    onSave: (JournalType, String, String) -> Unit
+) {
+    var entryType by remember { mutableStateOf(JournalType.JOURNAL) }
+    var promptIdx by remember { mutableIntStateOf(0) }
+    var usePrompt by remember { mutableStateOf(true) }
+    var content by remember { mutableStateOf("") }
+
+    val activePrompt = if (usePrompt) SeedData.journalPrompts[promptIdx % SeedData.journalPrompts.size] else ""
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New Reflection") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    JournalType.entries.forEach { t ->
+                        FilterChip(
+                            selected = entryType == t,
+                            onClick = { entryType = t },
+                            label = { Text(t.label) }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Guided prompt", style = MaterialTheme.typography.labelLarge)
+                    Row {
+                        IconButton(onClick = {
+                            usePrompt = true
+                            promptIdx += 1
+                        }) {
+                            Icon(Icons.Default.Shuffle, contentDescription = "Next prompt")
+                        }
+                        Checkbox(checked = usePrompt, onCheckedChange = { usePrompt = it })
+                    }
+                }
+                if (usePrompt) {
+                    Text(
+                        text = activePrompt,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("Write freely...") },
+                    minLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (content.isNotBlank()) onSave(entryType, activePrompt, content)
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LogSleepDialog(
+    defaultTarget: Double,
+    onDismiss: () -> Unit,
+    onSave: (Double, Int, String, String, List<String>, String) -> Unit
+) {
+    var hoursText by remember { mutableStateOf(defaultTarget.toString()) }
+    var quality by remember { mutableIntStateOf(4) }
+    var bedtime by remember { mutableStateOf("11:00 PM") }
+    var wakeTime by remember { mutableStateOf("07:00 AM") }
+    var note by remember { mutableStateOf("") }
+    val selectedFactors = remember { mutableStateListOf<String>() }
+
+    val factorOptions = listOf(
+        "Late Caffeine",
+        "Screen Time",
+        "High Stress",
+        "Late Meal",
+        "Hard Workout",
+        "Cool Dark Room"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log Sleep") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = hoursText,
+                    onValueChange = { hoursText = it },
+                    label = { Text("Hours Slept (e.g. 7.5)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = bedtime,
+                        onValueChange = { bedtime = it },
+                        label = { Text("Bedtime") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = wakeTime,
+                        onValueChange = { wakeTime = it },
+                        label = { Text("Wake Time") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text("Sleep Quality: $quality / 5", style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = quality.toFloat(),
+                    onValueChange = { quality = it.roundToInt() },
+                    valueRange = 1f..5f,
+                    steps = 3
+                )
+                Text("Contributing Factors", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    factorOptions.forEach { factor ->
+                        val active = selectedFactors.contains(factor)
+                        FilterChip(
+                            selected = active,
+                            onClick = {
+                                if (active) selectedFactors.remove(factor) else selectedFactors.add(factor)
+                            },
+                            label = { Text(factor) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Notes (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val hrs = hoursText.toDoubleOrNull()
+                if (hrs != null && hrs in 0.5..18.0) {
+                    onSave(hrs, quality, bedtime, wakeTime, selectedFactors.toList(), note)
+                }
+            }) { Text("Save Sleep") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddHabitDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, RoutineTime, String) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var routine by remember { mutableStateOf(RoutineTime.ANYTIME) }
+    var stackAnchor by remember { mutableStateOf("") }
+
+    val suggestions = listOf("After morning coffee", "Right after workout", "After dinner", "Before bed")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create Habit") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Habit Name") },
+                    placeholder = { Text("e.g. Read 15 pages") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Routine Window", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RoutineTime.entries.forEach { r ->
+                        FilterChip(
+                            selected = routine == r,
+                            onClick = { routine = r },
+                            label = { Text(r.label) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = stackAnchor,
+                    onValueChange = { stackAnchor = it },
+                    label = { Text("Habit-Stack Anchor (optional)") },
+                    placeholder = { Text("Pair with an existing habit") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    suggestions.forEach { s ->
+                        FilterChip(
+                            selected = stackAnchor == s,
+                            onClick = { stackAnchor = s },
+                            label = { Text(s) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (title.isNotBlank()) onAdd(title, routine, stackAnchor)
+            }) { Text("Add Habit") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}

@@ -1,0 +1,625 @@
+package com.astra.app.`data`.local
+
+import androidx.room.InvalidationTracker
+import androidx.room.RoomOpenDelegate
+import androidx.room.migration.AutoMigrationSpec
+import androidx.room.migration.Migration
+import androidx.room.util.TableInfo
+import androidx.room.util.TableInfo.Companion.read
+import androidx.room.util.dropFtsSyncTriggers
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
+import com.astra.app.`data`.local.dao.AiDao
+import com.astra.app.`data`.local.dao.AiDao_Impl
+import com.astra.app.`data`.local.dao.HydrationDao
+import com.astra.app.`data`.local.dao.HydrationDao_Impl
+import com.astra.app.`data`.local.dao.NutritionDao
+import com.astra.app.`data`.local.dao.NutritionDao_Impl
+import com.astra.app.`data`.local.dao.ProductivityDao
+import com.astra.app.`data`.local.dao.ProductivityDao_Impl
+import com.astra.app.`data`.local.dao.ProfileDao
+import com.astra.app.`data`.local.dao.ProfileDao_Impl
+import com.astra.app.`data`.local.dao.WeightDao
+import com.astra.app.`data`.local.dao.WeightDao_Impl
+import com.astra.app.`data`.local.dao.WellnessDao
+import com.astra.app.`data`.local.dao.WellnessDao_Impl
+import com.astra.app.`data`.local.dao.WorkoutDao
+import com.astra.app.`data`.local.dao.WorkoutDao_Impl
+import javax.`annotation`.processing.Generated
+import kotlin.Lazy
+import kotlin.String
+import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
+import kotlin.collections.MutableList
+import kotlin.collections.MutableMap
+import kotlin.collections.MutableSet
+import kotlin.collections.Set
+import kotlin.collections.mutableListOf
+import kotlin.collections.mutableMapOf
+import kotlin.collections.mutableSetOf
+import kotlin.reflect.KClass
+
+@Generated(value = ["androidx.room.RoomProcessor"])
+@Suppress(names = ["UNCHECKED_CAST", "DEPRECATION", "REDUNDANT_PROJECTION", "REMOVAL"])
+public class AstraDatabase_Impl : AstraDatabase() {
+  private val _profileDao: Lazy<ProfileDao> = lazy {
+    ProfileDao_Impl(this)
+  }
+
+  private val _weightDao: Lazy<WeightDao> = lazy {
+    WeightDao_Impl(this)
+  }
+
+  private val _nutritionDao: Lazy<NutritionDao> = lazy {
+    NutritionDao_Impl(this)
+  }
+
+  private val _hydrationDao: Lazy<HydrationDao> = lazy {
+    HydrationDao_Impl(this)
+  }
+
+  private val _workoutDao: Lazy<WorkoutDao> = lazy {
+    WorkoutDao_Impl(this)
+  }
+
+  private val _wellnessDao: Lazy<WellnessDao> = lazy {
+    WellnessDao_Impl(this)
+  }
+
+  private val _productivityDao: Lazy<ProductivityDao> = lazy {
+    ProductivityDao_Impl(this)
+  }
+
+  private val _aiDao: Lazy<AiDao> = lazy {
+    AiDao_Impl(this)
+  }
+
+  protected override fun createOpenDelegate(): RoomOpenDelegate {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(4, "d1d7aaf3856d67973f8f930225900f7d", "5369caad2004cba8a564ac8e03caec5c") {
+      public override fun createAllTables(connection: SQLiteConnection) {
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `age` INTEGER NOT NULL, `gender` TEXT NOT NULL, `heightCm` REAL NOT NULL, `currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, `bodyFatPercent` REAL, `activityLevel` TEXT NOT NULL, `goal` TEXT NOT NULL, `themeMode` TEXT NOT NULL, `hydrationRemindersEnabled` INTEGER NOT NULL, `sleepTargetHours` REAL NOT NULL, `windDownRemindersEnabled` INTEGER NOT NULL, `windDownHour` INTEGER NOT NULL, `windDownMinute` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servingGrams` INTEGER NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `isIndianFood` INTEGER NOT NULL, `isCustomRecipe` INTEGER NOT NULL, `ingredientsNote` TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `mealType` TEXT NOT NULL, `foodItemId` INTEGER, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `water_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `amountMl` INTEGER NOT NULL, `label` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `equipment` TEXT NOT NULL, `formCue` TEXT NOT NULL, `isBodyweight` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `exerciseNamesCsv` TEXT NOT NULL, `isHomeFriendly` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `title` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `completedAt` INTEGER, `notes` TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `exerciseName` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `setNumber` INTEGER NOT NULL, `reps` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `rpe` REAL NOT NULL, `isPersonalRecord` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `mood_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `moodScore` INTEGER NOT NULL, `stressLevel` INTEGER NOT NULL, `energyLevel` INTEGER NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `journal_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `entryType` TEXT NOT NULL, `prompt` TEXT NOT NULL, `content` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `sleep_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `durationHours` REAL NOT NULL, `qualityRating` INTEGER NOT NULL, `bedtimeLabel` TEXT NOT NULL, `wakeTimeLabel` TEXT NOT NULL, `factorsCsv` TEXT NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `habits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `routineTime` TEXT NOT NULL, `stackAnchor` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `habit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `habitId` INTEGER NOT NULL, `dateEpochDay` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `priority` TEXT NOT NULL, `dueEpochDay` INTEGER, `isCompleted` INTEGER NOT NULL, `completedAt` INTEGER, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `category` TEXT NOT NULL, `targetEpochDay` INTEGER, `notes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `goal_subtasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `goalId` INTEGER NOT NULL, `title` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `focus_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `label` TEXT NOT NULL, `durationMinutes` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `quick_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `content` TEXT NOT NULL, `isPinned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `ai_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `sourceLabel` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd1d7aaf3856d67973f8f930225900f7d')")
+      }
+
+      public override fun dropAllTables(connection: SQLiteConnection) {
+        connection.execSQL("DROP TABLE IF EXISTS `user_profile`")
+        connection.execSQL("DROP TABLE IF EXISTS `weight_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `food_items`")
+        connection.execSQL("DROP TABLE IF EXISTS `food_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `water_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `exercises`")
+        connection.execSQL("DROP TABLE IF EXISTS `workout_plans`")
+        connection.execSQL("DROP TABLE IF EXISTS `workout_sessions`")
+        connection.execSQL("DROP TABLE IF EXISTS `workout_sets`")
+        connection.execSQL("DROP TABLE IF EXISTS `mood_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `journal_entries`")
+        connection.execSQL("DROP TABLE IF EXISTS `sleep_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `habits`")
+        connection.execSQL("DROP TABLE IF EXISTS `habit_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `tasks`")
+        connection.execSQL("DROP TABLE IF EXISTS `goals`")
+        connection.execSQL("DROP TABLE IF EXISTS `goal_subtasks`")
+        connection.execSQL("DROP TABLE IF EXISTS `focus_sessions`")
+        connection.execSQL("DROP TABLE IF EXISTS `quick_notes`")
+        connection.execSQL("DROP TABLE IF EXISTS `ai_messages`")
+      }
+
+      public override fun onCreate(connection: SQLiteConnection) {
+      }
+
+      public override fun onOpen(connection: SQLiteConnection) {
+        internalInitInvalidationTracker(connection)
+      }
+
+      public override fun onPreMigrate(connection: SQLiteConnection) {
+        dropFtsSyncTriggers(connection)
+      }
+
+      public override fun onPostMigrate(connection: SQLiteConnection) {
+      }
+
+      public override fun onValidateSchema(connection: SQLiteConnection): RoomOpenDelegate.ValidationResult {
+        val _columnsUserProfile: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsUserProfile.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("age", TableInfo.Column("age", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("gender", TableInfo.Column("gender", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("heightCm", TableInfo.Column("heightCm", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("currentWeightKg", TableInfo.Column("currentWeightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("targetWeightKg", TableInfo.Column("targetWeightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("bodyFatPercent", TableInfo.Column("bodyFatPercent", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("activityLevel", TableInfo.Column("activityLevel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("goal", TableInfo.Column("goal", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("themeMode", TableInfo.Column("themeMode", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("hydrationRemindersEnabled", TableInfo.Column("hydrationRemindersEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("sleepTargetHours", TableInfo.Column("sleepTargetHours", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("windDownRemindersEnabled", TableInfo.Column("windDownRemindersEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("windDownHour", TableInfo.Column("windDownHour", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("windDownMinute", TableInfo.Column("windDownMinute", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsUserProfile.put("updatedAt", TableInfo.Column("updatedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysUserProfile: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesUserProfile: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoUserProfile: TableInfo = TableInfo("user_profile", _columnsUserProfile, _foreignKeysUserProfile, _indicesUserProfile)
+        val _existingUserProfile: TableInfo = read(connection, "user_profile")
+        if (!_infoUserProfile.equals(_existingUserProfile)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |user_profile(com.astra.app.data.local.entity.UserProfileEntity).
+              | Expected:
+              |""".trimMargin() + _infoUserProfile + """
+              |
+              | Found:
+              |""".trimMargin() + _existingUserProfile)
+        }
+        val _columnsWeightLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsWeightLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWeightLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWeightLogs.put("weightKg", TableInfo.Column("weightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWeightLogs.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWeightLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysWeightLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesWeightLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoWeightLogs: TableInfo = TableInfo("weight_logs", _columnsWeightLogs, _foreignKeysWeightLogs, _indicesWeightLogs)
+        val _existingWeightLogs: TableInfo = read(connection, "weight_logs")
+        if (!_infoWeightLogs.equals(_existingWeightLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |weight_logs(com.astra.app.data.local.entity.WeightLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoWeightLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingWeightLogs)
+        }
+        val _columnsFoodItems: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsFoodItems.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("category", TableInfo.Column("category", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("servingLabel", TableInfo.Column("servingLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("servingGrams", TableInfo.Column("servingGrams", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("calories", TableInfo.Column("calories", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("proteinG", TableInfo.Column("proteinG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("carbsG", TableInfo.Column("carbsG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("fatG", TableInfo.Column("fatG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("fiberG", TableInfo.Column("fiberG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("sugarG", TableInfo.Column("sugarG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("sodiumMg", TableInfo.Column("sodiumMg", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("isIndianFood", TableInfo.Column("isIndianFood", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("isCustomRecipe", TableInfo.Column("isCustomRecipe", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("ingredientsNote", TableInfo.Column("ingredientsNote", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysFoodItems: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesFoodItems: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoFoodItems: TableInfo = TableInfo("food_items", _columnsFoodItems, _foreignKeysFoodItems, _indicesFoodItems)
+        val _existingFoodItems: TableInfo = read(connection, "food_items")
+        if (!_infoFoodItems.equals(_existingFoodItems)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |food_items(com.astra.app.data.local.entity.FoodItemEntity).
+              | Expected:
+              |""".trimMargin() + _infoFoodItems + """
+              |
+              | Found:
+              |""".trimMargin() + _existingFoodItems)
+        }
+        val _columnsFoodLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsFoodLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("mealType", TableInfo.Column("mealType", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("foodItemId", TableInfo.Column("foodItemId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("foodName", TableInfo.Column("foodName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("servingLabel", TableInfo.Column("servingLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("servings", TableInfo.Column("servings", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("calories", TableInfo.Column("calories", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("proteinG", TableInfo.Column("proteinG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("carbsG", TableInfo.Column("carbsG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("fatG", TableInfo.Column("fatG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("fiberG", TableInfo.Column("fiberG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("sugarG", TableInfo.Column("sugarG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("sodiumMg", TableInfo.Column("sodiumMg", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysFoodLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesFoodLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoFoodLogs: TableInfo = TableInfo("food_logs", _columnsFoodLogs, _foreignKeysFoodLogs, _indicesFoodLogs)
+        val _existingFoodLogs: TableInfo = read(connection, "food_logs")
+        if (!_infoFoodLogs.equals(_existingFoodLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |food_logs(com.astra.app.data.local.entity.FoodLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoFoodLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingFoodLogs)
+        }
+        val _columnsWaterLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsWaterLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWaterLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWaterLogs.put("amountMl", TableInfo.Column("amountMl", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWaterLogs.put("label", TableInfo.Column("label", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWaterLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysWaterLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesWaterLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoWaterLogs: TableInfo = TableInfo("water_logs", _columnsWaterLogs, _foreignKeysWaterLogs, _indicesWaterLogs)
+        val _existingWaterLogs: TableInfo = read(connection, "water_logs")
+        if (!_infoWaterLogs.equals(_existingWaterLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |water_logs(com.astra.app.data.local.entity.WaterLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoWaterLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingWaterLogs)
+        }
+        val _columnsExercises: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsExercises.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("muscleGroup", TableInfo.Column("muscleGroup", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("equipment", TableInfo.Column("equipment", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("formCue", TableInfo.Column("formCue", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("isBodyweight", TableInfo.Column("isBodyweight", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysExercises: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesExercises: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoExercises: TableInfo = TableInfo("exercises", _columnsExercises, _foreignKeysExercises, _indicesExercises)
+        val _existingExercises: TableInfo = read(connection, "exercises")
+        if (!_infoExercises.equals(_existingExercises)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |exercises(com.astra.app.data.local.entity.ExerciseEntity).
+              | Expected:
+              |""".trimMargin() + _infoExercises + """
+              |
+              | Found:
+              |""".trimMargin() + _existingExercises)
+        }
+        val _columnsWorkoutPlans: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsWorkoutPlans.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutPlans.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutPlans.put("subtitle", TableInfo.Column("subtitle", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutPlans.put("exerciseNamesCsv", TableInfo.Column("exerciseNamesCsv", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutPlans.put("isHomeFriendly", TableInfo.Column("isHomeFriendly", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysWorkoutPlans: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesWorkoutPlans: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoWorkoutPlans: TableInfo = TableInfo("workout_plans", _columnsWorkoutPlans, _foreignKeysWorkoutPlans, _indicesWorkoutPlans)
+        val _existingWorkoutPlans: TableInfo = read(connection, "workout_plans")
+        if (!_infoWorkoutPlans.equals(_existingWorkoutPlans)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |workout_plans(com.astra.app.data.local.entity.WorkoutPlanEntity).
+              | Expected:
+              |""".trimMargin() + _infoWorkoutPlans + """
+              |
+              | Found:
+              |""".trimMargin() + _existingWorkoutPlans)
+        }
+        val _columnsWorkoutSessions: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsWorkoutSessions.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSessions.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSessions.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSessions.put("startedAt", TableInfo.Column("startedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSessions.put("completedAt", TableInfo.Column("completedAt", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSessions.put("notes", TableInfo.Column("notes", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysWorkoutSessions: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesWorkoutSessions: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoWorkoutSessions: TableInfo = TableInfo("workout_sessions", _columnsWorkoutSessions, _foreignKeysWorkoutSessions, _indicesWorkoutSessions)
+        val _existingWorkoutSessions: TableInfo = read(connection, "workout_sessions")
+        if (!_infoWorkoutSessions.equals(_existingWorkoutSessions)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |workout_sessions(com.astra.app.data.local.entity.WorkoutSessionEntity).
+              | Expected:
+              |""".trimMargin() + _infoWorkoutSessions + """
+              |
+              | Found:
+              |""".trimMargin() + _existingWorkoutSessions)
+        }
+        val _columnsWorkoutSets: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsWorkoutSets.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("sessionId", TableInfo.Column("sessionId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("exerciseId", TableInfo.Column("exerciseId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("exerciseName", TableInfo.Column("exerciseName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("muscleGroup", TableInfo.Column("muscleGroup", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("setNumber", TableInfo.Column("setNumber", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("reps", TableInfo.Column("reps", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("weightKg", TableInfo.Column("weightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("rpe", TableInfo.Column("rpe", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("isPersonalRecord", TableInfo.Column("isPersonalRecord", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysWorkoutSets: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesWorkoutSets: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoWorkoutSets: TableInfo = TableInfo("workout_sets", _columnsWorkoutSets, _foreignKeysWorkoutSets, _indicesWorkoutSets)
+        val _existingWorkoutSets: TableInfo = read(connection, "workout_sets")
+        if (!_infoWorkoutSets.equals(_existingWorkoutSets)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |workout_sets(com.astra.app.data.local.entity.WorkoutSetEntity).
+              | Expected:
+              |""".trimMargin() + _infoWorkoutSets + """
+              |
+              | Found:
+              |""".trimMargin() + _existingWorkoutSets)
+        }
+        val _columnsMoodLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsMoodLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("moodScore", TableInfo.Column("moodScore", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("stressLevel", TableInfo.Column("stressLevel", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("energyLevel", TableInfo.Column("energyLevel", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMoodLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysMoodLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesMoodLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoMoodLogs: TableInfo = TableInfo("mood_logs", _columnsMoodLogs, _foreignKeysMoodLogs, _indicesMoodLogs)
+        val _existingMoodLogs: TableInfo = read(connection, "mood_logs")
+        if (!_infoMoodLogs.equals(_existingMoodLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |mood_logs(com.astra.app.data.local.entity.MoodLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoMoodLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingMoodLogs)
+        }
+        val _columnsJournalEntries: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsJournalEntries.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsJournalEntries.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsJournalEntries.put("entryType", TableInfo.Column("entryType", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsJournalEntries.put("prompt", TableInfo.Column("prompt", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsJournalEntries.put("content", TableInfo.Column("content", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsJournalEntries.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysJournalEntries: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesJournalEntries: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoJournalEntries: TableInfo = TableInfo("journal_entries", _columnsJournalEntries, _foreignKeysJournalEntries, _indicesJournalEntries)
+        val _existingJournalEntries: TableInfo = read(connection, "journal_entries")
+        if (!_infoJournalEntries.equals(_existingJournalEntries)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |journal_entries(com.astra.app.data.local.entity.JournalEntryEntity).
+              | Expected:
+              |""".trimMargin() + _infoJournalEntries + """
+              |
+              | Found:
+              |""".trimMargin() + _existingJournalEntries)
+        }
+        val _columnsSleepLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsSleepLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("durationHours", TableInfo.Column("durationHours", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("qualityRating", TableInfo.Column("qualityRating", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("bedtimeLabel", TableInfo.Column("bedtimeLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("wakeTimeLabel", TableInfo.Column("wakeTimeLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("factorsCsv", TableInfo.Column("factorsCsv", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysSleepLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesSleepLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoSleepLogs: TableInfo = TableInfo("sleep_logs", _columnsSleepLogs, _foreignKeysSleepLogs, _indicesSleepLogs)
+        val _existingSleepLogs: TableInfo = read(connection, "sleep_logs")
+        if (!_infoSleepLogs.equals(_existingSleepLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |sleep_logs(com.astra.app.data.local.entity.SleepLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoSleepLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingSleepLogs)
+        }
+        val _columnsHabits: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsHabits.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabits.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabits.put("routineTime", TableInfo.Column("routineTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabits.put("stackAnchor", TableInfo.Column("stackAnchor", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabits.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysHabits: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesHabits: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoHabits: TableInfo = TableInfo("habits", _columnsHabits, _foreignKeysHabits, _indicesHabits)
+        val _existingHabits: TableInfo = read(connection, "habits")
+        if (!_infoHabits.equals(_existingHabits)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |habits(com.astra.app.data.local.entity.HabitEntity).
+              | Expected:
+              |""".trimMargin() + _infoHabits + """
+              |
+              | Found:
+              |""".trimMargin() + _existingHabits)
+        }
+        val _columnsHabitLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsHabitLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabitLogs.put("habitId", TableInfo.Column("habitId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabitLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabitLogs.put("completedAt", TableInfo.Column("completedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysHabitLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesHabitLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoHabitLogs: TableInfo = TableInfo("habit_logs", _columnsHabitLogs, _foreignKeysHabitLogs, _indicesHabitLogs)
+        val _existingHabitLogs: TableInfo = read(connection, "habit_logs")
+        if (!_infoHabitLogs.equals(_existingHabitLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |habit_logs(com.astra.app.data.local.entity.HabitLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoHabitLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingHabitLogs)
+        }
+        val _columnsTasks: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsTasks.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("priority", TableInfo.Column("priority", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("dueEpochDay", TableInfo.Column("dueEpochDay", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("isCompleted", TableInfo.Column("isCompleted", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("completedAt", TableInfo.Column("completedAt", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsTasks.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysTasks: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesTasks: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoTasks: TableInfo = TableInfo("tasks", _columnsTasks, _foreignKeysTasks, _indicesTasks)
+        val _existingTasks: TableInfo = read(connection, "tasks")
+        if (!_infoTasks.equals(_existingTasks)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |tasks(com.astra.app.data.local.entity.TaskEntity).
+              | Expected:
+              |""".trimMargin() + _infoTasks + """
+              |
+              | Found:
+              |""".trimMargin() + _existingTasks)
+        }
+        val _columnsGoals: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsGoals.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoals.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoals.put("category", TableInfo.Column("category", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoals.put("targetEpochDay", TableInfo.Column("targetEpochDay", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoals.put("notes", TableInfo.Column("notes", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoals.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysGoals: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesGoals: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoGoals: TableInfo = TableInfo("goals", _columnsGoals, _foreignKeysGoals, _indicesGoals)
+        val _existingGoals: TableInfo = read(connection, "goals")
+        if (!_infoGoals.equals(_existingGoals)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |goals(com.astra.app.data.local.entity.GoalEntity).
+              | Expected:
+              |""".trimMargin() + _infoGoals + """
+              |
+              | Found:
+              |""".trimMargin() + _existingGoals)
+        }
+        val _columnsGoalSubtasks: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsGoalSubtasks.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoalSubtasks.put("goalId", TableInfo.Column("goalId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoalSubtasks.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoalSubtasks.put("isCompleted", TableInfo.Column("isCompleted", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsGoalSubtasks.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysGoalSubtasks: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesGoalSubtasks: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoGoalSubtasks: TableInfo = TableInfo("goal_subtasks", _columnsGoalSubtasks, _foreignKeysGoalSubtasks, _indicesGoalSubtasks)
+        val _existingGoalSubtasks: TableInfo = read(connection, "goal_subtasks")
+        if (!_infoGoalSubtasks.equals(_existingGoalSubtasks)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |goal_subtasks(com.astra.app.data.local.entity.GoalSubTaskEntity).
+              | Expected:
+              |""".trimMargin() + _infoGoalSubtasks + """
+              |
+              | Found:
+              |""".trimMargin() + _existingGoalSubtasks)
+        }
+        val _columnsFocusSessions: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsFocusSessions.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFocusSessions.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFocusSessions.put("label", TableInfo.Column("label", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFocusSessions.put("durationMinutes", TableInfo.Column("durationMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFocusSessions.put("completedAt", TableInfo.Column("completedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysFocusSessions: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesFocusSessions: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoFocusSessions: TableInfo = TableInfo("focus_sessions", _columnsFocusSessions, _foreignKeysFocusSessions, _indicesFocusSessions)
+        val _existingFocusSessions: TableInfo = read(connection, "focus_sessions")
+        if (!_infoFocusSessions.equals(_existingFocusSessions)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |focus_sessions(com.astra.app.data.local.entity.FocusSessionEntity).
+              | Expected:
+              |""".trimMargin() + _infoFocusSessions + """
+              |
+              | Found:
+              |""".trimMargin() + _existingFocusSessions)
+        }
+        val _columnsQuickNotes: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsQuickNotes.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsQuickNotes.put("content", TableInfo.Column("content", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsQuickNotes.put("isPinned", TableInfo.Column("isPinned", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsQuickNotes.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysQuickNotes: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesQuickNotes: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoQuickNotes: TableInfo = TableInfo("quick_notes", _columnsQuickNotes, _foreignKeysQuickNotes, _indicesQuickNotes)
+        val _existingQuickNotes: TableInfo = read(connection, "quick_notes")
+        if (!_infoQuickNotes.equals(_existingQuickNotes)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |quick_notes(com.astra.app.data.local.entity.QuickNoteEntity).
+              | Expected:
+              |""".trimMargin() + _infoQuickNotes + """
+              |
+              | Found:
+              |""".trimMargin() + _existingQuickNotes)
+        }
+        val _columnsAiMessages: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsAiMessages.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAiMessages.put("role", TableInfo.Column("role", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAiMessages.put("content", TableInfo.Column("content", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAiMessages.put("sourceLabel", TableInfo.Column("sourceLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAiMessages.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysAiMessages: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesAiMessages: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoAiMessages: TableInfo = TableInfo("ai_messages", _columnsAiMessages, _foreignKeysAiMessages, _indicesAiMessages)
+        val _existingAiMessages: TableInfo = read(connection, "ai_messages")
+        if (!_infoAiMessages.equals(_existingAiMessages)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |ai_messages(com.astra.app.data.local.entity.AiMessageEntity).
+              | Expected:
+              |""".trimMargin() + _infoAiMessages + """
+              |
+              | Found:
+              |""".trimMargin() + _existingAiMessages)
+        }
+        return RoomOpenDelegate.ValidationResult(true, null)
+      }
+    }
+    return _openDelegate
+  }
+
+  protected override fun createInvalidationTracker(): InvalidationTracker {
+    val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
+    val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
+    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "user_profile", "weight_logs", "food_items", "food_logs", "water_logs", "exercises", "workout_plans", "workout_sessions", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "tasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
+  }
+
+  public override fun clearAllTables() {
+    super.performClear(false, "user_profile", "weight_logs", "food_items", "food_logs", "water_logs", "exercises", "workout_plans", "workout_sessions", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "tasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
+  }
+
+  protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
+    val _typeConvertersMap: MutableMap<KClass<*>, List<KClass<*>>> = mutableMapOf()
+    _typeConvertersMap.put(ProfileDao::class, ProfileDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(WeightDao::class, WeightDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(NutritionDao::class, NutritionDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(HydrationDao::class, HydrationDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(WorkoutDao::class, WorkoutDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(WellnessDao::class, WellnessDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(ProductivityDao::class, ProductivityDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(AiDao::class, AiDao_Impl.getRequiredConverters())
+    return _typeConvertersMap
+  }
+
+  public override fun getRequiredAutoMigrationSpecClasses(): Set<KClass<out AutoMigrationSpec>> {
+    val _autoMigrationSpecsSet: MutableSet<KClass<out AutoMigrationSpec>> = mutableSetOf()
+    return _autoMigrationSpecsSet
+  }
+
+  public override fun createAutoMigrations(autoMigrationSpecs: Map<KClass<out AutoMigrationSpec>, AutoMigrationSpec>): List<Migration> {
+    val _autoMigrations: MutableList<Migration> = mutableListOf()
+    return _autoMigrations
+  }
+
+  public override fun profileDao(): ProfileDao = _profileDao.value
+
+  public override fun weightDao(): WeightDao = _weightDao.value
+
+  public override fun nutritionDao(): NutritionDao = _nutritionDao.value
+
+  public override fun hydrationDao(): HydrationDao = _hydrationDao.value
+
+  public override fun workoutDao(): WorkoutDao = _workoutDao.value
+
+  public override fun wellnessDao(): WellnessDao = _wellnessDao.value
+
+  public override fun productivityDao(): ProductivityDao = _productivityDao.value
+
+  public override fun aiDao(): AiDao = _aiDao.value
+}

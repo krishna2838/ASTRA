@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.astra.app-mergeDebugResources-48:/values-v23/values-v23.xml",
+            "map": [
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b354a34b3c40953abc390b9080273cc0/transformed/work-runtime-2.10.1/res/values-v23/values-v23.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,121",
+                        "endColumns": "65,62",
+                        "endOffsets": "116,179"
+                    }
+                }
+            ]
+        }
+    ]
+}

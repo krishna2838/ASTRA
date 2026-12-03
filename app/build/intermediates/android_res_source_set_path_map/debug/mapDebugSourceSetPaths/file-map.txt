@@ -1,0 +1,8 @@
+com.astra.app-pngs-0 /Users/krishnaghodke/ASTRA/app/build/generated/res/pngs/debug
+com.astra.app-updated_navigation_xml-1 /Users/krishnaghodke/ASTRA/app/build/generated/updated_navigation_xml/debug
+com.astra.app-packageDebugResources-2 /Users/krishnaghodke/ASTRA/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.astra.app-packageDebugResources-3 /Users/krishnaghodke/ASTRA/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.astra.app-debug-4 /Users/krishnaghodke/ASTRA/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.astra.app-debug-5 /Users/krishnaghodke/ASTRA/app/src/debug/res
+com.astra.app-main-6 /Users/krishnaghodke/ASTRA/app/src/main/res
+gradleHome-0 /Users/krishnaghodke/.gradle
