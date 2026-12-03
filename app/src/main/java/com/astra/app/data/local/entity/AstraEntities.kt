@@ -59,7 +59,11 @@ data class FoodItemEntity(
     val sodiumMg: Int = 0,
     val isIndianFood: Boolean = false,
     val isCustomRecipe: Boolean = false,
-    val ingredientsNote: String = ""
+    val ingredientsNote: String = "",
+    val barcode: String = "",
+    val source: String = "SEED",
+    val imageUrl: String = "",
+    val localPhotoPath: String = ""
 )
 
 @Entity(tableName = "food_logs")
@@ -78,6 +82,8 @@ data class FoodLogEntity(
     val fiberG: Double = 0.0,
     val sugarG: Double = 0.0,
     val sodiumMg: Int = 0,
+    val imageUrl: String = "",
+    val localPhotoPath: String = "",
     val loggedAt: Long = System.currentTimeMillis()
 )
 
@@ -97,7 +103,11 @@ data class ExerciseEntity(
     val muscleGroup: MuscleGroup,
     val equipment: String,
     val formCue: String,
-    val isBodyweight: Boolean = false
+    val isBodyweight: Boolean = false,
+    val gifUrl: String = "",
+    val videoUrl: String = "",
+    val localGifPath: String = "",
+    val instructions: String = ""
 )
 
 @Entity(tableName = "workout_plans")

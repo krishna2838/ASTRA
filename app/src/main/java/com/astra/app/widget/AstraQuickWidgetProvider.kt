@@ -42,9 +42,17 @@ class AstraQuickWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action = intent.action ?: return
-        if (action == ACTION_ADD_WATER_250 || action == ACTION_ADD_WATER_500) {
-            val amount = if (action == ACTION_ADD_WATER_250) 250 else 500
-            val label = if (amount == 250) "Widget Glass" else "Widget Bottle"
+        if (action == ACTION_ADD_WATER_100 || action == ACTION_ADD_WATER_250 || action == ACTION_ADD_WATER_500) {
+            val amount = when (action) {
+                ACTION_ADD_WATER_100 -> 100
+                ACTION_ADD_WATER_250 -> 250
+                else -> 500
+            }
+            val label = when (amount) {
+                100 -> "Widget Sip"
+                250 -> "Widget Glass"
+                else -> "Widget Bottle"
+            }
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
@@ -65,6 +73,7 @@ class AstraQuickWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val ACTION_ADD_WATER_100 = "com.astra.app.widget.ADD_WATER_100"
         private const val ACTION_ADD_WATER_250 = "com.astra.app.widget.ADD_WATER_250"
         private const val ACTION_ADD_WATER_500 = "com.astra.app.widget.ADD_WATER_500"
 
@@ -116,6 +125,12 @@ class AstraQuickWidgetProvider : AppWidgetProvider() {
                 Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val add100Intent = PendingIntent.getBroadcast(
+                context,
+                3,
+                Intent(context, AstraQuickWidgetProvider::class.java).setAction(ACTION_ADD_WATER_100),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val add250Intent = PendingIntent.getBroadcast(
                 context,
                 1,
@@ -134,6 +149,7 @@ class AstraQuickWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_calories_text, calText)
                 views.setTextViewText(R.id.widget_water_text, waterText)
                 views.setOnClickPendingIntent(R.id.widget_root, openIntent)
+                views.setOnClickPendingIntent(R.id.widget_btn_water_100, add100Intent)
                 views.setOnClickPendingIntent(R.id.widget_btn_water_250, add250Intent)
                 views.setOnClickPendingIntent(R.id.widget_btn_water_500, add500Intent)
                 manager.updateAppWidget(appWidgetId, views)

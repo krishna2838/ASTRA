@@ -18,15 +18,28 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import com.astra.app.ui.components.AstraMediaHelper
+import kotlinx.coroutines.delay
+import java.io.File
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -82,11 +95,13 @@ fun WorkoutsScreen(
     onStartRestTimer: (Int) -> Unit,
     onAdjustRestTimer: (Int) -> Unit,
     onStopRestTimer: () -> Unit,
+    onDownloadExerciseDemo: (ExerciseEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeSession = state.activeSession
     var showExercisePicker by remember { mutableStateOf(false) }
     var exerciseToLog by remember { mutableStateOf<ExerciseEntity?>(null) }
+    var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var customTitleDialog by remember { mutableStateOf(false) }
 
@@ -249,6 +264,9 @@ fun WorkoutsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                IconButton(onClick = { detailExercise = exercise }) {
+                                    Icon(Icons.Default.Info, contentDescription = "Exercise demo & form")
+                                }
                                 FilledTonalButton(onClick = { exerciseToLog = exercise }) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -315,18 +333,23 @@ fun WorkoutsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Workouts", style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            text = "Start a pre-built routine or a custom session",
+                            text = "${state.exercises.size} exercises offline • Start routine or browse library",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Button(onClick = { customTitleDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Empty")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { showExercisePicker = true }) {
+                            Text("Library")
+                        }
+                        Button(onClick = { customTitleDialog = true }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Empty")
+                        }
                     }
                 }
             }
@@ -372,11 +395,20 @@ fun WorkoutsScreen(
 
             if (completed.isEmpty()) {
                 item {
-                    Text(
-                        text = "No completed workouts yet. Start one above to track sets, volume, and PRs.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("No completed workouts yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Pick Push/Pull/Legs, Full Body, or Home No-Equipment above—or browse all ${state.exercises.size} exercises with demos.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             } else {
                 items(completed.take(15), key = { it.id }) { session ->
@@ -426,16 +458,22 @@ fun WorkoutsScreen(
         }
     }
 
-    // Exercise Picker Bottom Sheet
+    // Exercise Picker Bottom Sheet (Phase 6: 898+ exercises, muscle + equipment filter + demos)
     if (showExercisePicker) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
+        var selectedEquipment by remember { mutableStateOf<String?>(null) }
         var search by remember { mutableStateOf("") }
 
-        val filtered = remember(state.exercises, selectedGroup, search) {
+        val equipmentOptions = remember {
+            listOf("Bodyweight", "Barbell", "Dumbbells", "Cable Machine", "Machine", "Kettlebell")
+        }
+
+        val filtered = remember(state.exercises, selectedGroup, selectedEquipment, search) {
             state.exercises.filter { ex ->
                 (selectedGroup == null || ex.muscleGroup == selectedGroup) &&
-                    (search.isBlank() || ex.name.contains(search, ignoreCase = true))
+                    (selectedEquipment == null || ex.equipment.equals(selectedEquipment, ignoreCase = true)) &&
+                    (search.isBlank() || ex.name.contains(search, ignoreCase = true) || ex.equipment.contains(search, ignoreCase = true))
             }
         }
 
@@ -448,27 +486,47 @@ fun WorkoutsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Exercise Library", style = MaterialTheme.typography.titleLarge)
+                Text("Exercise Library (${filtered.size})", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    placeholder = { Text("Search squat, bench, push-ups...") },
+                    placeholder = { Text("Search squat, bench, push-ups, cable...") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     FilterChip(
                         selected = selectedGroup == null,
                         onClick = { selectedGroup = null },
-                        label = { Text("All") }
+                        label = { Text("All Muscles") }
                     )
                     MuscleGroup.entries.forEach { group ->
                         FilterChip(
                             selected = selectedGroup == group,
                             onClick = { selectedGroup = group },
                             label = { Text(group.label) }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedEquipment == null,
+                        onClick = { selectedEquipment = null },
+                        label = { Text("All Equipment") }
+                    )
+                    equipmentOptions.forEach { eq ->
+                        FilterChip(
+                            selected = selectedEquipment == eq,
+                            onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq },
+                            label = { Text(eq) }
                         )
                     }
                 }
@@ -485,18 +543,32 @@ fun WorkoutsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    onAddExerciseToQueue(ex)
-                                    showExercisePicker = false
-                                    exerciseToLog = ex
+                                    if (activeSession != null) {
+                                        onAddExerciseToQueue(ex)
+                                        showExercisePicker = false
+                                        exerciseToLog = ex
+                                    } else {
+                                        detailExercise = ex
+                                    }
                                 }
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(ex.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                Text(
-                                    text = "${ex.muscleGroup.label} • ${ex.equipment}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(ex.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                    val offlineBadge = if (ex.localGifPath.isNotBlank()) " • Offline Demo" else ""
+                                    Text(
+                                        text = "${ex.muscleGroup.label} • ${ex.equipment}$offlineBadge",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = { detailExercise = ex }) {
+                                    Icon(Icons.Default.Info, contentDescription = "View demo & instructions")
+                                }
                             }
                         }
                     }
@@ -636,4 +708,113 @@ fun WorkoutsScreen(
             }
         )
     }
+
+    if (detailExercise != null) {
+        val liveExercise = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
+        ExerciseDetailDialog(
+            exercise = liveExercise,
+            hasActiveSession = activeSession != null,
+            onDownloadOffline = { onDownloadExerciseDemo(liveExercise) },
+            onAddToWorkout = {
+                onAddExerciseToQueue(liveExercise)
+                detailExercise = null
+                showExercisePicker = false
+                exerciseToLog = liveExercise
+            },
+            onDismiss = { detailExercise = null }
+        )
+    }
+}
+
+@Composable
+private fun ExerciseDetailDialog(
+    exercise: ExerciseEntity,
+    hasActiveSession: Boolean,
+    onDownloadOffline: () -> Unit,
+    onAddToWorkout: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val gifImageLoader = remember(context) { AstraMediaHelper.getGifImageLoader(context) }
+    var showSecondFrame by remember { mutableStateOf(false) }
+
+    val localPrimary = exercise.localGifPath.takeIf { it.isNotBlank() && File(it).exists() }
+    val localSecondary = remember(localPrimary) {
+        localPrimary?.let { AstraMediaHelper.resolveSecondaryLocalFrame(it) }
+    }
+
+    val hasTwoFrames = (localPrimary != null && localSecondary != null) ||
+        (exercise.gifUrl.isNotBlank() && exercise.videoUrl.isNotBlank())
+
+    LaunchedEffect(exercise.id, hasTwoFrames) {
+        if (!hasTwoFrames) return@LaunchedEffect
+        while (true) {
+            delay(950L)
+            showSecondFrame = !showSecondFrame
+        }
+    }
+
+    val mediaModel: Any? = when {
+        localPrimary != null -> if (showSecondFrame && localSecondary != null) localSecondary else File(localPrimary)
+        exercise.gifUrl.isNotBlank() -> if (showSecondFrame && exercise.videoUrl.isNotBlank()) exercise.videoUrl else exercise.gifUrl
+        else -> null
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(exercise.name) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "${exercise.muscleGroup.label} • ${exercise.equipment}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                if (mediaModel != null) {
+                    AsyncImage(
+                        model = mediaModel,
+                        imageLoader = gifImageLoader,
+                        contentDescription = "${exercise.name} demo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                }
+
+                if (exercise.gifUrl.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = onDownloadOffline,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (localPrimary != null) "Cached for Offline Gym Use ✓" else "Download Demo Offline"
+                        )
+                    }
+                }
+
+                val instr = exercise.instructions.ifBlank { exercise.formCue }
+                Text(instr, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            if (hasActiveSession) {
+                Button(onClick = onAddToWorkout) { Text("Log Set") }
+            } else {
+                Button(onClick = onDismiss) { Text("Close") }
+            }
+        },
+        dismissButton = {
+            if (hasActiveSession) {
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        }
+    )
 }

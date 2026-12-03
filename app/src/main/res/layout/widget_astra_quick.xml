@@ -58,16 +58,28 @@
         android:orientation="horizontal">
 
         <Button
+            android:id="@+id/widget_btn_water_100"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:backgroundTint="#132A33"
+            android:text="+100ml"
+            android:textAllCaps="false"
+            android:textColor="#BAE6FD"
+            android:textSize="11sp" />
+
+        <Button
             android:id="@+id/widget_btn_water_250"
             android:layout_width="0dp"
             android:layout_height="38dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:backgroundTint="#0F3D37"
             android:text="+250ml"
             android:textAllCaps="false"
             android:textColor="#99F6E4"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/widget_btn_water_500"
@@ -78,6 +90,6 @@
             android:text="+500ml"
             android:textAllCaps="false"
             android:textColor="#BAE6FD"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

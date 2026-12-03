@@ -37,7 +37,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import com.astra.app.ui.components.AstraMediaHelper
+import com.astra.app.ui.components.BarcodeScannerDialog
+import com.astra.app.ui.components.FoodVisualThumbnail
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -86,9 +90,13 @@ fun NutritionScreen(
     state: AstraUiState,
     onLogFoodItem: (FoodItemEntity, MealType, Double) -> Unit,
     onLogQuickFood: (String, MealType, Int, Double, Double, Double) -> Unit,
-    onSaveCustomRecipeAndLog: (String, String, Int, Double, Double, Double, Double, String, MealType?) -> Unit,
+    onSaveCustomRecipeAndLog: (String, String, Int, Double, Double, Double, Double, String, MealType?, String) -> Unit,
     onDeleteFoodLog: (FoodLogEntity) -> Unit,
     onDeleteCustomRecipe: (FoodItemEntity) -> Unit,
+    onSearchOnlineFoods: (String) -> Unit,
+    onClearOnlineSearch: () -> Unit,
+    onLookupBarcode: (String) -> Unit,
+    onClearScannedFood: () -> Unit,
     onParseNaturalLanguageMeal: (String) -> Unit,
     onConfirmParsedMeal: (MealType, List<ParsedMealEntry>) -> Unit,
     onDismissParsedMeal: () -> Unit,
@@ -104,6 +112,8 @@ fun NutritionScreen(
     var showCustomRecipeDialog by remember { mutableStateOf(false) }
     var showNaturalLanguageDialog by remember { mutableStateOf(false) }
     var showPhotoSourceDialog by remember { mutableStateOf(false) }
+    var showBarcodeScanner by remember { mutableStateOf(false) }
+    var barcodeTargetMeal by remember { mutableStateOf(MealType.SNACK) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
@@ -176,28 +186,61 @@ fun NutritionScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         FilledTonalButton(
                             onClick = { showNaturalLanguageDialog = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                         ) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Type / Speak Meal")
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Type/Voice", maxLines = 1)
                         }
                         FilledTonalButton(
                             onClick = { showPhotoSourceDialog = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                         ) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Photo Log")
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Photo", maxLines = 1)
+                        }
+                        FilledTonalButton(
+                            onClick = { showBarcodeScanner = true },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Barcode", maxLines = 1)
                         }
                     }
 
-                    if (state.aiBusy) {
+                    if (state.aiBusy || state.searchingOnlineFoods) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("Analyzing meal...", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = if (state.searchingOnlineFoods) "Searching Open Food Facts / USDA..." else "Analyzing meal...",
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
+                    }
+                }
+            }
+        }
+
+        if (state.foodLogs.isEmpty()) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Your food diary is empty for today", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Tap + Add Food on any meal, scan a packaged barcode, or use Type/Voice (\"2 rotis and dal for lunch\").",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -258,6 +301,14 @@ fun NutritionScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                FoodVisualThumbnail(
+                                    name = log.foodName,
+                                    category = log.servingLabel,
+                                    imageUrl = log.imageUrl,
+                                    localPhotoPath = log.localPhotoPath,
+                                    size = 38.dp
+                                )
+                                Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(log.foodName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                     Text(
@@ -294,8 +345,8 @@ fun NutritionScreen(
         var filterMode by remember { mutableStateOf("ALL") } // ALL, INDIAN, CUSTOM
         var selectedFoodForServings by remember { mutableStateOf<FoodItemEntity?>(null) }
 
-        val filtered = remember(state.foodCatalog, query, filterMode) {
-            state.foodCatalog.filter { item ->
+        val filtered = remember(state.foodCatalog, state.onlineFoodResults, query, filterMode) {
+            val localMatches = state.foodCatalog.filter { item ->
                 val matchesFilter = when (filterMode) {
                     "INDIAN" -> item.isIndianFood
                     "CUSTOM" -> item.isCustomRecipe
@@ -306,10 +357,18 @@ fun NutritionScreen(
                     item.category.contains(query, ignoreCase = true)
                 matchesFilter && matchesQuery
             }
+            if (filterMode == "ALL" && state.onlineFoodResults.isNotEmpty()) {
+                (state.onlineFoodResults + localMatches).distinctBy { it.name.lowercase() }
+            } else {
+                localMatches
+            }
         }
 
         ModalBottomSheet(
-            onDismissRequest = { activeMealPicker = null },
+            onDismissRequest = {
+                onClearOnlineSearch()
+                activeMealPicker = null
+            },
             sheetState = sheetState
         ) {
             Column(
@@ -319,18 +378,44 @@ fun NutritionScreen(
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "Add to ${mealTarget.label}",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Add to ${mealTarget.label}",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    IconButton(onClick = {
+                        barcodeTargetMeal = mealTarget
+                        showBarcodeScanner = true
+                    }) {
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan food barcode")
+                    }
+                }
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    placeholder = { Text("Search dal, roti, paneer, eggs, oats...") },
+                    placeholder = { Text("Search dal, roti, paneer, or online USDA...") },
+                    trailingIcon = {
+                        if (query.trim().length >= 2) {
+                            TextButton(onClick = { onSearchOnlineFoods(query) }) {
+                                Text("Online")
+                            }
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (state.searchingOnlineFoods) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Fetching USDA & Open Food Facts...", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = filterMode == "ALL",
@@ -352,10 +437,10 @@ fun NutritionScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(360.dp),
+                        .height(340.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(filtered, key = { it.id }) { item ->
+                    items(filtered, key = { "${it.id}_${it.name}" }) { item ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -364,14 +449,23 @@ fun NutritionScreen(
                                 .clickable { selectedFoodForServings = item }
                         ) {
                             Row(
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                FoodVisualThumbnail(
+                                    name = item.name,
+                                    category = item.category,
+                                    imageUrl = item.imageUrl,
+                                    localPhotoPath = item.localPhotoPath,
+                                    size = 42.dp
+                                )
+                                Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                    val srcTag = if (item.source == "USDA" || item.source == "OPEN_FOOD_FACTS") " • ${item.source}" else ""
                                     Text(
-                                        text = "${item.servingLabel} • P ${item.proteinG}g • C ${item.carbsG}g • F ${item.fatG}g",
+                                        text = "${item.servingLabel} • P ${item.proteinG}g • C ${item.carbsG}g • F ${item.fatG}g$srcTag",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -465,9 +559,73 @@ fun NutritionScreen(
     if (showCustomRecipeDialog) {
         CustomRecipeBuilderDialog(
             onDismiss = { showCustomRecipeDialog = false },
-            onSave = { name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog ->
-                onSaveCustomRecipeAndLog(name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog)
+            onSave = { name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog, photoPath ->
+                onSaveCustomRecipeAndLog(name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog, photoPath)
                 showCustomRecipeDialog = false
+            }
+        )
+    }
+
+    if (showBarcodeScanner) {
+        BarcodeScannerDialog(
+            onDismiss = { showBarcodeScanner = false },
+            onBarcodeDetected = { code ->
+                showBarcodeScanner = false
+                onLookupBarcode(code)
+            }
+        )
+    }
+
+    if (state.scannedFoodItem != null) {
+        val scanned = state.scannedFoodItem
+        var servingsText by remember(scanned) { mutableStateOf("1.0") }
+        var meal by remember { mutableStateOf(barcodeTargetMeal) }
+        val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.1)
+
+        AlertDialog(
+            onDismissRequest = onClearScannedFood,
+            title = { Text(scanned.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FoodVisualThumbnail(
+                            name = scanned.name,
+                            category = scanned.category,
+                            imageUrl = scanned.imageUrl,
+                            localPhotoPath = scanned.localPhotoPath,
+                            size = 56.dp
+                        )
+                        Column {
+                            Text(scanned.servingLabel, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "${scanned.calories} kcal • P ${scanned.proteinG}g • C ${scanned.carbsG}g • F ${scanned.fatG}g",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MealType.entries.forEach { m ->
+                            FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
+                        }
+                    }
+                    OutlinedTextField(
+                        value = servingsText,
+                        onValueChange = { servingsText = it },
+                        label = { Text("Servings") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onLogFoodItem(scanned, meal, servings)
+                    onClearScannedFood()
+                }) { Text("Log (${(scanned.calories * servings).roundToInt()} kcal)") }
+            },
+            dismissButton = {
+                TextButton(onClick = onClearScannedFood) { Text("Cancel") }
             }
         )
     }
@@ -743,8 +901,9 @@ private fun QuickFoodEntryDialog(
 @Composable
 private fun CustomRecipeBuilderDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, Int, Double, Double, Double, Double, String, MealType?) -> Unit
+    onSave: (String, String, Int, Double, Double, Double, Double, String, MealType?, String) -> Unit
 ) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf("") }
     var servingLabel by remember { mutableStateOf("1 bowl") }
     var calText by remember { mutableStateOf("") }
@@ -754,6 +913,39 @@ private fun CustomRecipeBuilderDialog(
     var fiberText by remember { mutableStateOf("0") }
     var notes by remember { mutableStateOf("") }
     var logToMeal by remember { mutableStateOf<MealType?>(MealType.LUNCH) }
+    var localPhotoPath by remember { mutableStateOf("") }
+
+    val recipeCamLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bmp ->
+        if (bmp != null) {
+            val baos = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+            AstraMediaHelper.saveRecipePhotoBytes(context, baos.toByteArray())?.let {
+                localPhotoPath = it
+            }
+        }
+    }
+
+    val recipeGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val bytes = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val bmp = BitmapFactory.decodeStream(stream)
+                    val baos = ByteArrayOutputStream()
+                    bmp?.compress(Bitmap.CompressFormat.JPEG, 80, baos)
+                    baos.toByteArray()
+                }
+            }.getOrNull()
+            if (bytes != null) {
+                AstraMediaHelper.saveRecipePhotoBytes(context, bytes)?.let {
+                    localPhotoPath = it
+                }
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -818,6 +1010,34 @@ private fun CustomRecipeBuilderDialog(
                     label = { Text("Ingredients / Notes (optional)") },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FoodVisualThumbnail(
+                        name = name.ifBlank { "Recipe" },
+                        category = "Custom Recipes",
+                        imageUrl = "",
+                        localPhotoPath = localPhotoPath,
+                        size = 44.dp
+                    )
+                    OutlinedButton(onClick = { recipeCamLauncher.launch(null) }) {
+                        Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Camera")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            recipeGalleryLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Photo")
+                    }
+                }
                 Text("Also log today to:", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
@@ -851,7 +1071,8 @@ private fun CustomRecipeBuilderDialog(
                         fText.toDoubleOrNull() ?: 0.0,
                         fiberText.toDoubleOrNull() ?: 0.0,
                         notes,
-                        logToMeal
+                        logToMeal,
+                        localPhotoPath
                     )
                 }
             }) { Text("Save Recipe") }

@@ -30,6 +30,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +64,9 @@ fun SettingsScreen(
     onExportJson: suspend () -> String,
     onExportCsv: suspend () -> String,
     onSaveGeminiKey: (String) -> Unit,
+    onSaveUsdaKey: (String) -> Unit,
+    onToggleMiniPlayer: (Boolean) -> Unit,
+    onOpenChangelog: () -> Unit,
     onWipeAllData: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -71,6 +75,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var showWipeConfirm by remember { mutableStateOf(false) }
     var showGeminiKeyDialog by remember { mutableStateOf(false) }
+    var showUsdaKeyDialog by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -208,6 +213,31 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("In-App Music Mini-Player", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Show Spotify / YT Music controls above bottom bar",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.miniPlayerEnabled,
+                            onCheckedChange = onToggleMiniPlayer
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onOpenChangelog,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("What's New / Changelog (v0.5.0)")
+                    }
                 }
             }
         }
@@ -289,6 +319,19 @@ fun SettingsScreen(
                     }
 
                     OutlinedButton(
+                        onClick = { showUsdaKeyDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (state.hasUsdaKey) {
+                                "USDA Food API Key (${state.usdaApiKeyMasked}) — Change / Clear"
+                            } else {
+                                "Configure USDA Food API Key (Optional)"
+                            }
+                        )
+                    }
+
+                    OutlinedButton(
                         onClick = { showWipeConfirm = true },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
@@ -313,6 +356,7 @@ fun SettingsScreen(
                     Text("• Phase 2 (Active): Mood & stress check-ins, guided breathing & calm timer, journaling & gratitude, sleep debt + wind-down reminders, forgiving habit streaks, weekly reports + CSV export", style = MaterialTheme.typography.bodyMedium)
                     Text("• Phase 3 (Active): Tasks & priorities, goals with sub-tasks, Pomodoro focus timer + history, weekly planner, quick notes, XP/levels & milestone badges, home-screen widget", style = MaterialTheme.typography.bodyMedium)
                     Text("• Phase 4 (Active): Gemini AI coach chat, natural-language & voice meal logging, photo food estimate, weekly AI deep-dive insights", style = MaterialTheme.typography.bodyMedium)
+                    Text("• Phases 5–10 (Active): Open Food Facts barcode + USDA search with Room cache, 898-exercise library + demos + offline cache, scrollable hub + empty states, +100ml water + undo log, universal music mini-player, recipe & food visuals, changelog", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -348,4 +392,52 @@ fun SettingsScreen(
             }
         )
     }
+
+    if (showUsdaKeyDialog) {
+        UsdaKeyDialog(
+            hasExistingKey = state.hasUsdaKey,
+            onDismiss = { showUsdaKeyDialog = false },
+            onSave = { key ->
+                onSaveUsdaKey(key)
+                showUsdaKeyDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun UsdaKeyDialog(
+    hasExistingKey: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var keyText by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("USDA FoodData Central Key") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Optional: enter a free api.nal.usda.gov key for higher rate limits on whole-food searches (DEMO_KEY is used automatically if blank).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = keyText,
+                    onValueChange = { keyText = it },
+                    label = { Text(if (hasExistingKey) "Enter new key (or leave blank to clear)" else "USDA API key") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(keyText) }) {
+                Text(if (keyText.isBlank() && hasExistingKey) "Clear Key" else "Save Key")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

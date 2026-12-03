@@ -1,22 +1,22 @@
 [
     {
-        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-50:/xml_file_paths.xml.flat",
-        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-52:/xml/file_paths.xml"
+        "merged": "com.astra.app-debug-63:/drawable_widget_bg.xml.flat",
+        "source": "com.astra.app-main-65:/drawable/widget_bg.xml"
     },
     {
-        "merged": "com.astra.app-debug-50:/xml_astra_quick_widget_info.xml.flat",
-        "source": "com.astra.app-main-52:/xml/astra_quick_widget_info.xml"
+        "merged": "com.astra.app-debug-63:/xml_file_paths.xml.flat",
+        "source": "com.astra.app-main-65:/xml/file_paths.xml"
     },
     {
-        "merged": "com.astra.app-debug-50:/layout_widget_astra_quick.xml.flat",
-        "source": "com.astra.app-main-52:/layout/widget_astra_quick.xml"
+        "merged": "com.astra.app-debug-63:/layout_widget_astra_quick.xml.flat",
+        "source": "com.astra.app-main-65:/layout/widget_astra_quick.xml"
     },
     {
-        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-50:/drawable_ic_astra_launcher.xml.flat",
-        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-52:/drawable/ic_astra_launcher.xml"
+        "merged": "com.astra.app-debug-63:/xml_astra_quick_widget_info.xml.flat",
+        "source": "com.astra.app-main-65:/xml/astra_quick_widget_info.xml"
     },
     {
-        "merged": "com.astra.app-debug-50:/drawable_widget_bg.xml.flat",
-        "source": "com.astra.app-main-52:/drawable/widget_bg.xml"
+        "merged": "com.astra.app-debug-63:/drawable_ic_astra_launcher.xml.flat",
+        "source": "com.astra.app-main-65:/drawable/ic_astra_launcher.xml"
     }
 ]

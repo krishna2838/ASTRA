@@ -91,6 +91,12 @@ interface NutritionDao {
     @Query("SELECT * FROM food_logs ORDER BY dateEpochDay DESC, loggedAt DESC")
     suspend fun getAllFoodLogsOnce(): List<FoodLogEntity>
 
+    @Query("SELECT * FROM food_items WHERE barcode = :barcode AND barcode != '' LIMIT 1")
+    suspend fun findFoodByBarcode(barcode: String): FoodItemEntity?
+
+    @Query("SELECT * FROM food_items WHERE name = :name LIMIT 1")
+    suspend fun findFoodByName(name: String): FoodItemEntity?
+
     @Query("SELECT * FROM food_items")
     suspend fun getAllFoodItemsOnce(): List<FoodItemEntity>
 
@@ -144,6 +150,12 @@ interface WorkoutDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExercise(exercise: ExerciseEntity): Long
+
+    @Update
+    suspend fun updateExercise(exercise: ExerciseEntity)
+
+    @Query("SELECT * FROM exercises WHERE name = :name LIMIT 1")
+    suspend fun findExerciseByName(name: String): ExerciseEntity?
 
     @Query("SELECT * FROM workout_plans ORDER BY id ASC")
     fun observeWorkoutPlans(): Flow<List<WorkoutPlanEntity>>

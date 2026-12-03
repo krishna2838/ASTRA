@@ -50,12 +50,14 @@ public class WorkoutDao_Impl(
 
   private val __deleteAdapterOfWorkoutSetEntity: EntityDeleteOrUpdateAdapter<WorkoutSetEntity>
 
+  private val __updateAdapterOfExerciseEntity: EntityDeleteOrUpdateAdapter<ExerciseEntity>
+
   private val __updateAdapterOfWorkoutSessionEntity:
       EntityDeleteOrUpdateAdapter<WorkoutSessionEntity>
   init {
     this.__db = __db
     this.__insertAdapterOfExerciseEntity = object : EntityInsertAdapter<ExerciseEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `exercises` (`id`,`name`,`muscleGroup`,`equipment`,`formCue`,`isBodyweight`) VALUES (nullif(?, 0),?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `exercises` (`id`,`name`,`muscleGroup`,`equipment`,`formCue`,`isBodyweight`,`gifUrl`,`videoUrl`,`localGifPath`,`instructions`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: ExerciseEntity) {
         statement.bindLong(1, entity.id)
@@ -66,6 +68,10 @@ public class WorkoutDao_Impl(
         statement.bindText(5, entity.formCue)
         val _tmp_1: Int = if (entity.isBodyweight) 1 else 0
         statement.bindLong(6, _tmp_1.toLong())
+        statement.bindText(7, entity.gifUrl)
+        statement.bindText(8, entity.videoUrl)
+        statement.bindText(9, entity.localGifPath)
+        statement.bindText(10, entity.instructions)
       }
     }
     this.__insertAdapterOfWorkoutPlanEntity = object : EntityInsertAdapter<WorkoutPlanEntity>() {
@@ -130,6 +136,25 @@ public class WorkoutDao_Impl(
         statement.bindLong(1, entity.id)
       }
     }
+    this.__updateAdapterOfExerciseEntity = object : EntityDeleteOrUpdateAdapter<ExerciseEntity>() {
+      protected override fun createQuery(): String = "UPDATE OR ABORT `exercises` SET `id` = ?,`name` = ?,`muscleGroup` = ?,`equipment` = ?,`formCue` = ?,`isBodyweight` = ?,`gifUrl` = ?,`videoUrl` = ?,`localGifPath` = ?,`instructions` = ? WHERE `id` = ?"
+
+      protected override fun bind(statement: SQLiteStatement, entity: ExerciseEntity) {
+        statement.bindLong(1, entity.id)
+        statement.bindText(2, entity.name)
+        val _tmp: String = __converters.fromMuscleGroup(entity.muscleGroup)
+        statement.bindText(3, _tmp)
+        statement.bindText(4, entity.equipment)
+        statement.bindText(5, entity.formCue)
+        val _tmp_1: Int = if (entity.isBodyweight) 1 else 0
+        statement.bindLong(6, _tmp_1.toLong())
+        statement.bindText(7, entity.gifUrl)
+        statement.bindText(8, entity.videoUrl)
+        statement.bindText(9, entity.localGifPath)
+        statement.bindText(10, entity.instructions)
+        statement.bindLong(11, entity.id)
+      }
+    }
     this.__updateAdapterOfWorkoutSessionEntity = object : EntityDeleteOrUpdateAdapter<WorkoutSessionEntity>() {
       protected override fun createQuery(): String = "UPDATE OR ABORT `workout_sessions` SET `id` = ?,`dateEpochDay` = ?,`title` = ?,`startedAt` = ?,`completedAt` = ?,`notes` = ? WHERE `id` = ?"
 
@@ -181,6 +206,10 @@ public class WorkoutDao_Impl(
     __deleteAdapterOfWorkoutSetEntity.handle(_connection, set)
   }
 
+  public override suspend fun updateExercise(exercise: ExerciseEntity): Unit = performSuspending(__db, false, true) { _connection ->
+    __updateAdapterOfExerciseEntity.handle(_connection, exercise)
+  }
+
   public override suspend fun updateSession(session: WorkoutSessionEntity): Unit = performSuspending(__db, false, true) { _connection ->
     __updateAdapterOfWorkoutSessionEntity.handle(_connection, session)
   }
@@ -200,6 +229,10 @@ public class WorkoutDao_Impl(
         val _columnIndexOfEquipment: Int = getColumnIndexOrThrow(_stmt, "equipment")
         val _columnIndexOfFormCue: Int = getColumnIndexOrThrow(_stmt, "formCue")
         val _columnIndexOfIsBodyweight: Int = getColumnIndexOrThrow(_stmt, "isBodyweight")
+        val _columnIndexOfGifUrl: Int = getColumnIndexOrThrow(_stmt, "gifUrl")
+        val _columnIndexOfVideoUrl: Int = getColumnIndexOrThrow(_stmt, "videoUrl")
+        val _columnIndexOfLocalGifPath: Int = getColumnIndexOrThrow(_stmt, "localGifPath")
+        val _columnIndexOfInstructions: Int = getColumnIndexOrThrow(_stmt, "instructions")
         val _result: MutableList<ExerciseEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: ExerciseEntity
@@ -219,7 +252,15 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsBodyweight).toInt()
           _tmpIsBodyweight = _tmp_1 != 0
-          _item = ExerciseEntity(_tmpId,_tmpName,_tmpMuscleGroup,_tmpEquipment,_tmpFormCue,_tmpIsBodyweight)
+          val _tmpGifUrl: String
+          _tmpGifUrl = _stmt.getText(_columnIndexOfGifUrl)
+          val _tmpVideoUrl: String
+          _tmpVideoUrl = _stmt.getText(_columnIndexOfVideoUrl)
+          val _tmpLocalGifPath: String
+          _tmpLocalGifPath = _stmt.getText(_columnIndexOfLocalGifPath)
+          val _tmpInstructions: String
+          _tmpInstructions = _stmt.getText(_columnIndexOfInstructions)
+          _item = ExerciseEntity(_tmpId,_tmpName,_tmpMuscleGroup,_tmpEquipment,_tmpFormCue,_tmpIsBodyweight,_tmpGifUrl,_tmpVideoUrl,_tmpLocalGifPath,_tmpInstructions)
           _result.add(_item)
         }
         _result
@@ -240,6 +281,10 @@ public class WorkoutDao_Impl(
         val _columnIndexOfEquipment: Int = getColumnIndexOrThrow(_stmt, "equipment")
         val _columnIndexOfFormCue: Int = getColumnIndexOrThrow(_stmt, "formCue")
         val _columnIndexOfIsBodyweight: Int = getColumnIndexOrThrow(_stmt, "isBodyweight")
+        val _columnIndexOfGifUrl: Int = getColumnIndexOrThrow(_stmt, "gifUrl")
+        val _columnIndexOfVideoUrl: Int = getColumnIndexOrThrow(_stmt, "videoUrl")
+        val _columnIndexOfLocalGifPath: Int = getColumnIndexOrThrow(_stmt, "localGifPath")
+        val _columnIndexOfInstructions: Int = getColumnIndexOrThrow(_stmt, "instructions")
         val _result: MutableList<ExerciseEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: ExerciseEntity
@@ -259,7 +304,15 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsBodyweight).toInt()
           _tmpIsBodyweight = _tmp_1 != 0
-          _item = ExerciseEntity(_tmpId,_tmpName,_tmpMuscleGroup,_tmpEquipment,_tmpFormCue,_tmpIsBodyweight)
+          val _tmpGifUrl: String
+          _tmpGifUrl = _stmt.getText(_columnIndexOfGifUrl)
+          val _tmpVideoUrl: String
+          _tmpVideoUrl = _stmt.getText(_columnIndexOfVideoUrl)
+          val _tmpLocalGifPath: String
+          _tmpLocalGifPath = _stmt.getText(_columnIndexOfLocalGifPath)
+          val _tmpInstructions: String
+          _tmpInstructions = _stmt.getText(_columnIndexOfInstructions)
+          _item = ExerciseEntity(_tmpId,_tmpName,_tmpMuscleGroup,_tmpEquipment,_tmpFormCue,_tmpIsBodyweight,_tmpGifUrl,_tmpVideoUrl,_tmpLocalGifPath,_tmpInstructions)
           _result.add(_item)
         }
         _result
@@ -281,6 +334,60 @@ public class WorkoutDao_Impl(
           _result = _tmp
         } else {
           _result = 0
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun findExerciseByName(name: String): ExerciseEntity? {
+    val _sql: String = "SELECT * FROM exercises WHERE name = ? LIMIT 1"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindText(_argIndex, name)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfName: Int = getColumnIndexOrThrow(_stmt, "name")
+        val _columnIndexOfMuscleGroup: Int = getColumnIndexOrThrow(_stmt, "muscleGroup")
+        val _columnIndexOfEquipment: Int = getColumnIndexOrThrow(_stmt, "equipment")
+        val _columnIndexOfFormCue: Int = getColumnIndexOrThrow(_stmt, "formCue")
+        val _columnIndexOfIsBodyweight: Int = getColumnIndexOrThrow(_stmt, "isBodyweight")
+        val _columnIndexOfGifUrl: Int = getColumnIndexOrThrow(_stmt, "gifUrl")
+        val _columnIndexOfVideoUrl: Int = getColumnIndexOrThrow(_stmt, "videoUrl")
+        val _columnIndexOfLocalGifPath: Int = getColumnIndexOrThrow(_stmt, "localGifPath")
+        val _columnIndexOfInstructions: Int = getColumnIndexOrThrow(_stmt, "instructions")
+        val _result: ExerciseEntity?
+        if (_stmt.step()) {
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpName: String
+          _tmpName = _stmt.getText(_columnIndexOfName)
+          val _tmpMuscleGroup: MuscleGroup
+          val _tmp: String
+          _tmp = _stmt.getText(_columnIndexOfMuscleGroup)
+          _tmpMuscleGroup = __converters.toMuscleGroup(_tmp)
+          val _tmpEquipment: String
+          _tmpEquipment = _stmt.getText(_columnIndexOfEquipment)
+          val _tmpFormCue: String
+          _tmpFormCue = _stmt.getText(_columnIndexOfFormCue)
+          val _tmpIsBodyweight: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfIsBodyweight).toInt()
+          _tmpIsBodyweight = _tmp_1 != 0
+          val _tmpGifUrl: String
+          _tmpGifUrl = _stmt.getText(_columnIndexOfGifUrl)
+          val _tmpVideoUrl: String
+          _tmpVideoUrl = _stmt.getText(_columnIndexOfVideoUrl)
+          val _tmpLocalGifPath: String
+          _tmpLocalGifPath = _stmt.getText(_columnIndexOfLocalGifPath)
+          val _tmpInstructions: String
+          _tmpInstructions = _stmt.getText(_columnIndexOfInstructions)
+          _result = ExerciseEntity(_tmpId,_tmpName,_tmpMuscleGroup,_tmpEquipment,_tmpFormCue,_tmpIsBodyweight,_tmpGifUrl,_tmpVideoUrl,_tmpLocalGifPath,_tmpInstructions)
+        } else {
+          _result = null
         }
         _result
       } finally {

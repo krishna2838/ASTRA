@@ -18,18 +18,19 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,13 +40,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.media.MediaPlaybackController
 import com.astra.app.ui.AstraViewModel
+import com.astra.app.ui.components.NowPlayingMiniBar
 import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
+import com.astra.app.ui.screens.ChangelogScreen
 import com.astra.app.ui.screens.DashboardScreen
 import com.astra.app.ui.screens.GamificationScreen
 import com.astra.app.ui.screens.NutritionScreen
@@ -70,7 +78,8 @@ private enum class ProgressSection(val label: String) {
     BODY("Body"),
     REPORT("Weekly"),
     BADGES("Badges"),
-    SETTINGS("Settings")
+    SETTINGS("Settings"),
+    CHANGELOG("What's New")
 }
 
 class MainActivity : ComponentActivity() {
@@ -83,14 +92,29 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val nowPlaying by MediaPlaybackController.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     var currentTab by rememberSaveable { mutableStateOf(AstraTab.TODAY) }
     var showProgressHub by rememberSaveable { mutableStateOf(false) }
     var progressSection by rememberSaveable { mutableStateOf(ProgressSection.AI) }
     var editingProfile by rememberSaveable { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                MediaPlaybackController.syncPermissionAndRefresh(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        MediaPlaybackController.syncPermissionAndRefresh(context)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(state.bannerMessage) {
         val msg = state.bannerMessage
@@ -133,17 +157,28 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        NavigationBar {
-                            AstraTab.entries.forEach { tab ->
-                                NavigationBarItem(
-                                    selected = !showProgressHub && currentTab == tab,
-                                    onClick = {
-                                        showProgressHub = false
-                                        currentTab = tab
-                                    },
-                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label) }
+                        Column {
+                            if (state.miniPlayerEnabled) {
+                                NowPlayingMiniBar(
+                                    nowPlaying = nowPlaying,
+                                    onTogglePlayPause = { MediaPlaybackController.togglePlayPause() },
+                                    onNext = { MediaPlaybackController.skipNext() },
+                                    onPrevious = { MediaPlaybackController.skipPrevious() },
+                                    onGrantAccess = { MediaPlaybackController.openNotificationAccessSettings(context) }
                                 )
+                            }
+                            NavigationBar {
+                                AstraTab.entries.forEach { tab ->
+                                    NavigationBarItem(
+                                        selected = !showProgressHub && currentTab == tab,
+                                        onClick = {
+                                            showProgressHub = false
+                                            currentTab = tab
+                                        },
+                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                        label = { Text(tab.label) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -154,19 +189,22 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                    .padding(top = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = { showProgressHub = false }) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to main tabs")
                                 }
-                                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                                    ProgressSection.entries.forEachIndexed { idx, sec ->
-                                        SegmentedButton(
+                                PrimaryScrollableTabRow(
+                                    selectedTabIndex = progressSection.ordinal,
+                                    edgePadding = 8.dp,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    ProgressSection.entries.forEach { sec ->
+                                        Tab(
                                             selected = progressSection == sec,
                                             onClick = { progressSection = sec },
-                                            shape = SegmentedButtonDefaults.itemShape(idx, ProgressSection.entries.size),
-                                            label = { Text(sec.label) }
+                                            text = { Text(sec.label, maxLines = 1) }
                                         )
                                     }
                                 }
@@ -207,12 +245,16 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                     onExportJson = viewModel::exportJsonString,
                                     onExportCsv = viewModel::exportWeeklyCsvString,
                                     onSaveGeminiKey = viewModel::saveGeminiApiKey,
+                                    onSaveUsdaKey = viewModel::saveUsdaApiKey,
+                                    onToggleMiniPlayer = viewModel::setMiniPlayerEnabled,
+                                    onOpenChangelog = { progressSection = ProgressSection.CHANGELOG },
                                     onWipeAllData = {
                                         viewModel.wipeAllData()
                                         showProgressHub = false
                                         currentTab = AstraTab.TODAY
                                     }
                                 )
+                                ProgressSection.CHANGELOG -> ChangelogScreen()
                             }
                         }
                     } else {
@@ -222,6 +264,7 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                 onShiftDay = viewModel::shiftSelectedDay,
                                 onSelectToday = viewModel::selectToday,
                                 onQuickAddWater = viewModel::logWater,
+                                onDeleteWaterLog = viewModel::deleteWaterLog,
                                 onQuickLogMood = { score ->
                                     viewModel.logMood(score, stressLevel = 3, energyLevel = 3, note = "")
                                 },
@@ -261,6 +304,10 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                 onSaveCustomRecipeAndLog = viewModel::saveCustomRecipeAndLog,
                                 onDeleteFoodLog = viewModel::deleteFoodLog,
                                 onDeleteCustomRecipe = viewModel::deleteCustomRecipe,
+                                onSearchOnlineFoods = viewModel::searchOnlineFoods,
+                                onClearOnlineSearch = viewModel::clearOnlineFoodSearch,
+                                onLookupBarcode = viewModel::lookupBarcode,
+                                onClearScannedFood = viewModel::clearScannedFood,
                                 onParseNaturalLanguageMeal = viewModel::parseNaturalLanguageMeal,
                                 onConfirmParsedMeal = viewModel::confirmParsedMeal,
                                 onDismissParsedMeal = viewModel::dismissParsedMeal,
@@ -280,6 +327,7 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                 onStartRestTimer = viewModel::startRestTimer,
                                 onAdjustRestTimer = viewModel::adjustRestTimer,
                                 onStopRestTimer = viewModel::stopRestTimer,
+                                onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
                                 modifier = contentModifier
                             )
                             AstraTab.WELLNESS -> WellnessScreen(

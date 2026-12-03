@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Insights
@@ -33,7 +34,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.local.entity.WaterLogEntity
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -76,6 +79,7 @@ fun DashboardScreen(
     onShiftDay: (Long) -> Unit,
     onSelectToday: () -> Unit,
     onQuickAddWater: (Int, String) -> Unit,
+    onDeleteWaterLog: (WaterLogEntity) -> Unit,
     onQuickLogMood: (Int) -> Unit,
     onToggleHabit: (Long) -> Unit,
     onToggleTask: (TaskEntity) -> Unit,
@@ -299,34 +303,80 @@ fun DashboardScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        FilledTonalButton(
+                            onClick = { onQuickAddWater(100, "Sip") },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                        ) {
+                            Text("+100", style = MaterialTheme.typography.labelLarge)
+                        }
                         FilledTonalButton(
                             onClick = { onQuickAddWater(250, "Glass") },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
                         ) {
-                            Text("+250ml", style = MaterialTheme.typography.labelLarge)
+                            Text("+250", style = MaterialTheme.typography.labelLarge)
                         }
                         FilledTonalButton(
                             onClick = { onQuickAddWater(500, "Bottle") },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
                         ) {
-                            Text("+500ml", style = MaterialTheme.typography.labelLarge)
+                            Text("+500", style = MaterialTheme.typography.labelLarge)
                         }
                         FilledTonalButton(
                             onClick = { onQuickAddWater(750, "Flask") },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
                         ) {
-                            Text("+750ml", style = MaterialTheme.typography.labelLarge)
+                            Text("+750", style = MaterialTheme.typography.labelLarge)
                         }
                         OutlinedButton(
                             onClick = { showCustomWaterDialog = true },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Custom water", modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    if (state.waterLogs.isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                        val timeFmt = remember { DateTimeFormatter.ofPattern("h:mm a") }
+                        state.waterLogs.take(6).forEach { log ->
+                            val timeStr = remember(log.loggedAt) {
+                                java.time.Instant.ofEpochMilli(log.loggedAt)
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalTime()
+                                    .format(timeFmt)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$timeStr • ${log.label}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "${log.amountMl} ml",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = WaterColor
+                                    )
+                                    IconButton(onClick = { onDeleteWaterLog(log) }) {
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            contentDescription = "Delete water entry",
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

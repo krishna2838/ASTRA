@@ -59,7 +59,7 @@ import com.astra.app.data.local.entity.WorkoutSetEntity
         QuickNoteEntity::class,
         AiMessageEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -234,6 +234,23 @@ abstract class AstraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE food_items ADD COLUMN barcode TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE food_items ADD COLUMN source TEXT NOT NULL DEFAULT 'SEED'")
+                db.execSQL("ALTER TABLE food_items ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE food_items ADD COLUMN localPhotoPath TEXT NOT NULL DEFAULT ''")
+
+                db.execSQL("ALTER TABLE food_logs ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE food_logs ADD COLUMN localPhotoPath TEXT NOT NULL DEFAULT ''")
+
+                db.execSQL("ALTER TABLE exercises ADD COLUMN gifUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE exercises ADD COLUMN videoUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE exercises ADD COLUMN localGifPath TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE exercises ADD COLUMN instructions TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): AstraDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -241,7 +258,7 @@ abstract class AstraDatabase : RoomDatabase() {
                     AstraDatabase::class.java,
                     "astra_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

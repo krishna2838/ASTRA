@@ -76,14 +76,14 @@ public class AstraDatabase_Impl : AstraDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(4, "d1d7aaf3856d67973f8f930225900f7d", "5369caad2004cba8a564ac8e03caec5c") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(5, "21bd7ce0b1d4e8bd853fb1ef35b76ac4", "aae960caba849e15776c80c9c3245e93") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `age` INTEGER NOT NULL, `gender` TEXT NOT NULL, `heightCm` REAL NOT NULL, `currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, `bodyFatPercent` REAL, `activityLevel` TEXT NOT NULL, `goal` TEXT NOT NULL, `themeMode` TEXT NOT NULL, `hydrationRemindersEnabled` INTEGER NOT NULL, `sleepTargetHours` REAL NOT NULL, `windDownRemindersEnabled` INTEGER NOT NULL, `windDownHour` INTEGER NOT NULL, `windDownMinute` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servingGrams` INTEGER NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `isIndianFood` INTEGER NOT NULL, `isCustomRecipe` INTEGER NOT NULL, `ingredientsNote` TEXT NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `mealType` TEXT NOT NULL, `foodItemId` INTEGER, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servingGrams` INTEGER NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `isIndianFood` INTEGER NOT NULL, `isCustomRecipe` INTEGER NOT NULL, `ingredientsNote` TEXT NOT NULL, `barcode` TEXT NOT NULL, `source` TEXT NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `mealType` TEXT NOT NULL, `foodItemId` INTEGER, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `water_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `amountMl` INTEGER NOT NULL, `label` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `equipment` TEXT NOT NULL, `formCue` TEXT NOT NULL, `isBodyweight` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `equipment` TEXT NOT NULL, `formCue` TEXT NOT NULL, `isBodyweight` INTEGER NOT NULL, `gifUrl` TEXT NOT NULL, `videoUrl` TEXT NOT NULL, `localGifPath` TEXT NOT NULL, `instructions` TEXT NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `exerciseNamesCsv` TEXT NOT NULL, `isHomeFriendly` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `title` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `completedAt` INTEGER, `notes` TEXT NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `exerciseName` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `setNumber` INTEGER NOT NULL, `reps` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `rpe` REAL NOT NULL, `isPersonalRecord` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL)")
@@ -99,7 +99,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `quick_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `content` TEXT NOT NULL, `isPinned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `ai_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `sourceLabel` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd1d7aaf3856d67973f8f930225900f7d')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '21bd7ce0b1d4e8bd853fb1ef35b76ac4')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -206,6 +206,10 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsFoodItems.put("isIndianFood", TableInfo.Column("isIndianFood", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodItems.put("isCustomRecipe", TableInfo.Column("isCustomRecipe", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodItems.put("ingredientsNote", TableInfo.Column("ingredientsNote", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("barcode", TableInfo.Column("barcode", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("source", TableInfo.Column("source", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("imageUrl", TableInfo.Column("imageUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysFoodItems: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesFoodItems: MutableSet<TableInfo.Index> = mutableSetOf()
         val _infoFoodItems: TableInfo = TableInfo("food_items", _columnsFoodItems, _foreignKeysFoodItems, _indicesFoodItems)
@@ -234,6 +238,8 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsFoodLogs.put("fiberG", TableInfo.Column("fiberG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodLogs.put("sugarG", TableInfo.Column("sugarG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodLogs.put("sodiumMg", TableInfo.Column("sodiumMg", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("imageUrl", TableInfo.Column("imageUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysFoodLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesFoodLogs: MutableSet<TableInfo.Index> = mutableSetOf()
@@ -274,6 +280,10 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsExercises.put("equipment", TableInfo.Column("equipment", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsExercises.put("formCue", TableInfo.Column("formCue", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsExercises.put("isBodyweight", TableInfo.Column("isBodyweight", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("gifUrl", TableInfo.Column("gifUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("videoUrl", TableInfo.Column("videoUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("localGifPath", TableInfo.Column("localGifPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExercises.put("instructions", TableInfo.Column("instructions", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysExercises: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesExercises: MutableSet<TableInfo.Index> = mutableSetOf()
         val _infoExercises: TableInfo = TableInfo("exercises", _columnsExercises, _foreignKeysExercises, _indicesExercises)

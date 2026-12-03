@@ -23,7 +23,7 @@ class AstraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         appScope.launch {
-            repository.ensureSeeded()
+            repository.ensureSeeded(this@AstraApplication)
         }
     }
 }

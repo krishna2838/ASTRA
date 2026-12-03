@@ -1,6 +1,7 @@
 com.astra.app
 drawable ic_astra_launcher
 drawable widget_bg
+id widget_btn_water_100
 id widget_btn_water_250
 id widget_btn_water_500
 id widget_calories_text

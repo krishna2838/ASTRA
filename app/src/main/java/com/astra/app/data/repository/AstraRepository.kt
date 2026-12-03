@@ -1,7 +1,12 @@
 package com.astra.app.data.repository
 
+import android.content.Context
 import com.astra.app.data.local.AstraDatabase
+import com.astra.app.data.local.ExerciseDatasetLoader
 import com.astra.app.data.local.SeedData
+import com.astra.app.data.remote.NutritionApiClients
+import com.astra.app.data.remote.NutritionMappers
+import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.data.local.entity.AiMessageEntity
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.FoodItemEntity
@@ -80,13 +85,44 @@ class AstraRepository(private val db: AstraDatabase) {
     fun observeSetsForSession(sessionId: Long): Flow<List<WorkoutSetEntity>> =
         workoutDao.observeSetsForSession(sessionId)
 
-    suspend fun ensureSeeded() {
-        if (nutritionDao.countFoodItems() == 0) {
-            nutritionDao.insertFoodItems(SeedData.initialFoodItems())
+    suspend fun ensureSeeded(context: Context? = null) {
+        val existingFoods = nutritionDao.getAllFoodItemsOnce()
+        val existingFoodNames = existingFoods.map { it.name.lowercase() }.toSet()
+        val missingFoods = SeedData.initialFoodItems().filter { it.name.lowercase() !in existingFoodNames }
+        if (missingFoods.isNotEmpty()) {
+            nutritionDao.insertFoodItems(missingFoods)
         }
-        if (workoutDao.countExercises() == 0) {
-            workoutDao.insertExercises(SeedData.initialExercises())
+
+        val currentExercises = workoutDao.getAllExercisesOnce()
+        if (currentExercises.size < 50) {
+            val fullLibrary = if (context != null) {
+                ExerciseDatasetLoader.loadFromAssets(context)
+            } else {
+                SeedData.initialExercises()
+            }
+            val existingByName = currentExercises.associateBy { it.name.lowercase() }
+            val toInsert = mutableListOf<ExerciseEntity>()
+            for (ex in fullLibrary) {
+                val match = existingByName[ex.name.lowercase()]
+                if (match != null) {
+                    if (match.gifUrl.isBlank() && ex.gifUrl.isNotBlank()) {
+                        workoutDao.updateExercise(
+                            match.copy(
+                                gifUrl = ex.gifUrl,
+                                videoUrl = ex.videoUrl,
+                                instructions = ex.instructions.ifBlank { ex.formCue }
+                            )
+                        )
+                    }
+                } else {
+                    toInsert.add(ex)
+                }
+            }
+            if (toInsert.isNotEmpty()) {
+                workoutDao.insertExercises(toInsert)
+            }
         }
+
         if (workoutDao.countWorkoutPlans() == 0) {
             workoutDao.insertWorkoutPlans(SeedData.initialWorkoutPlans())
         }
@@ -258,12 +294,13 @@ class AstraRepository(private val db: AstraDatabase) {
         servings: Double,
         epochDay: Long
     ) {
+        val persistedId = if (item.id == 0L) cacheFoodItem(item) else item.id
         val safeServings = servings.coerceAtLeast(0.1)
         nutritionDao.insertFoodLog(
             FoodLogEntity(
                 dateEpochDay = epochDay,
                 mealType = mealType,
-                foodItemId = item.id,
+                foodItemId = persistedId,
                 foodName = item.name,
                 servingLabel = item.servingLabel,
                 servings = safeServings,
@@ -273,9 +310,73 @@ class AstraRepository(private val db: AstraDatabase) {
                 fatG = ((item.fatG * safeServings) * 10.0).roundToInt() / 10.0,
                 fiberG = ((item.fiberG * safeServings) * 10.0).roundToInt() / 10.0,
                 sugarG = ((item.sugarG * safeServings) * 10.0).roundToInt() / 10.0,
-                sodiumMg = (item.sodiumMg * safeServings).roundToInt()
+                sodiumMg = (item.sodiumMg * safeServings).roundToInt(),
+                imageUrl = item.imageUrl,
+                localPhotoPath = item.localPhotoPath
             )
         )
+    }
+
+    suspend fun cacheFoodItem(item: FoodItemEntity): Long {
+        if (item.barcode.isNotBlank()) {
+            nutritionDao.findFoodByBarcode(item.barcode)?.let { return it.id }
+        }
+        nutritionDao.findFoodByName(item.name)?.let { return it.id }
+        return nutritionDao.insertFoodItem(item)
+    }
+
+    suspend fun lookupOrFetchBarcode(barcode: String): FoodItemEntity? {
+        val clean = barcode.trim()
+        if (clean.isEmpty()) return null
+        nutritionDao.findFoodByBarcode(clean)?.let { return it }
+
+        val resp = runCatching { NutritionApiClients.openFoodFacts.getProductByBarcode(clean) }.getOrNull()
+        val product = resp?.takeIf { it.status == 1 }?.product ?: return null
+        val mapped = NutritionMappers.mapOffProductToFoodItem(product, clean) ?: return null
+        val id = cacheFoodItem(mapped)
+        return mapped.copy(id = id)
+    }
+
+    suspend fun searchOnlineFoods(query: String, usdaApiKey: String): List<FoodItemEntity> {
+        val q = query.trim()
+        if (q.length < 2) return emptyList()
+        val results = mutableListOf<FoodItemEntity>()
+
+        // 1. USDA FoodData Central (uses user key or DEMO_KEY fallback)
+        val effectiveUsdaKey = usdaApiKey.trim().ifEmpty { "DEMO_KEY" }
+        val usdaResp = runCatching {
+            NutritionApiClients.usda.searchFoods(query = q, apiKey = effectiveUsdaKey, pageSize = 10)
+        }.getOrNull()
+        usdaResp?.foods.orEmpty().forEach { usdaFood ->
+            NutritionMappers.mapUsdaFoodToFoodItem(usdaFood)?.let { results.add(it) }
+        }
+
+        // 2. Open Food Facts search (free, no key)
+        val offResp = runCatching {
+            NutritionApiClients.openFoodFacts.searchProducts(query = q)
+        }.getOrNull()
+        offResp?.products.orEmpty().take(10).forEach { prod ->
+            NutritionMappers.mapOffProductToFoodItem(prod)?.let { results.add(it) }
+        }
+
+        // Cache top fetched results into Room so repeat lookups work offline
+        return results.distinctBy { it.name.lowercase() }.map { item ->
+            val id = cacheFoodItem(item)
+            item.copy(id = id)
+        }
+    }
+
+    suspend fun cacheExerciseDemo(context: Context, exercise: ExerciseEntity): ExerciseEntity? {
+        if (exercise.gifUrl.isBlank()) return null
+        val path = AstraMediaHelper.downloadExerciseMedia(
+            context = context,
+            exerciseId = exercise.id,
+            primaryUrl = exercise.gifUrl,
+            secondaryUrl = exercise.videoUrl
+        ) ?: return null
+        val updated = exercise.copy(localGifPath = path)
+        workoutDao.updateExercise(updated)
+        return updated
     }
 
     suspend fun logQuickFood(
@@ -312,7 +413,8 @@ class AstraRepository(private val db: AstraDatabase) {
         fatG: Double,
         fiberG: Double = 0.0,
         ingredientsNote: String = "",
-        isIndianFood: Boolean = true
+        isIndianFood: Boolean = true,
+        localPhotoPath: String = ""
     ): Long {
         return nutritionDao.insertFoodItem(
             FoodItemEntity(
@@ -327,7 +429,9 @@ class AstraRepository(private val db: AstraDatabase) {
                 fiberG = fiberG.coerceAtLeast(0.0),
                 isIndianFood = isIndianFood,
                 isCustomRecipe = true,
-                ingredientsNote = ingredientsNote.trim()
+                ingredientsNote = ingredientsNote.trim(),
+                source = "CUSTOM_RECIPE",
+                localPhotoPath = localPhotoPath
             )
         )
     }

@@ -44,7 +44,7 @@ public class NutritionDao_Impl(
   init {
     this.__db = __db
     this.__insertAdapterOfFoodItemEntity = object : EntityInsertAdapter<FoodItemEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `food_items` (`id`,`name`,`category`,`servingLabel`,`servingGrams`,`calories`,`proteinG`,`carbsG`,`fatG`,`fiberG`,`sugarG`,`sodiumMg`,`isIndianFood`,`isCustomRecipe`,`ingredientsNote`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `food_items` (`id`,`name`,`category`,`servingLabel`,`servingGrams`,`calories`,`proteinG`,`carbsG`,`fatG`,`fiberG`,`sugarG`,`sodiumMg`,`isIndianFood`,`isCustomRecipe`,`ingredientsNote`,`barcode`,`source`,`imageUrl`,`localPhotoPath`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: FoodItemEntity) {
         statement.bindLong(1, entity.id)
@@ -64,10 +64,14 @@ public class NutritionDao_Impl(
         val _tmp_1: Int = if (entity.isCustomRecipe) 1 else 0
         statement.bindLong(14, _tmp_1.toLong())
         statement.bindText(15, entity.ingredientsNote)
+        statement.bindText(16, entity.barcode)
+        statement.bindText(17, entity.source)
+        statement.bindText(18, entity.imageUrl)
+        statement.bindText(19, entity.localPhotoPath)
       }
     }
     this.__insertAdapterOfFoodLogEntity = object : EntityInsertAdapter<FoodLogEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `food_logs` (`id`,`dateEpochDay`,`mealType`,`foodItemId`,`foodName`,`servingLabel`,`servings`,`calories`,`proteinG`,`carbsG`,`fatG`,`fiberG`,`sugarG`,`sodiumMg`,`loggedAt`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `food_logs` (`id`,`dateEpochDay`,`mealType`,`foodItemId`,`foodName`,`servingLabel`,`servings`,`calories`,`proteinG`,`carbsG`,`fatG`,`fiberG`,`sugarG`,`sodiumMg`,`imageUrl`,`localPhotoPath`,`loggedAt`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: FoodLogEntity) {
         statement.bindLong(1, entity.id)
@@ -90,7 +94,9 @@ public class NutritionDao_Impl(
         statement.bindDouble(12, entity.fiberG)
         statement.bindDouble(13, entity.sugarG)
         statement.bindLong(14, entity.sodiumMg.toLong())
-        statement.bindLong(15, entity.loggedAt)
+        statement.bindText(15, entity.imageUrl)
+        statement.bindText(16, entity.localPhotoPath)
+        statement.bindLong(17, entity.loggedAt)
       }
     }
     this.__deleteAdapterOfFoodItemEntity = object : EntityDeleteOrUpdateAdapter<FoodItemEntity>() {
@@ -151,6 +157,10 @@ public class NutritionDao_Impl(
         val _columnIndexOfIsIndianFood: Int = getColumnIndexOrThrow(_stmt, "isIndianFood")
         val _columnIndexOfIsCustomRecipe: Int = getColumnIndexOrThrow(_stmt, "isCustomRecipe")
         val _columnIndexOfIngredientsNote: Int = getColumnIndexOrThrow(_stmt, "ingredientsNote")
+        val _columnIndexOfBarcode: Int = getColumnIndexOrThrow(_stmt, "barcode")
+        val _columnIndexOfSource: Int = getColumnIndexOrThrow(_stmt, "source")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _result: MutableList<FoodItemEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: FoodItemEntity
@@ -188,7 +198,15 @@ public class NutritionDao_Impl(
           _tmpIsCustomRecipe = _tmp_1 != 0
           val _tmpIngredientsNote: String
           _tmpIngredientsNote = _stmt.getText(_columnIndexOfIngredientsNote)
-          _item = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote)
+          val _tmpBarcode: String
+          _tmpBarcode = _stmt.getText(_columnIndexOfBarcode)
+          val _tmpSource: String
+          _tmpSource = _stmt.getText(_columnIndexOfSource)
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
+          _item = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote,_tmpBarcode,_tmpSource,_tmpImageUrl,_tmpLocalPhotoPath)
           _result.add(_item)
         }
         _result
@@ -239,6 +257,8 @@ public class NutritionDao_Impl(
         val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
         val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
         val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<FoodLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -277,9 +297,13 @@ public class NutritionDao_Impl(
           _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
           val _tmpSodiumMg: Int
           _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpLoggedAt)
+          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpImageUrl,_tmpLocalPhotoPath,_tmpLoggedAt)
           _result.add(_item)
         }
         _result
@@ -310,6 +334,8 @@ public class NutritionDao_Impl(
         val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
         val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
         val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<FoodLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -348,9 +374,13 @@ public class NutritionDao_Impl(
           _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
           val _tmpSodiumMg: Int
           _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpLoggedAt)
+          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpImageUrl,_tmpLocalPhotoPath,_tmpLoggedAt)
           _result.add(_item)
         }
         _result
@@ -379,6 +409,8 @@ public class NutritionDao_Impl(
         val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
         val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
         val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<FoodLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -417,9 +449,13 @@ public class NutritionDao_Impl(
           _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
           val _tmpSodiumMg: Int
           _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpLoggedAt)
+          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpImageUrl,_tmpLocalPhotoPath,_tmpLoggedAt)
           _result.add(_item)
         }
         _result
@@ -448,6 +484,8 @@ public class NutritionDao_Impl(
         val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
         val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
         val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<FoodLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -486,10 +524,176 @@ public class NutritionDao_Impl(
           _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
           val _tmpSodiumMg: Int
           _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpLoggedAt)
+          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpImageUrl,_tmpLocalPhotoPath,_tmpLoggedAt)
           _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun findFoodByBarcode(barcode: String): FoodItemEntity? {
+    val _sql: String = "SELECT * FROM food_items WHERE barcode = ? AND barcode != '' LIMIT 1"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindText(_argIndex, barcode)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfName: Int = getColumnIndexOrThrow(_stmt, "name")
+        val _columnIndexOfCategory: Int = getColumnIndexOrThrow(_stmt, "category")
+        val _columnIndexOfServingLabel: Int = getColumnIndexOrThrow(_stmt, "servingLabel")
+        val _columnIndexOfServingGrams: Int = getColumnIndexOrThrow(_stmt, "servingGrams")
+        val _columnIndexOfCalories: Int = getColumnIndexOrThrow(_stmt, "calories")
+        val _columnIndexOfProteinG: Int = getColumnIndexOrThrow(_stmt, "proteinG")
+        val _columnIndexOfCarbsG: Int = getColumnIndexOrThrow(_stmt, "carbsG")
+        val _columnIndexOfFatG: Int = getColumnIndexOrThrow(_stmt, "fatG")
+        val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
+        val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
+        val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfIsIndianFood: Int = getColumnIndexOrThrow(_stmt, "isIndianFood")
+        val _columnIndexOfIsCustomRecipe: Int = getColumnIndexOrThrow(_stmt, "isCustomRecipe")
+        val _columnIndexOfIngredientsNote: Int = getColumnIndexOrThrow(_stmt, "ingredientsNote")
+        val _columnIndexOfBarcode: Int = getColumnIndexOrThrow(_stmt, "barcode")
+        val _columnIndexOfSource: Int = getColumnIndexOrThrow(_stmt, "source")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
+        val _result: FoodItemEntity?
+        if (_stmt.step()) {
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpName: String
+          _tmpName = _stmt.getText(_columnIndexOfName)
+          val _tmpCategory: String
+          _tmpCategory = _stmt.getText(_columnIndexOfCategory)
+          val _tmpServingLabel: String
+          _tmpServingLabel = _stmt.getText(_columnIndexOfServingLabel)
+          val _tmpServingGrams: Int
+          _tmpServingGrams = _stmt.getLong(_columnIndexOfServingGrams).toInt()
+          val _tmpCalories: Int
+          _tmpCalories = _stmt.getLong(_columnIndexOfCalories).toInt()
+          val _tmpProteinG: Double
+          _tmpProteinG = _stmt.getDouble(_columnIndexOfProteinG)
+          val _tmpCarbsG: Double
+          _tmpCarbsG = _stmt.getDouble(_columnIndexOfCarbsG)
+          val _tmpFatG: Double
+          _tmpFatG = _stmt.getDouble(_columnIndexOfFatG)
+          val _tmpFiberG: Double
+          _tmpFiberG = _stmt.getDouble(_columnIndexOfFiberG)
+          val _tmpSugarG: Double
+          _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
+          val _tmpSodiumMg: Int
+          _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpIsIndianFood: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfIsIndianFood).toInt()
+          _tmpIsIndianFood = _tmp != 0
+          val _tmpIsCustomRecipe: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfIsCustomRecipe).toInt()
+          _tmpIsCustomRecipe = _tmp_1 != 0
+          val _tmpIngredientsNote: String
+          _tmpIngredientsNote = _stmt.getText(_columnIndexOfIngredientsNote)
+          val _tmpBarcode: String
+          _tmpBarcode = _stmt.getText(_columnIndexOfBarcode)
+          val _tmpSource: String
+          _tmpSource = _stmt.getText(_columnIndexOfSource)
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
+          _result = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote,_tmpBarcode,_tmpSource,_tmpImageUrl,_tmpLocalPhotoPath)
+        } else {
+          _result = null
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun findFoodByName(name: String): FoodItemEntity? {
+    val _sql: String = "SELECT * FROM food_items WHERE name = ? LIMIT 1"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindText(_argIndex, name)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfName: Int = getColumnIndexOrThrow(_stmt, "name")
+        val _columnIndexOfCategory: Int = getColumnIndexOrThrow(_stmt, "category")
+        val _columnIndexOfServingLabel: Int = getColumnIndexOrThrow(_stmt, "servingLabel")
+        val _columnIndexOfServingGrams: Int = getColumnIndexOrThrow(_stmt, "servingGrams")
+        val _columnIndexOfCalories: Int = getColumnIndexOrThrow(_stmt, "calories")
+        val _columnIndexOfProteinG: Int = getColumnIndexOrThrow(_stmt, "proteinG")
+        val _columnIndexOfCarbsG: Int = getColumnIndexOrThrow(_stmt, "carbsG")
+        val _columnIndexOfFatG: Int = getColumnIndexOrThrow(_stmt, "fatG")
+        val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
+        val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
+        val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfIsIndianFood: Int = getColumnIndexOrThrow(_stmt, "isIndianFood")
+        val _columnIndexOfIsCustomRecipe: Int = getColumnIndexOrThrow(_stmt, "isCustomRecipe")
+        val _columnIndexOfIngredientsNote: Int = getColumnIndexOrThrow(_stmt, "ingredientsNote")
+        val _columnIndexOfBarcode: Int = getColumnIndexOrThrow(_stmt, "barcode")
+        val _columnIndexOfSource: Int = getColumnIndexOrThrow(_stmt, "source")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
+        val _result: FoodItemEntity?
+        if (_stmt.step()) {
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpName: String
+          _tmpName = _stmt.getText(_columnIndexOfName)
+          val _tmpCategory: String
+          _tmpCategory = _stmt.getText(_columnIndexOfCategory)
+          val _tmpServingLabel: String
+          _tmpServingLabel = _stmt.getText(_columnIndexOfServingLabel)
+          val _tmpServingGrams: Int
+          _tmpServingGrams = _stmt.getLong(_columnIndexOfServingGrams).toInt()
+          val _tmpCalories: Int
+          _tmpCalories = _stmt.getLong(_columnIndexOfCalories).toInt()
+          val _tmpProteinG: Double
+          _tmpProteinG = _stmt.getDouble(_columnIndexOfProteinG)
+          val _tmpCarbsG: Double
+          _tmpCarbsG = _stmt.getDouble(_columnIndexOfCarbsG)
+          val _tmpFatG: Double
+          _tmpFatG = _stmt.getDouble(_columnIndexOfFatG)
+          val _tmpFiberG: Double
+          _tmpFiberG = _stmt.getDouble(_columnIndexOfFiberG)
+          val _tmpSugarG: Double
+          _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
+          val _tmpSodiumMg: Int
+          _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpIsIndianFood: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfIsIndianFood).toInt()
+          _tmpIsIndianFood = _tmp != 0
+          val _tmpIsCustomRecipe: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfIsCustomRecipe).toInt()
+          _tmpIsCustomRecipe = _tmp_1 != 0
+          val _tmpIngredientsNote: String
+          _tmpIngredientsNote = _stmt.getText(_columnIndexOfIngredientsNote)
+          val _tmpBarcode: String
+          _tmpBarcode = _stmt.getText(_columnIndexOfBarcode)
+          val _tmpSource: String
+          _tmpSource = _stmt.getText(_columnIndexOfSource)
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
+          _result = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote,_tmpBarcode,_tmpSource,_tmpImageUrl,_tmpLocalPhotoPath)
+        } else {
+          _result = null
         }
         _result
       } finally {
@@ -518,6 +722,10 @@ public class NutritionDao_Impl(
         val _columnIndexOfIsIndianFood: Int = getColumnIndexOrThrow(_stmt, "isIndianFood")
         val _columnIndexOfIsCustomRecipe: Int = getColumnIndexOrThrow(_stmt, "isCustomRecipe")
         val _columnIndexOfIngredientsNote: Int = getColumnIndexOrThrow(_stmt, "ingredientsNote")
+        val _columnIndexOfBarcode: Int = getColumnIndexOrThrow(_stmt, "barcode")
+        val _columnIndexOfSource: Int = getColumnIndexOrThrow(_stmt, "source")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
         val _result: MutableList<FoodItemEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: FoodItemEntity
@@ -555,7 +763,15 @@ public class NutritionDao_Impl(
           _tmpIsCustomRecipe = _tmp_1 != 0
           val _tmpIngredientsNote: String
           _tmpIngredientsNote = _stmt.getText(_columnIndexOfIngredientsNote)
-          _item = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote)
+          val _tmpBarcode: String
+          _tmpBarcode = _stmt.getText(_columnIndexOfBarcode)
+          val _tmpSource: String
+          _tmpSource = _stmt.getText(_columnIndexOfSource)
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
+          _item = FoodItemEntity(_tmpId,_tmpName,_tmpCategory,_tmpServingLabel,_tmpServingGrams,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpIsIndianFood,_tmpIsCustomRecipe,_tmpIngredientsNote,_tmpBarcode,_tmpSource,_tmpImageUrl,_tmpLocalPhotoPath)
           _result.add(_item)
         }
         _result

@@ -107,6 +107,12 @@ data class AstraUiState(
     val aiBusy: Boolean = false,
     val hasGeminiKey: Boolean = false,
     val geminiApiKeyMasked: String = "",
+    val hasUsdaKey: Boolean = false,
+    val usdaApiKeyMasked: String = "",
+    val miniPlayerEnabled: Boolean = true,
+    val onlineFoodResults: List<FoodItemEntity> = emptyList(),
+    val searchingOnlineFoods: Boolean = false,
+    val scannedFoodItem: FoodItemEntity? = null,
     val pendingParsedMeal: ParsedMealResult? = null,
     val pendingPhotoEstimate: PhotoFoodEstimate? = null,
     val aiWeeklyInsights: List<String> = emptyList(),
@@ -178,9 +184,17 @@ private data class AiSlice(
     val messages: List<AiMessageEntity>,
     val busy: Boolean,
     val apiKey: String,
+    val usdaKey: String,
+    val miniPlayerEnabled: Boolean,
     val parsedMeal: ParsedMealResult?,
     val photoEstimate: PhotoFoodEstimate?,
     val weeklyInsights: List<String>
+)
+
+private data class NutritionSearchSlice(
+    val onlineResults: List<FoodItemEntity>,
+    val searching: Boolean,
+    val scannedFood: FoodItemEntity?
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -201,6 +215,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val focusIsBreakFlow = MutableStateFlow(false)
     private val aiBusyFlow = MutableStateFlow(false)
     private val geminiApiKeyFlow = MutableStateFlow(aiPrefs.getApiKey())
+    private val usdaApiKeyFlow = MutableStateFlow(aiPrefs.getUsdaApiKey())
+    private val miniPlayerEnabledFlow = MutableStateFlow(aiPrefs.isMiniPlayerEnabled())
+    private val onlineFoodResultsFlow = MutableStateFlow<List<FoodItemEntity>>(emptyList())
+    private val searchingOnlineFoodsFlow = MutableStateFlow(false)
+    private val scannedFoodFlow = MutableStateFlow<FoodItemEntity?>(null)
     private val parsedMealFlow = MutableStateFlow<ParsedMealResult?>(null)
     private val photoEstimateFlow = MutableStateFlow<PhotoFoodEstimate?>(null)
     private val aiWeeklyInsightsFlow = MutableStateFlow<List<String>>(emptyList())
@@ -210,7 +229,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            repo.ensureSeeded()
+            repo.ensureSeeded(getApplication())
         }
     }
 
@@ -330,6 +349,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         repo.aiMessages,
         aiBusyFlow,
         geminiApiKeyFlow,
+        usdaApiKeyFlow,
+        miniPlayerEnabledFlow,
         parsedMealFlow,
         photoEstimateFlow,
         aiWeeklyInsightsFlow
@@ -339,10 +360,20 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             messages = values[0] as List<AiMessageEntity>,
             busy = values[1] as Boolean,
             apiKey = values[2] as String,
-            parsedMeal = values[3] as ParsedMealResult?,
-            photoEstimate = values[4] as PhotoFoodEstimate?,
-            weeklyInsights = values[5] as List<String>
+            usdaKey = values[3] as String,
+            miniPlayerEnabled = values[4] as Boolean,
+            parsedMeal = values[5] as ParsedMealResult?,
+            photoEstimate = values[6] as PhotoFoodEstimate?,
+            weeklyInsights = values[7] as List<String>
         )
+    }
+
+    private val nutritionSearchFlow = combine(
+        onlineFoodResultsFlow,
+        searchingOnlineFoodsFlow,
+        scannedFoodFlow
+    ) { results, searching, scanned ->
+        NutritionSearchSlice(results, searching, scanned)
     }
 
     val uiState: StateFlow<AstraUiState> = combine(
@@ -352,7 +383,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         wellnessFlow,
         productivityFlow,
         focusTimerFlow,
-        aiFlow
+        aiFlow,
+        nutritionSearchFlow
     ) { values ->
         val core = values[0] as CoreSlice
         val workout = values[1] as WorkoutSlice
@@ -361,6 +393,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val prod = values[4] as ProductivitySlice
         val focus = values[5] as FocusTimerSlice
         val ai = values[6] as AiSlice
+        val nutSearch = values[7] as NutritionSearchSlice
 
         val p = core.profile
         val targets = p?.let {
@@ -460,6 +493,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             aiBusy = ai.busy,
             hasGeminiKey = ai.apiKey.isNotBlank(),
             geminiApiKeyMasked = if (ai.apiKey.length >= 6) "••••${ai.apiKey.takeLast(4)}" else "",
+            hasUsdaKey = ai.usdaKey.isNotBlank(),
+            usdaApiKeyMasked = if (ai.usdaKey.length >= 6) "••••${ai.usdaKey.takeLast(4)}" else "",
+            miniPlayerEnabled = ai.miniPlayerEnabled,
+            onlineFoodResults = nutSearch.onlineResults,
+            searchingOnlineFoods = nutSearch.searching,
+            scannedFoodItem = nutSearch.scannedFood,
             pendingParsedMeal = ai.parsedMeal,
             pendingPhotoEstimate = ai.photoEstimate,
             aiWeeklyInsights = ai.weeklyInsights,
@@ -579,7 +618,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         fatG: Double,
         fiberG: Double,
         ingredientsNote: String,
-        mealType: MealType?
+        mealType: MealType?,
+        localPhotoPath: String = ""
     ) {
         viewModelScope.launch {
             val id = repo.saveCustomRecipe(
@@ -590,7 +630,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 carbsG = carbsG,
                 fatG = fatG,
                 fiberG = fiberG,
-                ingredientsNote = ingredientsNote
+                ingredientsNote = ingredientsNote,
+                localPhotoPath = localPhotoPath
             )
             if (mealType != null) {
                 repo.logFoodItem(
@@ -607,14 +648,72 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                         fiberG = fiberG,
                         isIndianFood = true,
                         isCustomRecipe = true,
-                        ingredientsNote = ingredientsNote
+                        ingredientsNote = ingredientsNote,
+                        source = "CUSTOM_RECIPE",
+                        localPhotoPath = localPhotoPath
                     ),
                     mealType = mealType,
                     servings = 1.0,
                     epochDay = selectedDayFlow.value
                 )
+                AstraQuickWidgetProvider.refreshAll(getApplication())
             }
             bannerFlow.value = "Saved custom meal \"$name\""
+        }
+    }
+
+    fun searchOnlineFoods(query: String) {
+        val q = query.trim()
+        if (q.length < 2) {
+            onlineFoodResultsFlow.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            searchingOnlineFoodsFlow.value = true
+            try {
+                val results = repo.searchOnlineFoods(q, usdaApiKeyFlow.value)
+                onlineFoodResultsFlow.value = results
+                if (results.isEmpty()) {
+                    bannerFlow.value = "No online matches found for \"$q\""
+                }
+            } finally {
+                searchingOnlineFoodsFlow.value = false
+            }
+        }
+    }
+
+    fun clearOnlineFoodSearch() {
+        onlineFoodResultsFlow.value = emptyList()
+    }
+
+    fun lookupBarcode(barcode: String) {
+        viewModelScope.launch {
+            searchingOnlineFoodsFlow.value = true
+            try {
+                val found = repo.lookupOrFetchBarcode(barcode)
+                if (found != null) {
+                    scannedFoodFlow.value = found
+                } else {
+                    bannerFlow.value = "Product $barcode not found in Open Food Facts"
+                }
+            } finally {
+                searchingOnlineFoodsFlow.value = false
+            }
+        }
+    }
+
+    fun clearScannedFood() {
+        scannedFoodFlow.value = null
+    }
+
+    fun downloadExerciseDemo(exercise: ExerciseEntity) {
+        viewModelScope.launch {
+            val updated = repo.cacheExerciseDemo(getApplication(), exercise)
+            bannerFlow.value = if (updated != null) {
+                "Downloaded \"${exercise.name}\" for offline gym use"
+            } else {
+                "Could not download demo right now"
+            }
         }
     }
 
@@ -937,6 +1036,18 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         bannerFlow.value = if (cleaned.isNotBlank()) "Gemini API key saved locally" else "Gemini API key cleared"
     }
 
+    fun saveUsdaApiKey(key: String) {
+        val cleaned = key.trim()
+        aiPrefs.setUsdaApiKey(cleaned)
+        usdaApiKeyFlow.value = cleaned
+        bannerFlow.value = if (cleaned.isNotBlank()) "USDA API key saved locally" else "USDA API key cleared (using DEMO_KEY)"
+    }
+
+    fun setMiniPlayerEnabled(enabled: Boolean) {
+        aiPrefs.setMiniPlayerEnabled(enabled)
+        miniPlayerEnabledFlow.value = enabled
+    }
+
     fun askAiCoach(prompt: String) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || aiBusyFlow.value) return
@@ -1147,7 +1258,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             aiWeeklyInsightsFlow.value = emptyList()
             aiPrefs.clear()
             geminiApiKeyFlow.value = ""
+            usdaApiKeyFlow.value = ""
+            miniPlayerEnabledFlow.value = true
+            onlineFoodResultsFlow.value = emptyList()
+            scannedFoodFlow.value = null
             val app = getApplication<AstraApplication>()
+            com.astra.app.ui.components.AstraMediaHelper.clearCachedMedia(app)
             HydrationReminderWorker.cancel(app)
             WindDownReminderWorker.cancel(app)
             repo.wipeAllUserData()
