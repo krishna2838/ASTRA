@@ -184,6 +184,17 @@ data class DailyNutritionTotals(
     val macroEnergyProteinPct: Double
 )
 
+sealed interface OnlineSearchOutcome {
+    data class Success(val items: List<FoodItemEntity>) : OnlineSearchOutcome
+    data class Error(val message: String) : OnlineSearchOutcome
+}
+
+sealed interface BarcodeLookupOutcome {
+    data class Found(val item: FoodItemEntity) : BarcodeLookupOutcome
+    data class NotFound(val barcode: String) : BarcodeLookupOutcome
+    data class Error(val barcode: String, val message: String) : BarcodeLookupOutcome
+}
+
 object NutritionCalculations {
 
     private fun round1(v: Double): Double = ((v * 10.0).roundToInt() / 10.0)

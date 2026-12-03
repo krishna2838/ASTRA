@@ -15,7 +15,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="729"
+            line="839"
             column="42"/>
     </issue>
 
@@ -33,7 +33,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="1303"
+            line="1579"
             column="49"/>
     </issue>
 
@@ -776,6 +776,22 @@
         errorLine1="    modifier: Modifier = Modifier"
         errorLine2="    ~~~~~~~~">
         <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt"
+            line="797"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        severity="Warning"
+        message="Modifier parameter should be the first optional parameter"
+        category="Correctness"
+        priority="3"
+        summary="Guidelines for Modifier parameters in a Composable function"
+        explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#xA;- Be named `modifier`&#xA;- Have a type of `Modifier`&#xA;- Either have no default value, or have a default value of `Modifier`&#xA;- If optional, be the first optional parameter in the parameter list"
+        errorLine1="    modifier: Modifier = Modifier"
+        errorLine2="    ~~~~~~~~">
+        <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt"
             line="85"
             column="5"/>
@@ -877,6 +893,22 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
             line="1151"
             column="1"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Hint"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var selectedIdx by remember { mutableStateOf(0) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
+            line="571"
+            column="35"/>
     </issue>
 
     <issue
@@ -1249,7 +1281,7 @@
         errorLine2="        ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="705"
+            line="815"
             column="9"/>
     </issue>
 

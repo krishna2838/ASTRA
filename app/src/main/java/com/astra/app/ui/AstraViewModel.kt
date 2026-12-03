@@ -11,6 +11,8 @@ import com.astra.app.data.ai.ParsedMealResult
 import com.astra.app.data.ai.PhotoFoodEstimate
 import com.astra.app.data.ai.SmartCoachEngine
 import com.astra.app.data.local.entity.AiMessageEntity
+import com.astra.app.data.local.entity.AuthoredRecipeWithIngredients
+import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.FocusSessionEntity
 import com.astra.app.data.local.entity.FoodItemEntity
@@ -21,10 +23,14 @@ import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
+import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.RoutineWithExercises
+import com.astra.app.data.local.entity.SavedMealEntity
+import com.astra.app.data.local.entity.SavedMealWithItems
 import com.astra.app.data.local.entity.SessionExerciseWithSets
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.StepsLogEntity
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.local.entity.TaskSubTaskEntity
@@ -36,6 +42,9 @@ import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ActivityLevel
+import com.astra.app.data.model.AuthoredRecipeDraft
+import com.astra.app.data.model.BarcodeLookupOutcome
+import com.astra.app.data.model.CustomFoodDraft
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.GamificationCalculations
 import com.astra.app.data.model.GamificationSummary
@@ -43,6 +52,9 @@ import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HabitStats
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.NutritionCalculations
+import com.astra.app.data.model.OnlineSearchOutcome
+import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.MuscleGroup
@@ -66,6 +78,7 @@ import com.astra.app.data.model.WellnessCalculations
 import com.astra.app.data.repository.StartWorkoutResult
 import com.astra.app.data.repository.ToggleSessionSetResult
 import com.astra.app.data.repository.WorkoutReplaceMode
+import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.widget.AstraQuickWidgetProvider
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.widget.WidgetPrefs
@@ -147,17 +160,34 @@ data class AstraUiState(
     val rememberMusicChoice: Boolean = false,
     val onlineFoodResults: List<FoodItemEntity> = emptyList(),
     val searchingOnlineFoods: Boolean = false,
+    val onlineSearchError: String? = null,
     val scannedFoodItem: FoodItemEntity? = null,
+    val scannedFoodTargetEpochDay: Long? = null,
+    val scannedFoodTargetMeal: MealType = MealType.SNACK,
+    val scannedFoodLookupError: String? = null,
+    val scannedNotFoundBarcode: String? = null,
+    val allFoodLogs: List<FoodLogEntity> = emptyList(),
+    val savedMealsWithItems: List<SavedMealWithItems> = emptyList(),
+    val authoredRecipesWithIngredients: List<AuthoredRecipeWithIngredients> = emptyList(),
+    val exerciseEnergyForDay: List<ExerciseEnergyEntity> = emptyList(),
+    val allExerciseEnergy: List<ExerciseEnergyEntity> = emptyList(),
+    val nutritionGoalHistory: List<NutritionGoalHistoryEntity> = emptyList(),
+    val stepsLogs: List<StepsLogEntity> = emptyList(),
     val pendingParsedMeal: ParsedMealResult? = null,
     val pendingPhotoEstimate: PhotoFoodEstimate? = null,
     val aiWeeklyInsights: List<String> = emptyList(),
     val bannerMessage: String? = null
 ) {
     val totalCalories: Int get() = foodLogs.sumOf { it.calories }
+    val exerciseCaloriesForDay: Int get() = exerciseEnergyForDay.sumOf { it.caloriesBurned }
+    val netCalories: Int get() = totalCalories - exerciseCaloriesForDay
     val totalProteinG: Double get() = ((foodLogs.sumOf { it.proteinG }) * 10.0).roundToInt() / 10.0
     val totalCarbsG: Double get() = ((foodLogs.sumOf { it.carbsG }) * 10.0).roundToInt() / 10.0
     val totalFatG: Double get() = ((foodLogs.sumOf { it.fatG }) * 10.0).roundToInt() / 10.0
     val totalWaterMl: Int get() = waterLogs.sumOf { it.amountMl }
+    val foodLoggingStreak: Int get() = NutritionCalculations.computeFoodLoggingStreak(allFoodLogs)
+    val effectiveDayCalorieGoal: Int
+        get() = NutritionCalculations.effectiveGoalForDay(selectedEpochDay, nutritionGoalHistory, targets).first
     val moodForSelectedDay: MoodLogEntity? get() = moodLogs.firstOrNull { it.dateEpochDay == selectedEpochDay }
     val sleepForSelectedDay: SleepLogEntity? get() = sleepLogs.firstOrNull { it.dateEpochDay == selectedEpochDay }
 }
@@ -242,7 +272,18 @@ private data class AiSlice(
 private data class NutritionSearchSlice(
     val onlineResults: List<FoodItemEntity>,
     val searching: Boolean,
-    val scannedFood: FoodItemEntity?
+    val onlineError: String?,
+    val scannedFood: FoodItemEntity?,
+    val scannedTargetEpochDay: Long?,
+    val scannedTargetMeal: MealType,
+    val scannedLookupError: String?,
+    val scannedNotFoundBarcode: String?,
+    val savedMeals: List<SavedMealWithItems>,
+    val authoredRecipes: List<AuthoredRecipeWithIngredients>,
+    val exerciseForDay: List<ExerciseEnergyEntity>,
+    val allExercise: List<ExerciseEnergyEntity>,
+    val goalHistory: List<NutritionGoalHistoryEntity>,
+    val stepsLogs: List<StepsLogEntity>
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -276,10 +317,16 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val taskReminderBannerDismissedFlow = MutableStateFlow(aiPrefs.isTaskReminderBannerDismissed())
     private val onlineFoodResultsFlow = MutableStateFlow<List<FoodItemEntity>>(emptyList())
     private val searchingOnlineFoodsFlow = MutableStateFlow(false)
+    private val onlineSearchErrorFlow = MutableStateFlow<String?>(null)
     private val scannedFoodFlow = MutableStateFlow<FoodItemEntity?>(null)
+    private val scannedFoodTargetDayFlow = MutableStateFlow<Long?>(null)
+    private val scannedFoodTargetMealFlow = MutableStateFlow(MealType.SNACK)
+    private val scannedFoodLookupErrorFlow = MutableStateFlow<String?>(null)
+    private val scannedNotFoundBarcodeFlow = MutableStateFlow<String?>(null)
     private val parsedMealFlow = MutableStateFlow<ParsedMealResult?>(null)
     private val photoEstimateFlow = MutableStateFlow<PhotoFoodEstimate?>(null)
     private val aiWeeklyInsightsFlow = MutableStateFlow<List<String>>(emptyList())
+    private val quickAddDedupMap = mutableMapOf<String, Long>()
 
     private var timerJob: Job? = null
     private var focusTimerJob: Job? = null
@@ -318,6 +365,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val waterLogsForDay = selectedDayFlow.flatMapLatest { day ->
         repo.observeWaterLogsForDay(day)
+    }
+
+    private val exerciseEnergyForDay = selectedDayFlow.flatMapLatest { day ->
+        repo.observeExerciseEnergyForDay(day)
     }
 
     private val activeSessionSets = repo.activeSession.flatMapLatest { session ->
@@ -491,12 +542,55 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private val nutritionMetaFlow = combine(
+        repo.savedMealsWithItems,
+        repo.authoredRecipesWithIngredients,
+        exerciseEnergyForDay,
+        repo.allExerciseEnergy,
+        repo.nutritionGoalHistory,
+        repo.allStepsLogs
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        arrayOf(
+            values[0] as List<SavedMealWithItems>,
+            values[1] as List<AuthoredRecipeWithIngredients>,
+            values[2] as List<ExerciseEnergyEntity>,
+            values[3] as List<ExerciseEnergyEntity>,
+            values[4] as List<NutritionGoalHistoryEntity>,
+            values[5] as List<StepsLogEntity>
+        )
+    }
+
     private val nutritionSearchFlow = combine(
         onlineFoodResultsFlow,
         searchingOnlineFoodsFlow,
-        scannedFoodFlow
-    ) { results, searching, scanned ->
-        NutritionSearchSlice(results, searching, scanned)
+        onlineSearchErrorFlow,
+        scannedFoodFlow,
+        scannedFoodTargetDayFlow,
+        scannedFoodTargetMealFlow,
+        scannedFoodLookupErrorFlow,
+        scannedNotFoundBarcodeFlow,
+        nutritionMetaFlow
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val meta = values[8] as Array<Any>
+        @Suppress("UNCHECKED_CAST")
+        NutritionSearchSlice(
+            onlineResults = values[0] as List<FoodItemEntity>,
+            searching = values[1] as Boolean,
+            onlineError = values[2] as String?,
+            scannedFood = values[3] as FoodItemEntity?,
+            scannedTargetEpochDay = values[4] as Long?,
+            scannedTargetMeal = values[5] as MealType,
+            scannedLookupError = values[6] as String?,
+            scannedNotFoundBarcode = values[7] as String?,
+            savedMeals = meta[0] as List<SavedMealWithItems>,
+            authoredRecipes = meta[1] as List<AuthoredRecipeWithIngredients>,
+            exerciseForDay = meta[2] as List<ExerciseEnergyEntity>,
+            allExercise = meta[3] as List<ExerciseEnergyEntity>,
+            goalHistory = meta[4] as List<NutritionGoalHistoryEntity>,
+            stepsLogs = meta[5] as List<StepsLogEntity>
+        )
     }
 
     val uiState: StateFlow<AstraUiState> = combine(
@@ -634,7 +728,19 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             rememberMusicChoice = ai.rememberMusicChoice,
             onlineFoodResults = nutSearch.onlineResults,
             searchingOnlineFoods = nutSearch.searching,
+            onlineSearchError = nutSearch.onlineError,
             scannedFoodItem = nutSearch.scannedFood,
+            scannedFoodTargetEpochDay = nutSearch.scannedTargetEpochDay,
+            scannedFoodTargetMeal = nutSearch.scannedTargetMeal,
+            scannedFoodLookupError = nutSearch.scannedLookupError,
+            scannedNotFoundBarcode = nutSearch.scannedNotFoundBarcode,
+            allFoodLogs = prod.allFoodLogs,
+            savedMealsWithItems = nutSearch.savedMeals,
+            authoredRecipesWithIngredients = nutSearch.authoredRecipes,
+            exerciseEnergyForDay = nutSearch.exerciseForDay,
+            allExerciseEnergy = nutSearch.allExercise,
+            nutritionGoalHistory = nutSearch.goalHistory,
+            stepsLogs = nutSearch.stepsLogs,
             pendingParsedMeal = ai.parsedMeal,
             pendingPhotoEstimate = ai.photoEstimate,
             aiWeeklyInsights = ai.weeklyInsights,
@@ -645,6 +751,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AstraUiState(isLoading = true)
     )
+
+    fun selectEpochDay(epochDay: Long) {
+        selectedDayFlow.value = epochDay
+    }
 
     fun shiftSelectedDay(deltaDays: Long) {
         selectedDayFlow.value += deltaDays
@@ -723,9 +833,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun logWeight(weightKg: Double, note: String = "") {
+    fun logWeight(weightKg: Double, note: String = "", epochDay: Long = selectedDayFlow.value) {
         viewModelScope.launch {
-            repo.logWeight(weightKg, selectedDayFlow.value, note)
+            repo.logWeight(weightKg, epochDay, note)
             bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
         }
     }
@@ -734,10 +844,131 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.deleteWeight(log) }
     }
 
-    fun logFoodItem(item: FoodItemEntity, mealType: MealType, servings: Double) {
+    fun logFoodItem(
+        item: FoodItemEntity,
+        mealType: MealType,
+        servings: Double,
+        epochDay: Long = selectedDayFlow.value
+    ) {
+        val dedupKey = "${epochDay}_${mealType.name}_${item.id}_${item.name}_${servings}"
+        val now = System.currentTimeMillis()
+        val prev = quickAddDedupMap[dedupKey] ?: 0L
+        if (now - prev < 500L) return
+        quickAddDedupMap[dedupKey] = now
+
         viewModelScope.launch {
-            repo.logFoodItem(item, mealType, servings, selectedDayFlow.value)
+            repo.logFoodItem(item, mealType, servings, epochDay)
             AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Logged ${item.name} to ${mealType.label}"
+        }
+    }
+
+    fun updateFoodLogPortion(
+        log: FoodLogEntity,
+        newServings: Double,
+        newMealType: MealType = log.mealType
+    ) {
+        viewModelScope.launch {
+            repo.updateFoodLogPortion(log, newServings, newMealType)
+            AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Updated ${log.foodName}"
+        }
+    }
+
+    fun restoreFoodLog(log: FoodLogEntity) {
+        viewModelScope.launch {
+            repo.restoreFoodLog(log)
+            AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Restored ${log.foodName}"
+        }
+    }
+
+    fun copyMealToDestination(
+        sourceEpochDay: Long,
+        sourceMealType: MealType,
+        targetEpochDay: Long,
+        targetMealType: MealType
+    ) {
+        viewModelScope.launch {
+            val count = repo.copyMealToDestination(sourceEpochDay, sourceMealType, targetEpochDay, targetMealType)
+            AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = if (count > 0) {
+                "Copied $count item(s) into ${targetMealType.label}"
+            } else {
+                "Nothing to copy from selected meal"
+            }
+        }
+    }
+
+    fun clearMealForDay(epochDay: Long, mealType: MealType) {
+        viewModelScope.launch {
+            repo.clearMealForDay(epochDay, mealType)
+            AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Cleared ${mealType.label}"
+        }
+    }
+
+    fun saveSavedMeal(draft: SavedMealDraft) {
+        viewModelScope.launch {
+            repo.saveSavedMeal(draft)
+            bannerFlow.value = "Saved meal \"${draft.name.trim().ifEmpty { "Saved Meal" }}\""
+        }
+    }
+
+    fun logSavedMeal(
+        savedMeal: SavedMealWithItems,
+        mealType: MealType,
+        epochDay: Long = selectedDayFlow.value,
+        scaleFactor: Double = 1.0
+    ) {
+        viewModelScope.launch {
+            val count = repo.logSavedMeal(savedMeal, epochDay, mealType, scaleFactor)
+            AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Logged ${savedMeal.meal.name} ($count items) to ${mealType.label}"
+        }
+    }
+
+    fun deleteSavedMeal(meal: SavedMealEntity) {
+        viewModelScope.launch { repo.deleteSavedMeal(meal) }
+    }
+
+    fun saveAuthoredRecipe(
+        draft: AuthoredRecipeDraft,
+        logToMeal: MealType? = null,
+        epochDay: Long = selectedDayFlow.value,
+        servingsToLog: Double = 1.0
+    ) {
+        viewModelScope.launch {
+            val catalogFood = repo.saveAuthoredRecipe(draft)
+            if (logToMeal != null) {
+                repo.logFoodItem(catalogFood, logToMeal, servingsToLog, epochDay)
+                AstraQuickWidgetProvider.refreshAll(getApplication())
+                bannerFlow.value = "Saved & logged \"${catalogFood.name}\""
+            } else {
+                bannerFlow.value = "Saved recipe \"${catalogFood.name}\""
+            }
+        }
+    }
+
+    fun deleteAuthoredRecipe(recipeWithIngredients: AuthoredRecipeWithIngredients) {
+        viewModelScope.launch { repo.deleteAuthoredRecipe(recipeWithIngredients) }
+    }
+
+    fun saveCustomFood(
+        draft: CustomFoodDraft,
+        logToMeal: MealType? = null,
+        epochDay: Long = selectedDayFlow.value,
+        servingsToLog: Double = 1.0
+    ) {
+        viewModelScope.launch {
+            val food = repo.saveCustomFood(draft)
+            if (logToMeal != null) {
+                repo.logFoodItem(food, logToMeal, servingsToLog, epochDay)
+                AstraQuickWidgetProvider.refreshAll(getApplication())
+                bannerFlow.value = "Saved & logged \"${food.name}\""
+            } else {
+                bannerFlow.value = "Saved custom food \"${food.name}\""
+            }
         }
     }
 
@@ -747,12 +978,30 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         calories: Int,
         proteinG: Double,
         carbsG: Double,
-        fatG: Double
+        fatG: Double,
+        epochDay: Long = selectedDayFlow.value
     ) {
         viewModelScope.launch {
-            repo.logQuickFood(name, mealType, calories, proteinG, carbsG, fatG, selectedDayFlow.value)
+            repo.logQuickFood(name, mealType, calories, proteinG, carbsG, fatG, epochDay)
             AstraQuickWidgetProvider.refreshAll(getApplication())
+            bannerFlow.value = "Quick-added $name to ${mealType.label}"
         }
+    }
+
+    fun logExerciseEnergy(
+        title: String,
+        caloriesBurned: Int,
+        durationMinutes: Int = 30,
+        epochDay: Long = selectedDayFlow.value
+    ) {
+        viewModelScope.launch {
+            repo.logExerciseEnergy(epochDay, title, caloriesBurned, durationMinutes)
+            bannerFlow.value = "Logged exercise (-$caloriesBurned kcal)"
+        }
+    }
+
+    fun deleteExerciseEnergy(entry: ExerciseEnergyEntity) {
+        viewModelScope.launch { repo.deleteExerciseEnergy(entry) }
     }
 
     fun saveCustomRecipeAndLog(
@@ -812,15 +1061,24 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val q = query.trim()
         if (q.length < 2) {
             onlineFoodResultsFlow.value = emptyList()
+            onlineSearchErrorFlow.value = null
             return
         }
         viewModelScope.launch {
             searchingOnlineFoodsFlow.value = true
+            onlineSearchErrorFlow.value = null
             try {
-                val results = repo.searchOnlineFoods(q, usdaApiKeyFlow.value)
-                onlineFoodResultsFlow.value = results
-                if (results.isEmpty()) {
-                    bannerFlow.value = "No online matches found for \"$q\""
+                when (val outcome = repo.searchOnlineFoodsDetailed(q, usdaApiKeyFlow.value)) {
+                    is OnlineSearchOutcome.Success -> {
+                        onlineFoodResultsFlow.value = outcome.items
+                        if (outcome.items.isEmpty()) {
+                            onlineSearchErrorFlow.value = "No online matches found for \"$q\""
+                        }
+                    }
+                    is OnlineSearchOutcome.Error -> {
+                        onlineFoodResultsFlow.value = emptyList()
+                        onlineSearchErrorFlow.value = outcome.message
+                    }
                 }
             } finally {
                 searchingOnlineFoodsFlow.value = false
@@ -830,17 +1088,33 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearOnlineFoodSearch() {
         onlineFoodResultsFlow.value = emptyList()
+        onlineSearchErrorFlow.value = null
     }
 
-    fun lookupBarcode(barcode: String) {
+    fun lookupBarcode(
+        barcode: String,
+        targetEpochDay: Long = selectedDayFlow.value,
+        targetMealType: MealType = MealType.SNACK
+    ) {
+        scannedFoodTargetDayFlow.value = targetEpochDay
+        scannedFoodTargetMealFlow.value = targetMealType
+        scannedFoodLookupErrorFlow.value = null
+        scannedNotFoundBarcodeFlow.value = null
         viewModelScope.launch {
             searchingOnlineFoodsFlow.value = true
             try {
-                val found = repo.lookupOrFetchBarcode(barcode)
-                if (found != null) {
-                    scannedFoodFlow.value = found
-                } else {
-                    bannerFlow.value = "Product $barcode not found in Open Food Facts"
+                when (val res = repo.lookupOrFetchBarcodeDetailed(barcode)) {
+                    is BarcodeLookupOutcome.Found -> {
+                        scannedFoodFlow.value = res.item
+                    }
+                    is BarcodeLookupOutcome.NotFound -> {
+                        scannedNotFoundBarcodeFlow.value = res.barcode
+                        scannedFoodLookupErrorFlow.value = "Product ${res.barcode} not found in database."
+                    }
+                    is BarcodeLookupOutcome.Error -> {
+                        scannedNotFoundBarcodeFlow.value = res.barcode
+                        scannedFoodLookupErrorFlow.value = res.message
+                    }
                 }
             } finally {
                 searchingOnlineFoodsFlow.value = false
@@ -850,6 +1124,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearScannedFood() {
         scannedFoodFlow.value = null
+        scannedFoodLookupErrorFlow.value = null
+        scannedNotFoundBarcodeFlow.value = null
     }
 
     fun downloadExerciseDemo(exercise: ExerciseEntity) {
@@ -874,9 +1150,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun logWater(amountMl: Int, label: String) {
+    fun logWater(amountMl: Int, label: String, epochDay: Long = selectedDayFlow.value) {
         viewModelScope.launch {
-            repo.logWater(amountMl, label, selectedDayFlow.value)
+            repo.logWater(amountMl, label, epochDay)
             AstraQuickWidgetProvider.refreshAll(getApplication())
         }
     }
@@ -1655,7 +1931,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.clearAiMessages() }
     }
 
-    fun parseNaturalLanguageMeal(input: String) {
+    fun parseNaturalLanguageMeal(
+        input: String,
+        targetEpochDay: Long = selectedDayFlow.value,
+        fallbackMealType: MealType? = null,
+        sourceRoute: String = "NUTRITION"
+    ) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
         val catalog = uiState.value.foodCatalog
@@ -1664,7 +1945,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             aiBusyFlow.value = true
             try {
                 val key = geminiApiKeyFlow.value
-                val parsed = if (key.isNotBlank()) {
+                val parsedRaw = if (key.isNotBlank()) {
                     val system = "Parse food log text into strict JSON ONLY: " +
                         "{\"mealType\":\"BREAKFAST|LUNCH|DINNER|SNACK\",\"items\":[{\"name\":\"...\",\"servingLabel\":\"...\",\"servings\":1.0,\"calories\":100,\"proteinG\":5.0,\"carbsG\":15.0,\"fatG\":2.0}]}. " +
                         "Use realistic Indian home-cooked portions when applicable."
@@ -1678,7 +1959,16 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     SmartCoachEngine.parseNaturalLanguageMealOffline(trimmed, catalog)
                 }
-                parsedMealFlow.value = parsed
+                val finalMeal = if (fallbackMealType != null && !Regex("\\b(breakfast|lunch|dinner|snack|snacks|morning|night)\\b", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)) {
+                    fallbackMealType
+                } else {
+                    parsedRaw.mealType
+                }
+                parsedMealFlow.value = parsedRaw.copy(
+                    mealType = finalMeal,
+                    targetEpochDay = targetEpochDay,
+                    sourceRoute = sourceRoute
+                )
             } finally {
                 aiBusyFlow.value = false
             }
@@ -1690,11 +1980,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun confirmParsedMeal(mealType: MealType, items: List<com.astra.app.data.ai.ParsedMealEntry>) {
+        val targetDay = parsedMealFlow.value?.targetEpochDay ?: selectedDayFlow.value
+        val validItems = items.filter { it.name.isNotBlank() && it.calories > 0 }
         viewModelScope.launch {
-            items.forEach { entry ->
+            validItems.forEach { entry ->
                 val catalogMatch = entry.matchedCatalogItem
-                if (catalogMatch != null && entry.calories == (catalogMatch.calories * entry.servings).toInt()) {
-                    repo.logFoodItem(catalogMatch, mealType, entry.servings, selectedDayFlow.value)
+                if (catalogMatch != null && NutritionCalculations.isSameScaledDouble(entry.calories.toDouble(), catalogMatch.calories * entry.servings)) {
+                    repo.logFoodItem(catalogMatch, mealType, entry.servings, targetDay)
                 } else {
                     repo.logQuickFood(
                         name = entry.name,
@@ -1703,57 +1995,72 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                         proteinG = entry.proteinG,
                         carbsG = entry.carbsG,
                         fatG = entry.fatG,
-                        epochDay = selectedDayFlow.value
+                        epochDay = targetDay
                     )
                 }
             }
             parsedMealFlow.value = null
             AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Logged ${items.size} item(s) to ${mealType.label}"
+            if (validItems.isNotEmpty()) {
+                bannerFlow.value = "Logged ${validItems.size} item(s) to ${mealType.label}"
+            }
         }
     }
 
-    fun analyzeFoodPhoto(jpegBytes: ByteArray, hint: String = "") {
+    fun analyzeFoodPhoto(
+        jpegBytes: ByteArray,
+        hint: String = "",
+        targetEpochDay: Long = selectedDayFlow.value,
+        targetMealType: MealType = MealType.LUNCH
+    ) {
         viewModelScope.launch {
             aiBusyFlow.value = true
             try {
+                val savedPath = AstraMediaHelper.saveRecipePhotoBytes(getApplication(), jpegBytes) ?: ""
                 val key = geminiApiKeyFlow.value
                 val estimate = if (key.isNotBlank()) {
                     when (val res = GeminiApiClient.analyzeFoodImage(key, jpegBytes, hint)) {
                         is GeminiResult.Success ->
                             SmartCoachEngine.parsePhotoEstimateJson(res.text)
                                 ?: PhotoFoodEstimate(
-                                    name = hint.ifBlank { "Plate Meal" },
+                                    name = hint,
                                     servingLabel = "1 plate",
-                                    calories = 420,
-                                    proteinG = 18.0,
-                                    carbsG = 52.0,
-                                    fatG = 14.0,
-                                    confidenceNote = "Could not parse AI response — edit values before logging."
+                                    calories = 0,
+                                    proteinG = 0.0,
+                                    carbsG = 0.0,
+                                    fatG = 0.0,
+                                    confidenceNote = "Could not parse AI response — enter food details manually below (no values invented).",
+                                    isManualFallback = true
                                 )
                         is GeminiResult.Error ->
                             PhotoFoodEstimate(
-                                name = hint.ifBlank { "Plate Meal" },
+                                name = hint,
                                 servingLabel = "1 plate",
-                                calories = 420,
-                                proteinG = 18.0,
-                                carbsG = 52.0,
-                                fatG = 14.0,
-                                confidenceNote = "Gemini unavailable (${res.message}) — adjust estimate manually."
+                                calories = 0,
+                                proteinG = 0.0,
+                                carbsG = 0.0,
+                                fatG = 0.0,
+                                confidenceNote = "Gemini unavailable (${res.message}) — enter food details manually below.",
+                                isManualFallback = true
                             )
                     }
                 } else {
                     PhotoFoodEstimate(
-                        name = hint.ifBlank { "Home Plate Meal" },
+                        name = hint,
                         servingLabel = "1 plate",
-                        calories = 450,
-                        proteinG = 18.0,
-                        carbsG = 55.0,
-                        fatG = 15.0,
-                        confidenceNote = "Offline mode: add a Gemini API key in Settings for auto vision recognition, or edit values below."
+                        calories = 0,
+                        proteinG = 0.0,
+                        carbsG = 0.0,
+                        fatG = 0.0,
+                        confidenceNote = "No Gemini AI key configured — enter meal details manually below (no estimate invented).",
+                        isManualFallback = true
                     )
                 }
-                photoEstimateFlow.value = estimate
+                photoEstimateFlow.value = estimate.copy(
+                    targetEpochDay = targetEpochDay,
+                    targetMealType = targetMealType,
+                    localPhotoPath = savedPath
+                )
             } finally {
                 aiBusyFlow.value = false
             }
@@ -1772,11 +2079,15 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         carbsG: Double,
         fatG: Double
     ) {
+        val current = photoEstimateFlow.value
+        val targetDay = current?.targetEpochDay ?: selectedDayFlow.value
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || calories <= 0) return
         viewModelScope.launch {
-            repo.logQuickFood(name, mealType, calories, proteinG, carbsG, fatG, selectedDayFlow.value)
+            repo.logQuickFood(trimmed, mealType, calories, proteinG, carbsG, fatG, targetDay)
             photoEstimateFlow.value = null
             AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Logged \"$name\" to ${mealType.label}"
+            bannerFlow.value = "Logged \"$trimmed\" to ${mealType.label}"
         }
     }
 
@@ -1835,7 +2146,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             taskReminderBannerDismissedFlow.value = false
             MediaPlaybackController.setPreferredPackage(null, app)
             onlineFoodResultsFlow.value = emptyList()
+            onlineSearchErrorFlow.value = null
             scannedFoodFlow.value = null
+            scannedFoodLookupErrorFlow.value = null
+            scannedNotFoundBarcodeFlow.value = null
             com.astra.app.ui.components.AstraMediaHelper.clearCachedMedia(app)
             HydrationReminderWorker.cancel(app)
             WindDownReminderWorker.cancel(app)

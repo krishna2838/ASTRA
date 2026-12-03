@@ -9,6 +9,9 @@ import com.astra.app.data.remote.NutritionApiClients
 import com.astra.app.data.remote.NutritionMappers
 import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.data.local.entity.AiMessageEntity
+import com.astra.app.data.local.entity.AuthoredRecipeEntity
+import com.astra.app.data.local.entity.AuthoredRecipeWithIngredients
+import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.local.entity.FoodLogEntity
@@ -19,14 +22,20 @@ import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
+import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
+import com.astra.app.data.local.entity.RecipeIngredientEntity
 import com.astra.app.data.local.entity.RoutineExerciseEntity
 import com.astra.app.data.local.entity.RoutineSetEntity
 import com.astra.app.data.local.entity.RoutineWithExercises
+import com.astra.app.data.local.entity.SavedMealEntity
+import com.astra.app.data.local.entity.SavedMealItemEntity
+import com.astra.app.data.local.entity.SavedMealWithItems
 import com.astra.app.data.local.entity.SessionExerciseEntity
 import com.astra.app.data.local.entity.SessionExerciseWithSets
 import com.astra.app.data.local.entity.SessionSetEntity
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.StepsLogEntity
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.local.entity.TaskSubTaskEntity
@@ -37,15 +46,22 @@ import com.astra.app.data.local.entity.WeightLogEntity
 import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
+import com.astra.app.data.model.AuthoredRecipeDraft
+import com.astra.app.data.model.BarcodeLookupOutcome
+import com.astra.app.data.model.CustomFoodDraft
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.NutrientFlags
+import com.astra.app.data.model.NutritionCalculations
+import com.astra.app.data.model.OnlineSearchOutcome
 import com.astra.app.data.model.PlannerDateTime
 import com.astra.app.data.model.RepMode
 import com.astra.app.data.model.RoutineEditorDraft
 import com.astra.app.data.model.RoutineTime
+import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
@@ -98,6 +114,11 @@ class AstraRepository(private val db: AstraDatabase) {
     val allWeights: Flow<List<WeightLogEntity>> = weightDao.observeAllWeights()
     val foodCatalog: Flow<List<FoodItemEntity>> = nutritionDao.observeFoodCatalog()
     val allFoodLogs: Flow<List<FoodLogEntity>> = nutritionDao.observeAllFoodLogs()
+    val savedMealsWithItems: Flow<List<SavedMealWithItems>> = nutritionDao.observeSavedMealsWithItems()
+    val authoredRecipesWithIngredients: Flow<List<AuthoredRecipeWithIngredients>> = nutritionDao.observeAuthoredRecipesWithIngredients()
+    val allExerciseEnergy: Flow<List<ExerciseEnergyEntity>> = nutritionDao.observeAllExerciseEnergy()
+    val nutritionGoalHistory: Flow<List<NutritionGoalHistoryEntity>> = nutritionDao.observeNutritionGoalHistory()
+    val allStepsLogs: Flow<List<StepsLogEntity>> = nutritionDao.observeAllSteps()
     val allWaterLogs: Flow<List<WaterLogEntity>> = hydrationDao.observeAllWaterLogs()
     val exercises: Flow<List<ExerciseEntity>> = workoutDao.observeExercises()
     val workoutPlans: Flow<List<WorkoutPlanEntity>> = workoutDao.observeWorkoutPlans()
@@ -124,6 +145,9 @@ class AstraRepository(private val db: AstraDatabase) {
 
     fun observeFoodLogsSince(startEpochDay: Long): Flow<List<FoodLogEntity>> =
         nutritionDao.observeFoodLogsSince(startEpochDay)
+
+    fun observeExerciseEnergyForDay(epochDay: Long): Flow<List<ExerciseEnergyEntity>> =
+        nutritionDao.observeExerciseEnergyForDay(epochDay)
 
     fun observeWaterLogsForDay(epochDay: Long): Flow<List<WaterLogEntity>> =
         hydrationDao.observeWaterLogsForDay(epochDay)
@@ -415,7 +439,8 @@ class AstraRepository(private val db: AstraDatabase) {
         epochDay: Long
     ) {
         val persistedId = if (item.id == 0L) cacheFoodItem(item) else item.id
-        val safeServings = servings.coerceAtLeast(0.1)
+        val safeServings = servings.coerceAtLeast(0.05)
+        val scaled = NutritionCalculations.scaleFoodItem(item, safeServings)
         nutritionDao.insertFoodLog(
             FoodLogEntity(
                 dateEpochDay = epochDay,
@@ -424,17 +449,370 @@ class AstraRepository(private val db: AstraDatabase) {
                 foodName = item.name,
                 servingLabel = item.servingLabel,
                 servings = safeServings,
-                calories = (item.calories * safeServings).roundToInt(),
-                proteinG = ((item.proteinG * safeServings) * 10.0).roundToInt() / 10.0,
-                carbsG = ((item.carbsG * safeServings) * 10.0).roundToInt() / 10.0,
-                fatG = ((item.fatG * safeServings) * 10.0).roundToInt() / 10.0,
-                fiberG = ((item.fiberG * safeServings) * 10.0).roundToInt() / 10.0,
-                sugarG = ((item.sugarG * safeServings) * 10.0).roundToInt() / 10.0,
-                sodiumMg = (item.sodiumMg * safeServings).roundToInt(),
+                calories = scaled.calories,
+                proteinG = scaled.proteinG,
+                carbsG = scaled.carbsG,
+                fatG = scaled.fatG,
+                fiberG = scaled.fiberG,
+                sugarG = scaled.sugarG,
+                sodiumMg = scaled.sodiumMg,
+                saturatedFatG = scaled.saturatedFatG,
+                polyFatG = scaled.polyFatG,
+                monoFatG = scaled.monoFatG,
+                transFatG = scaled.transFatG,
+                cholesterolMg = scaled.cholesterolMg,
+                nutrientPresenceFlags = scaled.nutrientPresenceFlags,
+                sourceTag = item.source,
                 imageUrl = item.imageUrl,
                 localPhotoPath = item.localPhotoPath
             )
         )
+    }
+
+    suspend fun updateFoodLogPortion(log: FoodLogEntity, newServings: Double, newMealType: MealType = log.mealType) {
+        val scaled = NutritionCalculations.scaleFoodLogPortion(log, newServings).copy(mealType = newMealType)
+        nutritionDao.updateFoodLog(scaled)
+    }
+
+    suspend fun restoreFoodLog(log: FoodLogEntity): Long =
+        nutritionDao.insertFoodLog(log.copy(id = 0))
+
+    suspend fun copyMealToDestination(
+        sourceEpochDay: Long,
+        sourceMealType: MealType,
+        targetEpochDay: Long,
+        targetMealType: MealType
+    ): Int {
+        if (sourceEpochDay == targetEpochDay && sourceMealType == targetMealType) return 0
+        return db.withTransaction {
+            val sourceRows = nutritionDao.getFoodLogsForDayAndMealOnce(sourceEpochDay, sourceMealType)
+            if (sourceRows.isEmpty()) return@withTransaction 0
+            val now = System.currentTimeMillis()
+            sourceRows.forEachIndexed { idx, row ->
+                nutritionDao.insertFoodLog(
+                    row.copy(
+                        id = 0,
+                        dateEpochDay = targetEpochDay,
+                        mealType = targetMealType,
+                        loggedAt = now + idx
+                    )
+                )
+            }
+            sourceRows.size
+        }
+    }
+
+    suspend fun clearMealForDay(epochDay: Long, mealType: MealType) {
+        nutritionDao.deleteFoodLogsForDayAndMeal(epochDay, mealType)
+    }
+
+    suspend fun saveSavedMeal(draft: SavedMealDraft): Long {
+        val trimmedName = draft.name.trim().ifEmpty { "Saved Meal" }
+        val now = System.currentTimeMillis()
+        return db.withTransaction {
+            val mealId = if (draft.editingMealId != null) {
+                nutritionDao.updateSavedMeal(
+                    SavedMealEntity(id = draft.editingMealId, name = trimmedName, createdAt = now, updatedAt = now)
+                )
+                nutritionDao.deleteSavedMealItemsForMeal(draft.editingMealId)
+                draft.editingMealId
+            } else {
+                nutritionDao.insertSavedMeal(
+                    SavedMealEntity(name = trimmedName, createdAt = now, updatedAt = now)
+                )
+            }
+            val lines = draft.lines.mapIndexed { idx, line ->
+                SavedMealItemEntity(
+                    savedMealId = mealId,
+                    foodItemId = line.foodItemId,
+                    position = idx,
+                    foodName = line.foodName,
+                    servingLabel = line.servingLabel,
+                    servings = line.servings.coerceAtLeast(0.05),
+                    baseCalories = line.baseCalories.coerceAtLeast(0),
+                    baseProteinG = line.baseProteinG.coerceAtLeast(0.0),
+                    baseCarbsG = line.baseCarbsG.coerceAtLeast(0.0),
+                    baseFatG = line.baseFatG.coerceAtLeast(0.0),
+                    baseFiberG = line.baseFiberG.coerceAtLeast(0.0),
+                    baseSugarG = line.baseSugarG.coerceAtLeast(0.0),
+                    baseSodiumMg = line.baseSodiumMg.coerceAtLeast(0),
+                    baseSaturatedFatG = line.baseSaturatedFatG,
+                    basePolyFatG = line.basePolyFatG,
+                    baseMonoFatG = line.baseMonoFatG,
+                    baseTransFatG = line.baseTransFatG,
+                    baseCholesterolMg = line.baseCholesterolMg,
+                    nutrientPresenceFlags = line.nutrientPresenceFlags,
+                    imageUrl = line.imageUrl,
+                    localPhotoPath = line.localPhotoPath
+                )
+            }
+            nutritionDao.insertSavedMealItems(lines)
+            mealId
+        }
+    }
+
+    suspend fun logSavedMeal(
+        savedMeal: SavedMealWithItems,
+        targetEpochDay: Long,
+        targetMealType: MealType,
+        scaleFactor: Double = 1.0
+    ): Int {
+        val factor = scaleFactor.coerceAtLeast(0.1)
+        return db.withTransaction {
+            val now = System.currentTimeMillis()
+            val lines = savedMeal.items.sortedBy { it.position }
+            lines.forEachIndexed { idx, line ->
+                val effServings = line.servings * factor
+                nutritionDao.insertFoodLog(
+                    FoodLogEntity(
+                        dateEpochDay = targetEpochDay,
+                        mealType = targetMealType,
+                        foodItemId = line.foodItemId,
+                        foodName = line.foodName,
+                        servingLabel = line.servingLabel,
+                        servings = ((effServings * 100.0).roundToInt() / 100.0),
+                        calories = (line.baseCalories * effServings).roundToInt(),
+                        proteinG = ((line.baseProteinG * effServings) * 10.0).roundToInt() / 10.0,
+                        carbsG = ((line.baseCarbsG * effServings) * 10.0).roundToInt() / 10.0,
+                        fatG = ((line.baseFatG * effServings) * 10.0).roundToInt() / 10.0,
+                        fiberG = ((line.baseFiberG * effServings) * 10.0).roundToInt() / 10.0,
+                        sugarG = ((line.baseSugarG * effServings) * 10.0).roundToInt() / 10.0,
+                        sodiumMg = (line.baseSodiumMg * effServings).roundToInt(),
+                        saturatedFatG = line.baseSaturatedFatG?.let { ((it * effServings) * 10.0).roundToInt() / 10.0 },
+                        polyFatG = line.basePolyFatG?.let { ((it * effServings) * 10.0).roundToInt() / 10.0 },
+                        monoFatG = line.baseMonoFatG?.let { ((it * effServings) * 10.0).roundToInt() / 10.0 },
+                        transFatG = line.baseTransFatG?.let { ((it * effServings) * 10.0).roundToInt() / 10.0 },
+                        cholesterolMg = line.baseCholesterolMg?.let { ((it * effServings) * 10.0).roundToInt() / 10.0 },
+                        nutrientPresenceFlags = line.nutrientPresenceFlags,
+                        sourceTag = "SAVED_MEAL",
+                        imageUrl = line.imageUrl,
+                        localPhotoPath = line.localPhotoPath,
+                        loggedAt = now + idx
+                    )
+                )
+            }
+            lines.size
+        }
+    }
+
+    suspend fun deleteSavedMeal(meal: SavedMealEntity) {
+        nutritionDao.deleteSavedMeal(meal)
+    }
+
+    suspend fun saveAuthoredRecipe(draft: AuthoredRecipeDraft): FoodItemEntity {
+        val trimmedName = draft.name.trim().ifEmpty { "Homemade Recipe" }
+        val safeYield = draft.yieldServings.coerceAtLeast(0.1)
+        val safeServing = draft.servingLabel.trim().ifEmpty { "1 serving" }
+        val totals = if (draft.ingredients.isNotEmpty()) {
+            NutritionCalculations.computeRecipePerServingTotals(draft.ingredients, safeYield)
+        } else {
+            val hasFib = draft.manualPerServingFiberG > 0.0
+            com.astra.app.data.model.ScaledNutrientSnapshot(
+                calories = (draft.manualPerServingCalories ?: 0).coerceAtLeast(0),
+                proteinG = (draft.manualPerServingProteinG ?: 0.0).coerceAtLeast(0.0),
+                carbsG = (draft.manualPerServingCarbsG ?: 0.0).coerceAtLeast(0.0),
+                fatG = (draft.manualPerServingFatG ?: 0.0).coerceAtLeast(0.0),
+                fiberG = draft.manualPerServingFiberG.coerceAtLeast(0.0),
+                sugarG = 0.0,
+                sodiumMg = 0,
+                saturatedFatG = null,
+                polyFatG = null,
+                monoFatG = null,
+                transFatG = null,
+                cholesterolMg = null,
+                nutrientPresenceFlags = NutrientFlags.buildFlags(hasFiber = hasFib)
+            )
+        }
+        val notesSummary = draft.notes.trim().ifEmpty {
+            draft.ingredients.joinToString(", ") { "${it.servings}x ${it.name}" }
+        }
+        val now = System.currentTimeMillis()
+        return db.withTransaction {
+            val catalogItemBase = FoodItemEntity(
+                id = draft.existingCatalogFoodId ?: 0L,
+                name = trimmedName,
+                category = "Custom Recipes",
+                servingLabel = safeServing,
+                servingGrams = 100,
+                calories = totals.calories,
+                proteinG = totals.proteinG,
+                carbsG = totals.carbsG,
+                fatG = totals.fatG,
+                fiberG = totals.fiberG,
+                sugarG = totals.sugarG,
+                sodiumMg = totals.sodiumMg,
+                saturatedFatG = totals.saturatedFatG,
+                polyFatG = totals.polyFatG,
+                monoFatG = totals.monoFatG,
+                transFatG = totals.transFatG,
+                cholesterolMg = totals.cholesterolMg,
+                isIndianFood = true,
+                isCustomRecipe = true,
+                isCustomFood = false,
+                isVerified = false,
+                nutrientPresenceFlags = totals.nutrientPresenceFlags,
+                ingredientsNote = notesSummary,
+                source = "CUSTOM_RECIPE",
+                localPhotoPath = draft.localPhotoPath
+            )
+            val catalogId = if (draft.existingCatalogFoodId != null) {
+                nutritionDao.updateFoodItem(catalogItemBase)
+                draft.existingCatalogFoodId
+            } else {
+                nutritionDao.insertFoodItem(catalogItemBase)
+            }
+
+            val recipeEntity = AuthoredRecipeEntity(
+                id = draft.editingRecipeId ?: 0L,
+                name = trimmedName,
+                catalogFoodId = catalogId,
+                yieldServings = safeYield,
+                servingLabel = safeServing,
+                notes = notesSummary,
+                localPhotoPath = draft.localPhotoPath,
+                createdAt = now,
+                updatedAt = now
+            )
+            val recipeId = if (draft.editingRecipeId != null) {
+                nutritionDao.updateAuthoredRecipe(recipeEntity)
+                nutritionDao.deleteRecipeIngredientsForRecipe(draft.editingRecipeId)
+                draft.editingRecipeId
+            } else {
+                nutritionDao.insertAuthoredRecipe(recipeEntity)
+            }
+
+            val ingRows = draft.ingredients.mapIndexed { idx, ing ->
+                RecipeIngredientEntity(
+                    recipeId = recipeId,
+                    foodItemId = ing.foodItemId,
+                    position = idx,
+                    ingredientName = ing.name,
+                    servingLabel = ing.servingLabel,
+                    servings = ing.servings.coerceAtLeast(0.05),
+                    baseCalories = ing.baseCalories.coerceAtLeast(0),
+                    baseProteinG = ing.baseProteinG.coerceAtLeast(0.0),
+                    baseCarbsG = ing.baseCarbsG.coerceAtLeast(0.0),
+                    baseFatG = ing.baseFatG.coerceAtLeast(0.0),
+                    baseFiberG = ing.baseFiberG.coerceAtLeast(0.0),
+                    baseSugarG = ing.baseSugarG.coerceAtLeast(0.0),
+                    baseSodiumMg = ing.baseSodiumMg.coerceAtLeast(0),
+                    baseSaturatedFatG = ing.baseSaturatedFatG,
+                    basePolyFatG = ing.basePolyFatG,
+                    baseMonoFatG = ing.baseMonoFatG,
+                    baseTransFatG = ing.baseTransFatG,
+                    baseCholesterolMg = ing.baseCholesterolMg,
+                    nutrientPresenceFlags = ing.nutrientPresenceFlags
+                )
+            }
+            nutritionDao.insertRecipeIngredients(ingRows)
+            catalogItemBase.copy(id = catalogId)
+        }
+    }
+
+    suspend fun deleteAuthoredRecipe(recipeWithIngredients: AuthoredRecipeWithIngredients) {
+        db.withTransaction {
+            val catalogId = recipeWithIngredients.recipe.catalogFoodId
+            nutritionDao.deleteAuthoredRecipe(recipeWithIngredients.recipe)
+            if (catalogId != null) {
+                nutritionDao.getFoodItemByIdOnce(catalogId)?.let { item ->
+                    if (item.isCustomRecipe) nutritionDao.deleteFoodItem(item)
+                }
+            }
+        }
+    }
+
+    suspend fun saveCustomFood(draft: CustomFoodDraft): FoodItemEntity {
+        val trimmedName = draft.name.trim().ifEmpty { "Custom Food" }
+        val flags = NutrientFlags.buildFlags(
+            hasFiber = draft.fiberG != null,
+            hasSugar = draft.sugarG != null,
+            hasSodium = draft.sodiumMg != null,
+            hasSatFat = draft.saturatedFatG != null,
+            hasPolyFat = draft.polyFatG != null,
+            hasMonoFat = draft.monoFatG != null,
+            hasTransFat = draft.transFatG != null,
+            hasCholesterol = draft.cholesterolMg != null
+        )
+        val entity = FoodItemEntity(
+            id = draft.editingFoodId ?: 0L,
+            name = trimmedName,
+            category = draft.category.trim().ifEmpty { "Custom Foods" },
+            servingLabel = draft.servingLabel.trim().ifEmpty { "1 serving" },
+            servingGrams = draft.servingGrams.coerceAtLeast(1),
+            calories = draft.calories.coerceAtLeast(0),
+            proteinG = draft.proteinG.coerceAtLeast(0.0),
+            carbsG = draft.carbsG.coerceAtLeast(0.0),
+            fatG = draft.fatG.coerceAtLeast(0.0),
+            fiberG = (draft.fiberG ?: 0.0).coerceAtLeast(0.0),
+            sugarG = (draft.sugarG ?: 0.0).coerceAtLeast(0.0),
+            sodiumMg = (draft.sodiumMg ?: 0).coerceAtLeast(0),
+            saturatedFatG = draft.saturatedFatG?.coerceAtLeast(0.0),
+            polyFatG = draft.polyFatG?.coerceAtLeast(0.0),
+            monoFatG = draft.monoFatG?.coerceAtLeast(0.0),
+            transFatG = draft.transFatG?.coerceAtLeast(0.0),
+            cholesterolMg = draft.cholesterolMg?.coerceAtLeast(0.0),
+            isIndianFood = false,
+            isCustomRecipe = false,
+            isCustomFood = true,
+            isVerified = false,
+            nutrientPresenceFlags = flags,
+            source = "CUSTOM_FOOD",
+            localPhotoPath = draft.localPhotoPath
+        )
+        val id = if (draft.editingFoodId != null) {
+            nutritionDao.updateFoodItem(entity)
+            draft.editingFoodId
+        } else {
+            nutritionDao.insertFoodItem(entity)
+        }
+        return entity.copy(id = id)
+    }
+
+    suspend fun logExerciseEnergy(
+        epochDay: Long,
+        title: String,
+        caloriesBurned: Int,
+        durationMinutes: Int = 30,
+        workoutSessionId: Long? = null,
+        originKey: String? = null
+    ): Long {
+        val cleanOrigin = originKey?.takeIf { it.isNotBlank() }
+        if (cleanOrigin != null) {
+            val existing = nutritionDao.findExerciseEnergyByOrigin(cleanOrigin)
+            if (existing != null) return existing.id
+        }
+        return nutritionDao.insertExerciseEnergy(
+            ExerciseEnergyEntity(
+                dateEpochDay = epochDay,
+                title = title.trim().ifEmpty { "Exercise" },
+                caloriesBurned = caloriesBurned.coerceAtLeast(0),
+                durationMinutes = durationMinutes.coerceAtLeast(1),
+                workoutSessionId = workoutSessionId,
+                originKey = cleanOrigin
+            )
+        )
+    }
+
+    suspend fun deleteExerciseEnergy(entry: ExerciseEnergyEntity) {
+        nutritionDao.deleteExerciseEnergy(entry)
+    }
+
+    suspend fun saveNutritionGoalHistory(entry: NutritionGoalHistoryEntity): Long =
+        nutritionDao.upsertNutritionGoalHistory(entry)
+
+    suspend fun logManualSteps(epochDay: Long, steps: Int) {
+        nutritionDao.upsertSteps(
+            StepsLogEntity(
+                dateEpochDay = epochDay,
+                steps = steps.coerceAtLeast(0),
+                source = "MANUAL",
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun clearStepsForDay(epochDay: Long) {
+        nutritionDao.deleteStepsForDay(epochDay)
     }
 
     suspend fun cacheFoodItem(item: FoodItemEntity): Long {
@@ -445,45 +823,65 @@ class AstraRepository(private val db: AstraDatabase) {
         return nutritionDao.insertFoodItem(item)
     }
 
-    suspend fun lookupOrFetchBarcode(barcode: String): FoodItemEntity? {
-        val clean = barcode.trim()
-        if (clean.isEmpty()) return null
-        nutritionDao.findFoodByBarcode(clean)?.let { return it }
+    suspend fun lookupOrFetchBarcode(barcode: String): FoodItemEntity? =
+        (lookupOrFetchBarcodeDetailed(barcode) as? BarcodeLookupOutcome.Found)?.item
 
-        val resp = runCatching { NutritionApiClients.openFoodFacts.getProductByBarcode(clean) }.getOrNull()
-        val product = resp?.takeIf { it.status == 1 }?.product ?: return null
-        val mapped = NutritionMappers.mapOffProductToFoodItem(product, clean) ?: return null
+    suspend fun lookupOrFetchBarcodeDetailed(barcode: String): BarcodeLookupOutcome {
+        val clean = barcode.trim()
+        if (clean.isEmpty()) return BarcodeLookupOutcome.NotFound("")
+        nutritionDao.findFoodByBarcode(clean)?.let { return BarcodeLookupOutcome.Found(it) }
+
+        val attempt = runCatching { NutritionApiClients.openFoodFacts.getProductByBarcode(clean) }
+        if (attempt.isFailure) {
+            return BarcodeLookupOutcome.Error(
+                barcode = clean,
+                message = "Offline or network error looking up barcode $clean"
+            )
+        }
+        val resp = attempt.getOrNull()
+        val product = resp?.takeIf { it.status == 1 }?.product
+            ?: return BarcodeLookupOutcome.NotFound(clean)
+        val mapped = NutritionMappers.mapOffProductToFoodItem(product, clean)
+            ?: return BarcodeLookupOutcome.NotFound(clean)
         val id = cacheFoodItem(mapped)
-        return mapped.copy(id = id)
+        return BarcodeLookupOutcome.Found(mapped.copy(id = id))
     }
 
-    suspend fun searchOnlineFoods(query: String, usdaApiKey: String): List<FoodItemEntity> {
+    suspend fun searchOnlineFoods(query: String, usdaApiKey: String): List<FoodItemEntity> =
+        when (val res = searchOnlineFoodsDetailed(query, usdaApiKey)) {
+            is OnlineSearchOutcome.Success -> res.items
+            is OnlineSearchOutcome.Error -> emptyList()
+        }
+
+    suspend fun searchOnlineFoodsDetailed(query: String, usdaApiKey: String): OnlineSearchOutcome {
         val q = query.trim()
-        if (q.length < 2) return emptyList()
+        if (q.length < 2) return OnlineSearchOutcome.Success(emptyList())
         val results = mutableListOf<FoodItemEntity>()
 
-        // 1. USDA FoodData Central (uses user key or DEMO_KEY fallback)
         val effectiveUsdaKey = usdaApiKey.trim().ifEmpty { "DEMO_KEY" }
-        val usdaResp = runCatching {
+        val usdaAttempt = runCatching {
             NutritionApiClients.usda.searchFoods(query = q, apiKey = effectiveUsdaKey, pageSize = 10)
-        }.getOrNull()
-        usdaResp?.foods.orEmpty().forEach { usdaFood ->
+        }
+        usdaAttempt.getOrNull()?.foods.orEmpty().forEach { usdaFood ->
             NutritionMappers.mapUsdaFoodToFoodItem(usdaFood)?.let { results.add(it) }
         }
 
-        // 2. Open Food Facts search (free, no key)
-        val offResp = runCatching {
+        val offAttempt = runCatching {
             NutritionApiClients.openFoodFacts.searchProducts(query = q)
-        }.getOrNull()
-        offResp?.products.orEmpty().take(10).forEach { prod ->
+        }
+        offAttempt.getOrNull()?.products.orEmpty().take(10).forEach { prod ->
             NutritionMappers.mapOffProductToFoodItem(prod)?.let { results.add(it) }
         }
 
-        // Cache top fetched results into Room so repeat lookups work offline
-        return results.distinctBy { it.name.lowercase() }.map { item ->
+        if (usdaAttempt.isFailure && offAttempt.isFailure) {
+            return OnlineSearchOutcome.Error("No network connection — check connection or add custom food below")
+        }
+
+        val cached = results.distinctBy { it.name.lowercase() }.map { item ->
             val id = cacheFoodItem(item)
             item.copy(id = id)
         }
+        return OnlineSearchOutcome.Success(cached)
     }
 
     suspend fun cacheExerciseDemo(context: Context, exercise: ExerciseEntity): ExerciseEntity? {
@@ -557,7 +955,7 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun deleteCustomFoodItem(item: FoodItemEntity) {
-        if (item.isCustomRecipe) {
+        if (item.isCustomRecipe || item.isCustomFood) {
             nutritionDao.deleteFoodItem(item)
         }
     }
@@ -1204,7 +1602,7 @@ class AstraRepository(private val db: AstraDatabase) {
         root.put(
             "customFoods",
             JSONArray().apply {
-                nutritionDao.getAllFoodItemsOnce().filter { it.isCustomRecipe }.forEach { f ->
+                nutritionDao.getAllFoodItemsOnce().filter { it.isCustomRecipe || it.isCustomFood }.forEach { f ->
                     put(JSONObject().apply {
                         put("name", f.name)
                         put("servingLabel", f.servingLabel)
@@ -1212,7 +1610,91 @@ class AstraRepository(private val db: AstraDatabase) {
                         put("proteinG", f.proteinG)
                         put("carbsG", f.carbsG)
                         put("fatG", f.fatG)
+                        put("isCustomRecipe", f.isCustomRecipe)
+                        put("isCustomFood", f.isCustomFood)
                         put("ingredientsNote", f.ingredientsNote)
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "savedMeals",
+            JSONArray().apply {
+                nutritionDao.getAllSavedMealsWithItemsOnce().forEach { sm ->
+                    put(JSONObject().apply {
+                        put("id", sm.meal.id)
+                        put("name", sm.meal.name)
+                        put("items", JSONArray().apply {
+                            sm.items.forEach { line ->
+                                put(JSONObject().apply {
+                                    put("foodName", line.foodName)
+                                    put("servingLabel", line.servingLabel)
+                                    put("servings", line.servings)
+                                    put("baseCalories", line.baseCalories)
+                                    put("baseProteinG", line.baseProteinG)
+                                    put("baseCarbsG", line.baseCarbsG)
+                                    put("baseFatG", line.baseFatG)
+                                })
+                            }
+                        })
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "authoredRecipes",
+            JSONArray().apply {
+                nutritionDao.getAllAuthoredRecipesWithIngredientsOnce().forEach { ar ->
+                    put(JSONObject().apply {
+                        put("id", ar.recipe.id)
+                        put("name", ar.recipe.name)
+                        put("yieldServings", ar.recipe.yieldServings)
+                        put("servingLabel", ar.recipe.servingLabel)
+                        put("notes", ar.recipe.notes)
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "exerciseEnergyLogs",
+            JSONArray().apply {
+                nutritionDao.getAllExerciseEnergyOnce().forEach { ex ->
+                    put(JSONObject().apply {
+                        put("dateEpochDay", ex.dateEpochDay)
+                        put("title", ex.title)
+                        put("caloriesBurned", ex.caloriesBurned)
+                        put("durationMinutes", ex.durationMinutes)
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "nutritionGoalHistory",
+            JSONArray().apply {
+                nutritionDao.getAllNutritionGoalHistoryOnce().forEach { g ->
+                    put(JSONObject().apply {
+                        put("effectiveEpochDay", g.effectiveEpochDay)
+                        put("calorieTarget", g.calorieTarget)
+                        put("proteinTargetG", g.proteinTargetG)
+                        put("carbsTargetG", g.carbsTargetG)
+                        put("fatTargetG", g.fatTargetG)
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "stepsLogs",
+            JSONArray().apply {
+                nutritionDao.getAllStepsOnce().forEach { st ->
+                    put(JSONObject().apply {
+                        put("dateEpochDay", st.dateEpochDay)
+                        put("steps", st.steps)
+                        put("source", st.source)
                     })
                 }
             }
@@ -1760,6 +2242,13 @@ class AstraRepository(private val db: AstraDatabase) {
         workoutDao.clearSets()
         workoutDao.clearSessions()
         nutritionDao.clearLogs()
+        nutritionDao.clearSavedMealItems()
+        nutritionDao.clearSavedMeals()
+        nutritionDao.clearRecipeIngredients()
+        nutritionDao.clearAuthoredRecipes()
+        nutritionDao.clearExerciseEnergyLogs()
+        nutritionDao.clearNutritionGoalHistory()
+        nutritionDao.clearStepsLogs()
         nutritionDao.clearCustomFoodItems()
         hydrationDao.clearAll()
         weightDao.clearAll()

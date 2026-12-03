@@ -1,17 +1,17 @@
-12-03 22:09:03.090 26093 26110 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
-12-03 22:09:03.312 26093 26109 D WM-SystemJobScheduler: Scheduling work ID 253b4ec0-2f28-466d-ae84-d28fa0ed810eJob ID 0
-12-03 22:09:03.318 26093 26109 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-03 22:09:03.322 26093 26115 D WM-Processor: Processor cancelling 253b4ec0-2f28-466d-ae84-d28fa0ed810e
-12-03 22:09:03.323 26093 26115 D WM-Processor: WorkerWrapper could not be found for 253b4ec0-2f28-466d-ae84-d28fa0ed810e
-12-03 22:09:03.325 26093 26115 D WM-GreedyScheduler: Cancelling work ID 253b4ec0-2f28-466d-ae84-d28fa0ed810e
-12-03 22:09:03.329 26093 26115 D WM-SystemJobScheduler: Scheduling work ID 3ed87ef2-fa0b-489b-8dfe-66ac542072b9Job ID 1
-12-03 22:09:03.332 26093 26115 D WM-Processor: Processor cancelling 3ed87ef2-fa0b-489b-8dfe-66ac542072b9
-12-03 22:09:03.332 26093 26115 D WM-Processor: WorkerWrapper could not be found for 3ed87ef2-fa0b-489b-8dfe-66ac542072b9
-12-03 22:09:03.334 26093 26115 D WM-GreedyScheduler: Cancelling work ID 3ed87ef2-fa0b-489b-8dfe-66ac542072b9
-12-03 22:09:03.340 26093 26109 D WM-SystemJobScheduler: Scheduling work ID 9728a110-49d0-4306-aa88-2d445d08f785Job ID 2
-12-03 22:09:03.343 26093 26109 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-03 22:09:03.346 26093 26109 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-03 22:09:03.351 26093 26116 D WM-Processor: Processor cancelling 9728a110-49d0-4306-aa88-2d445d08f785
-12-03 22:09:03.351 26093 26116 D WM-Processor: WorkerWrapper could not be found for 9728a110-49d0-4306-aa88-2d445d08f785
-12-03 22:09:03.352 26093 26116 D WM-GreedyScheduler: Cancelling work ID 9728a110-49d0-4306-aa88-2d445d08f785
-12-03 22:09:03.353 26093 26110 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-03 22:27:46.029 28068 28083 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-03 22:27:46.286 28068 28089 D WM-SystemJobScheduler: Scheduling work ID d7719e5f-a230-422f-8965-8828707119d8Job ID 0
+12-03 22:27:46.306 28068 28089 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-03 22:27:46.313 28068 28082 D WM-Processor: Processor cancelling d7719e5f-a230-422f-8965-8828707119d8
+12-03 22:27:46.313 28068 28082 D WM-Processor: WorkerWrapper could not be found for d7719e5f-a230-422f-8965-8828707119d8
+12-03 22:27:46.317 28068 28082 D WM-GreedyScheduler: Cancelling work ID d7719e5f-a230-422f-8965-8828707119d8
+12-03 22:27:46.325 28068 28082 D WM-SystemJobScheduler: Scheduling work ID 91e6a79f-1a19-453b-b62a-f9df8164100eJob ID 1
+12-03 22:27:46.327 28068 28082 D WM-Processor: Processor cancelling 91e6a79f-1a19-453b-b62a-f9df8164100e
+12-03 22:27:46.327 28068 28082 D WM-Processor: WorkerWrapper could not be found for 91e6a79f-1a19-453b-b62a-f9df8164100e
+12-03 22:27:46.329 28068 28082 D WM-GreedyScheduler: Cancelling work ID 91e6a79f-1a19-453b-b62a-f9df8164100e
+12-03 22:27:46.336 28068 28088 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-03 22:27:46.340 28068 28088 D WM-SystemJobScheduler: Scheduling work ID a09bdc4f-12a1-4892-9e61-8f20fdced73fJob ID 2
+12-03 22:27:46.346 28068 28088 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-03 22:27:46.353 28068 28082 D WM-Processor: Processor cancelling a09bdc4f-12a1-4892-9e61-8f20fdced73f
+12-03 22:27:46.353 28068 28082 D WM-Processor: WorkerWrapper could not be found for a09bdc4f-12a1-4892-9e61-8f20fdced73f
+12-03 22:27:46.356 28068 28082 D WM-GreedyScheduler: Cancelling work ID a09bdc4f-12a1-4892-9e61-8f20fdced73f
+12-03 22:27:46.358 28068 28083 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)

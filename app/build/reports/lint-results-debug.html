@@ -177,9 +177,9 @@ document.getElementById(id).style.display = 'none';
 <div class="mdl-layout mdl-js-layout mdl-layout--fixed-header">
   <header class="mdl-layout__header">
     <div class="mdl-layout__header-row">
-      <span class="mdl-layout-title">Lint Report: 151 warnings and 2 hints</span>
+      <span class="mdl-layout-title">Lint Report: 152 warnings and 3 hints</span>
       <div class="mdl-layout-spacer"></div>
-      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Thu Dec 03 22:09:34 IST 2026 by AGP (9.3.1)</nav>
+      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Thu Dec 03 22:28:25 IST 2026 by AGP (9.3.1)</nav>
     </div>
   </header>
   <div class="mdl-layout__drawer">
@@ -192,10 +192,10 @@ document.getElementById(id).style.display = 'none';
       <a class="mdl-navigation__link" href="#AndroidGradlePluginVersion"><i class="material-icons warning-icon">warning</i>Obsolete Android Gradle Plugin Version (2)</a>
       <a class="mdl-navigation__link" href="#GradleDependency"><i class="material-icons warning-icon">warning</i>Obsolete Gradle Dependency (15)</a>
       <a class="mdl-navigation__link" href="#NewerVersionAvailable"><i class="material-icons warning-icon">warning</i>Newer Library Versions Available (9)</a>
-      <a class="mdl-navigation__link" href="#ModifierParameter"><i class="material-icons warning-icon">warning</i>Guidelines for Modifier parameters in a Composable function (6)</a>
+      <a class="mdl-navigation__link" href="#ModifierParameter"><i class="material-icons warning-icon">warning</i>Guidelines for Modifier parameters in a Composable function (7)</a>
       <a class="mdl-navigation__link" href="#DataExtractionRules"><i class="material-icons warning-icon">warning</i>Missing data extraction rules (1)</a>
       <a class="mdl-navigation__link" href="#StaticFieldLeak"><i class="material-icons warning-icon">warning</i>Static Field Leaks (1)</a>
-      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (2)</a>
+      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (3)</a>
       <a class="mdl-navigation__link" href="#UnusedResources"><i class="material-icons warning-icon">warning</i>Unused resources (1)</a>
       <a class="mdl-navigation__link" href="#ButtonStyle"><i class="material-icons warning-icon">warning</i>Button should be borderless (3)</a>
       <a class="mdl-navigation__link" href="#SmallSp"><i class="material-icons warning-icon">warning</i>Text size is too small (7)</a>
@@ -235,7 +235,7 @@ document.getElementById(id).style.display = 'none';
 <td class="countColumn">9</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#NewerVersionAvailable">NewerVersionAvailable</a>: Newer Library Versions Available</td></tr>
 <tr>
-<td class="countColumn">6</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<td class="countColumn">7</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#ModifierParameter">ModifierParameter</a>: Guidelines for Modifier parameters in a Composable function</td></tr>
 <tr><td class="countColumn"></td><td class="categoryColumn"><a href="#Security">Security</a>
 </td></tr>
@@ -248,7 +248,7 @@ document.getElementById(id).style.display = 'none';
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#StaticFieldLeak">StaticFieldLeak</a>: Static Field Leaks</td></tr>
 <tr>
-<td class="countColumn">2</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<td class="countColumn">3</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#AutoboxingStateCreation">AutoboxingStateCreation</a>: <code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead.</td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
@@ -295,22 +295,22 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:729</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno">  726 </span>    <span class="keyword">fun</span> logWeight(weightKg: Double, note: String = <span class="string">""</span>) {
-<span class="lineno">  727 </span>        viewModelScope.launch {
-<span class="lineno">  728 </span>            repo.logWeight(weightKg, selectedDayFlow.value, note)
-<span class="caretline"><span class="lineno">  729 </span>            bannerFlow.value = <span class="string">"Logged ${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span><span class="string">} kg"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  730 </span>        }
-<span class="lineno">  731 </span>    }
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:839</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno">  836 </span>  <span class="keyword">fun</span> logWeight(weightKg: Double, note: String = <span class="string">""</span>, epochDay: Long = selectedDayFlow.value) {
+<span class="lineno">  837 </span>      viewModelScope.launch {
+<span class="lineno">  838 </span>          repo.logWeight(weightKg, epochDay, note)
+<span class="caretline"><span class="lineno">  839 </span>          bannerFlow.value = <span class="string">"Logged ${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span><span class="string">} kg"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  840 </span>      }
+<span class="lineno">  841 </span>  }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:1303</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 1300 </span>                factors = factors,
-<span class="lineno"> 1301 </span>                note = note
-<span class="lineno"> 1302 </span>            )
-<span class="caretline"><span class="lineno"> 1303 </span>            bannerFlow.value = <span class="string">"Sleep logged (${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, durationHours)</span><span class="string">}h)"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1304 </span>        }
-<span class="lineno"> 1305 </span>    }
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:1579</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 1576 </span>                factors = factors,
+<span class="lineno"> 1577 </span>                note = note
+<span class="lineno"> 1578 </span>            )
+<span class="caretline"><span class="lineno"> 1579 </span>            bannerFlow.value = <span class="string">"Sleep logged (${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, durationHours)</span><span class="string">}h)"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1580 </span>        }
+<span class="lineno"> 1581 </span>    }
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:301</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
@@ -975,6 +975,16 @@ Dismiss</button>            </div>
 <span class="lineno"> 47 </span>        localPhotoPath.isNotBlank() &amp;&amp; File(localPhotoPath).exists() -> File(localPhotoPath)
 </pre>
 
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt">../../src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt</a>:797</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  794 </span>    badge: String? = <span class="keyword">null</span>,
+<span class="lineno">  795 </span>    enabled: Boolean = <span class="keyword">true</span>,
+<span class="lineno">  796 </span>    onClick: () -> Unit,
+<span class="caretline"><span class="lineno">  797 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  798 </span>) {
+<span class="lineno">  799 </span>    Surface(
+<span class="lineno">  800 </span>        onClick = onClick,
+</pre>
+
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt">../../src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt</a>:85</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
 <span class="lineno">  82 </span>        onCreated: (ExerciseEntity) -> Unit
 <span class="lineno">  83 </span>    ) -> Unit,
@@ -1171,6 +1181,16 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt">../../src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt</a>:571</span>: <span class="message">Prefer <code>mutableIntStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
+<span class="lineno"> 568 </span>          .sortedWith(compareByDescending&lt;Pair&lt;Pair&lt;Long, MealType>, List&lt;FoodLogEntity>>> { it.first.first }.thenBy { it.first.second.ordinal })
+<span class="lineno"> 569 </span>          .take(<span class="number">12</span>)
+<span class="lineno"> 570 </span>  }
+<span class="caretline"><span class="lineno"> 571 </span>  <span class="keyword">var</span> selectedIdx by remember { <span class="warning">mutableStateOf</span>(<span class="number">0</span>) }&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 572 </span>
+<span class="lineno"> 573 </span>  AlertDialog(
+<span class="lineno"> 574 </span>      onDismissRequest = onDismiss,
+</pre>
+
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt">../../src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt</a>:89</span>: <span class="message">Prefer <code>mutableLongStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
 <span class="lineno">  86 </span>    <span class="keyword">var</span> showDonutPeriodMenu by remember { mutableStateOf(<span class="keyword">false</span>) }
 <span class="lineno">  87 </span>
@@ -1556,14 +1576,14 @@ Dismiss</button>            </div>
 <span class="lineno"> 74 </span>    companion <span class="keyword">object</span> {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:705</span>: <span class="message">Use the KTX extension function <code>SharedPreferences.edit</code> instead?</span><br /><pre class="errorlines">
-<span class="lineno">  702 </span>    }
-<span class="lineno">  703 </span>
-<span class="lineno">  704 </span>    private <span class="keyword">fun</span> persistThemePref(mode: ThemeMode) {
-<span class="caretline"><span class="lineno">  705 </span>        <span class="warning">getApplication&lt;AstraApplication>()</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  706 </span>            .getSharedPreferences(<span class="string">"astra_prefs"</span>, android.content.Context.MODE_PRIVATE)
-<span class="lineno">  707 </span>            .edit()
-<span class="lineno">  708 </span>            .putString(<span class="string">"theme_mode"</span>, mode.name)
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:815</span>: <span class="message">Use the KTX extension function <code>SharedPreferences.edit</code> instead?</span><br /><pre class="errorlines">
+<span class="lineno">  812 </span>    }
+<span class="lineno">  813 </span>
+<span class="lineno">  814 </span>    private <span class="keyword">fun</span> persistThemePref(mode: ThemeMode) {
+<span class="caretline"><span class="lineno">  815 </span>        <span class="warning">getApplication&lt;AstraApplication>()</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  816 </span>            .getSharedPreferences(<span class="string">"astra_prefs"</span>, android.content.Context.MODE_PRIVATE)
+<span class="lineno">  817 </span>            .edit()
+<span class="lineno">  818 </span>            .putString(<span class="string">"theme_mode"</span>, mode.name)
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/MainActivity.kt">../../src/main/java/com/astra/app/MainActivity.kt</a>:122</span>: <span class="message">Use the KTX extension function <code>Int.toDrawable</code> instead?</span><br /><pre class="errorlines">

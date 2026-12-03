@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.PlannerStatisticsAndWidgetTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T16:33:44.169Z" hostname="Mac.bwrouter" time="0.022">
+<testsuite name="com.astra.app.PlannerStatisticsAndWidgetTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T16:57:38.875Z" hostname="Mac.bwrouter" time="0.003">
   <properties/>
-  <testcase name="undatedTasksIncludedInOverallAndAllTimeDonutAndHeatmapCountsByYear" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.012"/>
-  <testcase name="tieOnMostProductiveDayResolvesToEarliestDateAndEmptyWeekShowsDash" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.007"/>
-  <testcase name="plannerFixtureMatchesPhase05AcceptanceNumbers" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
-  <testcase name="widgetGalleryCoversAllFourFamiliesAndNineVariants" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.0"/>
+  <testcase name="undatedTasksIncludedInOverallAndAllTimeDonutAndHeatmapCountsByYear" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
+  <testcase name="tieOnMostProductiveDayResolvesToEarliestDateAndEmptyWeekShowsDash" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
+  <testcase name="plannerFixtureMatchesPhase05AcceptanceNumbers" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.0"/>
+  <testcase name="widgetGalleryCoversAllFourFamiliesAndNineVariants" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

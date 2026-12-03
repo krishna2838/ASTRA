@@ -1,7 +1,7 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-03T16:39:05.024261Z:
+# 2026-12-03T16:57:48.138292Z:
 test_suite_meta_data {
-  scheduled_test_case_count: 9
+  scheduled_test_case_count: 11
   device {
     id: "emulator-5554"
     friendly_name: "primary"
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly"
     start_time {
-      seconds: 1796315942
-      nanos: 796000000
+      seconds: 1796317065
+      nanos: 764000000
     }
     end_time {
-      seconds: 1796315942
-      nanos: 872000000
+      seconds: 1796317065
+      nanos: 841000000
     }
     device {
       id: "emulator-5554"
@@ -70,12 +70,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession"
     start_time {
-      seconds: 1796315942
-      nanos: 888000000
+      seconds: 1796317065
+      nanos: 853000000
     }
     end_time {
-      seconds: 1796315942
-      nanos: 999000000
+      seconds: 1796317065
+      nanos: 965000000
     }
     device {
       id: "emulator-5554"
@@ -126,11 +126,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign"
     start_time {
-      seconds: 1796315943
+      seconds: 1796317065
+      nanos: 966000000
     }
     end_time {
-      seconds: 1796315943
-      nanos: 282000000
+      seconds: 1796317066
+      nanos: 284000000
     }
     device {
       id: "emulator-5554"
@@ -181,12 +182,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "migration6To7PreservesExistingTasksAndSeedsCategories"
     start_time {
-      seconds: 1796315943
-      nanos: 283000000
+      seconds: 1796317066
+      nanos: 285000000
     }
     end_time {
-      seconds: 1796315943
-      nanos: 365000000
+      seconds: 1796317066
+      nanos: 443000000
     }
     device {
       id: "emulator-5554"
@@ -233,16 +234,128 @@ test_result {
 }
 test_result {
   test_case {
+    test_class: "Migration7To8AndNutritionTest"
+    test_package: "com.astra.app"
+    test_method: "savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly"
+    start_time {
+      seconds: 1796317066
+      nanos: 444000000
+    }
+    end_time {
+      seconds: 1796317066
+      nanos: 472000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.Migration7To8AndNutritionTest-savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "Migration7To8AndNutritionTest"
+    test_package: "com.astra.app"
+    test_method: "migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes"
+    start_time {
+      seconds: 1796317066
+      nanos: 474000000
+    }
+    end_time {
+      seconds: 1796317066
+      nanos: 592000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.Migration7To8AndNutritionTest-migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
     test_class: "PlannerWidgetsAndStatsInstrumentedTest"
     test_package: "com.astra.app"
     test_method: "extractDeepLinkParsesComposerCalendarAndTaskExtras"
     start_time {
-      seconds: 1796315943
-      nanos: 365000000
+      seconds: 1796317066
+      nanos: 593000000
     }
     end_time {
-      seconds: 1796315943
-      nanos: 406000000
+      seconds: 1796317066
+      nanos: 595000000
     }
     device {
       id: "emulator-5554"
@@ -293,12 +406,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "widgetPrefsPersistAndConsumePendingPinPerWidgetId"
     start_time {
-      seconds: 1796315943
-      nanos: 407000000
+      seconds: 1796317066
+      nanos: 596000000
     }
     end_time {
-      seconds: 1796315943
-      nanos: 407000000
+      seconds: 1796317066
+      nanos: 596000000
     }
     device {
       id: "emulator-5554"
@@ -349,12 +462,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom"
     start_time {
-      seconds: 1796315943
-      nanos: 407000000
+      seconds: 1796317066
+      nanos: 599000000
     }
     end_time {
-      seconds: 1796315944
-      nanos: 10000000
+      seconds: 1796317067
+      nanos: 146000000
     }
     device {
       id: "emulator-5554"
@@ -405,12 +518,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "scopedQueriesAndRevokedAccessClearStaleMetadata"
     start_time {
-      seconds: 1796315944
-      nanos: 11000000
+      seconds: 1796317067
+      nanos: 147000000
     }
     end_time {
-      seconds: 1796315944
-      nanos: 46000000
+      seconds: 1796317067
+      nanos: 177000000
     }
     device {
       id: "emulator-5554"
@@ -461,12 +574,12 @@ test_result {
     test_package: "com.astra.app"
     test_method: "rememberedMusicPreferencePersistsAndClearsCleanly"
     start_time {
-      seconds: 1796315944
-      nanos: 52000000
+      seconds: 1796317067
+      nanos: 178000000
     }
     end_time {
-      seconds: 1796315944
-      nanos: 55000000
+      seconds: 1796317067
+      nanos: 179000000
     }
     device {
       id: "emulator-5554"

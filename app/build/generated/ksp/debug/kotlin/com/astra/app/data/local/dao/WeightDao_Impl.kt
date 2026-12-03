@@ -34,14 +34,15 @@ public class WeightDao_Impl(
   init {
     this.__db = __db
     this.__insertAdapterOfWeightLogEntity = object : EntityInsertAdapter<WeightLogEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `weight_logs` (`id`,`dateEpochDay`,`weightKg`,`note`,`loggedAt`) VALUES (nullif(?, 0),?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `weight_logs` (`id`,`dateEpochDay`,`weightKg`,`note`,`photoPath`,`loggedAt`) VALUES (nullif(?, 0),?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: WeightLogEntity) {
         statement.bindLong(1, entity.id)
         statement.bindLong(2, entity.dateEpochDay)
         statement.bindDouble(3, entity.weightKg)
         statement.bindText(4, entity.note)
-        statement.bindLong(5, entity.loggedAt)
+        statement.bindText(5, entity.photoPath)
+        statement.bindLong(6, entity.loggedAt)
       }
     }
     this.__deleteAdapterOfWeightLogEntity = object : EntityDeleteOrUpdateAdapter<WeightLogEntity>() {
@@ -71,6 +72,7 @@ public class WeightDao_Impl(
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
+        val _columnIndexOfPhotoPath: Int = getColumnIndexOrThrow(_stmt, "photoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<WeightLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -83,9 +85,11 @@ public class WeightDao_Impl(
           _tmpWeightKg = _stmt.getDouble(_columnIndexOfWeightKg)
           val _tmpNote: String
           _tmpNote = _stmt.getText(_columnIndexOfNote)
+          val _tmpPhotoPath: String
+          _tmpPhotoPath = _stmt.getText(_columnIndexOfPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = WeightLogEntity(_tmpId,_tmpDateEpochDay,_tmpWeightKg,_tmpNote,_tmpLoggedAt)
+          _item = WeightLogEntity(_tmpId,_tmpDateEpochDay,_tmpWeightKg,_tmpNote,_tmpPhotoPath,_tmpLoggedAt)
           _result.add(_item)
         }
         _result
@@ -104,6 +108,7 @@ public class WeightDao_Impl(
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
+        val _columnIndexOfPhotoPath: Int = getColumnIndexOrThrow(_stmt, "photoPath")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _result: MutableList<WeightLogEntity> = mutableListOf()
         while (_stmt.step()) {
@@ -116,9 +121,11 @@ public class WeightDao_Impl(
           _tmpWeightKg = _stmt.getDouble(_columnIndexOfWeightKg)
           val _tmpNote: String
           _tmpNote = _stmt.getText(_columnIndexOfNote)
+          val _tmpPhotoPath: String
+          _tmpPhotoPath = _stmt.getText(_columnIndexOfPhotoPath)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = WeightLogEntity(_tmpId,_tmpDateEpochDay,_tmpWeightKg,_tmpNote,_tmpLoggedAt)
+          _item = WeightLogEntity(_tmpId,_tmpDateEpochDay,_tmpWeightKg,_tmpNote,_tmpPhotoPath,_tmpLoggedAt)
           _result.add(_item)
         }
         _result

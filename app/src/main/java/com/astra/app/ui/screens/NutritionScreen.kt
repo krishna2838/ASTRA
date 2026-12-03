@@ -1,15 +1,20 @@
 package com.astra.app.ui.screens
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,114 +30,224 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.DinnerDining
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.FreeBreakfast
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.LunchDining
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import com.astra.app.ui.components.AstraMediaHelper
-import com.astra.app.ui.components.BarcodeScannerDialog
-import com.astra.app.ui.components.BentoCard
-import com.astra.app.ui.components.FoodVisualThumbnail
-import com.astra.app.ui.components.MacroProgressBar
-import com.astra.app.ui.components.PillChip
-import com.astra.app.ui.components.ProfileAvatarButton
-import com.astra.app.ui.components.StatRing
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.astra.app.data.ai.ParsedMealEntry
+import com.astra.app.data.local.entity.AuthoredRecipeWithIngredients
+import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.local.entity.FoodLogEntity
+import com.astra.app.data.local.entity.SavedMealEntity
+import com.astra.app.data.local.entity.SavedMealWithItems
+import com.astra.app.data.model.AuthoredRecipeDraft
+import com.astra.app.data.model.CustomFoodDraft
+import com.astra.app.data.model.FoodPickerTab
 import com.astra.app.data.model.MealType
+import com.astra.app.data.model.NutritionCalculations
+import com.astra.app.data.model.PlannerStatistics
+import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.MacroProgressBar
+import com.astra.app.ui.components.BarcodeScannerDialog
+import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.CopyPreviousMealDialog
+import com.astra.app.ui.components.EditFoodLogDialog
+import com.astra.app.ui.components.FoodVisualThumbnail
+import com.astra.app.ui.components.FullFoodDiarySheet
+import com.astra.app.ui.components.MealFoodPickerSheet
+import com.astra.app.ui.components.NutritionDatePickerDialog
+import com.astra.app.ui.components.ProfileAvatarButton
+import com.astra.app.ui.components.QuickAddSheet
+import com.astra.app.ui.components.QuickExerciseEnergyDialog
+import com.astra.app.ui.components.QuickWaterLogDialog
+import com.astra.app.ui.components.QuickWeightLogDialog
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.max
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private enum class NutritionSubSection(val label: String, val icon: ImageVector) {
+    TODAY("Today", Icons.Default.Home),
+    PROGRESS("Progress", Icons.Default.BarChart),
+    MORE("More", Icons.Default.MoreHoriz)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NutritionScreen(
     state: AstraUiState,
-    onLogFoodItem: (FoodItemEntity, MealType, Double) -> Unit,
-    onLogQuickFood: (String, MealType, Int, Double, Double, Double) -> Unit,
-    onSaveCustomRecipeAndLog: (String, String, Int, Double, Double, Double, Double, String, MealType?, String) -> Unit,
+    onSelectEpochDay: (Long) -> Unit,
+    onShiftDay: (Long) -> Unit,
+    onLogFoodItem: (FoodItemEntity, MealType, Double, Long) -> Unit,
+    onUpdateFoodLogPortion: (FoodLogEntity, Double, MealType) -> Unit,
+    onLogQuickFood: (String, MealType, Int, Double, Double, Double, Long) -> Unit,
     onDeleteFoodLog: (FoodLogEntity) -> Unit,
-    onDeleteCustomRecipe: (FoodItemEntity) -> Unit,
+    onRestoreFoodLog: (FoodLogEntity) -> Unit,
+    onCopyMeal: (Long, MealType, Long, MealType) -> Unit,
+    onClearMeal: (Long, MealType) -> Unit,
+    onSaveSavedMeal: (SavedMealDraft) -> Unit,
+    onLogSavedMeal: (SavedMealWithItems, MealType, Long, Double) -> Unit,
+    onDeleteSavedMeal: (SavedMealEntity) -> Unit,
+    onSaveAuthoredRecipe: (AuthoredRecipeDraft, MealType?, Long) -> Unit,
+    onDeleteAuthoredRecipe: (AuthoredRecipeWithIngredients) -> Unit,
+    onSaveCustomFood: (CustomFoodDraft, MealType?, Long) -> Unit,
+    onDeleteCustomFood: (FoodItemEntity) -> Unit,
     onSearchOnlineFoods: (String) -> Unit,
     onClearOnlineSearch: () -> Unit,
-    onLookupBarcode: (String) -> Unit,
+    onLookupBarcode: (String, Long, MealType) -> Unit,
     onClearScannedFood: () -> Unit,
-    onParseNaturalLanguageMeal: (String) -> Unit,
+    onParseNaturalLanguageMeal: (String, Long, MealType?, String) -> Unit,
     onConfirmParsedMeal: (MealType, List<ParsedMealEntry>) -> Unit,
     onDismissParsedMeal: () -> Unit,
-    onAnalyzeFoodPhoto: (ByteArray, String) -> Unit,
+    onAnalyzeFoodPhoto: (ByteArray, String, Long, MealType) -> Unit,
     onConfirmPhotoEstimate: (String, MealType, Int, Double, Double, Double) -> Unit,
     onDismissPhotoEstimate: () -> Unit,
+    onLogWater: (Int, String, Long) -> Unit,
+    onLogWeight: (Double, String, Long) -> Unit,
+    onLogExerciseEnergy: (String, Int, Int, Long) -> Unit,
+    onDeleteExerciseEnergy: (ExerciseEnergyEntity) -> Unit,
+    onNavigateToWorkouts: () -> Unit,
+    onOpenWeeklyReport: () -> Unit,
+    onOpenBodyMetrics: () -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val targets = state.targets ?: return
     val context = LocalContext.current
-    var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
-    var showQuickAddDialog by remember { mutableStateOf<MealType?>(null) }
-    var showCustomRecipeDialog by remember { mutableStateOf(false) }
-    var showNaturalLanguageDialog by remember { mutableStateOf(false) }
-    var showPhotoSourceDialog by remember { mutableStateOf(false) }
-    var showBarcodeScanner by remember { mutableStateOf(false) }
-    var barcodeTargetMeal by remember { mutableStateOf(MealType.SNACK) }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            val baos = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-            onAnalyzeFoodPhoto(baos.toByteArray(), "")
+    var subSectionName by rememberSaveable { mutableStateOf(NutritionSubSection.TODAY.name) }
+    val subSection = remember(subSectionName) {
+        NutritionSubSection.entries.firstOrNull { it.name == subSectionName } ?: NutritionSubSection.TODAY
+    }
+
+    var macroPercentMode by rememberSaveable { mutableStateOf(false) }
+
+    var pickerLaunchSpec by remember { mutableStateOf<Triple<Long, MealType, FoodPickerTab>?>(null) }
+    var showQuickAddSheet by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showFullDiarySheet by remember { mutableStateOf(false) }
+    var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+    var copyMealTarget by remember { mutableStateOf<MealType?>(null) }
+    var mealOverflowOpen by remember { mutableStateOf<MealType?>(null) }
+    var showFeatureIndexDialog by remember { mutableStateOf(false) }
+    var lastDeletedLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+
+    var pendingBarcodeDest by remember { mutableStateOf<Pair<Long, MealType>?>(null) }
+    var pendingVoiceDest by remember { mutableStateOf<Pair<Long, MealType>?>(null) }
+    var pendingPhotoDest by remember { mutableStateOf<Pair<Long, MealType>?>(null) }
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
+    var cameraDeniedBanner by remember { mutableStateOf(false) }
+    var showWaterDialogForDay by remember { mutableStateOf<Long?>(null) }
+    var showWeightDialogForDay by remember { mutableStateOf<Long?>(null) }
+    var showExerciseDialogForDay by remember { mutableStateOf<Long?>(null) }
+    var manualBarcodeFallbackItem by remember { mutableStateOf<Pair<String, Pair<Long, MealType>>?>(null) }
+
+    val selectedDate = remember(state.selectedEpochDay) { LocalDate.ofEpochDay(state.selectedEpochDay) }
+    val todayDate = remember { LocalDate.now() }
+    val selectedDateLabel = remember(selectedDate, todayDate) {
+        when (selectedDate) {
+            todayDate -> "Today"
+            todayDate.minusDays(1) -> "Yesterday"
+            else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, d MMM"))
         }
     }
 
-    val galleryLauncher = rememberLauncherForActivityResult(
+    val goalKcal = state.effectiveDayCalorieGoal
+    val dailyTotals = remember(state.foodLogs, state.exerciseEnergyForDay, goalKcal) {
+        NutritionCalculations.computeDailyTotals(
+            foodLogs = state.foodLogs,
+            exerciseLogs = state.exerciseEnergyForDay,
+            goalKcal = goalKcal
+        )
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            cameraDeniedBanner = true
+        }
+    }
+
+    val mealCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        val dest = pendingPhotoDest ?: (state.selectedEpochDay to MealType.LUNCH)
+        if (bitmap != null) {
+            val baos = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+            onAnalyzeFoodPhoto(baos.toByteArray(), "", dest.first, dest.second)
+        }
+    }
+
+    val mealGalleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
+        val dest = pendingPhotoDest ?: (state.selectedEpochDay to MealType.LUNCH)
         if (uri != null) {
             val bytes = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -143,508 +258,803 @@ fun NutritionScreen(
                 }
             }.getOrNull()
             if (bytes != null && bytes.isNotEmpty()) {
-                onAnalyzeFoodPhoto(bytes, "")
+                onAnalyzeFoodPhoto(bytes, "", dest.first, dest.second)
             }
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Screen Header with Profile Avatar
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    fun defaultMealNow(): MealType = when (LocalTime.now().hour) {
+        in 4..10 -> MealType.BREAKFAST
+        in 11..15 -> MealType.LUNCH
+        in 16..18 -> MealType.SNACK
+        else -> MealType.DINNER
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.5.dp, AstraTheme.colors.divider)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Nutrition", style = MaterialTheme.typography.headlineLarge)
-                    val rem = targets.calorieTarget - state.totalCalories
-                    Text(
-                        text = if (rem >= 0) "$rem kcal remaining of ${targets.calorieTarget}" else "${-rem} kcal over target",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (rem >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                }
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PillChip(
-                        text = "+ Recipe",
-                        leadingIcon = Icons.Default.BookmarkAdd,
-                        leadingTint = MaterialTheme.colorScheme.primary,
-                        onClick = { showCustomRecipeDialog = true }
-                    )
+                    NutritionSubSection.entries.forEach { tab ->
+                        val active = subSection == tab
+                        Surface(
+                            onClick = { subSectionName = tab.name },
+                            shape = RoundedCornerShape(99.dp),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = null,
+                                    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                     ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
                 }
             }
-        }
 
-        // Daily Calorie & Macro Bento Hero
-        item {
-            val pct = if (targets.calorieTarget > 0) {
-                ((state.totalCalories.toFloat() / targets.calorieTarget.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
-            } else 0
-            val prog = if (targets.calorieTarget > 0) {
-                (state.totalCalories.toFloat() / targets.calorieTarget.toFloat()).coerceIn(0f, 1f)
-            } else 0f
+            when (subSection) {
+                NutritionSubSection.TODAY -> {
+                    val sunday = remember(selectedDate) { PlannerStatistics.sundayOfWeek(selectedDate) }
+                    val logsByDay = remember(state.allFoodLogs) {
+                        state.allFoodLogs.groupBy { it.dateEpochDay }
+                    }
 
-            BentoCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-                contentPadding = 18.dp
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            MacroProgressBar("Protein", state.totalProteinG, targets.proteinTargetG, AstraTheme.colors.protein)
-                            MacroProgressBar("Carbs", state.totalCarbsG, targets.carbsTargetG, AstraTheme.colors.carbs)
-                            MacroProgressBar("Fat", state.totalFatG, targets.fatTargetG, AstraTheme.colors.fat)
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        StatRing(
-                            progress = prog,
-                            centerText = "$pct%",
-                            ringSize = 84.dp,
-                            strokeWidth = 8.dp
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        FilledTonalButton(
-                            onClick = { showNaturalLanguageDialog = true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Type/Voice", maxLines = 1)
-                        }
-                        FilledTonalButton(
-                            onClick = { showPhotoSourceDialog = true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Photo", maxLines = 1)
-                        }
-                        FilledTonalButton(
-                            onClick = { showBarcodeScanner = true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Barcode", maxLines = 1)
-                        }
-                    }
-
-                    if (state.aiBusy || state.searchingOnlineFoods) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = if (state.searchingOnlineFoods) "Searching Open Food Facts / USDA..." else "Analyzing meal...",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (state.foodLogs.isEmpty()) {
-            item {
-                BentoCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    cornerRadius = 20.dp,
-                    contentPadding = 16.dp
-                ) {
-                    Text("Your food diary is empty for today", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Tap + Add Food on any meal, scan a packaged barcode, or use Type/Voice (\"2 rotis and dal for lunch\").",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Meal Slots (Breakfast, Lunch, Dinner, Snacks)
-        items(MealType.entries) { mealType ->
-            val mealLogs = state.foodLogs.filter { it.mealType == mealType }
-            val mealCalories = mealLogs.sumOf { it.calories }
-
-            BentoCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 22.dp,
-                contentPadding = 16.dp
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(mealType.label, style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                text = "$mealCalories kcal",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row {
-                            IconButton(onClick = { showQuickAddDialog = mealType }) {
-                                Icon(Icons.Default.FlashOn, contentDescription = "Quick add calories")
-                            }
-                            Button(
-                                onClick = { activeMealPicker = mealType },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(Modifier.width(4.dp))
-                                Text("Add Food")
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { showDatePicker = true }
+                                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = selectedDateLabel,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowDropDown,
+                                        contentDescription = "Choose diary date"
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        onClick = { showFeatureIndexDialog = true },
+                                        shape = RoundedCornerShape(99.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = "ASTRA Tools",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = state.foodLoggingStreak.toString(),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.LocalFireDepartment,
+                                            contentDescription = "Logging streak",
+                                            tint = AstraTheme.colors.carbs,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    if (mealLogs.isEmpty()) {
-                        Text(
-                            text = "Nothing logged yet",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                        mealLogs.forEach { log ->
+                        item {
+                            val dayLetters = listOf("S", "M", "T", "W", "T", "F", "S")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                for (offset in 0..6) {
+                                    val dayDate = sunday.plusDays(offset.toLong())
+                                    val epoch = dayDate.toEpochDay()
+                                    val isSelected = epoch == state.selectedEpochDay
+                                    val isToday = dayDate == todayDate
+                                    val dayKcal = logsByDay[epoch].orEmpty().sumOf { it.calories }
+                                    val frac = if (goalKcal > 0) (dayKcal.toFloat() / goalKcal.toFloat()).coerceIn(0f, 1f) else 0f
+
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onSelectEpochDay(epoch) }
+                                            .padding(vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = dayLetters[offset],
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                        val ringColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                        val trackColor = AstraTheme.colors.divider
+                                        Box(
+                                            modifier = Modifier.size(34.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Canvas(modifier = Modifier.size(32.dp)) {
+                                                drawArc(
+                                                    color = trackColor,
+                                                    startAngle = 0f,
+                                                    sweepAngle = 360f,
+                                                    useCenter = false,
+                                                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                                                )
+                                                if (frac > 0f || isSelected) {
+                                                    drawArc(
+                                                        color = ringColor,
+                                                        startAngle = -90f,
+                                                        sweepAngle = max(if (isSelected) 360f else 0f, frac * 360f),
+                                                        useCenter = false,
+                                                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = dayDate.dayOfMonth.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        lastDeletedLog?.let { deleted ->
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Removed \"${deleted.foodName}\"",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                onRestoreFoodLog(deleted)
+                                                lastDeletedLog = null
+                                            }
+                                        ) {
+                                            Text("Restore")
+                                        }
+                                        IconButton(onClick = { lastDeletedLog = null }, modifier = Modifier.size(28.dp)) {
+                                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            val calFrac = if (dailyTotals.goalKcal > 0) {
+                                (dailyTotals.intakeKcal.toFloat() / dailyTotals.goalKcal.toFloat()).coerceIn(0f, 1f)
+                            } else 0f
+                            BentoCard(contentPadding = 16.dp) {
+                                Text(
+                                    text = "Calories",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(
+                                            text = "${dailyTotals.intakeKcal} cal",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = " / ${dailyTotals.goalKcal}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(bottom = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (dailyTotals.remainingKcal >= 0) {
+                                            "${dailyTotals.remainingKcal} left"
+                                        } else {
+                                            "${-dailyTotals.remainingKcal} over"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (dailyTotals.remainingKcal >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                if (dailyTotals.exerciseKcal > 0) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "Exercise burned: -${dailyTotals.exerciseKcal} kcal • Net: ${dailyTotals.netKcal} kcal",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                LinearProgressIndicator(
+                                    progress = { calFrac },
+                                    drawStopIndicator = {},
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(99.dp))
+                                )
+                                if (state.aiBusy || state.searchingOnlineFoods) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = if (state.searchingOnlineFoods) "Searching foods / barcode..." else "Processing meal...",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            BentoCard(contentPadding = 16.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        MacroMiniTrackColumn(
+                                            label = "Carbs",
+                                            actualG = dailyTotals.carbsG,
+                                            targetG = targets.carbsTargetG,
+                                            energyPct = dailyTotals.macroEnergyCarbsPct,
+                                            percentMode = macroPercentMode,
+                                            color = AstraTheme.colors.carbs,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        MacroMiniTrackColumn(
+                                            label = "Fat",
+                                            actualG = dailyTotals.fatG,
+                                            targetG = targets.fatTargetG,
+                                            energyPct = dailyTotals.macroEnergyFatPct,
+                                            percentMode = macroPercentMode,
+                                            color = AstraTheme.colors.fat,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        MacroMiniTrackColumn(
+                                            label = "Protein",
+                                            actualG = dailyTotals.proteinG,
+                                            targetG = targets.proteinTargetG,
+                                            energyPct = dailyTotals.macroEnergyProteinPct,
+                                            percentMode = macroPercentMode,
+                                            color = AstraTheme.colors.protein,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { macroPercentMode = !macroPercentMode },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.SwapHoriz,
+                                            contentDescription = "Swap macro units grams and percent",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(top = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FoodVisualThumbnail(
-                                    name = log.foodName,
-                                    category = log.servingLabel,
-                                    imageUrl = log.imageUrl,
-                                    localPhotoPath = log.localPhotoPath,
-                                    size = 38.dp
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(log.foodName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                    Text(
-                                        text = "${log.servings}x ${log.servingLabel} • P ${log.proteinG.toInt()}g • C ${log.carbsG.toInt()}g • F ${log.fatG.toInt()}g",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
                                 Text(
-                                    text = "${log.calories} kcal",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = "Meals",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                IconButton(onClick = { onDeleteFoodLog(log) }) {
-                                    Icon(
-                                        Icons.Default.DeleteOutline,
-                                        contentDescription = "Remove entry",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                TextButton(onClick = { showFullDiarySheet = true }) {
+                                    Text("View diary", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
 
-    // Food Catalog Bottom Sheet (Indian priority + Saved Custom Recipes + Search)
-    if (activeMealPicker != null) {
-        val mealTarget = activeMealPicker!!
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var query by remember { mutableStateOf("") }
-        var filterMode by remember { mutableStateOf("ALL") } // ALL, INDIAN, CUSTOM
-        var selectedFoodForServings by remember { mutableStateOf<FoodItemEntity?>(null) }
-
-        val filtered = remember(state.foodCatalog, state.onlineFoodResults, query, filterMode) {
-            val localMatches = state.foodCatalog.filter { item ->
-                val matchesFilter = when (filterMode) {
-                    "INDIAN" -> item.isIndianFood
-                    "CUSTOM" -> item.isCustomRecipe
-                    else -> true
-                }
-                val matchesQuery = query.isBlank() ||
-                    item.name.contains(query, ignoreCase = true) ||
-                    item.category.contains(query, ignoreCase = true)
-                matchesFilter && matchesQuery
-            }
-            if (filterMode == "ALL" && state.onlineFoodResults.isNotEmpty()) {
-                (state.onlineFoodResults + localMatches).distinctBy { it.name.lowercase() }
-            } else {
-                localMatches
-            }
-        }
-
-        ModalBottomSheet(
-            onDismissRequest = {
-                onClearOnlineSearch()
-                activeMealPicker = null
-            },
-            sheetState = sheetState
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Add to ${mealTarget.label}",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    IconButton(onClick = {
-                        barcodeTargetMeal = mealTarget
-                        showBarcodeScanner = true
-                    }) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan food barcode")
-                    }
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    placeholder = { Text("Search dal, roti, paneer, or online USDA...") },
-                    trailingIcon = {
-                        if (query.trim().length >= 2) {
-                            TextButton(onClick = { onSearchOnlineFoods(query) }) {
-                                Text("Online")
+                        items(MealType.entries) { mealType ->
+                            val mealLogs = state.foodLogs.filter { it.mealType == mealType }
+                            val mealCalories = mealLogs.sumOf { it.calories }
+                            val mealIcon = when (mealType) {
+                                MealType.BREAKFAST -> Icons.Default.FreeBreakfast
+                                MealType.LUNCH -> Icons.Default.LunchDining
+                                MealType.DINNER -> Icons.Default.DinnerDining
+                                MealType.SNACK -> Icons.Default.Cookie
                             }
-                        }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (state.searchingOnlineFoods) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Fetching USDA & Open Food Facts...", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = filterMode == "ALL",
-                        onClick = { filterMode = "ALL" },
-                        label = { Text("All (${state.foodCatalog.size})") }
-                    )
-                    FilterChip(
-                        selected = filterMode == "INDIAN",
-                        onClick = { filterMode = "INDIAN" },
-                        label = { Text("Indian Foods") }
-                    )
-                    FilterChip(
-                        selected = filterMode == "CUSTOM",
-                        onClick = { filterMode = "CUSTOM" },
-                        label = { Text("My Recipes") }
-                    )
-                }
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(340.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(filtered, key = { "${it.id}_${it.name}" }) { item ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectedFoodForServings = item }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                FoodVisualThumbnail(
-                                    name = item.name,
-                                    category = item.category,
-                                    imageUrl = item.imageUrl,
-                                    localPhotoPath = item.localPhotoPath,
-                                    size = 42.dp
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                    val srcTag = if (item.source == "USDA" || item.source == "OPEN_FOOD_FACTS") " • ${item.source}" else ""
-                                    Text(
-                                        text = "${item.servingLabel} • P ${item.proteinG}g • C ${item.carbsG}g • F ${item.fatG}g$srcTag",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            BentoCard(contentPadding = 14.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = mealIcon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Column {
+                                            Text(
+                                                text = mealType.label,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            if (mealLogs.isNotEmpty()) {
+                                                Text(
+                                                    text = "$mealCalories kcal • ${mealLogs.size} item${if (mealLogs.size > 1) "s" else ""}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box {
+                                            IconButton(
+                                                onClick = { mealOverflowOpen = mealType },
+                                                modifier = Modifier.size(34.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.MoreHoriz,
+                                                    contentDescription = "${mealType.label} options",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            DropdownMenu(
+                                                expanded = mealOverflowOpen == mealType,
+                                                onDismissRequest = { mealOverflowOpen = null }
+                                            ) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Copy Previous Meal") },
+                                                    onClick = {
+                                                        mealOverflowOpen = null
+                                                        copyMealTarget = mealType
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Quick Add Macros") },
+                                                    onClick = {
+                                                        mealOverflowOpen = null
+                                                        pickerLaunchSpec = Triple(state.selectedEpochDay, mealType, FoodPickerTab.MY_FOODS)
+                                                    }
+                                                )
+                                                if (mealLogs.isNotEmpty()) {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Clear ${mealType.label}") },
+                                                        onClick = {
+                                                            mealOverflowOpen = null
+                                                            onClearMeal(state.selectedEpochDay, mealType)
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.width(4.dp))
+                                        Button(
+                                            onClick = {
+                                                pickerLaunchSpec = Triple(state.selectedEpochDay, mealType, FoodPickerTab.ALL)
+                                            },
+                                            shape = RoundedCornerShape(99.dp),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                                        ) {
+                                            Text("Log", fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
                                 }
-                                Text(
-                                    text = "${item.calories} kcal",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                if (item.isCustomRecipe) {
-                                    IconButton(onClick = { onDeleteCustomRecipe(item) }) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete recipe")
+
+                                if (mealLogs.isNotEmpty()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    HorizontalDivider(color = AstraTheme.colors.divider)
+                                    mealLogs.forEach { log ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { editingLog = log }
+                                                .padding(vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            FoodVisualThumbnail(
+                                                name = log.foodName,
+                                                category = log.servingLabel,
+                                                imageUrl = log.imageUrl,
+                                                localPhotoPath = log.localPhotoPath,
+                                                size = 34.dp
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = log.foodName,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "${log.servings}x ${log.servingLabel} • P ${log.proteinG}g · C ${log.carbsG}g · F ${log.fatG}g",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "${log.calories}",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            IconButton(
+                                                onClick = {
+                                                    lastDeletedLog = log
+                                                    onDeleteFoodLog(log)
+                                                },
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.DeleteOutline,
+                                                    contentDescription = "Delete ${log.foodName}",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        if (selectedFoodForServings != null) {
-            val item = selectedFoodForServings!!
-            var servingsText by remember(item) { mutableStateOf("1.0") }
-            val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.1)
-
-            AlertDialog(
-                onDismissRequest = { selectedFoodForServings = null },
-                title = { Text(item.name) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                NutritionSubSection.PROGRESS -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Text(
-                            text = "Base: ${item.servingLabel} (${item.calories} kcal)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Nutrition Progress ($selectedDateLabel)",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0.5, 1.0, 1.5, 2.0).forEach { preset ->
-                                FilterChip(
-                                    selected = servings == preset,
-                                    onClick = { servingsText = preset.toString() },
-                                    label = { Text("${preset}x") }
-                                )
+                        BentoCard(contentPadding = 16.dp) {
+                            Text("Daily Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Intake: ${dailyTotals.intakeKcal} kcal / ${dailyTotals.goalKcal} kcal")
+                            Text("Exercise Burned: -${dailyTotals.exerciseKcal} kcal")
+                            Text("Net Energy: ${dailyTotals.netKcal} kcal", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Macro Share: Carbs ${dailyTotals.macroEnergyCarbsPct}% · Fat ${dailyTotals.macroEnergyFatPct}% · Protein ${dailyTotals.macroEnergyProteinPct}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = onOpenWeeklyReport) { Text("Weekly Digest") }
+                                OutlinedButton(onClick = onOpenBodyMetrics) { Text("Weight & Body") }
                             }
                         }
-                        OutlinedTextField(
-                            value = servingsText,
-                            onValueChange = { servingsText = it },
-                            label = { Text("Servings") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true
-                        )
-                        Text(
-                            text = "Total: ${(item.calories * servings).roundToInt()} kcal • " +
-                                "P ${((item.proteinG * servings) * 10).roundToInt() / 10.0}g • " +
-                                "C ${((item.carbsG * servings) * 10).roundToInt() / 10.0}g • " +
-                                "F ${((item.fatG * servings) * 10).roundToInt() / 10.0}g",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Button(
+                            onClick = { subSectionName = NutritionSubSection.TODAY.name },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Back to Today ($selectedDateLabel)")
+                        }
                     }
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        onLogFoodItem(item, mealTarget, servings)
-                        selectedFoodForServings = null
-                        activeMealPicker = null
-                    }) {
-                        Text("Log Food")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { selectedFoodForServings = null }) { Text("Cancel") }
                 }
-            )
+
+                NutritionSubSection.MORE -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Nutrition Tools",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.MenuBook,
+                            title = "Food Diary ($selectedDateLabel)",
+                            subtitle = "View, edit portions, copy or delete all entries",
+                            onClick = { showFullDiarySheet = true }
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.Restaurant,
+                            title = "My Meals (${state.savedMealsWithItems.size})",
+                            subtitle = "Saved meal combos & copy previous meal",
+                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_MEALS) }
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.BookmarkAdd,
+                            title = "My Recipes (${state.authoredRecipesWithIngredients.size})",
+                            subtitle = "Ingredient-based recipes, yields & Discover Recipes",
+                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_RECIPES) }
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.Fastfood,
+                            title = "My Foods & Quick Add",
+                            subtitle = "Custom foods & direct macro quick-add",
+                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_FOODS) }
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.MonitorWeight,
+                            title = "Measurements & Body Targets",
+                            subtitle = "Weight logs, BMI, BMR/TDEE & calories target",
+                            onClick = onOpenBodyMetrics
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.BarChart,
+                            title = "Weekly Nutrition Digest",
+                            subtitle = "Multi-day averages & health report",
+                            onClick = onOpenWeeklyReport
+                        )
+                    }
+                }
+            }
+        }
+
+        if (subSection == NutritionSubSection.TODAY) {
+            FloatingActionButton(
+                onClick = { showQuickAddSheet = true },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = 18.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Quick add nutrition entry")
+            }
         }
     }
 
-    if (showQuickAddDialog != null) {
-        val meal = showQuickAddDialog!!
-        QuickFoodEntryDialog(
-            mealType = meal,
-            onDismiss = { showQuickAddDialog = null },
-            onConfirm = { name, kcal, p, c, f ->
-                onLogQuickFood(name, meal, kcal, p, c, f)
-                showQuickAddDialog = null
+    if (showQuickAddSheet) {
+        val capturedDay = state.selectedEpochDay
+        val capturedMeal = defaultMealNow()
+        QuickAddSheet(
+            selectedDateLabel = selectedDateLabel,
+            onDismiss = { showQuickAddSheet = false },
+            onLogFood = {
+                showQuickAddSheet = false
+                pickerLaunchSpec = Triple(capturedDay, capturedMeal, FoodPickerTab.ALL)
+            },
+            onBarcodeScan = {
+                showQuickAddSheet = false
+                pendingBarcodeDest = capturedDay to capturedMeal
+            },
+            onVoiceLog = {
+                showQuickAddSheet = false
+                pendingVoiceDest = capturedDay to capturedMeal
+            },
+            onMealScan = {
+                showQuickAddSheet = false
+                pendingPhotoDest = capturedDay to capturedMeal
+                showPhotoSourceDialog = true
+            },
+            onLogWater = {
+                showQuickAddSheet = false
+                showWaterDialogForDay = capturedDay
+            },
+            onLogWeight = {
+                showQuickAddSheet = false
+                showWeightDialogForDay = capturedDay
+            },
+            onLogExercise = {
+                showQuickAddSheet = false
+                showExerciseDialogForDay = capturedDay
             }
         )
     }
 
-    if (showCustomRecipeDialog) {
-        CustomRecipeBuilderDialog(
-            onDismiss = { showCustomRecipeDialog = false },
-            onSave = { name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog, photoPath ->
-                onSaveCustomRecipeAndLog(name, servingLabel, kcal, p, c, f, fiber, notes, mealToLog, photoPath)
-                showCustomRecipeDialog = false
-            }
+    pickerLaunchSpec?.let { (epochDay, mealType, initialTab) ->
+        MealFoodPickerSheet(
+            targetEpochDay = epochDay,
+            initialMealType = mealType,
+            initialTab = initialTab,
+            foodCatalog = state.foodCatalog,
+            onlineFoodResults = state.onlineFoodResults,
+            searchingOnlineFoods = state.searchingOnlineFoods,
+            onlineSearchError = state.onlineSearchError,
+            allFoodLogs = state.allFoodLogs,
+            savedMeals = state.savedMealsWithItems,
+            authoredRecipes = state.authoredRecipesWithIngredients,
+            onSearchOnlineFoods = onSearchOnlineFoods,
+            onClearOnlineSearch = onClearOnlineSearch,
+            onLogFoodItem = { item, meal, servings, day ->
+                onLogFoodItem(item, meal, servings, day)
+            },
+            onLogQuickMacroFood = onLogQuickFood,
+            onCopyMeal = onCopyMeal,
+            onSaveSavedMeal = onSaveSavedMeal,
+            onLogSavedMeal = { savedMeal, meal, day, scale ->
+                onLogSavedMeal(savedMeal, meal, day, scale)
+                pickerLaunchSpec = null
+            },
+            onDeleteSavedMeal = onDeleteSavedMeal,
+            onSaveAuthoredRecipe = onSaveAuthoredRecipe,
+            onDeleteAuthoredRecipe = onDeleteAuthoredRecipe,
+            onSaveCustomFood = onSaveCustomFood,
+            onDeleteCustomFood = onDeleteCustomFood,
+            onOpenVoiceLog = { day, meal -> pendingVoiceDest = day to meal },
+            onOpenBarcodeScan = { day, meal -> pendingBarcodeDest = day to meal },
+            onDismiss = { pickerLaunchSpec = null }
         )
     }
 
-    if (showBarcodeScanner) {
+    if (showDatePicker) {
+        NutritionDatePickerDialog(
+            selectedEpochDay = state.selectedEpochDay,
+            onSelectEpochDay = onSelectEpochDay,
+            onDismiss = { showDatePicker = false }
+        )
+    }
+
+    if (showFullDiarySheet) {
+        FullFoodDiarySheet(
+            selectedEpochDay = state.selectedEpochDay,
+            foodLogsForDay = state.foodLogs,
+            exerciseForDay = state.exerciseEnergyForDay,
+            onShiftDay = onShiftDay,
+            onOpenDatePicker = { showDatePicker = true },
+            onOpenMealPicker = { meal ->
+                showFullDiarySheet = false
+                pickerLaunchSpec = Triple(state.selectedEpochDay, meal, FoodPickerTab.ALL)
+            },
+            onEditFoodLog = { editingLog = it },
+            onDeleteFoodLog = { log ->
+                lastDeletedLog = log
+                onDeleteFoodLog(log)
+            },
+            onDeleteExerciseEnergy = onDeleteExerciseEnergy,
+            onCopyMeal = { copyMealTarget = it },
+            onDismiss = { showFullDiarySheet = false }
+        )
+    }
+
+    editingLog?.let { log ->
+        EditFoodLogDialog(
+            log = log,
+            onSave = { newServings, newMeal ->
+                onUpdateFoodLogPortion(log, newServings, newMeal)
+                editingLog = null
+            },
+            onDelete = {
+                lastDeletedLog = log
+                onDeleteFoodLog(log)
+                editingLog = null
+            },
+            onDismiss = { editingLog = null }
+        )
+    }
+
+    copyMealTarget?.let { targetMeal ->
+        CopyPreviousMealDialog(
+            targetEpochDay = state.selectedEpochDay,
+            targetMealType = targetMeal,
+            allFoodLogs = state.allFoodLogs,
+            onConfirmCopy = { srcDay, srcMeal ->
+                onCopyMeal(srcDay, srcMeal, state.selectedEpochDay, targetMeal)
+                copyMealTarget = null
+            },
+            onDismiss = { copyMealTarget = null }
+        )
+    }
+
+    pendingBarcodeDest?.let { dest ->
         BarcodeScannerDialog(
-            onDismiss = { showBarcodeScanner = false },
+            onDismiss = { pendingBarcodeDest = null },
             onBarcodeDetected = { code ->
-                showBarcodeScanner = false
-                onLookupBarcode(code)
+                pendingBarcodeDest = null
+                onLookupBarcode(code, dest.first, dest.second)
             }
         )
     }
 
-    if (state.scannedFoodItem != null) {
-        val scanned = state.scannedFoodItem
+    state.scannedFoodItem?.let { scanned ->
+        val destDay = state.scannedFoodTargetEpochDay ?: state.selectedEpochDay
+        var meal by remember(scanned) { mutableStateOf(state.scannedFoodTargetMeal) }
         var servingsText by remember(scanned) { mutableStateOf("1.0") }
-        var meal by remember { mutableStateOf(barcodeTargetMeal) }
-        val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.1)
+        val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.05)
 
         AlertDialog(
             onDismissRequest = onClearScannedFood,
             title = { Text(scanned.name) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FoodVisualThumbnail(
-                            name = scanned.name,
-                            category = scanned.category,
-                            imageUrl = scanned.imageUrl,
-                            localPhotoPath = scanned.localPhotoPath,
-                            size = 56.dp
-                        )
-                        Column {
-                            Text(scanned.servingLabel, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                text = "${scanned.calories} kcal • P ${scanned.proteinG}g • C ${scanned.carbsG}g • F ${scanned.fatG}g",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${LocalDate.ofEpochDay(destDay)} · ${scanned.servingLabel} (${scanned.calories} kcal)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         MealType.entries.forEach { m ->
                             FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
@@ -655,15 +1065,18 @@ fun NutritionScreen(
                         onValueChange = { servingsText = it },
                         label = { Text("Servings") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    onLogFoodItem(scanned, meal, servings)
+                    onLogFoodItem(scanned, meal, servings, destDay)
                     onClearScannedFood()
-                }) { Text("Log (${(scanned.calories * servings).roundToInt()} kcal)") }
+                }) {
+                    Text("Log (${(scanned.calories * servings).roundToInt()} kcal)")
+                }
             },
             dismissButton = {
                 TextButton(onClick = onClearScannedFood) { Text("Cancel") }
@@ -671,54 +1084,177 @@ fun NutritionScreen(
         )
     }
 
-    if (showNaturalLanguageDialog) {
-        NaturalLanguageMealDialog(
-            onDismiss = { showNaturalLanguageDialog = false },
-            onParse = { text ->
-                onParseNaturalLanguageMeal(text)
-                showNaturalLanguageDialog = false
+    state.scannedFoodLookupError?.let { errorMsg ->
+        val missingCode = state.scannedNotFoundBarcode.orEmpty()
+        val destDay = state.scannedFoodTargetEpochDay ?: state.selectedEpochDay
+        val destMeal = state.scannedFoodTargetMeal
+        AlertDialog(
+            onDismissRequest = onClearScannedFood,
+            title = { Text("Barcode Lookup") },
+            text = {
+                Text(
+                    text = "$errorMsg\n\nYou can retry lookup, create a manual entry for $destMeal, or cancel without logging.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onClearScannedFood()
+                    manualBarcodeFallbackItem = missingCode to (destDay to destMeal)
+                }) {
+                    Text("Manual Entry")
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (missingCode.isNotBlank()) {
+                        TextButton(onClick = { onLookupBarcode(missingCode, destDay, destMeal) }) {
+                            Text("Retry")
+                        }
+                    }
+                    TextButton(onClick = onClearScannedFood) { Text("Cancel") }
+                }
             }
         )
     }
 
-    if (state.pendingParsedMeal != null) {
-        val parsed = state.pendingParsedMeal
-        var selectedMeal by remember(parsed) { mutableStateOf(parsed.mealType) }
+    manualBarcodeFallbackItem?.let { (code, dest) ->
+        var name by remember { mutableStateOf(if (code.isNotBlank()) "Packaged Item ($code)" else "") }
+        var kcalText by remember { mutableStateOf("") }
+        var pText by remember { mutableStateOf("0") }
+        var cText by remember { mutableStateOf("0") }
+        var fText by remember { mutableStateOf("0") }
+        val kcal = kcalText.toIntOrNull() ?: 0
         AlertDialog(
-            onDismissRequest = onDismissParsedMeal,
-            title = { Text("Confirm Parsed Meal (${parsed.sourceLabel})") },
+            onDismissRequest = { manualBarcodeFallbackItem = null },
+            title = { Text("Manual Entry (${dest.second.label})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Food Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = kcalText,
+                        onValueChange = { kcalText = it.filter(Char::isDigit) },
+                        label = { Text("Calories (kcal)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onLogQuickFood(
+                            name.trim(),
+                            dest.second,
+                            kcal,
+                            pText.toDoubleOrNull() ?: 0.0,
+                            cText.toDoubleOrNull() ?: 0.0,
+                            fText.toDoubleOrNull() ?: 0.0,
+                            dest.first
+                        )
+                        manualBarcodeFallbackItem = null
+                    },
+                    enabled = name.isNotBlank() && kcal > 0
+                ) { Text("Log") }
+            },
+            dismissButton = {
+                TextButton(onClick = { manualBarcodeFallbackItem = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    pendingVoiceDest?.let { dest ->
+        VoiceOrTextMealDialog(
+            destinationMeal = dest.second,
+            destinationDate = LocalDate.ofEpochDay(dest.first),
+            onDismiss = { pendingVoiceDest = null },
+            onParse = { text ->
+                pendingVoiceDest = null
+                onParseNaturalLanguageMeal(text, dest.first, dest.second, "VOICE")
+            }
+        )
+    }
+
+    state.pendingParsedMeal?.let { parsed ->
+        val destDay = parsed.targetEpochDay ?: state.selectedEpochDay
+        var selectedMeal by remember(parsed) { mutableStateOf(parsed.mealType) }
+        val editableItems = remember(parsed) { mutableStateListOf<ParsedMealEntry>().apply { addAll(parsed.items) } }
+        val hasValidItem = editableItems.any { it.name.isNotBlank() && it.calories > 0 }
+
+        AlertDialog(
+            onDismissRequest = onDismissParsedMeal,
+            title = { Text("Confirm Meal (${parsed.sourceLabel})") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Destination: ${LocalDate.ofEpochDay(destDay)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         MealType.entries.forEach { m ->
-                            FilterChip(
-                                selected = selectedMeal == m,
-                                onClick = { selectedMeal = m },
-                                label = { Text(m.label) }
-                            )
+                            FilterChip(selected = selectedMeal == m, onClick = { selectedMeal = m }, label = { Text(m.label) })
                         }
                     }
-                    parsed.items.forEach { item ->
+                    if (editableItems.isEmpty()) {
+                        Text(
+                            text = "No recognizable food items parsed. Cancel and enter manually in My Foods -> Quick add.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    editableItems.forEachIndexed { idx, item ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text(item.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    text = "${item.calories} kcal • P ${item.proteinG}g • C ${item.carbsG}g • F ${item.fatG}g",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(
+                                    value = item.name,
+                                    onValueChange = { editableItems[idx] = item.copy(name = it) },
+                                    label = { Text(if (item.isUnmatched) "Unmatched — enter food & kcal" else "Food Name") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedTextField(
+                                        value = if (item.calories > 0) item.calories.toString() else "",
+                                        onValueChange = { editableItems[idx] = item.copy(calories = it.filter(Char::isDigit).toIntOrNull() ?: 0) },
+                                        label = { Text("kcal") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedTextField(
+                                        value = item.proteinG.toString(),
+                                        onValueChange = { editableItems[idx] = item.copy(proteinG = it.toDoubleOrNull() ?: 0.0) },
+                                        label = { Text("P(g)") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = { onConfirmParsedMeal(selectedMeal, parsed.items) }) {
-                    Text("Log All (${parsed.items.sumOf { it.calories }} kcal)")
+                Button(
+                    onClick = { onConfirmParsedMeal(selectedMeal, editableItems.toList()) },
+                    enabled = hasValidItem
+                ) {
+                    Text("Log (${editableItems.filter { it.calories > 0 }.sumOf { it.calories }} kcal)")
                 }
             },
             dismissButton = {
@@ -728,409 +1264,289 @@ fun NutritionScreen(
     }
 
     if (showPhotoSourceDialog) {
+        val dest = pendingPhotoDest ?: (state.selectedEpochDay to defaultMealNow())
+        val hasCamPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         AlertDialog(
-            onDismissRequest = { showPhotoSourceDialog = false },
-            title = { Text("Photo-Based Food Log") },
+            onDismissRequest = {
+                showPhotoSourceDialog = false
+                cameraDeniedBanner = false
+            },
+            title = { Text("Meal Scan · ${dest.second.label}") },
             text = {
-                Text(
-                    text = "Snap a plate or pick a food photo to estimate calories & macros.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (state.hasGeminiKey) {
+                            "Take a photo or choose an image to analyze nutrition with Gemini."
+                        } else {
+                            "No Gemini AI key configured — choose Camera/Gallery to attach a photo for manual entry, or enter meal details directly."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (cameraDeniedBanner) {
+                        Text(
+                            text = "Camera permission denied — choose Gallery or Manual Meal Entry below.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showPhotoSourceDialog = false
+                            cameraDeniedBanner = false
+                            onAnalyzeFoodPhoto(ByteArray(0), "", dest.first, dest.second)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Manual Meal Entry (${dest.second.label})")
+                    }
+                }
             },
             confirmButton = {
                 Button(onClick = {
-                    showPhotoSourceDialog = false
-                    cameraLauncher.launch(null)
+                    if (hasCamPerm) {
+                        showPhotoSourceDialog = false
+                        mealCameraLauncher.launch(null)
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
                 }) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Camera")
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (hasCamPerm) "Camera" else "Grant Camera")
                 }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = {
                         showPhotoSourceDialog = false
-                        galleryLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        mealGalleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Gallery")
                     }
-                    TextButton(onClick = { showPhotoSourceDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = {
+                        showPhotoSourceDialog = false
+                        cameraDeniedBanner = false
+                    }) { Text("Cancel") }
                 }
             }
         )
     }
 
-    if (state.pendingPhotoEstimate != null) {
-        val est = state.pendingPhotoEstimate
+    state.pendingPhotoEstimate?.let { est ->
+        val destDay = est.targetEpochDay ?: state.selectedEpochDay
         var name by remember(est) { mutableStateOf(est.name) }
-        var calText by remember(est) { mutableStateOf(est.calories.toString()) }
-        var pText by remember(est) { mutableStateOf(est.proteinG.toString()) }
-        var cText by remember(est) { mutableStateOf(est.carbsG.toString()) }
-        var fText by remember(est) { mutableStateOf(est.fatG.toString()) }
-        var meal by remember { mutableStateOf(MealType.LUNCH) }
+        var calText by remember(est) { mutableStateOf(if (est.calories > 0) est.calories.toString() else "") }
+        var pText by remember(est) { mutableStateOf(if (est.proteinG > 0.0) est.proteinG.toString() else "0") }
+        var cText by remember(est) { mutableStateOf(if (est.carbsG > 0.0) est.carbsG.toString() else "0") }
+        var fText by remember(est) { mutableStateOf(if (est.fatG > 0.0) est.fatG.toString() else "0") }
+        var meal by remember(est) { mutableStateOf(est.targetMealType) }
+        val kcal = calText.toIntOrNull() ?: 0
 
         AlertDialog(
             onDismissRequest = onDismissPhotoEstimate,
-            title = { Text("Confirm Photo Estimate") },
+            title = { Text(if (est.isManualFallback) "Enter Meal Manually" else "Confirm Meal Scan") },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = est.confidenceNote,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "${LocalDate.ofEpochDay(destDay)} · ${est.confidenceNote}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (est.isManualFallback) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         MealType.entries.forEach { m ->
-                            FilterChip(
-                                selected = meal == m,
-                                onClick = { meal = m },
-                                label = { Text(m.label) }
-                            )
+                            FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
                         }
                     }
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Food Name") },
+                        label = { Text("Food Name (required)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = calText,
-                        onValueChange = { calText = it },
-                        label = { Text("Calories (kcal)") },
+                        onValueChange = { calText = it.filter(Char::isDigit) },
+                        label = { Text("Calories (kcal, required)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = pText,
-                            onValueChange = { pText = it },
-                            label = { Text("P (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = cText,
-                            onValueChange = { cText = it },
-                            label = { Text("C (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = fText,
-                            onValueChange = { fText = it },
-                            label = { Text("F (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
+                        OutlinedTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    val kcal = calText.toIntOrNull() ?: est.calories
-                    onConfirmPhotoEstimate(
-                        name,
-                        meal,
-                        kcal,
-                        pText.toDoubleOrNull() ?: est.proteinG,
-                        cText.toDoubleOrNull() ?: est.carbsG,
-                        fText.toDoubleOrNull() ?: est.fatG
-                    )
-                }) { Text("Log Meal") }
+                Button(
+                    onClick = {
+                        onConfirmPhotoEstimate(
+                            name.trim(),
+                            meal,
+                            kcal,
+                            pText.toDoubleOrNull() ?: 0.0,
+                            cText.toDoubleOrNull() ?: 0.0,
+                            fText.toDoubleOrNull() ?: 0.0
+                        )
+                    },
+                    enabled = name.isNotBlank() && kcal > 0
+                ) {
+                    Text("Log Meal")
+                }
             },
             dismissButton = {
                 TextButton(onClick = onDismissPhotoEstimate) { Text("Cancel") }
             }
         )
     }
+
+    showWaterDialogForDay?.let { targetDay ->
+        QuickWaterLogDialog(
+            dateLabel = LocalDate.ofEpochDay(targetDay).toString(),
+            onLogWater = { ml, label ->
+                onLogWater(ml, label, targetDay)
+                showWaterDialogForDay = null
+            },
+            onDismiss = { showWaterDialogForDay = null }
+        )
+    }
+
+    showWeightDialogForDay?.let { targetDay ->
+        QuickWeightLogDialog(
+            dateLabel = LocalDate.ofEpochDay(targetDay).toString(),
+            initialWeightKg = profile.currentWeightKg,
+            onLogWeight = { kg, note ->
+                onLogWeight(kg, note, targetDay)
+                showWeightDialogForDay = null
+            },
+            onDismiss = { showWeightDialogForDay = null }
+        )
+    }
+
+    showExerciseDialogForDay?.let { targetDay ->
+        QuickExerciseEnergyDialog(
+            dateLabel = LocalDate.ofEpochDay(targetDay).toString(),
+            onLogExercise = { title, kcal, mins ->
+                onLogExerciseEnergy(title, kcal, mins, targetDay)
+                showExerciseDialogForDay = null
+            },
+            onOpenWorkouts = onNavigateToWorkouts,
+            onDismiss = { showExerciseDialogForDay = null }
+        )
+    }
+
+    if (showFeatureIndexDialog) {
+        AlertDialog(
+            onDismissRequest = { showFeatureIndexDialog = false },
+            title = { Text("ASTRA Nutrition Features") },
+            text = {
+                Text(
+                    "All nutrition tools in ASTRA are local-first and unlocked:\n" +
+                        "• Multi-day Diary & Streak tracking\n" +
+                        "• Offline Indian & Whole-food catalog + USDA/Open Food Facts search\n" +
+                        "• Saved Meals & Copy Previous Meal\n" +
+                        "• Ingredient-based Authored Recipes & Discover Recipes\n" +
+                        "• Personal Custom Foods & Quick Add\n" +
+                        "• Barcode, Voice, Photo & Manual Entry"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showFeatureIndexDialog = false }) { Text("Close") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun QuickFoodEntryDialog(
-    mealType: MealType,
-    onDismiss: () -> Unit,
-    onConfirm: (String, Int, Double, Double, Double) -> Unit
+private fun MacroMiniTrackColumn(
+    label: String,
+    actualG: Double,
+    targetG: Int,
+    energyPct: Double,
+    percentMode: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier
 ) {
-    var name by remember { mutableStateOf("") }
-    var calText by remember { mutableStateOf("") }
-    var pText by remember { mutableStateOf("0") }
-    var cText by remember { mutableStateOf("0") }
-    var fText by remember { mutableStateOf("0") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Quick Add (${mealType.label})") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Food / Meal Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = calText,
-                    onValueChange = { calText = it },
-                    label = { Text("Calories (kcal)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pText,
-                        onValueChange = { pText = it },
-                        label = { Text("P (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = cText,
-                        onValueChange = { cText = it },
-                        label = { Text("C (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = fText,
-                        onValueChange = { fText = it },
-                        label = { Text("F (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val kcal = calText.toIntOrNull() ?: 0
-                if (name.isNotBlank() && kcal > 0) {
-                    onConfirm(
-                        name,
-                        kcal,
-                        pText.toDoubleOrNull() ?: 0.0,
-                        cText.toDoubleOrNull() ?: 0.0,
-                        fText.toDoubleOrNull() ?: 0.0
-                    )
-                }
-            }) { Text("Log") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
+    val frac = if (targetG > 0) (actualG.toFloat() / targetG.toFloat()).coerceIn(0f, 1f) else 0f
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = if (percentMode) {
+                "${energyPct.roundToInt()}% (${actualG.roundToInt()}g)"
+            } else {
+                "${actualG.roundToInt()} g / $targetG"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        LinearProgressIndicator(
+            progress = { frac },
+            color = color,
+            trackColor = AstraTheme.colors.divider,
+            drawStopIndicator = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(99.dp))
+        )
+    }
 }
 
 @Composable
-private fun CustomRecipeBuilderDialog(
-    onDismiss: () -> Unit,
-    onSave: (String, String, Int, Double, Double, Double, Double, String, MealType?, String) -> Unit
+private fun MoreShortcutCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var servingLabel by remember { mutableStateOf("1 bowl") }
-    var calText by remember { mutableStateOf("") }
-    var pText by remember { mutableStateOf("") }
-    var cText by remember { mutableStateOf("") }
-    var fText by remember { mutableStateOf("") }
-    var fiberText by remember { mutableStateOf("0") }
-    var notes by remember { mutableStateOf("") }
-    var logToMeal by remember { mutableStateOf<MealType?>(MealType.LUNCH) }
-    var localPhotoPath by remember { mutableStateOf("") }
-
-    val recipeCamLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bmp ->
-        if (bmp != null) {
-            val baos = ByteArrayOutputStream()
-            bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-            AstraMediaHelper.saveRecipePhotoBytes(context, baos.toByteArray())?.let {
-                localPhotoPath = it
-            }
-        }
-    }
-
-    val recipeGalleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            val bytes = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val bmp = BitmapFactory.decodeStream(stream)
-                    val baos = ByteArrayOutputStream()
-                    bmp?.compress(Bitmap.CompressFormat.JPEG, 80, baos)
-                    baos.toByteArray()
-                }
-            }.getOrNull()
-            if (bytes != null) {
-                AstraMediaHelper.saveRecipePhotoBytes(context, bytes)?.let {
-                    localPhotoPath = it
-                }
-            }
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Save Home-Cooked Recipe") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+    BentoCard(onClick = onClick, contentPadding = 14.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Recipe Name") },
-                    placeholder = { Text("e.g. Mom's Dal Tadka") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(10.dp)
                 )
-                OutlinedTextField(
-                    value = servingLabel,
-                    onValueChange = { servingLabel = it },
-                    label = { Text("Serving Size Label") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = calText,
-                    onValueChange = { calText = it },
-                    label = { Text("Calories per serving") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pText,
-                        onValueChange = { pText = it },
-                        label = { Text("Protein (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = cText,
-                        onValueChange = { cText = it },
-                        label = { Text("Carbs (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = fText,
-                        onValueChange = { fText = it },
-                        label = { Text("Fat (g)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text("Ingredients / Notes (optional)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FoodVisualThumbnail(
-                        name = name.ifBlank { "Recipe" },
-                        category = "Custom Recipes",
-                        imageUrl = "",
-                        localPhotoPath = localPhotoPath,
-                        size = 44.dp
-                    )
-                    OutlinedButton(onClick = { recipeCamLauncher.launch(null) }) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Camera")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            recipeGalleryLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Photo")
-                    }
-                }
-                Text("Also log today to:", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = logToMeal == null,
-                        onClick = { logToMeal = null },
-                        label = { Text("Save Only") }
-                    )
-                    FilterChip(
-                        selected = logToMeal == MealType.LUNCH,
-                        onClick = { logToMeal = MealType.LUNCH },
-                        label = { Text("Lunch") }
-                    )
-                    FilterChip(
-                        selected = logToMeal == MealType.DINNER,
-                        onClick = { logToMeal = MealType.DINNER },
-                        label = { Text("Dinner") }
-                    )
-                }
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val kcal = calText.toIntOrNull() ?: 0
-                if (name.isNotBlank() && kcal > 0) {
-                    onSave(
-                        name,
-                        servingLabel,
-                        kcal,
-                        pText.toDoubleOrNull() ?: 0.0,
-                        cText.toDoubleOrNull() ?: 0.0,
-                        fText.toDoubleOrNull() ?: 0.0,
-                        fiberText.toDoubleOrNull() ?: 0.0,
-                        notes,
-                        logToMeal,
-                        localPhotoPath
-                    )
-                }
-            }) { Text("Save Recipe") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-    )
+    }
 }
 
-
 @Composable
-private fun NaturalLanguageMealDialog(
+private fun VoiceOrTextMealDialog(
+    destinationMeal: MealType,
+    destinationDate: LocalDate,
     onDismiss: () -> Unit,
     onParse: (String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    var voiceNotice by remember { mutableStateOf<String?>(null) }
+
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -1140,20 +1556,32 @@ private fun NaturalLanguageMealDialog(
                 ?.firstOrNull()
             if (!spoken.isNullOrBlank()) {
                 input = spoken
+                voiceNotice = null
+            } else {
+                voiceNotice = "No speech captured — type your meal below."
             }
+        } else {
+            voiceNotice = "Voice input canceled or denied — type your meal manually below."
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Natural Language Meal Log") },
+        title = { Text("Voice / Meal Log (${destinationMeal.label})") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Type or speak naturally—e.g. \"2 rotis and dal for lunch\" or \"3 boiled eggs and oats for breakfast\".",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Target: $destinationDate • Speak or type (e.g. \"2 rotis and dal for lunch\").",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                voiceNotice?.let { notice ->
+                    Text(
+                        text = notice,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
@@ -1162,9 +1590,12 @@ private fun NaturalLanguageMealDialog(
                         IconButton(onClick = {
                             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what you ate, e.g. 2 rotis and dal")
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what you ate")
                             }
-                            runCatching { voiceLauncher.launch(intent) }
+                            val launched = runCatching { voiceLauncher.launch(intent) }
+                            if (launched.isFailure) {
+                                voiceNotice = "Speech recognizer unavailable on device — type your meal below."
+                            }
                         }) {
                             Icon(Icons.Default.Mic, contentDescription = "Voice input")
                         }
@@ -1177,7 +1608,9 @@ private fun NaturalLanguageMealDialog(
             Button(
                 onClick = { if (input.isNotBlank()) onParse(input) },
                 enabled = input.isNotBlank()
-            ) { Text("Parse Meal") }
+            ) {
+                Text("Parse Meal")
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

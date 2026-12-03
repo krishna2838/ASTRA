@@ -76,12 +76,30 @@ public class AstraDatabase_Impl : AstraDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(7, "18e6674c370c707569fef2b398a24e9a", "1bb1795a9902a26ef489af9cdf1ddbe8") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(8, "399c5494f9e3b285cb1f888302bf8c1d", "2df36f946701f4a13e54f1f70b97db32") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `age` INTEGER NOT NULL, `gender` TEXT NOT NULL, `heightCm` REAL NOT NULL, `currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, `bodyFatPercent` REAL, `activityLevel` TEXT NOT NULL, `goal` TEXT NOT NULL, `themeMode` TEXT NOT NULL, `hydrationRemindersEnabled` INTEGER NOT NULL, `sleepTargetHours` REAL NOT NULL, `windDownRemindersEnabled` INTEGER NOT NULL, `windDownHour` INTEGER NOT NULL, `windDownMinute` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servingGrams` INTEGER NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `isIndianFood` INTEGER NOT NULL, `isCustomRecipe` INTEGER NOT NULL, `ingredientsNote` TEXT NOT NULL, `barcode` TEXT NOT NULL, `source` TEXT NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `mealType` TEXT NOT NULL, `foodItemId` INTEGER, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servingGrams` INTEGER NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `isIndianFood` INTEGER NOT NULL, `isCustomRecipe` INTEGER NOT NULL, `ingredientsNote` TEXT NOT NULL, `barcode` TEXT NOT NULL, `source` TEXT NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, `saturatedFatG` REAL, `polyFatG` REAL, `monoFatG` REAL, `transFatG` REAL, `cholesterolMg` REAL, `isCustomFood` INTEGER NOT NULL, `isVerified` INTEGER NOT NULL, `nutrientPresenceFlags` TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `food_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `mealType` TEXT NOT NULL, `foodItemId` INTEGER, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `fiberG` REAL NOT NULL, `sugarG` REAL NOT NULL, `sodiumMg` INTEGER NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, `saturatedFatG` REAL, `polyFatG` REAL, `monoFatG` REAL, `transFatG` REAL, `cholesterolMg` REAL, `nutrientPresenceFlags` TEXT NOT NULL, `sourceTag` TEXT NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_food_logs_dateEpochDay_mealType` ON `food_logs` (`dateEpochDay`, `mealType`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `saved_meals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `saved_meal_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `savedMealId` INTEGER NOT NULL, `foodItemId` INTEGER, `position` INTEGER NOT NULL, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `baseCalories` INTEGER NOT NULL, `baseProteinG` REAL NOT NULL, `baseCarbsG` REAL NOT NULL, `baseFatG` REAL NOT NULL, `baseFiberG` REAL NOT NULL, `baseSugarG` REAL NOT NULL, `baseSodiumMg` INTEGER NOT NULL, `baseSaturatedFatG` REAL, `basePolyFatG` REAL, `baseMonoFatG` REAL, `baseTransFatG` REAL, `baseCholesterolMg` REAL, `nutrientPresenceFlags` TEXT NOT NULL, `imageUrl` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, FOREIGN KEY(`savedMealId`) REFERENCES `saved_meals`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`foodItemId`) REFERENCES `food_items`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_saved_meal_items_savedMealId_position` ON `saved_meal_items` (`savedMealId`, `position`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_saved_meal_items_foodItemId` ON `saved_meal_items` (`foodItemId`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `authored_recipes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `catalogFoodId` INTEGER, `yieldServings` REAL NOT NULL, `servingLabel` TEXT NOT NULL, `notes` TEXT NOT NULL, `localPhotoPath` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`catalogFoodId`) REFERENCES `food_items`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_authored_recipes_catalogFoodId` ON `authored_recipes` (`catalogFoodId`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `recipe_ingredients` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `recipeId` INTEGER NOT NULL, `foodItemId` INTEGER, `position` INTEGER NOT NULL, `ingredientName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, `servings` REAL NOT NULL, `baseCalories` INTEGER NOT NULL, `baseProteinG` REAL NOT NULL, `baseCarbsG` REAL NOT NULL, `baseFatG` REAL NOT NULL, `baseFiberG` REAL NOT NULL, `baseSugarG` REAL NOT NULL, `baseSodiumMg` INTEGER NOT NULL, `baseSaturatedFatG` REAL, `basePolyFatG` REAL, `baseMonoFatG` REAL, `baseTransFatG` REAL, `baseCholesterolMg` REAL, `nutrientPresenceFlags` TEXT NOT NULL, FOREIGN KEY(`recipeId`) REFERENCES `authored_recipes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`foodItemId`) REFERENCES `food_items`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_recipe_ingredients_recipeId_position` ON `recipe_ingredients` (`recipeId`, `position`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_recipe_ingredients_foodItemId` ON `recipe_ingredients` (`foodItemId`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `exercise_energy_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `title` TEXT NOT NULL, `caloriesBurned` INTEGER NOT NULL, `durationMinutes` INTEGER NOT NULL, `workoutSessionId` INTEGER, `originKey` TEXT, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`workoutSessionId`) REFERENCES `workout_sessions`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_exercise_energy_logs_dateEpochDay` ON `exercise_energy_logs` (`dateEpochDay`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_exercise_energy_logs_workoutSessionId` ON `exercise_energy_logs` (`workoutSessionId`)")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exercise_energy_logs_originKey` ON `exercise_energy_logs` (`originKey`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `nutrition_goal_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `effectiveEpochDay` INTEGER NOT NULL, `calorieTarget` INTEGER NOT NULL, `proteinTargetG` INTEGER NOT NULL, `carbsTargetG` INTEGER NOT NULL, `fatTargetG` INTEGER NOT NULL, `proteinPct` INTEGER NOT NULL, `carbsPct` INTEGER NOT NULL, `fatPct` INTEGER NOT NULL, `fiberTargetG` REAL, `sugarTargetG` REAL, `sodiumTargetMg` INTEGER, `saturatedFatTargetG` REAL, `cholesterolTargetMg` REAL, `isEstimate` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_nutrition_goal_history_effectiveEpochDay` ON `nutrition_goal_history` (`effectiveEpochDay`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `steps_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `steps` INTEGER NOT NULL, `source` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_steps_logs_dateEpochDay` ON `steps_logs` (`dateEpochDay`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `water_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `amountMl` INTEGER NOT NULL, `label` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `equipment` TEXT NOT NULL, `formCue` TEXT NOT NULL, `isBodyweight` INTEGER NOT NULL, `gifUrl` TEXT NOT NULL, `videoUrl` TEXT NOT NULL, `localGifPath` TEXT NOT NULL, `instructions` TEXT NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `exerciseNamesCsv` TEXT NOT NULL, `isHomeFriendly` INTEGER NOT NULL)")
@@ -119,7 +137,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `quick_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `content` TEXT NOT NULL, `isPinned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `ai_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `sourceLabel` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '18e6674c370c707569fef2b398a24e9a')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '399c5494f9e3b285cb1f888302bf8c1d')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -127,6 +145,13 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("DROP TABLE IF EXISTS `weight_logs`")
         connection.execSQL("DROP TABLE IF EXISTS `food_items`")
         connection.execSQL("DROP TABLE IF EXISTS `food_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `saved_meals`")
+        connection.execSQL("DROP TABLE IF EXISTS `saved_meal_items`")
+        connection.execSQL("DROP TABLE IF EXISTS `authored_recipes`")
+        connection.execSQL("DROP TABLE IF EXISTS `recipe_ingredients`")
+        connection.execSQL("DROP TABLE IF EXISTS `exercise_energy_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `nutrition_goal_history`")
+        connection.execSQL("DROP TABLE IF EXISTS `steps_logs`")
         connection.execSQL("DROP TABLE IF EXISTS `water_logs`")
         connection.execSQL("DROP TABLE IF EXISTS `exercises`")
         connection.execSQL("DROP TABLE IF EXISTS `workout_plans`")
@@ -203,6 +228,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsWeightLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWeightLogs.put("weightKg", TableInfo.Column("weightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWeightLogs.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWeightLogs.put("photoPath", TableInfo.Column("photoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWeightLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysWeightLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesWeightLogs: MutableSet<TableInfo.Index> = mutableSetOf()
@@ -237,6 +263,14 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsFoodItems.put("source", TableInfo.Column("source", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodItems.put("imageUrl", TableInfo.Column("imageUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodItems.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("saturatedFatG", TableInfo.Column("saturatedFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("polyFatG", TableInfo.Column("polyFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("monoFatG", TableInfo.Column("monoFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("transFatG", TableInfo.Column("transFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("cholesterolMg", TableInfo.Column("cholesterolMg", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("isCustomFood", TableInfo.Column("isCustomFood", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("isVerified", TableInfo.Column("isVerified", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodItems.put("nutrientPresenceFlags", TableInfo.Column("nutrientPresenceFlags", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysFoodItems: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesFoodItems: MutableSet<TableInfo.Index> = mutableSetOf()
         val _infoFoodItems: TableInfo = TableInfo("food_items", _columnsFoodItems, _foreignKeysFoodItems, _indicesFoodItems)
@@ -268,8 +302,16 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsFoodLogs.put("imageUrl", TableInfo.Column("imageUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodLogs.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsFoodLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("saturatedFatG", TableInfo.Column("saturatedFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("polyFatG", TableInfo.Column("polyFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("monoFatG", TableInfo.Column("monoFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("transFatG", TableInfo.Column("transFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("cholesterolMg", TableInfo.Column("cholesterolMg", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("nutrientPresenceFlags", TableInfo.Column("nutrientPresenceFlags", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsFoodLogs.put("sourceTag", TableInfo.Column("sourceTag", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysFoodLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesFoodLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesFoodLogs.add(TableInfo.Index("index_food_logs_dateEpochDay_mealType", false, listOf("dateEpochDay", "mealType"), listOf("ASC", "ASC")))
         val _infoFoodLogs: TableInfo = TableInfo("food_logs", _columnsFoodLogs, _foreignKeysFoodLogs, _indicesFoodLogs)
         val _existingFoodLogs: TableInfo = read(connection, "food_logs")
         if (!_infoFoodLogs.equals(_existingFoodLogs)) {
@@ -280,6 +322,204 @@ public class AstraDatabase_Impl : AstraDatabase() {
               |
               | Found:
               |""".trimMargin() + _existingFoodLogs)
+        }
+        val _columnsSavedMeals: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsSavedMeals.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMeals.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMeals.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMeals.put("updatedAt", TableInfo.Column("updatedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysSavedMeals: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesSavedMeals: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoSavedMeals: TableInfo = TableInfo("saved_meals", _columnsSavedMeals, _foreignKeysSavedMeals, _indicesSavedMeals)
+        val _existingSavedMeals: TableInfo = read(connection, "saved_meals")
+        if (!_infoSavedMeals.equals(_existingSavedMeals)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |saved_meals(com.astra.app.data.local.entity.SavedMealEntity).
+              | Expected:
+              |""".trimMargin() + _infoSavedMeals + """
+              |
+              | Found:
+              |""".trimMargin() + _existingSavedMeals)
+        }
+        val _columnsSavedMealItems: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsSavedMealItems.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("savedMealId", TableInfo.Column("savedMealId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("foodItemId", TableInfo.Column("foodItemId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("position", TableInfo.Column("position", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("foodName", TableInfo.Column("foodName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("servingLabel", TableInfo.Column("servingLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("servings", TableInfo.Column("servings", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseCalories", TableInfo.Column("baseCalories", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseProteinG", TableInfo.Column("baseProteinG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseCarbsG", TableInfo.Column("baseCarbsG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseFatG", TableInfo.Column("baseFatG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseFiberG", TableInfo.Column("baseFiberG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseSugarG", TableInfo.Column("baseSugarG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseSodiumMg", TableInfo.Column("baseSodiumMg", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseSaturatedFatG", TableInfo.Column("baseSaturatedFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("basePolyFatG", TableInfo.Column("basePolyFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseMonoFatG", TableInfo.Column("baseMonoFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseTransFatG", TableInfo.Column("baseTransFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("baseCholesterolMg", TableInfo.Column("baseCholesterolMg", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("nutrientPresenceFlags", TableInfo.Column("nutrientPresenceFlags", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("imageUrl", TableInfo.Column("imageUrl", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSavedMealItems.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysSavedMealItems: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysSavedMealItems.add(TableInfo.ForeignKey("saved_meals", "CASCADE", "NO ACTION", listOf("savedMealId"), listOf("id")))
+        _foreignKeysSavedMealItems.add(TableInfo.ForeignKey("food_items", "SET NULL", "NO ACTION", listOf("foodItemId"), listOf("id")))
+        val _indicesSavedMealItems: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesSavedMealItems.add(TableInfo.Index("index_saved_meal_items_savedMealId_position", true, listOf("savedMealId", "position"), listOf("ASC", "ASC")))
+        _indicesSavedMealItems.add(TableInfo.Index("index_saved_meal_items_foodItemId", false, listOf("foodItemId"), listOf("ASC")))
+        val _infoSavedMealItems: TableInfo = TableInfo("saved_meal_items", _columnsSavedMealItems, _foreignKeysSavedMealItems, _indicesSavedMealItems)
+        val _existingSavedMealItems: TableInfo = read(connection, "saved_meal_items")
+        if (!_infoSavedMealItems.equals(_existingSavedMealItems)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |saved_meal_items(com.astra.app.data.local.entity.SavedMealItemEntity).
+              | Expected:
+              |""".trimMargin() + _infoSavedMealItems + """
+              |
+              | Found:
+              |""".trimMargin() + _existingSavedMealItems)
+        }
+        val _columnsAuthoredRecipes: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsAuthoredRecipes.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("name", TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("catalogFoodId", TableInfo.Column("catalogFoodId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("yieldServings", TableInfo.Column("yieldServings", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("servingLabel", TableInfo.Column("servingLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("notes", TableInfo.Column("notes", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("localPhotoPath", TableInfo.Column("localPhotoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAuthoredRecipes.put("updatedAt", TableInfo.Column("updatedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysAuthoredRecipes: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysAuthoredRecipes.add(TableInfo.ForeignKey("food_items", "SET NULL", "NO ACTION", listOf("catalogFoodId"), listOf("id")))
+        val _indicesAuthoredRecipes: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesAuthoredRecipes.add(TableInfo.Index("index_authored_recipes_catalogFoodId", false, listOf("catalogFoodId"), listOf("ASC")))
+        val _infoAuthoredRecipes: TableInfo = TableInfo("authored_recipes", _columnsAuthoredRecipes, _foreignKeysAuthoredRecipes, _indicesAuthoredRecipes)
+        val _existingAuthoredRecipes: TableInfo = read(connection, "authored_recipes")
+        if (!_infoAuthoredRecipes.equals(_existingAuthoredRecipes)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |authored_recipes(com.astra.app.data.local.entity.AuthoredRecipeEntity).
+              | Expected:
+              |""".trimMargin() + _infoAuthoredRecipes + """
+              |
+              | Found:
+              |""".trimMargin() + _existingAuthoredRecipes)
+        }
+        val _columnsRecipeIngredients: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsRecipeIngredients.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("recipeId", TableInfo.Column("recipeId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("foodItemId", TableInfo.Column("foodItemId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("position", TableInfo.Column("position", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("ingredientName", TableInfo.Column("ingredientName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("servingLabel", TableInfo.Column("servingLabel", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("servings", TableInfo.Column("servings", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseCalories", TableInfo.Column("baseCalories", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseProteinG", TableInfo.Column("baseProteinG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseCarbsG", TableInfo.Column("baseCarbsG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseFatG", TableInfo.Column("baseFatG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseFiberG", TableInfo.Column("baseFiberG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseSugarG", TableInfo.Column("baseSugarG", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseSodiumMg", TableInfo.Column("baseSodiumMg", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseSaturatedFatG", TableInfo.Column("baseSaturatedFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("basePolyFatG", TableInfo.Column("basePolyFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseMonoFatG", TableInfo.Column("baseMonoFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseTransFatG", TableInfo.Column("baseTransFatG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("baseCholesterolMg", TableInfo.Column("baseCholesterolMg", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsRecipeIngredients.put("nutrientPresenceFlags", TableInfo.Column("nutrientPresenceFlags", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysRecipeIngredients: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysRecipeIngredients.add(TableInfo.ForeignKey("authored_recipes", "CASCADE", "NO ACTION", listOf("recipeId"), listOf("id")))
+        _foreignKeysRecipeIngredients.add(TableInfo.ForeignKey("food_items", "SET NULL", "NO ACTION", listOf("foodItemId"), listOf("id")))
+        val _indicesRecipeIngredients: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesRecipeIngredients.add(TableInfo.Index("index_recipe_ingredients_recipeId_position", true, listOf("recipeId", "position"), listOf("ASC", "ASC")))
+        _indicesRecipeIngredients.add(TableInfo.Index("index_recipe_ingredients_foodItemId", false, listOf("foodItemId"), listOf("ASC")))
+        val _infoRecipeIngredients: TableInfo = TableInfo("recipe_ingredients", _columnsRecipeIngredients, _foreignKeysRecipeIngredients, _indicesRecipeIngredients)
+        val _existingRecipeIngredients: TableInfo = read(connection, "recipe_ingredients")
+        if (!_infoRecipeIngredients.equals(_existingRecipeIngredients)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |recipe_ingredients(com.astra.app.data.local.entity.RecipeIngredientEntity).
+              | Expected:
+              |""".trimMargin() + _infoRecipeIngredients + """
+              |
+              | Found:
+              |""".trimMargin() + _existingRecipeIngredients)
+        }
+        val _columnsExerciseEnergyLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsExerciseEnergyLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("title", TableInfo.Column("title", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("caloriesBurned", TableInfo.Column("caloriesBurned", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("durationMinutes", TableInfo.Column("durationMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("workoutSessionId", TableInfo.Column("workoutSessionId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("originKey", TableInfo.Column("originKey", "TEXT", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsExerciseEnergyLogs.put("createdAt", TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysExerciseEnergyLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        _foreignKeysExerciseEnergyLogs.add(TableInfo.ForeignKey("workout_sessions", "SET NULL", "NO ACTION", listOf("workoutSessionId"), listOf("id")))
+        val _indicesExerciseEnergyLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesExerciseEnergyLogs.add(TableInfo.Index("index_exercise_energy_logs_dateEpochDay", false, listOf("dateEpochDay"), listOf("ASC")))
+        _indicesExerciseEnergyLogs.add(TableInfo.Index("index_exercise_energy_logs_workoutSessionId", false, listOf("workoutSessionId"), listOf("ASC")))
+        _indicesExerciseEnergyLogs.add(TableInfo.Index("index_exercise_energy_logs_originKey", true, listOf("originKey"), listOf("ASC")))
+        val _infoExerciseEnergyLogs: TableInfo = TableInfo("exercise_energy_logs", _columnsExerciseEnergyLogs, _foreignKeysExerciseEnergyLogs, _indicesExerciseEnergyLogs)
+        val _existingExerciseEnergyLogs: TableInfo = read(connection, "exercise_energy_logs")
+        if (!_infoExerciseEnergyLogs.equals(_existingExerciseEnergyLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |exercise_energy_logs(com.astra.app.data.local.entity.ExerciseEnergyEntity).
+              | Expected:
+              |""".trimMargin() + _infoExerciseEnergyLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingExerciseEnergyLogs)
+        }
+        val _columnsNutritionGoalHistory: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsNutritionGoalHistory.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("effectiveEpochDay", TableInfo.Column("effectiveEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("calorieTarget", TableInfo.Column("calorieTarget", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("proteinTargetG", TableInfo.Column("proteinTargetG", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("carbsTargetG", TableInfo.Column("carbsTargetG", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("fatTargetG", TableInfo.Column("fatTargetG", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("proteinPct", TableInfo.Column("proteinPct", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("carbsPct", TableInfo.Column("carbsPct", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("fatPct", TableInfo.Column("fatPct", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("fiberTargetG", TableInfo.Column("fiberTargetG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("sugarTargetG", TableInfo.Column("sugarTargetG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("sodiumTargetMg", TableInfo.Column("sodiumTargetMg", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("saturatedFatTargetG", TableInfo.Column("saturatedFatTargetG", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("cholesterolTargetMg", TableInfo.Column("cholesterolTargetMg", "REAL", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("isEstimate", TableInfo.Column("isEstimate", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsNutritionGoalHistory.put("updatedAt", TableInfo.Column("updatedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysNutritionGoalHistory: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesNutritionGoalHistory: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesNutritionGoalHistory.add(TableInfo.Index("index_nutrition_goal_history_effectiveEpochDay", true, listOf("effectiveEpochDay"), listOf("ASC")))
+        val _infoNutritionGoalHistory: TableInfo = TableInfo("nutrition_goal_history", _columnsNutritionGoalHistory, _foreignKeysNutritionGoalHistory, _indicesNutritionGoalHistory)
+        val _existingNutritionGoalHistory: TableInfo = read(connection, "nutrition_goal_history")
+        if (!_infoNutritionGoalHistory.equals(_existingNutritionGoalHistory)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |nutrition_goal_history(com.astra.app.data.local.entity.NutritionGoalHistoryEntity).
+              | Expected:
+              |""".trimMargin() + _infoNutritionGoalHistory + """
+              |
+              | Found:
+              |""".trimMargin() + _existingNutritionGoalHistory)
+        }
+        val _columnsStepsLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsStepsLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsStepsLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsStepsLogs.put("steps", TableInfo.Column("steps", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsStepsLogs.put("source", TableInfo.Column("source", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsStepsLogs.put("updatedAt", TableInfo.Column("updatedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysStepsLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesStepsLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesStepsLogs.add(TableInfo.Index("index_steps_logs_dateEpochDay", true, listOf("dateEpochDay"), listOf("ASC")))
+        val _infoStepsLogs: TableInfo = TableInfo("steps_logs", _columnsStepsLogs, _foreignKeysStepsLogs, _indicesStepsLogs)
+        val _existingStepsLogs: TableInfo = read(connection, "steps_logs")
+        if (!_infoStepsLogs.equals(_existingStepsLogs)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |steps_logs(com.astra.app.data.local.entity.StepsLogEntity).
+              | Expected:
+              |""".trimMargin() + _infoStepsLogs + """
+              |
+              | Found:
+              |""".trimMargin() + _existingStepsLogs)
         }
         val _columnsWaterLogs: MutableMap<String, TableInfo.Column> = mutableMapOf()
         _columnsWaterLogs.put("id", TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
@@ -777,11 +1017,11 @@ public class AstraDatabase_Impl : AstraDatabase() {
   protected override fun createInvalidationTracker(): InvalidationTracker {
     val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
-    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "user_profile", "weight_logs", "food_items", "food_logs", "water_logs", "exercises", "workout_plans", "routine_exercise", "routine_set", "workout_sessions", "session_exercise", "session_set", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "task_categories", "tasks", "task_subtasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
+    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "user_profile", "weight_logs", "food_items", "food_logs", "saved_meals", "saved_meal_items", "authored_recipes", "recipe_ingredients", "exercise_energy_logs", "nutrition_goal_history", "steps_logs", "water_logs", "exercises", "workout_plans", "routine_exercise", "routine_set", "workout_sessions", "session_exercise", "session_set", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "task_categories", "tasks", "task_subtasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
   }
 
   public override fun clearAllTables() {
-    super.performClear(true, "user_profile", "weight_logs", "food_items", "food_logs", "water_logs", "exercises", "workout_plans", "routine_exercise", "routine_set", "workout_sessions", "session_exercise", "session_set", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "task_categories", "tasks", "task_subtasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
+    super.performClear(true, "user_profile", "weight_logs", "food_items", "food_logs", "saved_meals", "saved_meal_items", "authored_recipes", "recipe_ingredients", "exercise_energy_logs", "nutrition_goal_history", "steps_logs", "water_logs", "exercises", "workout_plans", "routine_exercise", "routine_set", "workout_sessions", "session_exercise", "session_set", "workout_sets", "mood_logs", "journal_entries", "sleep_logs", "habits", "habit_logs", "task_categories", "tasks", "task_subtasks", "goals", "goal_subtasks", "focus_sessions", "quick_notes", "ai_messages")
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {

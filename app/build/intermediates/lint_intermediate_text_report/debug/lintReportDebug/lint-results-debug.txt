@@ -1,7 +1,7 @@
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:729: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:839: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1303: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1579: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:301: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
@@ -217,6 +217,9 @@ serialization = "1.9.0"
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt:44: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt:797: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt:85: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
@@ -283,6 +286,9 @@ private var retainedPrintWebView: WebView? = null
 
    ViewModel classes should never point to Views or non-application Contexts.
 
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:571: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var selectedIdx by remember { mutableStateOf(0) }
+                                  ~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt:89: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
         mutableStateOf(PlannerStatistics.sundayOfWeek(today).toEpochDay())
         ~~~~~~~~~~~~~~
@@ -410,7 +416,7 @@ private var retainedPrintWebView: WebView? = null
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:71: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         prefs.edit().clear().apply()
         ~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:705: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:815: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         getApplication<AstraApplication>()
         ^
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:122: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
@@ -720,4 +726,4 @@ private var retainedPrintWebView: WebView? = null
    There are quickfixes to automatically extract this hardcoded string into a
    resource lookup.
 
-0 errors, 151 warnings, 2 hints
+0 errors, 152 warnings, 3 hints

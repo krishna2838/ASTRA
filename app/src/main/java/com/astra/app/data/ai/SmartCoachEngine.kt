@@ -19,13 +19,16 @@ data class ParsedMealEntry(
     val proteinG: Double,
     val carbsG: Double,
     val fatG: Double,
-    val matchedCatalogItem: FoodItemEntity? = null
+    val matchedCatalogItem: FoodItemEntity? = null,
+    val isUnmatched: Boolean = false
 )
 
 data class ParsedMealResult(
     val mealType: MealType,
     val items: List<ParsedMealEntry>,
-    val sourceLabel: String
+    val sourceLabel: String,
+    val targetEpochDay: Long? = null,
+    val sourceRoute: String = ""
 )
 
 data class PhotoFoodEstimate(
@@ -35,7 +38,11 @@ data class PhotoFoodEstimate(
     val proteinG: Double,
     val carbsG: Double,
     val fatG: Double,
-    val confidenceNote: String
+    val confidenceNote: String,
+    val isManualFallback: Boolean = false,
+    val targetEpochDay: Long? = null,
+    val targetMealType: MealType = MealType.LUNCH,
+    val localPhotoPath: String = ""
 )
 
 /**
@@ -175,17 +182,18 @@ object SmartCoachEngine {
             )
         }
 
-        // Fallback generic entry if unknown food
+        // Unmatched item: never invent calorie/macro estimates; keep zero for explicit manual entry
         val title = queryTokens.joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } }
         return ParsedMealEntry(
             name = title,
-            servingLabel = "1 estimated serving",
+            servingLabel = "1 serving (enter nutrition)",
             servings = quantity,
-            calories = (180 * quantity).roundToInt(),
-            proteinG = (6.0 * quantity * 10.0).roundToInt() / 10.0,
-            carbsG = (24.0 * quantity * 10.0).roundToInt() / 10.0,
-            fatG = (6.0 * quantity * 10.0).roundToInt() / 10.0,
-            matchedCatalogItem = null
+            calories = 0,
+            proteinG = 0.0,
+            carbsG = 0.0,
+            fatG = 0.0,
+            matchedCatalogItem = null,
+            isUnmatched = true
         )
     }
 

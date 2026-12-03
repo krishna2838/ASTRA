@@ -315,7 +315,7 @@ private fun AstraRoot(
                     )
                 }
             } else {
-                val showAiFab = (secondaryScreen == null && currentTab != AstraTab.PLAN) ||
+                val showAiFab = (secondaryScreen == null && currentTab != AstraTab.PLAN && currentTab != AstraTab.NUTRITION) ||
                     secondaryScreen == SecondaryScreen.PROFILE
                 val activeMiniExerciseName = remember(
                     state.activeSession,
@@ -491,7 +491,7 @@ private fun AstraRoot(
                                 state = state,
                                 onShiftDay = viewModel::shiftSelectedDay,
                                 onSelectToday = viewModel::selectToday,
-                                onQuickAddWater = viewModel::logWater,
+                                onQuickAddWater = { ml, label -> viewModel.logWater(ml, label) },
                                 onDeleteWaterLog = viewModel::deleteWaterLog,
                                 onQuickLogMood = { score ->
                                     viewModel.logMood(score, stressLevel = 3, energyLevel = 3, note = "")
@@ -515,11 +515,26 @@ private fun AstraRoot(
                             )
                             AstraTab.NUTRITION -> NutritionScreen(
                                 state = state,
+                                onSelectEpochDay = viewModel::selectEpochDay,
+                                onShiftDay = viewModel::shiftSelectedDay,
                                 onLogFoodItem = viewModel::logFoodItem,
+                                onUpdateFoodLogPortion = viewModel::updateFoodLogPortion,
                                 onLogQuickFood = viewModel::logQuickFood,
-                                onSaveCustomRecipeAndLog = viewModel::saveCustomRecipeAndLog,
                                 onDeleteFoodLog = viewModel::deleteFoodLog,
-                                onDeleteCustomRecipe = viewModel::deleteCustomRecipe,
+                                onRestoreFoodLog = viewModel::restoreFoodLog,
+                                onCopyMeal = viewModel::copyMealToDestination,
+                                onClearMeal = viewModel::clearMealForDay,
+                                onSaveSavedMeal = viewModel::saveSavedMeal,
+                                onLogSavedMeal = viewModel::logSavedMeal,
+                                onDeleteSavedMeal = viewModel::deleteSavedMeal,
+                                onSaveAuthoredRecipe = { draft, meal, day ->
+                                    viewModel.saveAuthoredRecipe(draft, meal, day)
+                                },
+                                onDeleteAuthoredRecipe = viewModel::deleteAuthoredRecipe,
+                                onSaveCustomFood = { draft, meal, day ->
+                                    viewModel.saveCustomFood(draft, meal, day)
+                                },
+                                onDeleteCustomFood = viewModel::deleteCustomRecipe,
                                 onSearchOnlineFoods = viewModel::searchOnlineFoods,
                                 onClearOnlineSearch = viewModel::clearOnlineFoodSearch,
                                 onLookupBarcode = viewModel::lookupBarcode,
@@ -530,6 +545,13 @@ private fun AstraRoot(
                                 onAnalyzeFoodPhoto = viewModel::analyzeFoodPhoto,
                                 onConfirmPhotoEstimate = viewModel::confirmPhotoEstimate,
                                 onDismissPhotoEstimate = viewModel::dismissPhotoEstimate,
+                                onLogWater = viewModel::logWater,
+                                onLogWeight = { kg, note, day -> viewModel.logWeight(kg, note, day) },
+                                onLogExerciseEnergy = viewModel::logExerciseEnergy,
+                                onDeleteExerciseEnergy = viewModel::deleteExerciseEnergy,
+                                onNavigateToWorkouts = { currentTab = AstraTab.WORKOUTS },
+                                onOpenWeeklyReport = { secondaryScreen = SecondaryScreen.WEEKLY_REPORT },
+                                onOpenBodyMetrics = { secondaryScreen = SecondaryScreen.BODY_METRICS },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier
                             )
