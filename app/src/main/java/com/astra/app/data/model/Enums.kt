@@ -48,6 +48,11 @@ enum class MuscleGroup(val label: String) {
     FULL_BODY("Full Body")
 }
 
+enum class RepMode {
+    FIXED,
+    RANGE
+}
+
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
     DARK("Dark"),
@@ -83,6 +88,14 @@ enum class TaskPriority(val label: String, val sortOrder: Int) {
     HIGH("High", 0),
     MEDIUM("Medium", 1),
     LOW("Low", 2)
+}
+
+enum class TaskSortOption(val label: String) {
+    DUE_DATE("Due Date & Time"),
+    PRIORITY("Priority"),
+    FLAGGED("Flagged First"),
+    CREATED("Newest Created"),
+    TITLE("Title (A-Z)")
 }
 
 enum class GoalCategory(val label: String) {

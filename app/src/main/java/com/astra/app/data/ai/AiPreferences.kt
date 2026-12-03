@@ -1,6 +1,7 @@
 package com.astra.app.data.ai
 
 import android.content.Context
+import com.astra.app.data.model.TaskSortOption
 
 class AiPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(
@@ -26,6 +27,46 @@ class AiPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_MINI_PLAYER_ENABLED, enabled).apply()
     }
 
+    fun getPreferredMusicPackage(): String? =
+        prefs.getString(KEY_PREFERRED_MUSIC_PACKAGE, null)?.takeIf { it.isNotBlank() }
+
+    fun setPreferredMusicPackage(packageName: String?) {
+        val editor = prefs.edit()
+        if (packageName.isNullOrBlank()) {
+            editor.remove(KEY_PREFERRED_MUSIC_PACKAGE)
+        } else {
+            editor.putString(KEY_PREFERRED_MUSIC_PACKAGE, packageName)
+        }
+        editor.apply()
+    }
+
+    fun isRememberMusicProvider(): Boolean = prefs.getBoolean(KEY_REMEMBER_MUSIC_PROVIDER, false)
+
+    fun setRememberMusicProvider(remember: Boolean) {
+        prefs.edit().putBoolean(KEY_REMEMBER_MUSIC_PROVIDER, remember).apply()
+    }
+
+    fun getTaskSortOption(): TaskSortOption {
+        val raw = prefs.getString(KEY_TASK_SORT_OPTION, null)
+        return TaskSortOption.entries.firstOrNull { it.name == raw } ?: TaskSortOption.DUE_DATE
+    }
+
+    fun setTaskSortOption(option: TaskSortOption) {
+        prefs.edit().putString(KEY_TASK_SORT_OPTION, option.name).apply()
+    }
+
+    fun isShowTaskSubtasks(): Boolean = prefs.getBoolean(KEY_TASK_SHOW_SUBTASKS, true)
+
+    fun setShowTaskSubtasks(show: Boolean) {
+        prefs.edit().putBoolean(KEY_TASK_SHOW_SUBTASKS, show).apply()
+    }
+
+    fun isTaskReminderBannerDismissed(): Boolean = prefs.getBoolean(KEY_TASK_REMINDER_BANNER_DISMISSED, false)
+
+    fun setTaskReminderBannerDismissed(dismissed: Boolean) {
+        prefs.edit().putBoolean(KEY_TASK_REMINDER_BANNER_DISMISSED, dismissed).apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -34,5 +75,10 @@ class AiPreferences(context: Context) {
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_USDA_API_KEY = "usda_api_key"
         private const val KEY_MINI_PLAYER_ENABLED = "mini_player_enabled"
+        private const val KEY_PREFERRED_MUSIC_PACKAGE = "preferred_music_package"
+        private const val KEY_REMEMBER_MUSIC_PROVIDER = "remember_music_provider"
+        private const val KEY_TASK_SORT_OPTION = "task_sort_option"
+        private const val KEY_TASK_SHOW_SUBTASKS = "task_show_subtasks"
+        private const val KEY_TASK_REMINDER_BANNER_DISMISSED = "task_reminder_banner_dismissed"
     }
 }

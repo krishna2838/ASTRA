@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="ASTRA Today"
-            android:textColor="#2DD4BF"
+            android:textColor="@color/widget_title"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Open"
-            android:textColor="#9FB0B8"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -38,7 +38,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="Calories: 0 kcal"
-        android:textColor="#ECF3F6"
+        android:textColor="@color/widget_text_primary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="Water: 0 ml"
-        android:textColor="#38BDF8"
+        android:textColor="@color/widget_water_text"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -63,10 +63,10 @@
             android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:backgroundTint="#132A33"
+            android:backgroundTint="@color/widget_btn_container"
             android:text="+100ml"
             android:textAllCaps="false"
-            android:textColor="#BAE6FD"
+            android:textColor="@color/widget_btn_text"
             android:textSize="11sp" />
 
         <Button
@@ -75,10 +75,10 @@
             android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:backgroundTint="#0F3D37"
+            android:backgroundTint="@color/widget_btn_primary_container"
             android:text="+250ml"
             android:textAllCaps="false"
-            android:textColor="#99F6E4"
+            android:textColor="@color/widget_btn_primary_text"
             android:textSize="11sp" />
 
         <Button
@@ -86,10 +86,10 @@
             android:layout_width="0dp"
             android:layout_height="38dp"
             android:layout_weight="1"
-            android:backgroundTint="#0C4A6E"
+            android:backgroundTint="@color/widget_btn_container"
             android:text="+500ml"
             android:textAllCaps="false"
-            android:textColor="#BAE6FD"
+            android:textColor="@color/widget_btn_text"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

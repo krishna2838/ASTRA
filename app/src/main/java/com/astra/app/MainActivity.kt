@@ -1,7 +1,12 @@
 package com.astra.app
 
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -55,10 +60,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.media.MediaPlaybackController
+import com.astra.app.media.MusicProvider
+import com.astra.app.worker.TaskReminderWorker
 import com.astra.app.ui.AstraViewModel
 import com.astra.app.ui.components.ActiveWorkoutMiniBar
 import com.astra.app.ui.components.NowPlayingMiniBar
 import com.astra.app.ui.components.SecondaryIconButton
+import com.astra.app.ui.components.WorkoutMusicSheet
 import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
 import com.astra.app.ui.screens.ChangelogScreen
@@ -69,16 +77,13 @@ import com.astra.app.ui.screens.NutritionScreen
 import com.astra.app.ui.screens.OnboardingScreen
 import com.astra.app.ui.screens.PlanScreen
 import com.astra.app.ui.screens.ProfileScreen
+import com.astra.app.ui.screens.RoutineEditorScreen
 import com.astra.app.ui.screens.WeeklyReportScreen
 import com.astra.app.ui.screens.WellnessScreen
 import com.astra.app.ui.screens.WorkoutsScreen
-import com.astra.app.ui.theme.AstraNavBarBackground
-import com.astra.app.ui.theme.AstraNavInactive
-import com.astra.app.ui.theme.AstraOnPrimary
-import com.astra.app.ui.theme.AstraOutline
-import com.astra.app.ui.theme.AstraPrimary
-import com.astra.app.ui.theme.AstraPrimaryContainerDark
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.widget.PlannerWidgetUpdater
+import kotlinx.coroutines.launch
 
 private enum class AstraTab(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Default.Home),
@@ -98,26 +103,88 @@ private enum class SecondaryScreen(val title: String) {
 }
 
 class MainActivity : ComponentActivity() {
+
+    private var deepLinkState by mutableStateOf<PlannerWidgetUpdater.PlannerDeepLinkRequest?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val savedPref = getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+            .getString("theme_mode", ThemeMode.LIGHT.name)
+        val initialMode = runCatching { ThemeMode.valueOf(savedPref ?: ThemeMode.LIGHT.name) }
+            .getOrDefault(ThemeMode.LIGHT)
+        val osDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val initialDark = when (initialMode) {
+            ThemeMode.SYSTEM -> osDark
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+        }
+        window.setBackgroundDrawable(
+            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())
+        )
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = if (initialDark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+            navigationBarStyle = if (initialDark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            }
+        )
+        deepLinkState = PlannerWidgetUpdater.extractDeepLink(intent)
+        val openTab = if (intent?.getStringExtra(TaskReminderWorker.EXTRA_OPEN_TAB) == "PLAN") {
+            AstraTab.PLAN
+        } else {
+            AstraTab.TODAY
+        }
         setContent {
-            AstraRoot()
+            AstraRoot(
+                initialThemeMode = initialMode,
+                initialTab = openTab,
+                deepLinkRequest = deepLinkState,
+                onConsumeDeepLink = { deepLinkState = null }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PlannerWidgetUpdater.extractDeepLink(intent)?.let { req ->
+            deepLinkState = req
         }
     }
 }
 
 @Composable
-private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
+private fun AstraRoot(
+    initialThemeMode: ThemeMode = ThemeMode.LIGHT,
+    initialTab: AstraTab = AstraTab.TODAY,
+    deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = null,
+    onConsumeDeepLink: () -> Unit = {},
+    viewModel: AstraViewModel = viewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val nowPlaying by MediaPlaybackController.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var currentTab by rememberSaveable { mutableStateOf(AstraTab.TODAY) }
+    val uiScope = androidx.compose.runtime.rememberCoroutineScope()
+    var currentTab by rememberSaveable { mutableStateOf(initialTab) }
     var secondaryScreen by rememberSaveable { mutableStateOf<SecondaryScreen?>(null) }
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var isWorkoutLoggerExpanded by rememberSaveable { mutableStateOf(false) }
+    var showWorkoutMusicSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(deepLinkRequest?.token) {
+        if (deepLinkRequest != null) {
+            secondaryScreen = null
+            currentTab = AstraTab.PLAN
+        }
+    }
 
     LaunchedEffect(state.activeSession?.id) {
         if (state.activeSession == null) {
@@ -125,9 +192,10 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
         }
     }
 
-    BackHandler(enabled = editingProfile || isWorkoutLoggerExpanded || secondaryScreen != null) {
+    BackHandler(enabled = editingProfile || state.routineEditorDraft != null || isWorkoutLoggerExpanded || secondaryScreen != null) {
         when {
             editingProfile -> editingProfile = false
+            state.routineEditorDraft != null -> viewModel.dismissRoutineEditor()
             isWorkoutLoggerExpanded -> isWorkoutLoggerExpanded = false
             secondaryScreen == SecondaryScreen.BODY_METRICS ||
                 secondaryScreen == SecondaryScreen.WEEKLY_REPORT ||
@@ -158,7 +226,15 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
         }
     }
 
-    AstraTheme(themeMode = state.profile?.themeMode ?: ThemeMode.SYSTEM) {
+    LaunchedEffect(state.profile?.themeMode) {
+        val mode = state.profile?.themeMode ?: return@LaunchedEffect
+        context.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("theme_mode", mode.name)
+            .apply()
+    }
+
+    AstraTheme(themeMode = state.profile?.themeMode ?: initialThemeMode) {
         when {
             state.isLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -187,7 +263,23 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                     )
                 }
             }
-            else -> if (isWorkoutLoggerExpanded && state.activeSession != null) {
+            else -> if (state.routineEditorDraft != null) {
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    snackbarHost = { SnackbarHost(snackbarHostState) }
+                ) { padding ->
+                    RoutineEditorScreen(
+                        state = state,
+                        draft = state.routineEditorDraft!!,
+                        onDraftChange = viewModel::updateRoutineEditorDraft,
+                        onCancel = viewModel::dismissRoutineEditor,
+                        onSave = { viewModel.saveRoutineEditorDraft() },
+                        onCreateCustomExercise = viewModel::createCustomExercise,
+                        onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
+            } else if (isWorkoutLoggerExpanded && state.activeSession != null) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -196,11 +288,16 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                         state = state,
                         onMinimize = { isWorkoutLoggerExpanded = false },
                         onLoadLastSetForExercise = viewModel::getLastSetForExercise,
-                        onAddExerciseToQueue = viewModel::addExerciseToQueue,
-                        onRemoveExerciseFromQueue = viewModel::removeExerciseFromQueue,
-                        onLogSet = viewModel::logSet,
-                        onUpdateSet = viewModel::updateSet,
-                        onDeleteSet = viewModel::deleteSet,
+                        onAddExerciseToSession = viewModel::addExerciseToActiveSession,
+                        onRemoveSessionExercise = viewModel::removeSessionExercise,
+                        onMoveSessionExercise = viewModel::moveSessionExercise,
+                        onUpdateSessionExerciseRest = viewModel::updateSessionExerciseRest,
+                        onUpdateSessionExerciseNote = viewModel::updateSessionExerciseNote,
+                        onAddSetToSessionExercise = viewModel::addSetToSessionExercise,
+                        onDeleteSessionSetRow = viewModel::deleteSessionSetRow,
+                        onUpdateSessionSetDraft = viewModel::updateSessionSetDraft,
+                        onToggleSessionSetCompletion = viewModel::toggleSessionSetCompletion,
+                        onCreateCustomExercise = viewModel::createCustomExercise,
                         onFinishWorkout = { notes ->
                             viewModel.finishActiveWorkout(notes)
                             isWorkoutLoggerExpanded = false
@@ -213,22 +310,23 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                         onAdjustRestTimer = viewModel::adjustRestTimer,
                         onStopRestTimer = viewModel::stopRestTimer,
                         onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
+                        onOpenMusicSheet = { showWorkoutMusicSheet = true },
                         modifier = Modifier.padding(padding)
                     )
                 }
             } else {
-                val showAiFab = secondaryScreen == null || secondaryScreen == SecondaryScreen.PROFILE
+                val showAiFab = (secondaryScreen == null && currentTab != AstraTab.PLAN) ||
+                    secondaryScreen == SecondaryScreen.PROFILE
                 val activeMiniExerciseName = remember(
                     state.activeSession,
-                    state.plannedExerciseQueue,
+                    state.activeSessionExercises,
                     state.activeSessionSets
                 ) {
-                    val nextUnlogged = state.plannedExerciseQueue.firstOrNull { ex ->
-                        state.activeSessionSets.none { it.exerciseId == ex.id }
-                    }
-                    nextUnlogged?.name
+                    val ordered = state.activeSessionExercises.sortedBy { it.exercise.position }
+                    val nextIncomplete = ordered.firstOrNull { grp -> grp.sets.any { !it.isCompleted } }
+                    nextIncomplete?.exercise?.nameSnapshot
+                        ?: ordered.lastOrNull()?.exercise?.nameSnapshot
                         ?: state.activeSessionSets.lastOrNull()?.exerciseName
-                        ?: state.plannedExerciseQueue.firstOrNull()?.name
                         ?: state.activeSession?.title.orEmpty()
                 }
                 Scaffold(
@@ -239,8 +337,8 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                             FloatingActionButton(
                                 onClick = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 shape = CircleShape,
-                                containerColor = AstraPrimary,
-                                contentColor = AstraOnPrimary,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                             ) {
                                 Icon(
@@ -271,12 +369,13 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                     onTogglePlayPause = { MediaPlaybackController.togglePlayPause() },
                                     onNext = { MediaPlaybackController.skipNext() },
                                     onPrevious = { MediaPlaybackController.skipPrevious() },
-                                    onGrantAccess = { MediaPlaybackController.openNotificationAccessSettings(context) }
+                                    onGrantAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                                    onOpenMusicSheet = { showWorkoutMusicSheet = true }
                                 )
                             }
-                            HorizontalDivider(color = AstraOutline, thickness = 0.5.dp)
+                            HorizontalDivider(color = AstraTheme.colors.divider, thickness = 0.5.dp)
                             NavigationBar(
-                                containerColor = AstraNavBarBackground,
+                                containerColor = AstraTheme.colors.navBarBackground,
                                 tonalElevation = 0.dp
                             ) {
                                 AstraTab.entries.forEach { tab ->
@@ -287,11 +386,11 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                             currentTab = tab
                                         },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = AstraPrimary,
-                                            selectedTextColor = AstraPrimary,
-                                            indicatorColor = AstraPrimaryContainerDark,
-                                            unselectedIconColor = AstraNavInactive,
-                                            unselectedTextColor = AstraNavInactive
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            unselectedIconColor = AstraTheme.colors.navInactive,
+                                            unselectedTextColor = AstraTheme.colors.navInactive
                                         ),
                                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                                         label = { Text(tab.label) }
@@ -407,6 +506,7 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                         currentTab = AstraTab.WORKOUTS
                                     }
                                 },
+                                onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
                                 onNavigateToWellness = { currentTab = AstraTab.WELLNESS },
                                 onNavigateToPlan = { currentTab = AstraTab.PLAN },
                                 onNavigateToAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
@@ -436,14 +536,28 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                             AstraTab.WORKOUTS -> WorkoutsScreen(
                                 state = state,
                                 onStartWorkout = { title, plan ->
-                                    viewModel.startWorkout(title, plan)
-                                    isWorkoutLoggerExpanded = true
+                                    viewModel.startWorkout(
+                                        title = title,
+                                        plan = plan,
+                                        onSessionReady = { isWorkoutLoggerExpanded = true }
+                                    )
                                 },
+                                onResolveStartConflict = { mode ->
+                                    viewModel.resolveWorkoutConflict(
+                                        mode = mode,
+                                        onSessionReady = { isWorkoutLoggerExpanded = true }
+                                    )
+                                },
+                                onDismissStartConflict = viewModel::dismissWorkoutConflict,
                                 onExpandActiveWorkout = { isWorkoutLoggerExpanded = true },
-                                onSaveWorkoutPlan = viewModel::saveWorkoutPlan,
+                                onOpenNewRoutineEditor = viewModel::openNewRoutineEditor,
+                                onOpenEditRoutineEditor = viewModel::openEditRoutineEditor,
                                 onDeleteWorkoutPlan = viewModel::deleteWorkoutPlan,
+                                onRepairUnlinkedExercise = viewModel::repairUnlinkedRoutineExercise,
+                                onCreateCustomExercise = viewModel::createCustomExercise,
                                 onDeleteSession = viewModel::deleteWorkoutSession,
                                 onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
+                                onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier
                             )
@@ -464,9 +578,21 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                             )
                             AstraTab.PLAN -> PlanScreen(
                                 state = state,
-                                onAddTask = viewModel::addTask,
+                                onSaveTaskDraft = viewModel::saveTaskDraft,
                                 onToggleTask = viewModel::toggleTask,
+                                onToggleTaskFlag = viewModel::toggleTaskFlag,
                                 onDeleteTask = viewModel::deleteTask,
+                                onToggleTaskSubTask = viewModel::toggleTaskSubTask,
+                                onBulkCompleteTasks = viewModel::bulkCompleteTasks,
+                                onBulkFlagTasks = viewModel::bulkFlagTasks,
+                                onBulkMoveTasksCategory = viewModel::bulkMoveTasksCategory,
+                                onBulkDeleteTasks = viewModel::bulkDeleteTasks,
+                                onCreateTaskCategory = viewModel::createTaskCategory,
+                                onRenameTaskCategory = viewModel::renameTaskCategory,
+                                onDeleteTaskCategory = viewModel::deleteTaskCategory,
+                                onSetTaskSortOption = viewModel::setTaskSortOption,
+                                onSetShowTaskSubtasks = viewModel::setShowTaskSubtasks,
+                                onDismissTaskReminderBanner = viewModel::dismissTaskReminderBanner,
                                 onStartFocus = viewModel::startFocusTimer,
                                 onStopFocus = viewModel::stopFocusTimer,
                                 onDeleteFocusSession = viewModel::deleteFocusSession,
@@ -479,12 +605,31 @@ private fun AstraRoot(viewModel: AstraViewModel = viewModel()) {
                                 onTogglePinNote = viewModel::togglePinQuickNote,
                                 onDeleteQuickNote = viewModel::deleteQuickNote,
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
+                                deepLinkRequest = deepLinkRequest,
+                                onConsumeDeepLink = onConsumeDeepLink,
+                                onShowMessage = { msg -> uiScope.launch { snackbarHostState.showSnackbar(msg) } },
                                 modifier = contentModifier
                             )
                         }
                     }
                 }
             }
+        }
+        if (showWorkoutMusicSheet && state.profile != null) {
+            WorkoutMusicSheet(
+                nowPlaying = nowPlaying,
+                preferredProvider = MusicProvider.fromPackageName(state.preferredMusicPackage),
+                rememberProviderChoice = state.rememberMusicChoice,
+                onSelectProvider = viewModel::selectMusicProvider,
+                onToggleRememberChoice = viewModel::setRememberMusicChoice,
+                onClearRememberedProvider = viewModel::clearRememberedMusicProvider,
+                onSwitchActiveSessionPackage = viewModel::switchActiveMediaSession,
+                onTogglePlayPause = { MediaPlaybackController.togglePlayPause() },
+                onNext = { MediaPlaybackController.skipNext() },
+                onPrevious = { MediaPlaybackController.skipPrevious() },
+                onGrantNotificationAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                onDismiss = { showWorkoutMusicSheet = false }
+            )
         }
     }
 }

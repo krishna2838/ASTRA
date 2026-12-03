@@ -4,7 +4,7 @@
             "outputFile": "com.astra.app-mergeDebugResources-61:/values-v23/values-v23.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/7c5889e6a6ff223e58d07853643176b6/transformed/appcompat-1.6.1/res/values-v23/values-v23.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/40b74b8d1fc5028082e23c311e00fe4e/transformed/appcompat-1.6.1/res/values-v23/values-v23.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,20,34,35,36,39,43,44,45,46",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -23,7 +23,7 @@
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0f20cbc918d64a562a1ffba40566d3fb/transformed/work-runtime-2.10.1/res/values-v23/values-v23.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/res/values-v23/values-v23.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",

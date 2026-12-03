@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.min
 
 /**
@@ -47,7 +48,7 @@ import kotlin.math.min
 fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline,
+    borderColor: Color = AstraTheme.colors.divider,
     cornerRadius: Dp = 22.dp,
     contentPadding: Dp = 18.dp,
     onClick: (() -> Unit)? = null,
@@ -136,7 +137,7 @@ fun PillChip(
     leadingTint: Color = MaterialTheme.colorScheme.secondary,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = MaterialTheme.colorScheme.outline,
+    borderColor: Color = AstraTheme.colors.divider,
     onClick: (() -> Unit)? = null
 ) {
     val clickMod = if (onClick != null) {
@@ -233,7 +234,7 @@ fun SecondaryIconButton(
             .clickable(onClick = onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, AstraTheme.colors.divider)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -269,7 +270,7 @@ fun ProfileAvatarButton(
             .clickable(onClick = onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, AstraTheme.colors.divider)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

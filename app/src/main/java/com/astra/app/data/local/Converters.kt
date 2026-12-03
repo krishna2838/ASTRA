@@ -8,6 +8,7 @@ import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.RepMode
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
@@ -27,6 +28,9 @@ class Converters {
 
     @TypeConverter fun fromMuscleGroup(value: MuscleGroup): String = value.name
     @TypeConverter fun toMuscleGroup(value: String): MuscleGroup = MuscleGroup.valueOf(value)
+
+    @TypeConverter fun fromRepMode(value: RepMode): String = value.name
+    @TypeConverter fun toRepMode(value: String): RepMode = RepMode.valueOf(value)
 
     @TypeConverter fun fromThemeMode(value: ThemeMode): String = value.name
     @TypeConverter fun toThemeMode(value: String): ThemeMode = ThemeMode.valueOf(value)

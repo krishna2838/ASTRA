@@ -16,11 +16,12 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -29,9 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,16 +52,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,32 +72,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astra.app.data.local.entity.ExerciseEntity
+import com.astra.app.data.local.entity.SessionExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
+import com.astra.app.data.model.MuscleGroup
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.ExerciseThumbnail
+import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
-import com.astra.app.ui.theme.AstraOnBackground
-import com.astra.app.ui.theme.AstraOnPrimary
-import com.astra.app.ui.theme.AstraOnSurfaceVariant
-import com.astra.app.ui.theme.AstraOutline
-import com.astra.app.ui.theme.AstraPrimary
-import com.astra.app.ui.theme.AstraSecondary
-import com.astra.app.ui.theme.AstraSurfaceVariant
-import com.astra.app.ui.theme.PrGoldColor
+import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
-private data class DraftSetRow(
-    val key: Int,
-    val weightText: String = "",
-    val repsText: String = ""
-)
-
 /**
- * Full-screen live workout logger matching the Log Workout Bento redesign.
- * Renders inline editable set tables (SET / PREVIOUS / KG / REPS / check),
- * live session duration/volume/sets header, rest-timer chips, and + Add Set.
+ * Snapshot-backed live workout logger driven by Room SessionExerciseEntity / SessionSetEntity.
+ * Persists typed drafts, notes, rest choices, active timer deadlines, and idempotent checks.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,17 +95,29 @@ fun LogWorkoutScreen(
     state: AstraUiState,
     onMinimize: () -> Unit,
     onLoadLastSetForExercise: suspend (Long) -> WorkoutSetEntity?,
-    onAddExerciseToQueue: (ExerciseEntity) -> Unit,
-    onRemoveExerciseFromQueue: (Long) -> Unit,
-    onLogSet: (ExerciseEntity, Int, Double, Double, Int) -> Unit,
-    onUpdateSet: (WorkoutSetEntity, Int, Double) -> Unit,
-    onDeleteSet: (WorkoutSetEntity) -> Unit,
+    onAddExerciseToSession: (ExerciseEntity) -> Unit,
+    onRemoveSessionExercise: (Long) -> Unit,
+    onMoveSessionExercise: (Long, Int) -> Unit,
+    onUpdateSessionExerciseRest: (Long, Int?) -> Unit,
+    onUpdateSessionExerciseNote: (Long, String) -> Unit,
+    onAddSetToSessionExercise: (Long) -> Unit,
+    onDeleteSessionSetRow: (Long) -> Unit,
+    onUpdateSessionSetDraft: (Long, String, String) -> Unit,
+    onToggleSessionSetCompletion: (Long, Boolean) -> Unit,
+    onCreateCustomExercise: (
+        name: String,
+        muscleGroup: MuscleGroup,
+        equipment: String,
+        formCue: String,
+        onCreated: (ExerciseEntity) -> Unit
+    ) -> Unit,
     onFinishWorkout: (String) -> Unit,
     onDiscardWorkout: () -> Unit,
-    onStartRestTimer: (Int) -> Unit,
+    onStartRestTimer: (Int, Long?) -> Unit,
     onAdjustRestTimer: (Int) -> Unit,
     onStopRestTimer: () -> Unit,
     onDownloadExerciseDemo: (ExerciseEntity) -> Unit,
+    onOpenMusicSheet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeSession = state.activeSession ?: return
@@ -133,38 +137,66 @@ fun LogWorkoutScreen(
 
     var showFinishDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
-    var showExercisePicker by remember { mutableStateOf(false) }
+    var showExercisePicker by rememberSaveable { mutableStateOf(false) }
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
+    var restDialogExercise by remember { mutableStateOf<SessionExerciseEntity?>(null) }
 
-    var activeRestExerciseId by remember(activeSession.id) { mutableStateOf<Long?>(null) }
-    var restDialogExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
-    val restSecondsByExercise = remember(activeSession.id) { mutableStateMapOf<Long, Int>() }
-    val exerciseNotes = remember(activeSession.id) { mutableStateMapOf<Long, String>() }
-    val noteEditorVisible = remember(activeSession.id) { mutableStateMapOf<Long, Boolean>() }
     val lastSetCache = remember(activeSession.id) { mutableStateMapOf<Long, WorkoutSetEntity?>() }
-    val draftSetsByExercise = remember(activeSession.id) {
-        mutableStateMapOf<Long, MutableList<DraftSetRow>>()
+    val noteEditorVisible = remember(activeSession.id) { mutableStateMapOf<Long, Boolean>() }
+    val catalogById = remember(state.exercises) { state.exercises.associateBy { it.id } }
+    val actualBySessionSetId = remember(state.activeSessionSets) {
+        state.activeSessionSets.mapNotNull { actual ->
+            actual.sessionSetId?.let { it to actual }
+        }.toMap()
     }
-    var nextDraftKey by remember(activeSession.id) { mutableIntStateOf(1) }
 
-    val sessionExerciseIds = state.activeSessionSets.map { it.exerciseId }.distinct()
-    val orderedExercises = remember(state.plannedExerciseQueue, sessionExerciseIds, state.exercises) {
-        buildList {
-            state.plannedExerciseQueue.forEach { add(it) }
-            sessionExerciseIds.forEach { id ->
-                if (none { it.id == id }) {
-                    state.exercises.firstOrNull { it.id == id }?.let { add(it) }
-                }
-            }
+    val orderedGroups = remember(state.activeSessionExercises) {
+        state.activeSessionExercises.sortedBy { it.exercise.position }
+    }
+
+    val recentIds = remember(state.allSets) {
+        state.allSets.map { it.exerciseId }.filter { it > 0L }.distinct().take(15)
+    }
+
+    if (showExercisePicker) {
+        MultiSelectExercisePicker(
+            exercises = state.exercises,
+            multiSelect = true,
+            recentExerciseIds = recentIds,
+            onCancel = { showExercisePicker = false },
+            onConfirmSelection = { picked ->
+                picked.forEach { onAddExerciseToSession(it) }
+                showExercisePicker = false
+            },
+            onCreateCustomExercise = onCreateCustomExercise,
+            onShowDetail = { detailExercise = it },
+            modifier = modifier
+        )
+
+        if (detailExercise != null) {
+            val liveEx = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
+            ExerciseDetailDialog(
+                exercise = liveEx,
+                hasActiveSession = true,
+                onDownloadOffline = { onDownloadExerciseDemo(liveEx) },
+                onAddToWorkout = {
+                    onAddExerciseToSession(liveEx)
+                    detailExercise = null
+                    showExercisePicker = false
+                },
+                onDismiss = { detailExercise = null }
+            )
         }
+        return
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .imePadding()
     ) {
-        // Top Header Row: Minimize chevron + "Log Workout" + Teal "Finish" pill
+        // Header Row: Minimize chevron + "Log Workout" + "Finish" pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -183,7 +215,7 @@ fun LogWorkoutScreen(
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "Minimize workout",
-                        tint = AstraOnBackground
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
                 Column {
@@ -191,7 +223,7 @@ fun LogWorkoutScreen(
                         text = "Log Workout",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = AstraOnBackground
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     if (activeSession.title.isNotBlank() &&
                         !activeSession.title.equals("Log Workout", ignoreCase = true)
@@ -199,7 +231,7 @@ fun LogWorkoutScreen(
                         Text(
                             text = activeSession.title,
                             style = MaterialTheme.typography.labelMedium,
-                            color = AstraOnSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -207,21 +239,45 @@ fun LogWorkoutScreen(
                 }
             }
 
-            Button(
-                onClick = { showFinishDialog = true },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AstraPrimary,
-                    contentColor = AstraOnPrimary
-                ),
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Finish",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                OutlinedButton(
+                    onClick = onOpenMusicSheet,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Music",
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                }
+                Button(
+                    onClick = { showFinishDialog = true },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                ) {
+                    Text(
+                        text = "Finish",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
         }
 
@@ -237,47 +293,47 @@ fun LogWorkoutScreen(
                 Text(
                     text = "Duration",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AstraOnSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = durationText,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AstraPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Column {
                 Text(
                     text = "Volume",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AstraOnSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "${numberFmt.format(totalVolumeKg)} kg",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AstraOnBackground
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "Sets",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AstraOnSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "${state.activeSessionSets.size}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AstraOnBackground
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
 
-        HorizontalDivider(color = AstraOutline, thickness = 1.dp)
+        HorizontalDivider(color = AstraTheme.colors.divider, thickness = 1.dp)
 
         LazyColumn(
             modifier = Modifier
@@ -286,7 +342,7 @@ fun LogWorkoutScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (orderedExercises.isEmpty()) {
+            if (orderedGroups.isEmpty()) {
                 item {
                     BentoCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -304,60 +360,62 @@ fun LogWorkoutScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Pick from ${state.exercises.size} exercises with form cues and previous-set history.",
+                                text = "Pick from ${state.exercises.size} exercises with prescribed sets, form cues, and previous-set history.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = AstraOnSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
             } else {
-                items(orderedExercises, key = { "log_ex_${it.id}" }) { exercise ->
-                    // Query repository getLastSetForExercise(exerciseId) once per exercise
-                    LaunchedEffect(exercise.id) {
-                        if (!lastSetCache.containsKey(exercise.id)) {
-                            lastSetCache[exercise.id] = onLoadLastSetForExercise(exercise.id)
+                itemsIndexed(
+                    items = orderedGroups,
+                    key = { _, grp -> "sess_ex_${grp.exercise.id}" }
+                ) { exIdx, exGroup ->
+                    val sessEx = exGroup.exercise
+                    val catalog = sessEx.exerciseId?.let { catalogById[it] }
+                    val orderedSets = remember(exGroup.sets) { exGroup.sets.sortedBy { it.position } }
+
+                    // Query repository getLastSetForExercise(exerciseId)
+                    LaunchedEffect(sessEx.exerciseId) {
+                        val catId = sessEx.exerciseId
+                        if (catId != null && catId > 0L && !lastSetCache.containsKey(catId)) {
+                            lastSetCache[catId] = onLoadLastSetForExercise(catId)
                         }
                     }
 
-                    // Ensure at least 1 editable draft set row is always present per exercise
-                    val draftRows = draftSetsByExercise.getOrPut(exercise.id) {
-                        mutableStateListOf(DraftSetRow(key = nextDraftKey++))
-                    }
-                    if (draftRows.isEmpty()) {
-                        draftRows.add(DraftSetRow(key = nextDraftKey++))
-                    }
-
-                    val setsForExercise = remember(state.activeSessionSets, exercise.id) {
-                        state.activeSessionSets
-                            .filter { it.exerciseId == exercise.id }
-                            .sortedWith(compareBy({ it.setNumber }, { it.id }))
-                    }
-
-                    // Build per-set previous hints from most recent completed session,
-                    // falling back to getLastSetForExercise(exercise.id)
-                    val previousSetsByNumber = remember(state.allSets, state.workoutSessions, exercise.id, activeSession.id) {
+                    // Build per-set previous hints from most recent completed session ONLY
+                    val previousSetsByNumber = remember(
+                        state.allSets,
+                        state.workoutSessions,
+                        sessEx.exerciseId,
+                        activeSession.id
+                    ) {
+                        val catId = sessEx.exerciseId ?: return@remember emptyMap()
                         val completedIds = state.workoutSessions
                             .filter { it.completedAt != null && it.id != activeSession.id }
                             .sortedByDescending { it.completedAt ?: 0L }
                             .map { it.id }
                         val priorExSets = state.allSets.filter {
-                            it.exerciseId == exercise.id && it.sessionId != activeSession.id
+                            it.exerciseId == catId && it.sessionId != activeSession.id
                         }
                         val latestSessionId = completedIds.firstOrNull { sid ->
                             priorExSets.any { it.sessionId == sid }
-                        } ?: priorExSets.firstOrNull()?.sessionId
+                        } ?: return@remember emptyMap()
                         priorExSets
                             .filter { it.sessionId == latestSessionId }
                             .sortedBy { it.setNumber }
                             .associateBy { it.setNumber }
                     }
-                    val fallbackLastSet = lastSetCache[exercise.id]
+                    val fallbackLastSet = sessEx.exerciseId?.let { lastSetCache[it] }
 
-                    val perExerciseRest = restSecondsByExercise[exercise.id] ?: 70
-                    val isTimerActiveHere = state.restTimerRunning && activeRestExerciseId == exercise.id
-
+                    val isTimerActiveHere = state.restTimerRunning && state.restTimerExerciseId == sessEx.id
                     var menuExpanded by remember { mutableStateOf(false) }
+
+                    var localNote by remember(sessEx.id) { mutableStateOf(sessEx.note) }
+                    LaunchedEffect(sessEx.note) {
+                        if (sessEx.note != localNote) localNote = sessEx.note
+                    }
 
                     BentoCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -365,32 +423,18 @@ fun LogWorkoutScreen(
                         contentPadding = 16.dp
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Card Title Row
+                            // Exercise Header
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Surface(
-                                    modifier = Modifier.size(36.dp),
-                                    shape = CircleShape,
-                                    color = AstraSurfaceVariant,
-                                    border = BorderStroke(1.dp, AstraOutline)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.FitnessCenter,
-                                            contentDescription = null,
-                                            tint = AstraPrimary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                ExerciseThumbnail(exercise = catalog, sizeDp = 38)
                                 Text(
-                                    text = exercise.name,
+                                    text = sessEx.nameSnapshot,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = AstraPrimary,
+                                    color = MaterialTheme.colorScheme.primary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -403,53 +447,71 @@ fun LogWorkoutScreen(
                                         Icon(
                                             imageVector = Icons.Default.MoreHoriz,
                                             contentDescription = "Exercise options",
-                                            tint = AstraOnSurfaceVariant
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     DropdownMenu(
                                         expanded = menuExpanded,
                                         onDismissRequest = { menuExpanded = false }
                                     ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Form & Demo") },
-                                            onClick = {
-                                                menuExpanded = false
-                                                detailExercise = exercise
-                                            }
-                                        )
-                                        if (setsForExercise.isEmpty()) {
+                                        if (catalog != null) {
                                             DropdownMenuItem(
-                                                text = { Text("Remove Exercise") },
+                                                text = { M3Text("Form & Demo") },
                                                 onClick = {
                                                     menuExpanded = false
-                                                    onRemoveExerciseFromQueue(exercise.id)
+                                                    detailExercise = catalog
                                                 }
                                             )
                                         }
+                                        if (exIdx > 0) {
+                                            DropdownMenuItem(
+                                                text = { M3Text("Move Up") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onMoveSessionExercise(sessEx.id, -1)
+                                                }
+                                            )
+                                        }
+                                        if (exIdx < orderedGroups.lastIndex) {
+                                            DropdownMenuItem(
+                                                text = { M3Text("Move Down") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onMoveSessionExercise(sessEx.id, +1)
+                                                }
+                                            )
+                                        }
+                                        DropdownMenuItem(
+                                            text = { M3Text("Remove Exercise") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                onRemoveSessionExercise(sessEx.id)
+                                            }
+                                        )
                                     }
                                 }
                             }
 
-                            // Chips Row: Rest timer pill + Note pill
+                            // Rest & Note Chips
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                val restLabel = if (isTimerActiveHere) {
-                                    "Rest: ${formatRestLabel(state.restTimerRemainingSec)}"
-                                } else {
-                                    "Rest: ${formatRestLabel(perExerciseRest)}"
+                                val restLabel = when {
+                                    isTimerActiveHere -> "Rest: ${formatRestLabel(state.restTimerRemainingSec)}"
+                                    sessEx.restSeconds == null -> "Rest: OFF"
+                                    else -> "Rest: ${formatRestLabel(sessEx.restSeconds)}"
                                 }
                                 Surface(
                                     shape = CircleShape,
-                                    color = AstraSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (isTimerActiveHere) AstraPrimary else AstraOutline
+                                        if (isTimerActiveHere) MaterialTheme.colorScheme.primary else AstraTheme.colors.divider
                                     ),
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 36.dp)
-                                        .clickable { restDialogExercise = exercise }
+                                        .clickable { restDialogExercise = sessEx }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -459,31 +521,34 @@ fun LogWorkoutScreen(
                                         Icon(
                                             imageVector = Icons.Default.Timer,
                                             contentDescription = null,
-                                            tint = AstraSecondary,
+                                            tint = AstraTheme.colors.protein,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = restLabel,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (isTimerActiveHere) AstraPrimary else AstraOnBackground
+                                            color = if (isTimerActiveHere) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
 
-                                val currentNote = exerciseNotes[exercise.id].orEmpty()
-                                val noteOpen = noteEditorVisible[exercise.id] == true
+                                val noteOpen = noteEditorVisible[sessEx.id] == true || localNote.isNotBlank()
                                 Surface(
                                     shape = CircleShape,
-                                    color = AstraSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (noteOpen || currentNote.isNotBlank()) AstraPrimary.copy(alpha = 0.55f) else AstraOutline
+                                        if (noteOpen) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                        } else {
+                                            AstraTheme.colors.divider
+                                        }
                                     ),
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 36.dp)
                                         .clickable {
-                                            noteEditorVisible[exercise.id] = !noteOpen
+                                            noteEditorVisible[sessEx.id] = !(noteEditorVisible[sessEx.id] == true)
                                         }
                                 ) {
                                     Row(
@@ -494,26 +559,35 @@ fun LogWorkoutScreen(
                                         Icon(
                                             imageVector = Icons.Default.Add,
                                             contentDescription = null,
-                                            tint = AstraOnSurfaceVariant,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
-                                            text = if (currentNote.isNotBlank()) "Note •" else "Note",
+                                            text = if (localNote.isNotBlank()) localNote else "Note",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (currentNote.isNotBlank()) AstraOnBackground else AstraOnSurfaceVariant
+                                            color = if (localNote.isNotBlank()) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
                             }
 
-                            if (noteEditorVisible[exercise.id] == true || !exerciseNotes[exercise.id].isNullOrBlank()) {
+                            if (noteEditorVisible[sessEx.id] == true) {
                                 OutlinedTextField(
-                                    value = exerciseNotes[exercise.id].orEmpty(),
-                                    onValueChange = { exerciseNotes[exercise.id] = it },
+                                    value = localNote,
+                                    onValueChange = { updated ->
+                                        localNote = updated
+                                        onUpdateSessionExerciseNote(sessEx.id, updated)
+                                    },
                                     placeholder = {
                                         Text(
-                                            text = exercise.formCue.ifBlank { "Add cue or note for ${exercise.name}..." },
+                                            text = catalog?.formCue?.ifBlank { "Add note..." } ?: "Add exercise note...",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -532,14 +606,14 @@ fun LogWorkoutScreen(
                                 Text(
                                     text = "SET",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = AstraOnSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.width(38.dp)
                                 )
                                 Text(
                                     text = "PREVIOUS",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = AstraOnSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(start = 10.dp)
@@ -547,7 +621,7 @@ fun LogWorkoutScreen(
                                 Text(
                                     text = "KG",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = AstraOnSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.width(66.dp)
                                 )
@@ -555,31 +629,75 @@ fun LogWorkoutScreen(
                                 Text(
                                     text = "REPS",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = AstraOnSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.width(66.dp)
                                 )
                                 Spacer(Modifier.width(44.dp))
                             }
 
-                            // Completed Set Rows
-                            setsForExercise.forEachIndexed { idx, set ->
+                            // Session Set Rows
+                            orderedSets.forEachIndexed { idx, setRow ->
                                 val displayNum = idx + 1
                                 val prevForRow = previousSetsByNumber[displayNum] ?: fallbackLastSet
-                                val prevText = formatPreviousSetHint(prevForRow, exercise.isBodyweight)
+                                val prevText = formatPreviousSetHint(prevForRow, sessEx.isBodyweight)
+                                val linkedActual = actualBySessionSetId[setRow.id]
 
-                                var weightInput by remember(set.id, set.weightKg) {
-                                    mutableStateOf(formatWeightInput(set.weightKg))
+                                var kgLocal by remember(setRow.id) { mutableStateOf(setRow.draftKgText) }
+                                var repsLocal by remember(setRow.id) { mutableStateOf(setRow.draftRepsText) }
+                                var kgFocused by remember { mutableStateOf(false) }
+                                var repsFocused by remember { mutableStateOf(false) }
+
+                                LaunchedEffect(setRow.draftKgText) {
+                                    if (!kgFocused && setRow.draftKgText != kgLocal) {
+                                        kgLocal = setRow.draftKgText
+                                    }
                                 }
-                                var repsInput by remember(set.id, set.reps) {
-                                    mutableStateOf(set.reps.toString())
+                                LaunchedEffect(setRow.draftRepsText) {
+                                    if (!repsFocused && setRow.draftRepsText != repsLocal) {
+                                        repsLocal = setRow.draftRepsText
+                                    }
                                 }
+
+                                val repsPlaceholder = when {
+                                    setRow.targetRepsMin != null &&
+                                        setRow.targetRepsMax != null &&
+                                        setRow.targetRepsMax > setRow.targetRepsMin ->
+                                        "${setRow.targetRepsMin}–${setRow.targetRepsMax}"
+                                    else -> "—"
+                                }
+                                val kgPlaceholder = if (sessEx.isBodyweight) "BW" else "—"
+
+                                val hasValidReps = (repsLocal.trim().toIntOrNull() ?: 0) > 0
+                                val hasValidKg = (sessEx.isBodyweight && kgLocal.isBlank()) ||
+                                    (kgLocal.trim().toDoubleOrNull()?.let { it >= 0.0 } == true)
+                                val readyToCheck = hasValidReps && hasValidKg
+
+                                var setMenuOpen by remember { mutableStateOf(false) }
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    SetNumberPill(number = displayNum)
+                                    Box {
+                                        SetNumberPill(
+                                            number = displayNum,
+                                            onClick = { setMenuOpen = true }
+                                        )
+                                        DropdownMenu(
+                                            expanded = setMenuOpen,
+                                            onDismissRequest = { setMenuOpen = false }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { M3Text("Delete Set") },
+                                                onClick = {
+                                                    setMenuOpen = false
+                                                    onDeleteSessionSetRow(setRow.id)
+                                                }
+                                            )
+                                        }
+                                    }
+
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
@@ -589,179 +707,123 @@ fun LogWorkoutScreen(
                                         Text(
                                             text = prevText,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = AstraOnSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        if (set.isPersonalRecord) {
+                                        if (linkedActual?.isPersonalRecord == true) {
                                             Spacer(Modifier.width(4.dp))
                                             Icon(
                                                 imageVector = Icons.Default.EmojiEvents,
                                                 contentDescription = "PR",
-                                                tint = PrGoldColor,
+                                                tint = AstraTheme.colors.prAccent,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                         }
                                     }
+
                                     SetValueBox(
-                                        value = weightInput,
-                                        placeholder = formatWeightInput(prevForRow?.weightKg ?: 0.0),
+                                        value = kgLocal,
+                                        placeholder = kgPlaceholder,
                                         isDecimal = true,
+                                        onFocusChange = { kgFocused = it },
                                         onValueChange = { updated ->
-                                            weightInput = updated
-                                            val w = updated.toDoubleOrNull()
-                                            val r = repsInput.toIntOrNull()
-                                            if (w != null && r != null && r > 0) {
-                                                onUpdateSet(set, r, w)
-                                            }
+                                            kgLocal = updated
+                                            onUpdateSessionSetDraft(setRow.id, updated, repsLocal)
                                         },
                                         modifier = Modifier.width(66.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     SetValueBox(
-                                        value = repsInput,
-                                        placeholder = (prevForRow?.reps ?: 10).toString(),
+                                        value = repsLocal,
+                                        placeholder = repsPlaceholder,
                                         isDecimal = false,
+                                        onFocusChange = { repsFocused = it },
                                         onValueChange = { updated ->
-                                            repsInput = updated
-                                            val r = updated.toIntOrNull()
-                                            val w = weightInput.toDoubleOrNull() ?: 0.0
-                                            if (r != null && r > 0) {
-                                                onUpdateSet(set, r, w)
-                                            }
+                                            repsLocal = updated
+                                            onUpdateSessionSetDraft(setRow.id, kgLocal, updated)
                                         },
                                         modifier = Modifier.width(66.dp)
                                     )
+
+                                    var lastToggleTapMs by remember(setRow.id) { mutableLongStateOf(0L) }
                                     Box(
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clip(CircleShape)
-                                            .clickable { onDeleteSet(set) },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(AstraPrimary),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Set completed",
-                                                tint = AstraOnPrimary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Pending Editable Draft Rows
-                            draftRows.forEachIndexed { draftIdx, draft ->
-                                val displayNum = setsForExercise.size + draftIdx + 1
-                                val prevForRow = previousSetsByNumber[displayNum] ?: fallbackLastSet
-                                val prevText = formatPreviousSetHint(prevForRow, exercise.isBodyweight)
-                                val parsedReps = draft.repsText.toIntOrNull() ?: prevForRow?.reps
-                                val parsedWeight = draft.weightText.toDoubleOrNull()
-                                    ?: prevForRow?.weightKg
-                                    ?: 0.0
-                                val canComplete = parsedReps != null && parsedReps > 0
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    SetNumberPill(number = displayNum)
-                                    Text(
-                                        text = prevText,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = AstraOnSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(start = 10.dp, end = 6.dp)
-                                    )
-                                    SetValueBox(
-                                        value = draft.weightText,
-                                        placeholder = if (prevForRow != null) formatWeightInput(prevForRow.weightKg) else "",
-                                        isDecimal = true,
-                                        onValueChange = { updated ->
-                                            draftRows[draftIdx] = draft.copy(weightText = updated)
-                                        },
-                                        modifier = Modifier.width(66.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    SetValueBox(
-                                        value = draft.repsText,
-                                        placeholder = prevForRow?.reps?.toString() ?: "",
-                                        isDecimal = false,
-                                        onValueChange = { updated ->
-                                            draftRows[draftIdx] = draft.copy(repsText = updated)
-                                        },
-                                        modifier = Modifier.width(66.dp)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .clickable(enabled = canComplete) {
-                                                val finalReps = parsedReps ?: return@clickable
-                                                val finalWeight = parsedWeight ?: 0.0
-                                                activeRestExerciseId = exercise.id
-                                                onLogSet(
-                                                    exercise,
-                                                    finalReps,
-                                                    finalWeight,
-                                                    8.0,
-                                                    perExerciseRest
-                                                )
-                                                draftRows.removeAt(draftIdx)
+                                            .clickable {
+                                                val now = android.os.SystemClock.elapsedRealtime()
+                                                if (now - lastToggleTapMs >= 400L) {
+                                                    lastToggleTapMs = now
+                                                    onToggleSessionSetCompletion(setRow.id, !setRow.isCompleted)
+                                                }
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(AstraSurfaceVariant)
-                                                .border(
-                                                    1.dp,
-                                                    if (canComplete && draft.repsText.isNotBlank()) AstraPrimary.copy(alpha = 0.7f) else AstraOutline,
-                                                    CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Complete set",
-                                                tint = if (canComplete && draft.repsText.isNotBlank()) AstraPrimary else AstraOnSurfaceVariant,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                        if (setRow.isCompleted) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.primary),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = "Set completed",
+                                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                    .border(
+                                                        1.dp,
+                                                        if (readyToCheck) {
+                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                                                        } else {
+                                                            AstraTheme.colors.divider
+                                                        },
+                                                        CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = "Complete set",
+                                                    tint = if (readyToCheck) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            // + Add Set button
+                            // + Add Set
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = AstraSurfaceVariant,
-                                border = BorderStroke(1.dp, AstraOutline),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, AstraTheme.colors.divider),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 44.dp)
-                                    .clickable {
-                                        draftRows.add(DraftSetRow(key = nextDraftKey++))
-                                    }
+                                    .clickable { onAddSetToSessionExercise(sessEx.id) }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = "+ Add Set",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = AstraOnBackground
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -770,7 +832,7 @@ fun LogWorkoutScreen(
                 }
             }
 
-            // Bottom Actions inside workout logger
+            // Bottom Actions
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -797,20 +859,6 @@ fun LogWorkoutScreen(
         }
     }
 
-    // Exercise Library Picker
-    if (showExercisePicker) {
-        ExercisePickerSheet(
-            exercises = state.exercises,
-            onSelectExercise = { ex ->
-                onAddExerciseToQueue(ex)
-                showExercisePicker = false
-            },
-            onShowDetail = { ex -> detailExercise = ex },
-            onDismiss = { showExercisePicker = false }
-        )
-    }
-
-    // Exercise Demo / Form Dialog
     if (detailExercise != null) {
         val liveEx = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
         ExerciseDetailDialog(
@@ -818,23 +866,21 @@ fun LogWorkoutScreen(
             hasActiveSession = true,
             onDownloadOffline = { onDownloadExerciseDemo(liveEx) },
             onAddToWorkout = {
-                onAddExerciseToQueue(liveEx)
+                onAddExerciseToSession(liveEx)
                 detailExercise = null
-                showExercisePicker = false
             },
             onDismiss = { detailExercise = null }
         )
     }
 
-    // Per-Exercise Rest Timer Dialog
     if (restDialogExercise != null) {
         val ex = restDialogExercise!!
-        val selectedRest = restSecondsByExercise[ex.id] ?: 70
-        val timerActiveHere = state.restTimerRunning && activeRestExerciseId == ex.id
+        val selectedRest = ex.restSeconds
+        val timerActiveHere = state.restTimerRunning && state.restTimerExerciseId == ex.id
 
         AlertDialog(
             onDismissRequest = { restDialogExercise = null },
-            title = { Text("Rest Timer — ${ex.name}") },
+            title = { Text("Rest Timer — ${ex.nameSnapshot}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (state.restTimerRunning) {
@@ -843,7 +889,7 @@ fun LogWorkoutScreen(
                             text = "Running: ${formatRestLabel(rem)}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = AstraPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -854,12 +900,7 @@ fun LogWorkoutScreen(
                                 onClick = { onAdjustRestTimer(15) },
                                 modifier = Modifier.weight(1f)
                             ) { Text("+15s") }
-                            TextButton(
-                                onClick = {
-                                    onStopRestTimer()
-                                    if (timerActiveHere) activeRestExerciseId = null
-                                }
-                            ) { Text("Skip") }
+                            TextButton(onClick = { onStopRestTimer() }) { Text("Skip") }
                         }
                     }
                     Text(
@@ -870,11 +911,17 @@ fun LogWorkoutScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf(0, 60, 70, 80, 90, 120).forEach { sec ->
-                            val label = if (sec == 0) "Off" else formatRestLabel(sec)
+                        listOf<Int?>(null, 30, 60, 90, 120, 180).forEach { sec ->
+                            val label = sec?.let { formatRestLabel(it) } ?: "OFF"
                             FilterChip(
                                 selected = selectedRest == sec,
-                                onClick = { restSecondsByExercise[ex.id] = sec },
+                                onClick = {
+                                    onUpdateSessionExerciseRest(ex.id, sec)
+                                    restDialogExercise = ex.copy(restSeconds = sec)
+                                    if (sec == null && timerActiveHere) {
+                                        onStopRestTimer()
+                                    }
+                                },
                                 label = { Text(label) }
                             )
                         }
@@ -882,10 +929,10 @@ fun LogWorkoutScreen(
                 }
             },
             confirmButton = {
-                if (selectedRest > 0) {
+                val activeDur = selectedRest
+                if (activeDur != null && activeDur > 0) {
                     Button(onClick = {
-                        activeRestExerciseId = ex.id
-                        onStartRestTimer(selectedRest)
+                        onStartRestTimer(activeDur, ex.id)
                         restDialogExercise = null
                     }) {
                         Text(if (state.restTimerRunning) "Restart Timer" else "Start Now")
@@ -902,17 +949,37 @@ fun LogWorkoutScreen(
 
     if (showFinishDialog) {
         var notes by remember { mutableStateOf("") }
+        val totalPlanned = orderedGroups.sumOf { it.sets.size }
+        val completedCount = state.activeSessionSets.size
+        val uncheckedCount = (totalPlanned - completedCount).coerceAtLeast(0)
         AlertDialog(
             onDismissRequest = { showFinishDialog = false },
-            title = { Text("Finish Workout") },
-            text = {
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text("Session Notes (optional)") },
-                    placeholder = { Text("Energy felt high, add +2.5kg next session") },
-                    modifier = Modifier.fillMaxWidth()
+            title = {
+                Text(
+                    if (uncheckedCount > 0) {
+                        "Finish with $completedCount completed sets?"
+                    } else {
+                        "Finish Workout"
+                    }
                 )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (uncheckedCount > 0) {
+                        Text(
+                            text = "$uncheckedCount unchecked set rows will not be saved to history.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Session Notes (optional)") },
+                        placeholder = { Text("Energy felt high, add +2.5kg next session") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 Button(onClick = {
@@ -953,19 +1020,24 @@ fun LogWorkoutScreen(
 }
 
 @Composable
-private fun SetNumberPill(number: Int) {
+private fun SetNumberPill(
+    number: Int,
+    onClick: () -> Unit
+) {
     Surface(
-        modifier = Modifier.size(width = 38.dp, height = 34.dp),
+        modifier = Modifier
+            .size(width = 38.dp, height = 34.dp)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = AstraSurfaceVariant,
-        border = BorderStroke(1.dp, AstraOutline)
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, AstraTheme.colors.divider)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = number.toString(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = AstraOnBackground
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -976,14 +1048,15 @@ private fun SetValueBox(
     value: String,
     placeholder: String,
     isDecimal: Boolean,
+    onFocusChange: (Boolean) -> Unit,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier.height(36.dp),
         shape = RoundedCornerShape(10.dp),
-        color = AstraSurfaceVariant,
-        border = BorderStroke(1.dp, AstraOutline)
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, AstraTheme.colors.divider)
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -993,8 +1066,8 @@ private fun SetValueBox(
                 Text(
                     text = placeholder,
                     style = TextStyle(
-                        color = AstraOnSurfaceVariant.copy(alpha = 0.55f),
-                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
@@ -1025,13 +1098,15 @@ private fun SetValueBox(
                     keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number
                 ),
                 textStyle = TextStyle(
-                    color = AstraOnBackground,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 ),
-                cursorBrush = SolidColor(AstraPrimary),
-                modifier = Modifier.fillMaxWidth()
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { onFocusChange(it.isFocused) }
             )
         }
     }
@@ -1043,7 +1118,7 @@ private fun formatRestLabel(seconds: Int): String {
     val rem = safe % 60
     return when {
         mins > 0 && rem > 0 -> "${mins}m ${rem}s"
-        mins > 0 -> "${mins}m 00s"
+        mins > 0 -> "${mins}m"
         else -> "${rem}s"
     }
 }

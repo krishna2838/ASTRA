@@ -70,9 +70,7 @@ import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
-import com.astra.app.ui.theme.AstraAiNudgeBg
-import com.astra.app.ui.theme.AstraAiNudgeBorder
-import com.astra.app.ui.theme.AstraSecondary
+import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -203,7 +201,7 @@ fun ProfileScreen(
                             PillChip(
                                 text = "Level ${gamification?.level ?: 1}",
                                 leadingIcon = Icons.Default.EmojiEvents,
-                                leadingTint = AstraSecondary
+                                leadingTint = AstraTheme.colors.prAccent
                             )
                         }
                     }
@@ -211,7 +209,7 @@ fun ProfileScreen(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        border = BorderStroke(1.dp, AstraTheme.colors.divider),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 44.dp)
                             .clickable(onClick = onEditProfile)
@@ -315,8 +313,8 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     previewBadges.forEachIndexed { idx, badge ->
-                        val bg = if (badge.unlocked) AstraAiNudgeBg else MaterialTheme.colorScheme.surfaceVariant
-                        val border = if (badge.unlocked) AstraAiNudgeBorder else MaterialTheme.colorScheme.outline
+                        val bg = if (badge.unlocked) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surfaceVariant
+                        val border = if (badge.unlocked) AstraTheme.colors.aiNudgeBorder else AstraTheme.colors.divider
                         val icon = when {
                             !badge.unlocked -> Icons.Default.Lock
                             idx == 0 -> Icons.Default.AutoAwesome
@@ -324,8 +322,8 @@ fun ProfileScreen(
                         }
                         val tint = when {
                             !badge.unlocked -> MaterialTheme.colorScheme.onSurfaceVariant
-                            idx == 0 -> MaterialTheme.colorScheme.primary
-                            else -> AstraSecondary
+                            idx == 0 -> AstraTheme.colors.aiNudgeContent
+                            else -> AstraTheme.colors.prAccent
                         }
                         Surface(
                             shape = RoundedCornerShape(16.dp),
@@ -364,31 +362,31 @@ fun ProfileScreen(
                         subtitle = profile.themeMode.label,
                         onClick = { showAppearanceDialog = true }
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.NotificationsNone,
                         label = "Notifications & reminders",
                         onClick = { showNotificationsDialog = true }
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.Shield,
                         label = "Data, backup & privacy",
                         onClick = { showPrivacyDialog = true }
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.Key,
                         label = "AI & API keys",
                         onClick = { showApiKeysDialog = true }
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.MonitorWeight,
                         label = "Body stats & weight history",
                         onClick = onOpenBodyMetrics
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.NewReleases,
                         label = "What's new (Changelog)",

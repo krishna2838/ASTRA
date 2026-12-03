@@ -1,17 +1,24 @@
 package com.astra.app.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.astra.app.data.model.ThemeMode
 
 object AstraSpacing {
@@ -25,48 +32,121 @@ object AstraSpacing {
     val section = 28.dp
 }
 
-private val DarkColors = darkColorScheme(
-    primary = AstraPrimary,
-    onPrimary = AstraOnPrimary,
-    primaryContainer = AstraPrimaryContainerDark,
-    onPrimaryContainer = Color(0xFFA7F3D0),
-    secondary = AstraSecondary,
-    onSecondary = Color(0xFF281800),
-    secondaryContainer = Color(0xFF2B2112),
-    onSecondaryContainer = Color(0xFFFFDDA8),
-    tertiary = AstraTertiary,
-    onTertiary = Color(0xFF1F1638),
-    tertiaryContainer = Color(0xFF211C33),
-    onTertiaryContainer = Color(0xFFE3DCFF),
-    background = AstraBackground,
-    onBackground = AstraOnBackground,
-    surface = AstraSurface,
-    onSurface = AstraOnBackground,
-    surfaceVariant = AstraSurfaceVariant,
-    onSurfaceVariant = AstraOnSurfaceVariant,
-    outline = AstraOutline,
-    error = Color(0xFFF87171),
-    onError = Color(0xFF2C0B0B)
+@Immutable
+data class AstraExtendedColors(
+    val isDark: Boolean,
+    val divider: Color,
+    val success: Color,
+    val carbs: Color,
+    val fat: Color,
+    val protein: Color,
+    val water: Color,
+    val workout: Color,
+    val prAccent: Color,
+    val myMeals: Color,
+    val myRecipes: Color,
+    val myFoods: Color,
+    val navBarBackground: Color,
+    val navInactive: Color,
+    val aiNudgeBackground: Color,
+    val aiNudgeBorder: Color,
+    val aiNudgeContent: Color
 )
 
+private val LightExtendedColors = AstraExtendedColors(
+    isDark = false,
+    divider = AstraLightDivider,
+    success = AstraLightSuccess,
+    carbs = AstraLightCarbs,
+    fat = AstraLightFat,
+    protein = AstraLightProtein,
+    water = AstraLightPrimary,
+    workout = AstraLightSuccess,
+    prAccent = AstraLightProtein,
+    myMeals = AstraLightMyMeals,
+    myRecipes = AstraLightMyRecipes,
+    myFoods = AstraLightMyFoods,
+    navBarBackground = AstraLightSurface,
+    navInactive = AstraLightOnSurfaceVariant,
+    aiNudgeBackground = AstraLightPrimaryContainer,
+    aiNudgeBorder = Color(0xFF9EC9F0),
+    aiNudgeContent = AstraLightOnPrimaryContainer
+)
+
+private val DarkExtendedColors = AstraExtendedColors(
+    isDark = true,
+    divider = AstraDarkDivider,
+    success = AstraDarkSuccess,
+    carbs = AstraDarkCarbs,
+    fat = AstraDarkFat,
+    protein = AstraDarkProtein,
+    water = AstraDarkPrimary,
+    workout = AstraDarkSuccess,
+    prAccent = AstraDarkProtein,
+    myMeals = AstraDarkMyMeals,
+    myRecipes = AstraDarkMyRecipes,
+    myFoods = AstraDarkMyFoods,
+    navBarBackground = Color(0xFF151A24),
+    navInactive = AstraDarkOnSurfaceVariant,
+    aiNudgeBackground = AstraDarkPrimaryContainer,
+    aiNudgeBorder = Color(0xFF285578),
+    aiNudgeContent = AstraDarkOnPrimaryContainer
+)
+
+val LocalAstraColors = staticCompositionLocalOf { LightExtendedColors }
+
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0E9F75),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD1FAE5),
-    onPrimaryContainer = Color(0xFF064E3B),
-    secondary = Color(0xFFD97706),
+    primary = AstraLightPrimary,
+    onPrimary = AstraLightOnPrimary,
+    primaryContainer = AstraLightPrimaryContainer,
+    onPrimaryContainer = AstraLightOnPrimaryContainer,
+    secondary = AstraLightProtein,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFEF3C7),
-    onSecondaryContainer = Color(0xFF78350F),
-    tertiary = Color(0xFF6D28D9),
-    background = Color(0xFFF4F6F9),
-    onBackground = Color(0xFF0F172A),
-    surface = Color.White,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFE8ECF2),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFD0D7E2),
-    error = Color(0xFFDC2626)
+    secondaryContainer = Color(0xFFFFEED6),
+    onSecondaryContainer = Color(0xFF4F2B00),
+    tertiary = AstraLightFat,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF1E5FA),
+    onTertiaryContainer = Color(0xFF3E1959),
+    background = AstraLightBackground,
+    onBackground = AstraLightOnSurface,
+    surface = AstraLightSurface,
+    onSurface = AstraLightOnSurface,
+    surfaceVariant = AstraLightSurfaceVariant,
+    onSurfaceVariant = AstraLightOnSurfaceVariant,
+    outline = AstraLightOutline,
+    outlineVariant = AstraLightDivider,
+    error = AstraLightError,
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002)
+)
+
+private val DarkColors = darkColorScheme(
+    primary = AstraDarkPrimary,
+    onPrimary = AstraDarkOnPrimary,
+    primaryContainer = AstraDarkPrimaryContainer,
+    onPrimaryContainer = AstraDarkOnPrimaryContainer,
+    secondary = AstraDarkProtein,
+    onSecondary = Color(0xFF382000),
+    secondaryContainer = Color(0xFF3D2A10),
+    onSecondaryContainer = Color(0xFFFFE4BE),
+    tertiary = AstraDarkFat,
+    onTertiary = Color(0xFF30164B),
+    tertiaryContainer = Color(0xFF37224C),
+    onTertiaryContainer = Color(0xFFF0DBFF),
+    background = AstraDarkBackground,
+    onBackground = AstraDarkOnSurface,
+    surface = AstraDarkSurface,
+    onSurface = AstraDarkOnSurface,
+    surfaceVariant = AstraDarkSurfaceVariant,
+    onSurfaceVariant = AstraDarkOnSurfaceVariant,
+    outline = AstraDarkOutline,
+    outlineVariant = AstraDarkDivider,
+    error = AstraDarkError,
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 private val AstraTypography = Typography(
@@ -78,15 +158,15 @@ private val AstraTypography = Typography(
     ),
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontSize = 28.sp,
+        fontSize = 26.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-0.4).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontSize = 24.sp,
+        fontSize = 22.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -125,20 +205,42 @@ private val AstraTypography = Typography(
     )
 )
 
+object AstraTheme {
+    val colors: AstraExtendedColors
+        @Composable get() = LocalAstraColors.current
+}
+
 @Composable
 fun AstraTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
+    applySystemBars: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val systemDark = isSystemInDarkTheme()
     val useDark = when (themeMode) {
-        ThemeMode.SYSTEM -> true // Dark-mode-first default matching the ASTRA design system
+        ThemeMode.SYSTEM -> systemDark
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
     }
+    val colorScheme = if (useDark) DarkColors else LightColors
+    val extended = if (useDark) DarkExtendedColors else LightExtendedColors
 
-    MaterialTheme(
-        colorScheme = if (useDark) DarkColors else LightColors,
-        typography = AstraTypography,
-        content = content
-    )
+    val view = LocalView.current
+    if (applySystemBars && !view.isInEditMode) {
+        SideEffect {
+            val activity = view.context as? Activity ?: return@SideEffect
+            val window = activity.window
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !useDark
+            controller.isAppearanceLightNavigationBars = !useDark
+        }
+    }
+
+    CompositionLocalProvider(LocalAstraColors provides extended) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AstraTypography,
+            content = content
+        )
+    }
 }

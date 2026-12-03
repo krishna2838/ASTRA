@@ -1,6 +1,7 @@
 package com.astra.app.data.repository
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.ExerciseDatasetLoader
 import com.astra.app.data.local.SeedData
@@ -19,8 +20,17 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
+import com.astra.app.data.local.entity.RoutineExerciseEntity
+import com.astra.app.data.local.entity.RoutineSetEntity
+import com.astra.app.data.local.entity.RoutineWithExercises
+import com.astra.app.data.local.entity.SessionExerciseEntity
+import com.astra.app.data.local.entity.SessionExerciseWithSets
+import com.astra.app.data.local.entity.SessionSetEntity
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.local.entity.TaskSubTaskEntity
+import com.astra.app.data.local.entity.TaskWithDetails
 import com.astra.app.data.local.entity.UserProfileEntity
 import com.astra.app.data.local.entity.WaterLogEntity
 import com.astra.app.data.local.entity.WeightLogEntity
@@ -31,16 +41,49 @@ import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
+import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.PlannerDateTime
+import com.astra.app.data.model.RepMode
+import com.astra.app.data.model.RoutineEditorDraft
 import com.astra.app.data.model.RoutineTime
+import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
+enum class WorkoutReplaceMode {
+    NONE,
+    DISCARD_EXISTING,
+    FINISH_EXISTING
+}
+
+sealed interface StartWorkoutResult {
+    data class Started(val sessionId: Long) : StartWorkoutResult
+    data class ResumedExisting(val sessionId: Long) : StartWorkoutResult
+    data class ConflictActiveSession(val existing: WorkoutSessionEntity) : StartWorkoutResult
+}
+
+sealed interface ToggleSessionSetResult {
+    data class Completed(
+        val isPersonalRecord: Boolean,
+        val restSeconds: Int?,
+        val exerciseName: String
+    ) : ToggleSessionSetResult
+    data object Unchecked : ToggleSessionSetResult
+    data object AlreadyCompleted : ToggleSessionSetResult
+    data object InvalidInput : ToggleSessionSetResult
+}
+
 class AstraRepository(private val db: AstraDatabase) {
+
+    private val workoutStartMutex = Mutex()
+    private val setToggleMutex = Mutex()
 
     private val profileDao = db.profileDao()
     private val weightDao = db.weightDao()
@@ -58,6 +101,7 @@ class AstraRepository(private val db: AstraDatabase) {
     val allWaterLogs: Flow<List<WaterLogEntity>> = hydrationDao.observeAllWaterLogs()
     val exercises: Flow<List<ExerciseEntity>> = workoutDao.observeExercises()
     val workoutPlans: Flow<List<WorkoutPlanEntity>> = workoutDao.observeWorkoutPlans()
+    val routinesWithExercises: Flow<List<RoutineWithExercises>> = workoutDao.observeRoutinesWithExercises()
     val workoutSessions: Flow<List<WorkoutSessionEntity>> = workoutDao.observeSessions()
     val activeSession: Flow<WorkoutSessionEntity?> = workoutDao.observeActiveSession()
     val allSets: Flow<List<WorkoutSetEntity>> = workoutDao.observeAllSets()
@@ -66,7 +110,9 @@ class AstraRepository(private val db: AstraDatabase) {
     val sleepLogs: Flow<List<SleepLogEntity>> = wellnessDao.observeSleepLogs()
     val habits: Flow<List<HabitEntity>> = wellnessDao.observeHabits()
     val habitLogs: Flow<List<HabitLogEntity>> = wellnessDao.observeHabitLogs()
+    val taskCategories: Flow<List<TaskCategoryEntity>> = productivityDao.observeTaskCategories()
     val tasks: Flow<List<TaskEntity>> = productivityDao.observeTasks()
+    val tasksWithDetails: Flow<List<TaskWithDetails>> = productivityDao.observeTasksWithDetails()
     val goals: Flow<List<GoalEntity>> = productivityDao.observeGoals()
     val goalSubTasks: Flow<List<GoalSubTaskEntity>> = productivityDao.observeGoalSubTasks()
     val focusSessions: Flow<List<FocusSessionEntity>> = productivityDao.observeFocusSessions()
@@ -84,6 +130,9 @@ class AstraRepository(private val db: AstraDatabase) {
 
     fun observeSetsForSession(sessionId: Long): Flow<List<WorkoutSetEntity>> =
         workoutDao.observeSetsForSession(sessionId)
+
+    fun observeSessionExercisesWithSets(sessionId: Long): Flow<List<SessionExerciseWithSets>> =
+        workoutDao.observeSessionExercisesWithSets(sessionId)
 
     suspend fun ensureSeeded(context: Context? = null) {
         val existingFoods = nutritionDao.getAllFoodItemsOnce()
@@ -124,10 +173,81 @@ class AstraRepository(private val db: AstraDatabase) {
         }
 
         if (workoutDao.countWorkoutPlans() == 0) {
-            workoutDao.insertWorkoutPlans(SeedData.initialWorkoutPlans())
+            SeedData.initialWorkoutPlans().forEach { seedPlan ->
+                db.withTransaction {
+                    val planId = workoutDao.insertWorkoutPlan(seedPlan)
+                    backfillPlanChildren(planId, seedPlan.exerciseNamesCsv)
+                }
+            }
+        } else {
+            val allPlans = workoutDao.getAllWorkoutPlansOnce()
+            db.withTransaction {
+                for (plan in allPlans) {
+                    if (plan.exerciseNamesCsv.isNotBlank() && workoutDao.countRoutineExercisesForPlan(plan.id) == 0) {
+                        backfillPlanChildren(plan.id, plan.exerciseNamesCsv)
+                    }
+                }
+            }
         }
+        normalizeUnlinkedRoutineExercises()
+
         if (wellnessDao.countHabits() == 0) {
             wellnessDao.insertHabits(SeedData.initialHabits())
+        }
+
+        if (productivityDao.countTaskCategories() == 0) {
+            listOf(
+                TaskCategoryEntity(name = "Work", colorHex = "#006AB9", position = 0, isSystemSeed = true),
+                TaskCategoryEntity(name = "Personal", colorHex = "#0D9488", position = 1, isSystemSeed = true),
+                TaskCategoryEntity(name = "Wishlist", colorHex = "#7C3AED", position = 2, isSystemSeed = true),
+                TaskCategoryEntity(name = "Birthday", colorHex = "#DB2777", position = 3, isSystemSeed = true)
+            ).forEach { cat ->
+                productivityDao.insertTaskCategory(cat)
+            }
+        }
+    }
+
+    private suspend fun backfillPlanChildren(planId: Long, csv: String) {
+        val allExercises = workoutDao.getAllExercisesOnce()
+        val byNormalized = allExercises.groupBy { it.name.trim().lowercase() }
+        val tokens = csv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        tokens.forEachIndexed { pos, rawName ->
+            val candidates = byNormalized[rawName.lowercase()].orEmpty()
+            val matchedId = if (candidates.size == 1) candidates.first().id else null
+            val reId = workoutDao.insertRoutineExercise(
+                RoutineExerciseEntity(
+                    planId = planId,
+                    exerciseId = matchedId,
+                    nameSnapshot = rawName,
+                    position = pos,
+                    restSeconds = 90,
+                    note = "",
+                    repMode = RepMode.FIXED
+                )
+            )
+            workoutDao.insertRoutineSets(
+                listOf(
+                    RoutineSetEntity(
+                        routineExerciseId = reId,
+                        position = 0,
+                        kg = null,
+                        repsMin = null,
+                        repsMax = null
+                    )
+                )
+            )
+        }
+    }
+
+    private suspend fun normalizeUnlinkedRoutineExercises() {
+        val unlinked = workoutDao.getUnlinkedRoutineExercisesOnce()
+        if (unlinked.isEmpty()) return
+        val byNormalized = workoutDao.getAllExercisesOnce().groupBy { it.name.trim().lowercase() }
+        for (item in unlinked) {
+            val candidates = byNormalized[item.nameSnapshot.trim().lowercase()].orEmpty()
+            if (candidates.size == 1) {
+                workoutDao.updateRoutineExercise(item.copy(exerciseId = candidates.first().id))
+            }
         }
     }
 
@@ -461,6 +581,98 @@ class AstraRepository(private val db: AstraDatabase) {
         hydrationDao.deleteWaterLog(log)
     }
 
+    suspend fun startWorkoutTransaction(
+        title: String,
+        planId: Long?,
+        epochDay: Long,
+        replaceMode: WorkoutReplaceMode = WorkoutReplaceMode.NONE
+    ): StartWorkoutResult = workoutStartMutex.withLock {
+        db.withTransaction {
+            val existing = workoutDao.getActiveSessionOnce()
+            if (existing != null) {
+                when (replaceMode) {
+                    WorkoutReplaceMode.NONE -> {
+                        val sameRoutine = planId != null && existing.sourcePlanId == planId
+                        val sameEmptyTitle = planId == null && existing.sourcePlanId == null &&
+                            existing.title.equals(title.trim().ifEmpty { "Workout Session" }, ignoreCase = true)
+                        if (sameRoutine || sameEmptyTitle) {
+                            return@withTransaction StartWorkoutResult.ResumedExisting(existing.id)
+                        }
+                        return@withTransaction StartWorkoutResult.ConflictActiveSession(existing)
+                    }
+                    WorkoutReplaceMode.DISCARD_EXISTING -> {
+                        workoutDao.deleteSessionAndSets(existing)
+                    }
+                    WorkoutReplaceMode.FINISH_EXISTING -> {
+                        workoutDao.deleteIncompleteSessionSets(existing.id)
+                        workoutDao.updateSession(
+                            existing.copy(
+                                completedAt = System.currentTimeMillis(),
+                                restTimerDeadlineMs = null,
+                                restTimerExerciseId = null
+                            )
+                        )
+                    }
+                }
+            }
+
+            val routine = if (planId != null) workoutDao.getRoutineWithExercisesOnce(planId) else null
+            val finalTitle = routine?.plan?.name
+                ?: title.trim().ifEmpty { "Workout Session" }
+
+            val newSessionId = workoutDao.insertSession(
+                WorkoutSessionEntity(
+                    dateEpochDay = epochDay,
+                    title = finalTitle,
+                    sourcePlanId = routine?.plan?.id ?: planId
+                )
+            )
+
+            if (routine != null) {
+                val catalogById = workoutDao.getAllExercisesOnce().associateBy { it.id }
+                val orderedExercises = routine.exercises.sortedBy { it.exercise.position }
+                orderedExercises.forEachIndexed { exPos, exWithSets ->
+                    val tmplEx = exWithSets.exercise
+                    val catalog = tmplEx.exerciseId?.let { catalogById[it] }
+                    val sessionExId = workoutDao.insertSessionExercise(
+                        SessionExerciseEntity(
+                            sessionId = newSessionId,
+                            exerciseId = catalog?.id ?: tmplEx.exerciseId,
+                            nameSnapshot = tmplEx.nameSnapshot,
+                            muscleGroup = catalog?.muscleGroup ?: MuscleGroup.CHEST,
+                            equipmentSnapshot = catalog?.equipment.orEmpty(),
+                            isBodyweight = catalog?.isBodyweight ?: false,
+                            position = exPos,
+                            restSeconds = tmplEx.restSeconds,
+                            note = tmplEx.note,
+                            repMode = tmplEx.repMode
+                        )
+                    )
+                    val orderedSets = exWithSets.sets.sortedBy { it.position }
+                    val snapshotSets = orderedSets.mapIndexed { setPos, tmplSet ->
+                        val fixedReps = tmplSet.repsMin != null && tmplSet.repsMin == tmplSet.repsMax
+                        val draftReps = if (fixedReps) tmplSet.repsMin.toString() else ""
+                        val draftKg = tmplSet.kg?.let { formatKgString(it) } ?: ""
+                        SessionSetEntity(
+                            sessionExerciseId = sessionExId,
+                            position = setPos,
+                            targetKg = tmplSet.kg,
+                            targetRepsMin = tmplSet.repsMin,
+                            targetRepsMax = tmplSet.repsMax,
+                            draftKgText = draftKg,
+                            draftRepsText = draftReps,
+                            isCompleted = false
+                        )
+                    }
+                    if (snapshotSets.isNotEmpty()) {
+                        workoutDao.insertSessionSets(snapshotSets)
+                    }
+                }
+            }
+            StartWorkoutResult.Started(newSessionId)
+        }
+    }
+
     suspend fun startWorkoutSession(title: String, epochDay: Long): Long {
         return workoutDao.insertSession(
             WorkoutSessionEntity(
@@ -471,16 +683,280 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun finishWorkoutSession(session: WorkoutSessionEntity, notes: String = session.notes) {
-        workoutDao.updateSession(
-            session.copy(
-                completedAt = System.currentTimeMillis(),
-                notes = notes.trim()
+        db.withTransaction {
+            workoutDao.deleteIncompleteSessionSets(session.id)
+            workoutDao.updateSession(
+                session.copy(
+                    completedAt = System.currentTimeMillis(),
+                    notes = notes.trim().ifEmpty { session.notes },
+                    restTimerExerciseId = null,
+                    restTimerDeadlineMs = null
+                )
             )
-        )
+        }
     }
 
     suspend fun deleteWorkoutSession(session: WorkoutSessionEntity) {
-        workoutDao.deleteSessionAndSets(session)
+        db.withTransaction {
+            workoutDao.deleteSessionAndSets(session)
+        }
+    }
+
+    suspend fun addExerciseToSession(sessionId: Long, exercise: ExerciseEntity) {
+        db.withTransaction {
+            val current = workoutDao.getSessionExercisesOnce(sessionId)
+            val nextPos = (current.maxOfOrNull { it.position } ?: -1) + 1
+            val sessExId = workoutDao.insertSessionExercise(
+                SessionExerciseEntity(
+                    sessionId = sessionId,
+                    exerciseId = exercise.id,
+                    nameSnapshot = exercise.name,
+                    muscleGroup = exercise.muscleGroup,
+                    equipmentSnapshot = exercise.equipment,
+                    isBodyweight = exercise.isBodyweight,
+                    position = nextPos,
+                    restSeconds = 90,
+                    note = "",
+                    repMode = RepMode.FIXED
+                )
+            )
+            workoutDao.insertSessionSet(
+                SessionSetEntity(
+                    sessionExerciseId = sessExId,
+                    position = 0,
+                    targetKg = null,
+                    targetRepsMin = null,
+                    targetRepsMax = null,
+                    draftKgText = "",
+                    draftRepsText = "",
+                    isCompleted = false
+                )
+            )
+        }
+    }
+
+    suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long) {
+        db.withTransaction {
+            val sets = workoutDao.getSessionSetsOnce(sessionExerciseId)
+            sets.forEach { workoutDao.deleteSetBySessionSetId(it.id) }
+            val target = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return@withTransaction
+            workoutDao.deleteSessionExercise(target)
+            reindexSessionExercises(sessionId)
+        }
+    }
+
+    suspend fun moveSessionExercise(sessionId: Long, sessionExerciseId: Long, delta: Int) {
+        db.withTransaction {
+            val ordered = workoutDao.getSessionExercisesOnce(sessionId).sortedBy { it.position }.toMutableList()
+            val idx = ordered.indexOfFirst { it.id == sessionExerciseId }
+            val targetIdx = idx + delta
+            if (idx !in ordered.indices || targetIdx !in ordered.indices) return@withTransaction
+            val item = ordered.removeAt(idx)
+            ordered.add(targetIdx, item)
+            // Assign temporary negative positions first to avoid UNIQUE(sessionId, position) collisions
+            ordered.forEachIndexed { pos, ex ->
+                workoutDao.updateSessionExercise(ex.copy(position = -(pos + 100)))
+            }
+            ordered.forEachIndexed { pos, ex ->
+                workoutDao.updateSessionExercise(ex.copy(position = pos))
+            }
+        }
+    }
+
+    private suspend fun reindexSessionExercises(sessionId: Long) {
+        val remaining = workoutDao.getSessionExercisesOnce(sessionId).sortedBy { it.position }
+        remaining.forEachIndexed { pos, ex ->
+            workoutDao.updateSessionExercise(ex.copy(position = -(pos + 100)))
+        }
+        remaining.forEachIndexed { pos, ex ->
+            workoutDao.updateSessionExercise(ex.copy(position = pos))
+        }
+    }
+
+    suspend fun updateSessionExerciseRest(sessionExerciseId: Long, restSeconds: Int?) {
+        val ex = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return
+        workoutDao.updateSessionExercise(ex.copy(restSeconds = restSeconds))
+    }
+
+    suspend fun updateSessionExerciseNote(sessionExerciseId: Long, note: String) {
+        val ex = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return
+        workoutDao.updateSessionExercise(ex.copy(note = note))
+    }
+
+    suspend fun addSetToSessionExercise(sessionExerciseId: Long) {
+        db.withTransaction {
+            val existing = workoutDao.getSessionSetsOnce(sessionExerciseId).sortedBy { it.position }
+            val nextPos = (existing.maxOfOrNull { it.position } ?: -1) + 1
+            val template = existing.lastOrNull()
+            workoutDao.insertSessionSet(
+                SessionSetEntity(
+                    sessionExerciseId = sessionExerciseId,
+                    position = nextPos,
+                    targetKg = template?.targetKg,
+                    targetRepsMin = template?.targetRepsMin,
+                    targetRepsMax = template?.targetRepsMax,
+                    draftKgText = template?.draftKgText ?: "",
+                    draftRepsText = if (template != null &&
+                        template.targetRepsMin != null &&
+                        template.targetRepsMin == template.targetRepsMax
+                    ) {
+                        template.targetRepsMin.toString()
+                    } else {
+                        ""
+                    },
+                    isCompleted = false
+                )
+            )
+        }
+    }
+
+    suspend fun deleteSessionSetRow(sessionSetId: Long) {
+        db.withTransaction {
+            val target = workoutDao.getSessionSetById(sessionSetId) ?: return@withTransaction
+            workoutDao.deleteSetBySessionSetId(target.id)
+            workoutDao.deleteSessionSet(target)
+            val remaining = workoutDao.getSessionSetsOnce(target.sessionExerciseId).sortedBy { it.position }
+            remaining.forEachIndexed { pos, row ->
+                workoutDao.updateSessionSet(row.copy(position = -(pos + 100)))
+            }
+            remaining.forEachIndexed { pos, row ->
+                val updated = row.copy(position = pos)
+                workoutDao.updateSessionSet(updated)
+                val actual = workoutDao.getSetBySessionSetId(updated.id)
+                if (actual != null) {
+                    workoutDao.updateSet(actual.copy(setNumber = pos + 1))
+                }
+            }
+        }
+    }
+
+    suspend fun updateSessionSetDraft(
+        sessionSetId: Long,
+        draftKgText: String,
+        draftRepsText: String
+    ) {
+        db.withTransaction {
+            val setRow = workoutDao.getSessionSetById(sessionSetId) ?: return@withTransaction
+            val exRow = workoutDao.getSessionExerciseById(setRow.sessionExerciseId) ?: return@withTransaction
+            workoutDao.updateSessionSet(
+                setRow.copy(
+                    draftKgText = draftKgText,
+                    draftRepsText = draftRepsText
+                )
+            )
+            if (setRow.isCompleted) {
+                val actual = workoutDao.getSetBySessionSetId(setRow.id) ?: return@withTransaction
+                val parsedReps = draftRepsText.trim().toIntOrNull()
+                val parsedKg = if (exRow.isBodyweight && draftKgText.isBlank()) {
+                    0.0
+                } else {
+                    draftKgText.trim().toDoubleOrNull()
+                }
+                if (parsedReps != null && parsedReps > 0 && parsedKg != null && parsedKg >= 0.0) {
+                    workoutDao.updateSet(
+                        actual.copy(
+                            reps = parsedReps,
+                            weightKg = parsedKg
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun toggleSessionSetCompletion(
+        sessionSetId: Long,
+        targetCompleted: Boolean? = null
+    ): ToggleSessionSetResult = setToggleMutex.withLock {
+        db.withTransaction {
+            val setRow = workoutDao.getSessionSetById(sessionSetId)
+                ?: return@withTransaction ToggleSessionSetResult.InvalidInput
+            val exRow = workoutDao.getSessionExerciseById(setRow.sessionExerciseId)
+                ?: return@withTransaction ToggleSessionSetResult.InvalidInput
+
+            val desired = targetCompleted ?: !setRow.isCompleted
+            if (!desired) {
+                workoutDao.updateSessionSet(setRow.copy(isCompleted = false))
+                workoutDao.deleteSetBySessionSetId(setRow.id)
+                return@withTransaction ToggleSessionSetResult.Unchecked
+            }
+
+            // Guard against rapid double-tap races via targetCompleted + unique sessionSetId
+            val existingActual = workoutDao.getSetBySessionSetId(setRow.id)
+            if (setRow.isCompleted || existingActual != null) {
+                if (!setRow.isCompleted) {
+                    workoutDao.updateSessionSet(setRow.copy(isCompleted = true))
+                }
+                return@withTransaction ToggleSessionSetResult.AlreadyCompleted
+            }
+
+            val parsedReps = setRow.draftRepsText.trim().toIntOrNull()
+                ?.takeIf { it > 0 }
+                ?: return@withTransaction ToggleSessionSetResult.InvalidInput
+
+            val parsedKg = if (exRow.isBodyweight && setRow.draftKgText.isBlank()) {
+                0.0
+            } else {
+                setRow.draftKgText.trim().toDoubleOrNull()
+                    ?.takeIf { it >= 0.0 }
+                    ?: return@withTransaction ToggleSessionSetResult.InvalidInput
+            }
+
+            val catalogId = exRow.exerciseId ?: 0L
+            val priorSets = if (catalogId > 0L) workoutDao.getSetsForExercise(catalogId) else emptyList()
+            val newScore = if (exRow.isBodyweight && parsedKg <= 0.0) {
+                parsedReps.toDouble()
+            } else {
+                HealthCalculations.estimateOneRepMax(parsedKg, parsedReps)
+            }
+            val bestPrevious = priorSets.maxOfOrNull { prev ->
+                if (exRow.isBodyweight && prev.weightKg <= 0.0) {
+                    prev.reps.toDouble()
+                } else {
+                    HealthCalculations.estimateOneRepMax(prev.weightKg, prev.reps)
+                }
+            } ?: 0.0
+            val isPr = priorSets.isNotEmpty() && newScore > bestPrevious
+
+            val insertedId = workoutDao.insertSetIfAbsent(
+                WorkoutSetEntity(
+                    sessionId = exRow.sessionId,
+                    exerciseId = catalogId,
+                    exerciseName = exRow.nameSnapshot,
+                    muscleGroup = exRow.muscleGroup,
+                    setNumber = setRow.position + 1,
+                    reps = parsedReps,
+                    weightKg = parsedKg,
+                    rpe = 8.0,
+                    isPersonalRecord = isPr,
+                    sessionSetId = setRow.id
+                )
+            )
+            workoutDao.updateSessionSet(setRow.copy(isCompleted = true))
+            if (insertedId == -1L) {
+                return@withTransaction ToggleSessionSetResult.AlreadyCompleted
+            }
+            ToggleSessionSetResult.Completed(
+                isPersonalRecord = isPr,
+                restSeconds = exRow.restSeconds,
+                exerciseName = exRow.nameSnapshot
+            )
+        }
+    }
+
+    suspend fun updateSessionRestTimer(
+        sessionId: Long,
+        exerciseId: Long?,
+        deadlineMs: Long?
+    ) {
+        val active = workoutDao.getActiveSessionOnce() ?: return
+        if (active.id != sessionId) return
+        workoutDao.updateSession(
+            active.copy(
+                restTimerExerciseId = exerciseId,
+                restTimerDeadlineMs = deadlineMs
+            )
+        )
     }
 
     suspend fun logWorkoutSet(
@@ -536,22 +1012,146 @@ class AstraRepository(private val db: AstraDatabase) {
         workoutDao.deleteSet(set)
     }
 
+    suspend fun saveRoutineDraft(draft: RoutineEditorDraft): Long {
+        val cleanTitle = draft.title.trim()
+        require(cleanTitle.isNotEmpty()) { "Routine title cannot be empty" }
+        require(draft.exercises.isNotEmpty()) { "Routine requires at least one exercise" }
+        draft.exercises.forEach { ex ->
+            ex.sets.forEach { set ->
+                require(set.isValid) { "Invalid set load or rep range in ${ex.nameSnapshot}" }
+            }
+        }
+        val namesCsv = draft.exercises.joinToString(", ") { it.nameSnapshot.trim() }
+        val finalSubtitle = draft.subtitle.trim().ifEmpty {
+            "${draft.exercises.size} exercises"
+        }
+
+        return db.withTransaction {
+            val planId = if (draft.editingPlanId != null && draft.editingPlanId > 0L) {
+                workoutDao.updateWorkoutPlan(
+                    WorkoutPlanEntity(
+                        id = draft.editingPlanId,
+                        name = cleanTitle,
+                        subtitle = finalSubtitle,
+                        exerciseNamesCsv = namesCsv,
+                        isHomeFriendly = draft.isHomeFriendly
+                    )
+                )
+                workoutDao.deleteRoutineExercisesForPlan(draft.editingPlanId)
+                draft.editingPlanId
+            } else {
+                workoutDao.insertWorkoutPlan(
+                    WorkoutPlanEntity(
+                        name = cleanTitle,
+                        subtitle = finalSubtitle,
+                        exerciseNamesCsv = namesCsv,
+                        isHomeFriendly = draft.isHomeFriendly
+                    )
+                )
+            }
+
+            draft.exercises.forEachIndexed { exPos, exDraft ->
+                val reId = workoutDao.insertRoutineExercise(
+                    RoutineExerciseEntity(
+                        planId = planId,
+                        exerciseId = exDraft.exerciseId,
+                        nameSnapshot = exDraft.nameSnapshot.trim(),
+                        position = exPos,
+                        restSeconds = exDraft.restSeconds,
+                        note = exDraft.note.trim(),
+                        repMode = exDraft.repMode
+                    )
+                )
+                val safeSets = if (exDraft.sets.isEmpty()) {
+                    listOf(com.astra.app.data.model.RoutineSetDraft(clientId = 1L))
+                } else {
+                    exDraft.sets
+                }
+                workoutDao.insertRoutineSets(
+                    safeSets.mapIndexed { setPos, setDraft ->
+                        val minR = setDraft.repsMin
+                        val maxR = when {
+                            exDraft.repMode == RepMode.FIXED -> minR
+                            setDraft.repsMax != null -> setDraft.repsMax
+                            else -> minR
+                        }
+                        RoutineSetEntity(
+                            routineExerciseId = reId,
+                            position = setPos,
+                            kg = setDraft.kg,
+                            repsMin = minR,
+                            repsMax = maxR
+                        )
+                    }
+                )
+            }
+            planId
+        }
+    }
+
+    suspend fun repairUnlinkedRoutineExercise(routineExerciseId: Long, chosen: ExerciseEntity) {
+        db.withTransaction {
+            val unlinked = workoutDao.getUnlinkedRoutineExercisesOnce()
+                .firstOrNull { it.id == routineExerciseId } ?: return@withTransaction
+            workoutDao.updateRoutineExercise(
+                unlinked.copy(
+                    exerciseId = chosen.id,
+                    nameSnapshot = chosen.name
+                )
+            )
+            val routine = workoutDao.getRoutineWithExercisesOnce(unlinked.planId) ?: return@withTransaction
+            val updatedCsv = routine.exercises
+                .sortedBy { it.exercise.position }
+                .joinToString(", ") { it.exercise.nameSnapshot }
+            workoutDao.updateWorkoutPlan(routine.plan.copy(exerciseNamesCsv = updatedCsv))
+        }
+    }
+
+    suspend fun createCustomExercise(
+        name: String,
+        muscleGroup: MuscleGroup,
+        equipment: String,
+        formCue: String
+    ): ExerciseEntity {
+        val cleanName = name.trim()
+        val isBw = equipment.equals("Bodyweight", ignoreCase = true)
+        val entity = ExerciseEntity(
+            name = cleanName,
+            muscleGroup = muscleGroup,
+            equipment = equipment.trim().ifEmpty { "Dumbbells" },
+            formCue = formCue.trim().ifEmpty { "Perform with controlled tempo and full range of motion." },
+            isBodyweight = isBw
+        )
+        val id = workoutDao.insertExercise(entity)
+        return entity.copy(id = id)
+    }
+
     suspend fun saveWorkoutPlan(
         name: String,
         subtitle: String,
         exerciseNames: List<String>,
         isHomeFriendly: Boolean
     ): Long {
-        val cleanNames = exerciseNames.map { it.trim() }.filter { it.isNotEmpty() }
-        val finalSubtitle = subtitle.trim().ifEmpty {
-            "${cleanNames.size} exercises"
+        val catalog = workoutDao.getAllExercisesOnce().groupBy { it.name.trim().lowercase() }
+        val exercises = exerciseNames.mapNotNull { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return@mapNotNull null
+            val matches = catalog[trimmed.lowercase()].orEmpty()
+            val match = if (matches.size == 1) matches.first() else null
+            com.astra.app.data.model.RoutineExerciseDraft(
+                clientId = System.nanoTime(),
+                exerciseId = match?.id,
+                nameSnapshot = trimmed,
+                muscleGroup = match?.muscleGroup ?: MuscleGroup.CHEST,
+                equipmentSnapshot = match?.equipment.orEmpty()
+            )
         }
-        return workoutDao.insertWorkoutPlan(
-            WorkoutPlanEntity(
-                name = name.trim().ifEmpty { "Custom Routine" },
-                subtitle = finalSubtitle,
-                exerciseNamesCsv = cleanNames.joinToString(", "),
-                isHomeFriendly = isHomeFriendly
+        return saveRoutineDraft(
+            RoutineEditorDraft(
+                title = name,
+                subtitle = subtitle,
+                isHomeFriendly = isHomeFriendly,
+                exercises = exercises
             )
         )
     }
@@ -559,6 +1159,9 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity) {
         workoutDao.deleteWorkoutPlan(plan)
     }
+
+    private fun formatKgString(weightKg: Double): String =
+        if (weightKg % 1.0 == 0.0) weightKg.roundToInt().toString() else weightKg.toString()
 
     suspend fun exportAllDataJson(): String {
         val root = JSONObject()
@@ -749,14 +1352,51 @@ class AstraRepository(private val db: AstraDatabase) {
         )
 
         root.put(
+            "taskCategories",
+            JSONArray().apply {
+                productivityDao.getAllTaskCategoriesOnce().forEach { c ->
+                    put(JSONObject().apply {
+                        put("id", c.id)
+                        put("name", c.name)
+                        put("colorHex", c.colorHex)
+                        put("position", c.position)
+                        put("isSystemSeed", c.isSystemSeed)
+                    })
+                }
+            }
+        )
+
+        root.put(
             "tasks",
             JSONArray().apply {
                 productivityDao.getAllTasksOnce().forEach { t ->
                     put(JSONObject().apply {
+                        put("id", t.id)
                         put("title", t.title)
                         put("priority", t.priority.name)
+                        put("categoryId", t.categoryId ?: JSONObject.NULL)
                         put("dueEpochDay", t.dueEpochDay ?: JSONObject.NULL)
+                        put("dueMinuteOfDay", t.dueMinuteOfDay ?: JSONObject.NULL)
+                        put("isFlagged", t.isFlagged)
+                        put("reminderAtMillis", t.reminderAtMillis ?: JSONObject.NULL)
+                        put("reminderOffsetMinutes", t.reminderOffsetMinutes ?: JSONObject.NULL)
+                        put("notes", t.notes)
                         put("isCompleted", t.isCompleted)
+                        put("completedAt", t.completedAt ?: JSONObject.NULL)
+                    })
+                }
+            }
+        )
+
+        root.put(
+            "taskSubTasks",
+            JSONArray().apply {
+                productivityDao.getAllTaskSubTasksOnce().forEach { s ->
+                    put(JSONObject().apply {
+                        put("taskId", s.taskId)
+                        put("title", s.title)
+                        put("position", s.position)
+                        put("isCompleted", s.isCompleted)
                     })
                 }
             }
@@ -819,28 +1459,175 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun addTask(title: String, priority: TaskPriority, dueEpochDay: Long?) {
-        if (title.isBlank()) return
-        productivityDao.insertTask(
-            TaskEntity(
-                title = title.trim(),
+        saveTaskDraft(
+            TaskDraftInput(
+                title = title,
                 priority = priority,
                 dueEpochDay = dueEpochDay
             )
         )
     }
 
-    suspend fun toggleTask(task: TaskEntity) {
-        val nextDone = !task.isCompleted
-        productivityDao.updateTask(
-            task.copy(
-                isCompleted = nextDone,
-                completedAt = if (nextDone) System.currentTimeMillis() else null
-            )
+    suspend fun saveTaskDraft(draft: TaskDraftInput): TaskEntity? {
+        val trimmedTitle = draft.title.trim()
+        if (trimmedTitle.isEmpty()) return null
+        val reminderAt = PlannerDateTime.computeReminderAtMillis(
+            dueEpochDay = draft.dueEpochDay,
+            dueMinuteOfDay = draft.dueMinuteOfDay,
+            offsetMinutes = draft.reminderOffsetMinutes
         )
+        return db.withTransaction {
+            val existing = draft.editingTaskId?.let { productivityDao.getTaskByIdOnce(it) }
+            val entity = if (existing != null) {
+                existing.copy(
+                    title = trimmedTitle,
+                    priority = draft.priority,
+                    categoryId = draft.categoryId,
+                    dueEpochDay = draft.dueEpochDay,
+                    dueMinuteOfDay = draft.dueMinuteOfDay,
+                    isFlagged = draft.isFlagged,
+                    reminderAtMillis = reminderAt,
+                    reminderOffsetMinutes = draft.reminderOffsetMinutes,
+                    notes = draft.notes.trim(),
+                    parentTaskId = draft.parentTaskId
+                ).also { productivityDao.updateTask(it) }
+            } else {
+                val created = TaskEntity(
+                    title = trimmedTitle,
+                    priority = draft.priority,
+                    categoryId = draft.categoryId,
+                    dueEpochDay = draft.dueEpochDay,
+                    dueMinuteOfDay = draft.dueMinuteOfDay,
+                    isFlagged = draft.isFlagged,
+                    reminderAtMillis = reminderAt,
+                    reminderOffsetMinutes = draft.reminderOffsetMinutes,
+                    notes = draft.notes.trim(),
+                    parentTaskId = draft.parentTaskId
+                )
+                val insertedId = productivityDao.insertTask(created)
+                created.copy(id = insertedId)
+            }
+
+            // Preserve completion flags for matching subtask titles on edit, rebuild in order
+            val existingSubsByTitle = if (existing != null) {
+                productivityDao.getSubTasksForTaskOnce(entity.id)
+                    .associateBy { it.title.trim().lowercase() }
+            } else emptyMap()
+            productivityDao.deleteTaskSubTasksForTask(entity.id)
+            draft.subtasks.map { it.trim() }.filter { it.isNotEmpty() }.forEachIndexed { idx, subTitle ->
+                val priorDone = existingSubsByTitle[subTitle.lowercase()]?.isCompleted == true
+                productivityDao.insertTaskSubTask(
+                    TaskSubTaskEntity(
+                        taskId = entity.id,
+                        title = subTitle,
+                        position = idx,
+                        isCompleted = priorDone
+                    )
+                )
+            }
+            entity
+        }
+    }
+
+    suspend fun toggleTask(task: TaskEntity): TaskEntity {
+        val nextDone = !task.isCompleted
+        val updated = task.copy(
+            isCompleted = nextDone,
+            completedAt = if (nextDone) System.currentTimeMillis() else null
+        )
+        productivityDao.updateTask(updated)
+        return updated
+    }
+
+    suspend fun toggleTaskFlag(task: TaskEntity) {
+        productivityDao.updateTask(task.copy(isFlagged = !task.isFlagged))
     }
 
     suspend fun deleteTask(task: TaskEntity) {
         productivityDao.deleteTask(task)
+    }
+
+    suspend fun toggleTaskSubTask(subTask: TaskSubTaskEntity) {
+        productivityDao.updateTaskSubTask(subTask.copy(isCompleted = !subTask.isCompleted))
+    }
+
+    suspend fun addTaskSubTask(taskId: Long, title: String) {
+        val cleaned = title.trim()
+        if (cleaned.isEmpty()) return
+        val existingCount = productivityDao.getSubTasksForTaskOnce(taskId).size
+        productivityDao.insertTaskSubTask(
+            TaskSubTaskEntity(
+                taskId = taskId,
+                title = cleaned,
+                position = existingCount
+            )
+        )
+    }
+
+    suspend fun deleteTaskSubTask(subTask: TaskSubTaskEntity) {
+        productivityDao.deleteTaskSubTask(subTask)
+    }
+
+    suspend fun bulkCompleteTasks(taskIds: List<Long>, completed: Boolean): List<Long> {
+        if (taskIds.isEmpty()) return emptyList()
+        val now = if (completed) System.currentTimeMillis() else null
+        db.withTransaction {
+            productivityDao.setTasksCompletedByIds(taskIds, completed, now)
+        }
+        return taskIds
+    }
+
+    suspend fun bulkFlagTasks(taskIds: List<Long>, flagged: Boolean) {
+        if (taskIds.isEmpty()) return
+        db.withTransaction {
+            productivityDao.setTasksFlaggedByIds(taskIds, flagged)
+        }
+    }
+
+    suspend fun bulkMoveTasksCategory(taskIds: List<Long>, categoryId: Long?) {
+        if (taskIds.isEmpty()) return
+        db.withTransaction {
+            productivityDao.setTasksCategoryByIds(taskIds, categoryId)
+        }
+    }
+
+    suspend fun bulkDeleteTasks(taskIds: List<Long>) {
+        if (taskIds.isEmpty()) return
+        db.withTransaction {
+            productivityDao.deleteTasksByIds(taskIds)
+        }
+    }
+
+    suspend fun createTaskCategory(name: String, colorHex: String = "#006AB9"): TaskCategoryEntity? {
+        val cleaned = name.trim()
+        if (cleaned.isEmpty()) return null
+        val existing = productivityDao.getAllTaskCategoriesOnce()
+        if (existing.any { it.name.equals(cleaned, ignoreCase = true) }) {
+            return existing.firstOrNull { it.name.equals(cleaned, ignoreCase = true) }
+        }
+        val nextPos = (existing.maxOfOrNull { it.position } ?: -1) + 1
+        val cat = TaskCategoryEntity(
+            name = cleaned,
+            colorHex = colorHex,
+            position = nextPos,
+            isSystemSeed = false
+        )
+        val id = productivityDao.insertTaskCategory(cat)
+        return if (id > 0L) cat.copy(id = id) else productivityDao.getAllTaskCategoriesOnce()
+            .firstOrNull { it.name.equals(cleaned, ignoreCase = true) }
+    }
+
+    suspend fun renameTaskCategory(category: TaskCategoryEntity, newName: String) {
+        val cleaned = newName.trim()
+        if (cleaned.isEmpty()) return
+        productivityDao.updateTaskCategory(category.copy(name = cleaned))
+    }
+
+    suspend fun deleteTaskCategory(categoryId: Long, reassignToCategoryId: Long?) {
+        db.withTransaction {
+            productivityDao.reassignTaskCategory(categoryId, reassignToCategoryId)
+            productivityDao.deleteTaskCategoryById(categoryId)
+        }
     }
 
     suspend fun addGoal(
@@ -960,12 +1747,16 @@ class AstraRepository(private val db: AstraDatabase) {
         productivityDao.clearFocusSessions()
         productivityDao.clearGoalSubTasks()
         productivityDao.clearGoals()
+        productivityDao.clearTaskSubTasks()
         productivityDao.clearTasks()
+        productivityDao.clearCustomTaskCategories()
         wellnessDao.clearHabitLogs()
         wellnessDao.clearHabits()
         wellnessDao.clearSleepLogs()
         wellnessDao.clearJournalEntries()
         wellnessDao.clearMoodLogs()
+        workoutDao.clearSessionSets()
+        workoutDao.clearSessionExercises()
         workoutDao.clearSets()
         workoutDao.clearSessions()
         nutritionDao.clearLogs()

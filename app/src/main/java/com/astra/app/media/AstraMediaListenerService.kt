@@ -14,37 +14,197 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+data class ActiveMediaSessionSummary(
+    val packageName: String,
+    val displayName: String,
+    val title: String,
+    val isPlaying: Boolean
+)
+
 data class NowPlayingState(
     val hasPermission: Boolean = false,
     val hasActiveSession: Boolean = false,
     val title: String = "",
     val artist: String = "",
     val packageName: String = "",
+    val providerLabel: String = "",
     val isPlaying: Boolean = false,
+    val isMetadataMissing: Boolean = false,
+    val canPlayPause: Boolean = false,
+    val canSkipPrevious: Boolean = false,
+    val canSkipNext: Boolean = false,
+    val competingSessions: List<ActiveMediaSessionSummary> = emptyList(),
     val albumArt: Bitmap? = null
 )
 
+data class MediaSessionCandidate(
+    val packageName: String,
+    val isPlaying: Boolean,
+    val hasActiveState: Boolean,
+    val title: String,
+    val artist: String,
+    val actions: Long
+)
+
+data class MediaCapabilities(
+    val canPlayPause: Boolean,
+    val canSkipPrevious: Boolean,
+    val canSkipNext: Boolean
+)
+
+internal const val MEDIA_ACTION_PAUSE = 2L
+internal const val MEDIA_ACTION_PLAY = 4L
+internal const val MEDIA_ACTION_SKIP_PREVIOUS = 16L
+internal const val MEDIA_ACTION_SKIP_NEXT = 32L
+internal const val MEDIA_ACTION_PLAY_PAUSE = 512L
+
+internal fun providerDisplayName(packageName: String): String =
+    MusicProvider.fromPackageName(packageName)?.displayName
+        ?: packageName.substringAfterLast('.').replaceFirstChar { it.uppercaseChar() }.ifBlank { "Media Player" }
+
+internal fun isActivePlaybackStateCode(stateCode: Int?): Boolean =
+    when (stateCode) {
+        PlaybackState.STATE_PLAYING,
+        PlaybackState.STATE_PAUSED,
+        PlaybackState.STATE_BUFFERING,
+        PlaybackState.STATE_FAST_FORWARDING,
+        PlaybackState.STATE_REWINDING -> true
+        else -> false
+    }
+
+internal fun computeMediaCapabilities(
+    isPlaying: Boolean,
+    actions: Long,
+    hasController: Boolean
+): MediaCapabilities {
+    if (!hasController) {
+        return MediaCapabilities(canPlayPause = false, canSkipPrevious = false, canSkipNext = false)
+    }
+    val playPauseMask = if (isPlaying) {
+        MEDIA_ACTION_PAUSE or MEDIA_ACTION_PLAY_PAUSE
+    } else {
+        MEDIA_ACTION_PLAY or MEDIA_ACTION_PLAY_PAUSE
+    }
+    return MediaCapabilities(
+        canPlayPause = (actions and playPauseMask) != 0L,
+        canSkipPrevious = (actions and MEDIA_ACTION_SKIP_PREVIOUS) != 0L,
+        canSkipNext = (actions and MEDIA_ACTION_SKIP_NEXT) != 0L
+    )
+}
+
+internal fun selectPreferredCandidateIndex(
+    candidates: List<MediaSessionCandidate>,
+    preferredPackage: String?
+): Int {
+    if (candidates.isEmpty()) return -1
+    if (!preferredPackage.isNullOrBlank()) {
+        val preferredPlaying = candidates.indexOfFirst {
+            it.packageName == preferredPackage && it.isPlaying
+        }
+        if (preferredPlaying >= 0) return preferredPlaying
+
+        val preferredActive = candidates.indexOfFirst {
+            it.packageName == preferredPackage && (it.hasActiveState || it.title.isNotBlank())
+        }
+        if (preferredActive >= 0) return preferredActive
+    }
+    val anyPlaying = candidates.indexOfFirst { it.isPlaying }
+    if (anyPlaying >= 0) return anyPlaying
+
+    val anyActive = candidates.indexOfFirst { it.hasActiveState || it.title.isNotBlank() }
+    if (anyActive >= 0) return anyActive
+
+    return 0
+}
+
+internal fun resolveNowPlayingSnapshot(
+    hasPermission: Boolean,
+    preferredPackage: String?,
+    candidates: List<MediaSessionCandidate>,
+    albumArt: Bitmap? = null
+): NowPlayingState {
+    if (!hasPermission) {
+        return NowPlayingState(hasPermission = false)
+    }
+    val chosenIdx = selectPreferredCandidateIndex(candidates, preferredPackage)
+    if (chosenIdx < 0) {
+        return NowPlayingState(hasPermission = true, hasActiveSession = false)
+    }
+    val chosen = candidates[chosenIdx]
+    val providerLabel = providerDisplayName(chosen.packageName)
+    val metadataPresent = chosen.title.isNotBlank()
+    val sessionActive = metadataPresent || chosen.hasActiveState
+    if (!sessionActive) {
+        return NowPlayingState(
+            hasPermission = true,
+            hasActiveSession = false,
+            packageName = chosen.packageName,
+            providerLabel = providerLabel
+        )
+    }
+    val resolvedTitle = if (metadataPresent) chosen.title else "Active playback"
+    val resolvedArtist = when {
+        chosen.artist.isNotBlank() -> chosen.artist
+        !metadataPresent -> providerLabel
+        else -> ""
+    }
+    val caps = computeMediaCapabilities(
+        isPlaying = chosen.isPlaying,
+        actions = chosen.actions,
+        hasController = true
+    )
+    val summaries = candidates.filter { it.hasActiveState || it.title.isNotBlank() }.map { c ->
+        ActiveMediaSessionSummary(
+            packageName = c.packageName,
+            displayName = providerDisplayName(c.packageName),
+            title = c.title.ifBlank { "Active playback" },
+            isPlaying = c.isPlaying
+        )
+    }
+    return NowPlayingState(
+        hasPermission = true,
+        hasActiveSession = true,
+        title = resolvedTitle,
+        artist = resolvedArtist,
+        packageName = chosen.packageName,
+        providerLabel = providerLabel,
+        isPlaying = chosen.isPlaying,
+        isMetadataMissing = !metadataPresent,
+        canPlayPause = caps.canPlayPause,
+        canSkipPrevious = caps.canSkipPrevious,
+        canSkipNext = caps.canSkipNext,
+        competingSessions = summaries,
+        albumArt = albumArt
+    )
+}
+
 /**
- * Universal NotificationListenerService + MediaSessionManager bridge (Phase 9)
- * supporting Spotify, YouTube Music, and any active Android media session.
+ * Universal NotificationListenerService + MediaSessionManager bridge supporting Spotify,
+ * YouTube Music, and any active Android media session while cleaning up stale references
+ * on permission loss or disconnect.
  */
 class AstraMediaListenerService : NotificationListenerService() {
 
     private var sessionManager: MediaSessionManager? = null
     private var activeController: MediaController? = null
+    private var trackedControllers: List<MediaController> = emptyList()
 
     private val controllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            MediaPlaybackController.publishFromController(activeController, hasPermission = true)
+            MediaPlaybackController.publishControllers(trackedControllers, hasPermission = true)
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            MediaPlaybackController.publishFromController(activeController, hasPermission = true)
+            MediaPlaybackController.publishControllers(trackedControllers, hasPermission = true)
+        }
+
+        override fun onSessionDestroyed() {
+            refreshNow()
         }
     }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-        bindController(controllers)
+        bindControllers(controllers.orEmpty())
     }
 
     override fun onListenerConnected() {
@@ -55,34 +215,46 @@ class AstraMediaListenerService : NotificationListenerService() {
         val component = ComponentName(this, AstraMediaListenerService::class.java)
         runCatching {
             manager.addOnActiveSessionsChangedListener(sessionsListener, component)
-            bindController(manager.getActiveSessions(component))
+            bindControllers(manager.getActiveSessions(component))
+        }.onFailure {
+            MediaPlaybackController.clearControllerAndMetadata(hasPermission = false)
         }
     }
 
     override fun onListenerDisconnected() {
         runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
-        activeController?.unregisterCallback(controllerCallback)
+        runCatching { activeController?.unregisterCallback(controllerCallback) }
         activeController = null
+        trackedControllers = emptyList()
+        sessionManager = null
         MediaPlaybackController.detachService()
         super.onListenerDisconnected()
     }
 
     fun refreshNow() {
-        val manager = sessionManager ?: return
+        val manager = sessionManager ?: run {
+            MediaPlaybackController.clearControllerAndMetadata(hasPermission = false)
+            return
+        }
         val component = ComponentName(this, AstraMediaListenerService::class.java)
-        runCatching { bindController(manager.getActiveSessions(component)) }
+        val controllers = runCatching { manager.getActiveSessions(component) }.getOrNull()
+        if (controllers == null) {
+            MediaPlaybackController.clearControllerAndMetadata(hasPermission = false)
+            return
+        }
+        bindControllers(controllers)
     }
 
-    private fun bindController(controllers: List<MediaController>?) {
-        activeController?.unregisterCallback(controllerCallback)
-        val preferred = controllers?.firstOrNull {
-            it.playbackState?.state == PlaybackState.STATE_PLAYING
-        } ?: controllers?.firstOrNull()
-
+    private fun bindControllers(controllers: List<MediaController>) {
+        runCatching { activeController?.unregisterCallback(controllerCallback) }
+        trackedControllers = controllers
+        val preferred = MediaPlaybackController.pickController(controllers)
         activeController = preferred
         MediaPlaybackController.setActiveController(preferred)
-        preferred?.registerCallback(controllerCallback)
-        MediaPlaybackController.publishFromController(preferred, hasPermission = true)
+        preferred?.let { controller ->
+            runCatching { controller.registerCallback(controllerCallback) }
+        }
+        MediaPlaybackController.publishControllers(controllers, hasPermission = true)
     }
 }
 
@@ -97,17 +269,64 @@ object MediaPlaybackController {
     @Volatile
     private var currentController: MediaController? = null
 
+    @Volatile
+    private var fallbackCallbackController: MediaController? = null
+
+    @Volatile
+    private var lastKnownControllers: List<MediaController> = emptyList()
+
+    @Volatile
+    private var preferredPackage: String? = null
+
+    private val fallbackCallback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            publishControllers(lastKnownControllers, hasPermission = _state.value.hasPermission)
+        }
+
+        override fun onMetadataChanged(metadata: MediaMetadata?) {
+            publishControllers(lastKnownControllers, hasPermission = _state.value.hasPermission)
+        }
+
+        override fun onSessionDestroyed() {
+            clearControllerAndMetadata(hasPermission = _state.value.hasPermission)
+        }
+    }
+
     fun attachService(service: AstraMediaListenerService) {
+        unregisterFallbackCallback()
         serviceRef = service
     }
 
     fun detachService() {
         serviceRef = null
-        currentController = null
+        clearControllerAndMetadata(hasPermission = false)
     }
 
     fun setActiveController(controller: MediaController?) {
         currentController = controller
+    }
+
+    fun setPreferredPackage(packageName: String?, context: Context? = null) {
+        preferredPackage = packageName?.takeIf { it.isNotBlank() }
+        if (context != null) {
+            syncPermissionAndRefresh(context)
+        } else {
+            val service = serviceRef
+            if (service != null) {
+                service.refreshNow()
+            } else if (lastKnownControllers.isNotEmpty() && _state.value.hasPermission) {
+                publishControllers(lastKnownControllers, hasPermission = true)
+            }
+        }
+    }
+
+    fun getPreferredPackage(): String? = preferredPackage
+
+    fun clearControllerAndMetadata(hasPermission: Boolean = false) {
+        unregisterFallbackCallback()
+        currentController = null
+        lastKnownControllers = emptyList()
+        _state.value = NowPlayingState(hasPermission = hasPermission, hasActiveSession = false)
     }
 
     fun isNotificationAccessEnabled(context: Context): Boolean {
@@ -119,53 +338,64 @@ object MediaPlaybackController {
     fun syncPermissionAndRefresh(context: Context) {
         val granted = isNotificationAccessEnabled(context)
         if (!granted) {
-            _state.value = NowPlayingState(hasPermission = false)
+            clearControllerAndMetadata(hasPermission = false)
             return
         }
         val service = serviceRef
         if (service != null) {
+            unregisterFallbackCallback()
             service.refreshNow()
         } else {
             val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
             val component = ComponentName(context, AstraMediaListenerService::class.java)
             val controllers = runCatching { manager?.getActiveSessions(component) }.getOrNull()
-            val chosen = controllers?.firstOrNull {
-                it.playbackState?.state == PlaybackState.STATE_PLAYING
-            } ?: controllers?.firstOrNull()
+            if (controllers == null) {
+                clearControllerAndMetadata(hasPermission = true)
+                return
+            }
+            unregisterFallbackCallback()
+            val chosen = pickController(controllers)
             currentController = chosen
-            publishFromController(chosen, hasPermission = true)
+            if (chosen != null) {
+                runCatching { chosen.registerCallback(fallbackCallback) }
+                fallbackCallbackController = chosen
+            }
+            publishControllers(controllers, hasPermission = true)
         }
     }
 
-    fun publishFromController(controller: MediaController?, hasPermission: Boolean) {
-        if (controller == null) {
-            _state.value = NowPlayingState(hasPermission = hasPermission, hasActiveSession = false)
+    internal fun pickController(controllers: List<MediaController>): MediaController? {
+        if (controllers.isEmpty()) return null
+        val candidates = controllers.map { it.toCandidate() }
+        val idx = selectPreferredCandidateIndex(candidates, preferredPackage)
+        return controllers.getOrNull(idx)
+    }
+
+    internal fun publishControllers(controllers: List<MediaController>, hasPermission: Boolean) {
+        lastKnownControllers = controllers
+        if (!hasPermission) {
+            clearControllerAndMetadata(hasPermission = false)
             return
         }
-        val meta = controller.metadata
-        val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-            ?: ""
-        val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-            ?: ""
+        val candidates = controllers.map { it.toCandidate() }
+        val chosenIdx = selectPreferredCandidateIndex(candidates, preferredPackage)
+        val chosenController = controllers.getOrNull(chosenIdx)
+        currentController = chosenController
+        val meta = chosenController?.metadata
         val art = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-        val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
-
-        _state.value = NowPlayingState(
-            hasPermission = hasPermission,
-            hasActiveSession = title.isNotBlank(),
-            title = title,
-            artist = artist,
-            packageName = controller.packageName,
-            isPlaying = playing,
+        _state.value = resolveNowPlayingSnapshot(
+            hasPermission = true,
+            preferredPackage = preferredPackage,
+            candidates = candidates,
             albumArt = art
         )
     }
 
     fun togglePlayPause() {
         val c = currentController ?: return
+        val s = _state.value
+        if (!s.canPlayPause) return
         val controls = c.transportControls
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
             controls.pause()
@@ -175,17 +405,48 @@ object MediaPlaybackController {
     }
 
     fun skipNext() {
-        currentController?.transportControls?.skipToNext()
+        val c = currentController ?: return
+        if (!_state.value.canSkipNext) return
+        c.transportControls.skipToNext()
     }
 
     fun skipPrevious() {
-        currentController?.transportControls?.skipToPrevious()
+        val c = currentController ?: return
+        if (!_state.value.canSkipPrevious) return
+        c.transportControls.skipToPrevious()
     }
 
     fun openNotificationAccessSettings(context: Context) {
         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
+    }
+
+    private fun unregisterFallbackCallback() {
+        fallbackCallbackController?.let { c ->
+            runCatching { c.unregisterCallback(fallbackCallback) }
+        }
+        fallbackCallbackController = null
+    }
+
+    private fun MediaController.toCandidate(): MediaSessionCandidate {
+        val pb = playbackState
+        val stateCode = pb?.state
+        val meta = metadata
+        val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+            ?: ""
+        val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+            ?: ""
+        return MediaSessionCandidate(
+            packageName = packageName,
+            isPlaying = stateCode == PlaybackState.STATE_PLAYING,
+            hasActiveState = isActivePlaybackStateCode(stateCode),
+            title = title,
+            artist = artist,
+            actions = pb?.actions ?: 0L
+        )
     }
 }

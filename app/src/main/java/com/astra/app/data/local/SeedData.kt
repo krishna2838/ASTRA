@@ -647,7 +647,12 @@ object SeedData {
             sodiumMg = 4,
             isIndianFood = false
         )
-    )
+    ).map {
+        it.copy(
+            isVerified = true,
+            nutrientPresenceFlags = "FIB,SUG,NA"
+        )
+    }
 
     fun initialExercises(): List<ExerciseEntity> = listOf(
         // Chest

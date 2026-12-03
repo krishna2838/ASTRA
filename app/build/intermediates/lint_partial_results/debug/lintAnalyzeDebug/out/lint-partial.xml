@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 9.3.1" type="partial_results">
+    <map id="NotificationPermission">
+        <entry
+            name="source"
+            boolean="true"/>
+    </map>
+    <map id="UnsafeImplicitIntentLaunch">
+            <map id="actionsSent">
+                    <map id="android.intent.action.VIEW (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/media/ProviderLauncher.kt"
+                            line="81"
+                            column="22"
+                            startOffset="2806"
+                            endLine="81"
+                            endColumn="70"
+                            endOffset="2854"/>
+                    </map>
+                    <map id="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/media/AstraMediaListenerService.kt"
+                            line="420"
+                            column="22"
+                            startOffset="15269"
+                            endLine="420"
+                            endColumn="76"
+                            endOffset="15323"/>
+                    </map>
+                    <map id="android.settings.APP_NOTIFICATION_SETTINGS (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/PlanScreen.kt"
+                            line="2153"
+                            column="18"
+                            startOffset="97886"
+                            endLine="2153"
+                            endColumn="67"
+                            endOffset="97935"/>
+                    </map>
+            </map>
+    </map>
+    <map id="UnsafeIntentLaunch">
+            <map id="unprotected">
+                <entry
+                    name="com.astra.app.MainActivity"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.AstraQuickWidgetProvider"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.MonthlyOverviewWidgetProvider"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.QuickTaskWidgetProvider"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.ScheduleWidgetProvider"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.TaskListWidgetProvider"
+                    boolean="true"/>
+                <entry
+                    name="com.astra.app.widget.TaskWidgetConfigActivity"
+                    boolean="true"/>
+            </map>
+    </map>
+    <map id="UnusedResources">
+        <location id="R.drawable.widget_chip_bg"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/drawable/widget_chip_bg.xml"
+            line="2"
+            column="1"
+            startOffset="39"
+            endLine="6"
+            endColumn="9"
+            endOffset="240"/>
+        <entry
+            name="model"
+            string="color[widget_surface(U),widget_stroke(U),widget_btn_container(U),widget_title(U),widget_text_secondary(U),widget_text_primary(U),widget_water_text(U),widget_btn_text(U),widget_btn_primary_container(U),widget_btn_primary_text(U),astra_window_bg(U)],drawable[ic_astra_launcher(U),widget_bg(U),widget_bg_dark(U),widget_chip_bg(D)],id[widget_root(U),widget_title(D),widget_open_hint(D),widget_calories_text(U),widget_water_text(U),widget_btn_water_100(U),widget_btn_water_250(U),widget_btn_water_500(U),pw_list_root(U),pw_list_title(U),pw_list_prev_week(U),pw_list_next_week(U),pw_list_add(U),pw_list_week_strip(U),pw_list_day_0(U),pw_list_day_1(U),pw_list_day_2(U),pw_list_day_3(U),pw_list_day_4(U),pw_list_day_5(U),pw_list_day_6(U),pw_list_row_0(U),pw_list_check_0(U),pw_list_text_0(U),pw_list_row_1(U),pw_list_check_1(U),pw_list_text_1(U),pw_list_row_2(U),pw_list_check_2(U),pw_list_text_2(U),pw_list_row_3(U),pw_list_check_3(U),pw_list_text_3(U),pw_list_footer(U),pw_month_root(U),pw_month_prev(U),pw_month_title(U),pw_month_next(U),pw_month_add(U),pw_month_week_0(U),pw_month_week_1(U),pw_month_week_2(U),pw_month_week_3(U),pw_month_week_4(U),pw_month_week_5(U),pw_month_summary(U),pw_quick_root(U),pw_quick_header_click(U),pw_quick_title(U),pw_quick_subtitle(U),pw_quick_prev(U),pw_quick_next(U),pw_quick_add(U),pw_quick_row_0(U),pw_quick_check_0(U),pw_quick_text_0(U),pw_quick_row_1(U),pw_quick_check_1(U),pw_quick_text_1(U),pw_quick_row_2(U),pw_quick_check_2(U),pw_quick_text_2(U),pw_quick_footer(U),pw_sched_root(U),pw_sched_prev(U),pw_sched_title(U),pw_sched_next(U),pw_sched_add(U),pw_sched_day_0(U),pw_sched_day_1(U),pw_sched_day_2(U),pw_sched_day_3(U),pw_sched_day_4(U),pw_sched_day_5(U),pw_sched_day_6(U),pw_sched_agenda_header(U),pw_sched_row_0(U),pw_sched_check_0(U),pw_sched_text_0(U),pw_sched_row_1(U),pw_sched_check_1(U),pw_sched_text_1(U),pw_sched_row_2(U),pw_sched_check_2(U),pw_sched_text_2(U)],layout[widget_astra_quick(U),widget_planner_list(U),widget_planner_monthly(U),widget_planner_quick(U),widget_planner_schedule(U)],string[app_name(U),widget_label_quick_task(U),widget_label_task_list(U),widget_label_schedule(U),widget_label_monthly(U),widget_desc_quick_task(U),widget_desc_task_list(U),widget_desc_schedule(U),widget_desc_monthly(U)],style[Theme_ASTRA(U)],xml[file_paths(U),astra_quick_widget_info(U),widget_planner_quick_info(U),widget_planner_list_info(U),widget_planner_schedule_info(U),widget_planner_monthly_info(U)];c^0^1,e^2,64^c^3^4^5^6^2^7^8^9,65^c^3^2^7^8^9^5^4,66^c^2^7^3^8^9^4^5,67^c^3^4^2^7^8^9^5,68^c^2^7^3^8^9^5^4,72^a,74^64,75^6e^67,76^6f^65,77^70^68,78^71^66;;;"/>
+    </map>
+
+</incidents>

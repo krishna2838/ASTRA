@@ -1,8 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="astra_window_bg">#EFF3F6</color>
+    <color name="widget_btn_container">#D7EDFF</color>
+    <color name="widget_btn_primary_container">#006AB9</color>
+    <color name="widget_btn_primary_text">#FFFFFF</color>
+    <color name="widget_btn_text">#004878</color>
+    <color name="widget_stroke">#D8E1E7</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text_primary">#192B3A</color>
+    <color name="widget_text_secondary">#4F6170</color>
+    <color name="widget_title">#006AB9</color>
+    <color name="widget_water_text">#006AB9</color>
     <string name="app_name">ASTRA</string>
-    <style name="Theme.ASTRA" parent="android:Theme.Material.NoActionBar">
+    <string name="widget_desc_monthly">Monthly Overview (Light &amp; Dark)</string>
+    <string name="widget_desc_quick_task">Quick Task View (Lite, Today Task, Today Next)</string>
+    <string name="widget_desc_schedule">Schedule Planning (Month List, Week Grid)</string>
+    <string name="widget_desc_task_list">Task List (Standard, Week)</string>
+    <string name="widget_label_monthly">ASTRA Monthly Overview</string>
+    <string name="widget_label_quick_task">ASTRA Quick Tasks</string>
+    <string name="widget_label_schedule">ASTRA Schedule Planning</string>
+    <string name="widget_label_task_list">ASTRA Task List</string>
+    <style name="Theme.ASTRA" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/astra_window_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

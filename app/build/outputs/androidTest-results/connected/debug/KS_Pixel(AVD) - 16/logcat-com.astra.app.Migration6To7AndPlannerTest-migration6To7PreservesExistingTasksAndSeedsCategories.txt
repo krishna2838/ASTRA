@@ -1,0 +1,3 @@
+12-03 22:09:03.355 26093 26110 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-03 22:09:03.357 26093 26116 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-03 22:09:03.434 26093 26110 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)

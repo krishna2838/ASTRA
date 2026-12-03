@@ -1,0 +1,5 @@
+com.astra.app.test.app-updated_navigation_xml-0 /Users/krishnaghodke/ASTRA/app/build/generated/updated_navigation_xml/debugAndroidTest
+com.astra.app.test.app-packageDebugAndroidTestResources-1 /Users/krishnaghodke/ASTRA/app/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/merged.dir
+com.astra.app.test.app-packageDebugAndroidTestResources-2 /Users/krishnaghodke/ASTRA/app/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/stripped.dir
+com.astra.app.test.app-debugAndroidTest-3 /Users/krishnaghodke/ASTRA/app/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources
+gradleHome-0 /Users/krishnaghodke/.gradle

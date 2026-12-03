@@ -29,7 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.theme.PrGoldColor
+import com.astra.app.ui.theme.AstraTheme
 
 @Composable
 fun GamificationScreen(
@@ -70,7 +70,7 @@ fun GamificationScreen(
                         Icon(
                             Icons.Default.EmojiEvents,
                             contentDescription = null,
-                            tint = PrGoldColor,
+                            tint = AstraTheme.colors.prAccent,
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -121,7 +121,7 @@ fun GamificationScreen(
                     Icon(
                         imageVector = if (badge.unlocked) Icons.Default.EmojiEvents else Icons.Default.Lock,
                         contentDescription = null,
-                        tint = if (badge.unlocked) PrGoldColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.width(12.dp))

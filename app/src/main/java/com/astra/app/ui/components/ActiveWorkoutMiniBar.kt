@@ -39,11 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.entity.WorkoutSessionEntity
-import com.astra.app.ui.theme.AstraNavBarBackground
-import com.astra.app.ui.theme.AstraOnSurfaceVariant
-import com.astra.app.ui.theme.AstraOutline
-import com.astra.app.ui.theme.AstraPrimary
-import com.astra.app.ui.theme.AstraPrimaryContainerDark
+import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -76,13 +72,13 @@ fun ActiveWorkoutMiniBar(
 
     Surface(
         tonalElevation = 0.dp,
-        color = AstraNavBarBackground,
+        color = AstraTheme.colors.navBarBackground,
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onExpand)
     ) {
         Column {
-            HorizontalDivider(color = AstraOutline, thickness = 0.5.dp)
+            HorizontalDivider(color = AstraTheme.colors.divider, thickness = 0.5.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -92,14 +88,14 @@ fun ActiveWorkoutMiniBar(
                 Surface(
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
-                    color = AstraPrimaryContainerDark,
-                    border = BorderStroke(1.dp, AstraPrimary.copy(alpha = 0.45f))
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.FitnessCenter,
                             contentDescription = null,
-                            tint = AstraPrimary,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -110,14 +106,14 @@ fun ActiveWorkoutMiniBar(
                         text = currentExerciseName.ifBlank { session.title },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "$elapsedText · $setsCount sets · Tap to resume",
                         style = MaterialTheme.typography.labelMedium,
-                        color = AstraPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -129,7 +125,7 @@ fun ActiveWorkoutMiniBar(
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
                         contentDescription = "Expand workout",
-                        tint = AstraPrimary
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 IconButton(
@@ -139,7 +135,7 @@ fun ActiveWorkoutMiniBar(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Discard workout",
-                        tint = AstraOnSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

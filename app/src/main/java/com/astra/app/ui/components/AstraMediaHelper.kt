@@ -92,8 +92,19 @@ object AstraMediaHelper {
         }.getOrNull()
     }
 
+    fun saveWeightPhotoBytes(context: Context, jpegBytes: ByteArray): String? {
+        if (jpegBytes.isEmpty()) return null
+        return runCatching {
+            val dir = File(context.filesDir, "weight_photos").apply { mkdirs() }
+            val out = File(dir, "weight_${System.currentTimeMillis()}.jpg")
+            out.writeBytes(jpegBytes)
+            out.absolutePath
+        }.getOrNull()
+    }
+
     fun clearCachedMedia(context: Context) {
         File(context.filesDir, "exercise_media").deleteRecursively()
         File(context.filesDir, "recipe_photos").deleteRecursively()
+        File(context.filesDir, "weight_photos").deleteRecursively()
     }
 }

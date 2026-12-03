@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="astra_window_bg">#10141C</color>
+    <color name="widget_surface">#1B202B</color>
+    <color name="widget_stroke">#394251</color>
+    <color name="widget_title">#80C5FF</color>
+    <color name="widget_text_primary">#F4F7FB</color>
+    <color name="widget_text_secondary">#B7C2D0</color>
+    <color name="widget_water_text">#80C5FF</color>
+    <color name="widget_btn_container">#123953</color>
+    <color name="widget_btn_text">#C7E8FF</color>
+    <color name="widget_btn_primary_container">#80C5FF</color>
+    <color name="widget_btn_primary_text">#002B48</color>
+</resources>

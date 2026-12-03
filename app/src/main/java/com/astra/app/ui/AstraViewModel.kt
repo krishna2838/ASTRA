@@ -22,8 +22,13 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
+import com.astra.app.data.local.entity.RoutineWithExercises
+import com.astra.app.data.local.entity.SessionExerciseWithSets
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.local.entity.TaskSubTaskEntity
+import com.astra.app.data.local.entity.TaskWithDetails
 import com.astra.app.data.local.entity.UserProfileEntity
 import com.astra.app.data.local.entity.WaterLogEntity
 import com.astra.app.data.local.entity.WeightLogEntity
@@ -40,16 +45,32 @@ import com.astra.app.data.model.HabitStats
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
+import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.PendingWorkoutStartConflict
 import com.astra.app.data.model.PersonalizedTargets
+import com.astra.app.data.model.RepMode
+import com.astra.app.data.model.RoutineEditorDraft
+import com.astra.app.data.model.RoutineExerciseDraft
+import com.astra.app.data.model.RoutineSetDraft
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.SleepSummary
+import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
+import com.astra.app.data.model.TaskSortOption
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.media.MediaPlaybackController
+import com.astra.app.media.MusicProvider
 import com.astra.app.data.model.WeeklyReport
 import com.astra.app.data.model.WeightPoint
 import com.astra.app.data.model.WellnessCalculations
+import com.astra.app.data.repository.StartWorkoutResult
+import com.astra.app.data.repository.ToggleSessionSetResult
+import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.widget.AstraQuickWidgetProvider
+import com.astra.app.widget.PlannerWidgetUpdater
+import com.astra.app.widget.WidgetPrefs
 import com.astra.app.worker.HydrationReminderWorker
+import com.astra.app.worker.TaskReminderScheduler
 import com.astra.app.worker.WindDownReminderWorker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -58,6 +79,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -78,21 +100,32 @@ data class AstraUiState(
     val smoothedWeights: List<WeightPoint> = emptyList(),
     val exercises: List<ExerciseEntity> = emptyList(),
     val workoutPlans: List<WorkoutPlanEntity> = emptyList(),
+    val routinesWithExercises: List<RoutineWithExercises> = emptyList(),
     val workoutSessions: List<WorkoutSessionEntity> = emptyList(),
     val activeSession: WorkoutSessionEntity? = null,
+    val activeSessionExercises: List<SessionExerciseWithSets> = emptyList(),
     val activeSessionSets: List<WorkoutSetEntity> = emptyList(),
     val allSets: List<WorkoutSetEntity> = emptyList(),
     val plannedExerciseQueue: List<ExerciseEntity> = emptyList(),
     val restTimerRemainingSec: Int = 0,
     val restTimerTotalSec: Int = 90,
     val restTimerRunning: Boolean = false,
+    val restTimerExerciseId: Long? = null,
+    val pendingWorkoutConflict: PendingWorkoutStartConflict? = null,
+    val workoutStarting: Boolean = false,
+    val routineEditorDraft: RoutineEditorDraft? = null,
     val moodLogs: List<MoodLogEntity> = emptyList(),
     val journalEntries: List<JournalEntryEntity> = emptyList(),
     val sleepLogs: List<SleepLogEntity> = emptyList(),
     val sleepSummary: SleepSummary = SleepSummary(0.0, 0.0, 0.0, 0),
     val habitStats: List<HabitStats> = emptyList(),
     val weeklyReport: WeeklyReport? = null,
+    val taskCategories: List<TaskCategoryEntity> = emptyList(),
     val tasks: List<TaskEntity> = emptyList(),
+    val tasksWithDetails: List<TaskWithDetails> = emptyList(),
+    val taskSortOption: TaskSortOption = TaskSortOption.DUE_DATE,
+    val showTaskSubtasks: Boolean = true,
+    val taskReminderBannerDismissed: Boolean = false,
     val goals: List<GoalEntity> = emptyList(),
     val goalSubTasks: List<GoalSubTaskEntity> = emptyList(),
     val focusSessions: List<FocusSessionEntity> = emptyList(),
@@ -110,6 +143,8 @@ data class AstraUiState(
     val hasUsdaKey: Boolean = false,
     val usdaApiKeyMasked: String = "",
     val miniPlayerEnabled: Boolean = true,
+    val preferredMusicPackage: String? = null,
+    val rememberMusicChoice: Boolean = false,
     val onlineFoodResults: List<FoodItemEntity> = emptyList(),
     val searchingOnlineFoods: Boolean = false,
     val scannedFoodItem: FoodItemEntity? = null,
@@ -139,8 +174,10 @@ private data class CoreSlice(
 private data class WorkoutSlice(
     val exercises: List<ExerciseEntity>,
     val plans: List<WorkoutPlanEntity>,
+    val routinesWithExercises: List<RoutineWithExercises>,
     val sessions: List<WorkoutSessionEntity>,
     val activeSession: WorkoutSessionEntity?,
+    val activeSessionExercises: List<SessionExerciseWithSets>,
     val activeSets: List<WorkoutSetEntity>,
     val allSets: List<WorkoutSetEntity>
 )
@@ -150,6 +187,10 @@ private data class TimerBannerSlice(
     val remainingSec: Int,
     val totalSec: Int,
     val running: Boolean,
+    val restExerciseId: Long?,
+    val pendingConflict: PendingWorkoutStartConflict?,
+    val workoutStarting: Boolean,
+    val editorDraft: RoutineEditorDraft?,
     val banner: String?
 )
 
@@ -163,13 +204,18 @@ private data class WellnessSlice(
 )
 
 private data class ProductivitySlice(
+    val taskCategories: List<TaskCategoryEntity>,
     val tasks: List<TaskEntity>,
+    val tasksWithDetails: List<TaskWithDetails>,
     val goals: List<GoalEntity>,
     val subTasks: List<GoalSubTaskEntity>,
     val focusSessions: List<FocusSessionEntity>,
     val quickNotes: List<QuickNoteEntity>,
     val allFoodLogs: List<FoodLogEntity>,
-    val allWaterLogs: List<WaterLogEntity>
+    val allWaterLogs: List<WaterLogEntity>,
+    val taskSortOption: TaskSortOption,
+    val showTaskSubtasks: Boolean,
+    val reminderBannerDismissed: Boolean
 )
 
 private data class FocusTimerSlice(
@@ -186,6 +232,8 @@ private data class AiSlice(
     val apiKey: String,
     val usdaKey: String,
     val miniPlayerEnabled: Boolean,
+    val preferredMusicPackage: String?,
+    val rememberMusicChoice: Boolean,
     val parsedMeal: ParsedMealResult?,
     val photoEstimate: PhotoFoodEstimate?,
     val weeklyInsights: List<String>
@@ -207,6 +255,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val timerRemainingFlow = MutableStateFlow(0)
     private val timerTotalFlow = MutableStateFlow(90)
     private val timerRunningFlow = MutableStateFlow(false)
+    private val timerExerciseIdFlow = MutableStateFlow<Long?>(null)
+    private val pendingWorkoutConflictFlow = MutableStateFlow<PendingWorkoutStartConflict?>(null)
+    private val workoutStartingFlow = MutableStateFlow(false)
+    private val routineEditorDraftFlow = MutableStateFlow<RoutineEditorDraft?>(null)
     private val bannerFlow = MutableStateFlow<String?>(null)
     private val focusRemainingFlow = MutableStateFlow(0)
     private val focusTotalFlow = MutableStateFlow(25 * 60)
@@ -217,6 +269,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val geminiApiKeyFlow = MutableStateFlow(aiPrefs.getApiKey())
     private val usdaApiKeyFlow = MutableStateFlow(aiPrefs.getUsdaApiKey())
     private val miniPlayerEnabledFlow = MutableStateFlow(aiPrefs.isMiniPlayerEnabled())
+    private val preferredMusicPackageFlow = MutableStateFlow(aiPrefs.getPreferredMusicPackage())
+    private val rememberMusicChoiceFlow = MutableStateFlow(aiPrefs.isRememberMusicProvider())
+    private val taskSortOptionFlow = MutableStateFlow(aiPrefs.getTaskSortOption())
+    private val showTaskSubtasksFlow = MutableStateFlow(aiPrefs.isShowTaskSubtasks())
+    private val taskReminderBannerDismissedFlow = MutableStateFlow(aiPrefs.isTaskReminderBannerDismissed())
     private val onlineFoodResultsFlow = MutableStateFlow<List<FoodItemEntity>>(emptyList())
     private val searchingOnlineFoodsFlow = MutableStateFlow(false)
     private val scannedFoodFlow = MutableStateFlow<FoodItemEntity?>(null)
@@ -228,8 +285,30 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private var focusTimerJob: Job? = null
 
     init {
+        MediaPlaybackController.setPreferredPackage(aiPrefs.getPreferredMusicPackage())
         viewModelScope.launch {
             repo.ensureSeeded(getApplication())
+        }
+        viewModelScope.launch {
+            repo.activeSession
+                .distinctUntilChangedBy { it?.id to it?.restTimerDeadlineMs }
+                .collect { session ->
+                    val deadline = session?.restTimerDeadlineMs
+                    if (session != null && deadline != null) {
+                        val rem = ((deadline - System.currentTimeMillis() + 999L) / 1000L).toInt()
+                        if (rem > 0) {
+                            resumeTimerWithDeadline(
+                                exerciseId = session.restTimerExerciseId,
+                                deadlineMs = deadline
+                            )
+                        } else {
+                            repo.updateSessionRestTimer(session.id, null, null)
+                            stopTimerJobOnly()
+                        }
+                    } else if (session == null) {
+                        stopTimerJobOnly()
+                    }
+                }
         }
     }
 
@@ -243,6 +322,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val activeSessionSets = repo.activeSession.flatMapLatest { session ->
         if (session == null) flowOf(emptyList()) else repo.observeSetsForSession(session.id)
+    }
+
+    private val activeSessionExercises = repo.activeSession.flatMapLatest { session ->
+        if (session == null) flowOf(emptyList()) else repo.observeSessionExercisesWithSets(session.id)
     }
 
     private val coreFlow = combine(
@@ -267,8 +350,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val workoutFlow = combine(
         repo.exercises,
         repo.workoutPlans,
+        repo.routinesWithExercises,
         repo.workoutSessions,
         repo.activeSession,
+        activeSessionExercises,
         activeSessionSets,
         repo.allSets
     ) { values ->
@@ -276,10 +361,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         WorkoutSlice(
             exercises = values[0] as List<ExerciseEntity>,
             plans = values[1] as List<WorkoutPlanEntity>,
-            sessions = values[2] as List<WorkoutSessionEntity>,
-            activeSession = values[3] as WorkoutSessionEntity?,
-            activeSets = values[4] as List<WorkoutSetEntity>,
-            allSets = values[5] as List<WorkoutSetEntity>
+            routinesWithExercises = values[2] as List<RoutineWithExercises>,
+            sessions = values[3] as List<WorkoutSessionEntity>,
+            activeSession = values[4] as WorkoutSessionEntity?,
+            activeSessionExercises = values[5] as List<SessionExerciseWithSets>,
+            activeSets = values[6] as List<WorkoutSetEntity>,
+            allSets = values[7] as List<WorkoutSetEntity>
         )
     }
 
@@ -288,9 +375,24 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         timerRemainingFlow,
         timerTotalFlow,
         timerRunningFlow,
+        timerExerciseIdFlow,
+        pendingWorkoutConflictFlow,
+        workoutStartingFlow,
+        routineEditorDraftFlow,
         bannerFlow
-    ) { queue, rem, total, running, banner ->
-        TimerBannerSlice(queue, rem, total, running, banner)
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        TimerBannerSlice(
+            plannedQueue = values[0] as List<ExerciseEntity>,
+            remainingSec = values[1] as Int,
+            totalSec = values[2] as Int,
+            running = values[3] as Boolean,
+            restExerciseId = values[4] as Long?,
+            pendingConflict = values[5] as PendingWorkoutStartConflict?,
+            workoutStarting = values[6] as Boolean,
+            editorDraft = values[7] as RoutineEditorDraft?,
+            banner = values[8] as String?
+        )
     }
 
     private val recentFoodLogs = repo.observeFoodLogsSince(LocalDate.now().toEpochDay() - 6L)
@@ -314,24 +416,41 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private val plannerSettingsFlow = combine(
+        taskSortOptionFlow,
+        showTaskSubtasksFlow,
+        taskReminderBannerDismissedFlow
+    ) { sortOpt, showSubs, dismissed ->
+        Triple(sortOpt, showSubs, dismissed)
+    }
+
     private val productivityFlow = combine(
+        repo.taskCategories,
         repo.tasks,
+        repo.tasksWithDetails,
         repo.goals,
         repo.goalSubTasks,
         repo.focusSessions,
         repo.quickNotes,
         repo.allFoodLogs,
-        repo.allWaterLogs
+        repo.allWaterLogs,
+        plannerSettingsFlow
     ) { values ->
         @Suppress("UNCHECKED_CAST")
+        val prefs = values[9] as Triple<TaskSortOption, Boolean, Boolean>
         ProductivitySlice(
-            tasks = values[0] as List<TaskEntity>,
-            goals = values[1] as List<GoalEntity>,
-            subTasks = values[2] as List<GoalSubTaskEntity>,
-            focusSessions = values[3] as List<FocusSessionEntity>,
-            quickNotes = values[4] as List<QuickNoteEntity>,
-            allFoodLogs = values[5] as List<FoodLogEntity>,
-            allWaterLogs = values[6] as List<WaterLogEntity>
+            taskCategories = values[0] as List<TaskCategoryEntity>,
+            tasks = values[1] as List<TaskEntity>,
+            tasksWithDetails = values[2] as List<TaskWithDetails>,
+            goals = values[3] as List<GoalEntity>,
+            subTasks = values[4] as List<GoalSubTaskEntity>,
+            focusSessions = values[5] as List<FocusSessionEntity>,
+            quickNotes = values[6] as List<QuickNoteEntity>,
+            allFoodLogs = values[7] as List<FoodLogEntity>,
+            allWaterLogs = values[8] as List<WaterLogEntity>,
+            taskSortOption = prefs.first,
+            showTaskSubtasks = prefs.second,
+            reminderBannerDismissed = prefs.third
         )
     }
 
@@ -351,6 +470,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         geminiApiKeyFlow,
         usdaApiKeyFlow,
         miniPlayerEnabledFlow,
+        preferredMusicPackageFlow,
+        rememberMusicChoiceFlow,
         parsedMealFlow,
         photoEstimateFlow,
         aiWeeklyInsightsFlow
@@ -362,9 +483,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             apiKey = values[2] as String,
             usdaKey = values[3] as String,
             miniPlayerEnabled = values[4] as Boolean,
-            parsedMeal = values[5] as ParsedMealResult?,
-            photoEstimate = values[6] as PhotoFoodEstimate?,
-            weeklyInsights = values[7] as List<String>
+            preferredMusicPackage = values[5] as String?,
+            rememberMusicChoice = values[6] as Boolean,
+            parsedMeal = values[7] as ParsedMealResult?,
+            photoEstimate = values[8] as PhotoFoodEstimate?,
+            weeklyInsights = values[9] as List<String>
         )
     }
 
@@ -464,21 +587,32 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             smoothedWeights = smoothed,
             exercises = workout.exercises,
             workoutPlans = workout.plans,
+            routinesWithExercises = workout.routinesWithExercises,
             workoutSessions = workout.sessions,
             activeSession = workout.activeSession,
+            activeSessionExercises = workout.activeSessionExercises,
             activeSessionSets = workout.activeSets,
             allSets = workout.allSets,
             plannedExerciseQueue = tb.plannedQueue,
             restTimerRemainingSec = tb.remainingSec,
             restTimerTotalSec = tb.totalSec,
             restTimerRunning = tb.running,
+            restTimerExerciseId = tb.restExerciseId,
+            pendingWorkoutConflict = tb.pendingConflict,
+            workoutStarting = tb.workoutStarting,
+            routineEditorDraft = tb.editorDraft,
             moodLogs = wellness.moodLogs,
             journalEntries = wellness.journalEntries,
             sleepLogs = wellness.sleepLogs,
             sleepSummary = sleepSummary,
             habitStats = habitStats,
             weeklyReport = weeklyReport,
+            taskCategories = prod.taskCategories,
             tasks = prod.tasks,
+            tasksWithDetails = prod.tasksWithDetails,
+            taskSortOption = prod.taskSortOption,
+            showTaskSubtasks = prod.showTaskSubtasks,
+            taskReminderBannerDismissed = prod.reminderBannerDismissed,
             goals = prod.goals,
             goalSubTasks = prod.subTasks,
             focusSessions = prod.focusSessions,
@@ -496,6 +630,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             hasUsdaKey = ai.usdaKey.isNotBlank(),
             usdaApiKeyMasked = if (ai.usdaKey.length >= 6) "••••${ai.usdaKey.takeLast(4)}" else "",
             miniPlayerEnabled = ai.miniPlayerEnabled,
+            preferredMusicPackage = ai.preferredMusicPackage,
+            rememberMusicChoice = ai.rememberMusicChoice,
             onlineFoodResults = nutSearch.onlineResults,
             searchingOnlineFoods = nutSearch.searching,
             scannedFoodItem = nutSearch.scannedFood,
@@ -545,7 +681,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 bodyFatPercent = bodyFatPercent?.coerceIn(3.0, 60.0),
                 activityLevel = activityLevel,
                 goal = goal,
-                themeMode = existing?.themeMode ?: ThemeMode.SYSTEM,
+                themeMode = existing?.themeMode ?: ThemeMode.LIGHT,
                 hydrationRemindersEnabled = existing?.hydrationRemindersEnabled ?: false,
                 sleepTargetHours = existing?.sleepTargetHours ?: 8.0,
                 windDownRemindersEnabled = existing?.windDownRemindersEnabled ?: false,
@@ -553,14 +689,24 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 windDownMinute = existing?.windDownMinute ?: 0
             )
             repo.saveProfile(profile, recordWeightIfEmpty = existing == null)
+            persistThemePref(profile.themeMode)
             bannerFlow.value = "Personalized targets updated"
         }
     }
 
     fun setThemeMode(mode: ThemeMode) {
+        persistThemePref(mode)
         viewModelScope.launch {
             repo.updateThemeMode(mode)
         }
+    }
+
+    private fun persistThemePref(mode: ThemeMode) {
+        getApplication<AstraApplication>()
+            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("theme_mode", mode.name)
+            .apply()
     }
 
     fun toggleHydrationReminders(enabled: Boolean) {
@@ -742,35 +888,238 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startWorkout(title: String, plan: WorkoutPlanEntity? = null) {
+    fun openNewRoutineEditor() {
+        routineEditorDraftFlow.value = RoutineEditorDraft()
+    }
+
+    fun openEditRoutineEditor(routine: RoutineWithExercises) {
+        val catalogById = uiState.value.exercises.associateBy { it.id }
+        val sortedExercises = routine.exercises.sortedBy { it.exercise.position }
+        routineEditorDraftFlow.value = RoutineEditorDraft(
+            editingPlanId = routine.plan.id,
+            title = routine.plan.name,
+            subtitle = routine.plan.subtitle,
+            isHomeFriendly = routine.plan.isHomeFriendly,
+            exercises = sortedExercises.mapIndexed { idx, exWithSets ->
+                val ex = exWithSets.exercise
+                val catalog = ex.exerciseId?.let { catalogById[it] }
+                val sets = exWithSets.sets.sortedBy { it.position }
+                RoutineExerciseDraft(
+                    clientId = ex.id.takeIf { it > 0L } ?: (System.nanoTime() + idx),
+                    exerciseId = ex.exerciseId,
+                    nameSnapshot = ex.nameSnapshot,
+                    muscleGroup = catalog?.muscleGroup ?: MuscleGroup.CHEST,
+                    equipmentSnapshot = catalog?.equipment.orEmpty(),
+                    gifUrl = catalog?.gifUrl.orEmpty(),
+                    localGifPath = catalog?.localGifPath.orEmpty(),
+                    restSeconds = ex.restSeconds,
+                    note = ex.note,
+                    repMode = ex.repMode,
+                    sets = if (sets.isEmpty()) {
+                        listOf(RoutineSetDraft(clientId = System.nanoTime() + idx))
+                    } else {
+                        sets.mapIndexed { sIdx, s ->
+                            RoutineSetDraft(
+                                clientId = s.id.takeIf { it > 0L } ?: (System.nanoTime() + sIdx),
+                                kg = s.kg,
+                                repsMin = s.repsMin,
+                                repsMax = s.repsMax
+                            )
+                        }
+                    }
+                )
+            }
+        )
+    }
+
+    fun updateRoutineEditorDraft(draft: RoutineEditorDraft) {
+        routineEditorDraftFlow.value = draft
+    }
+
+    fun dismissRoutineEditor() {
+        routineEditorDraftFlow.value = null
+    }
+
+    fun saveRoutineEditorDraft(onSaved: () -> Unit = {}) {
+        val draft = routineEditorDraftFlow.value ?: return
         viewModelScope.launch {
-            val existing = uiState.value.activeSession
-            if (existing != null) {
-                repo.finishWorkoutSession(existing)
+            runCatching {
+                repo.saveRoutineDraft(draft)
+            }.onSuccess {
+                routineEditorDraftFlow.value = null
+                bannerFlow.value = "Routine \"${draft.title.trim()}\" saved"
+                onSaved()
+            }.onFailure { err ->
+                bannerFlow.value = err.message ?: "Unable to save routine"
             }
-            repo.startWorkoutSession(title, LocalDate.now().toEpochDay())
-            if (plan != null) {
-                val allExercises = uiState.value.exercises
-                val names = plan.exerciseNamesCsv.split(",").map { it.trim() }
-                val matched = names.mapNotNull { name ->
-                    allExercises.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        }
+    }
+
+    fun createCustomExercise(
+        name: String,
+        muscleGroup: MuscleGroup,
+        equipment: String,
+        formCue: String,
+        onCreated: (ExerciseEntity) -> Unit
+    ) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val created = repo.createCustomExercise(name, muscleGroup, equipment, formCue)
+            onCreated(created)
+            bannerFlow.value = "Added \"${created.name}\" to library"
+        }
+    }
+
+    fun repairUnlinkedRoutineExercise(routineExerciseId: Long, chosen: ExerciseEntity) {
+        viewModelScope.launch {
+            repo.repairUnlinkedRoutineExercise(routineExerciseId, chosen)
+            bannerFlow.value = "Linked exercise to ${chosen.name}"
+        }
+    }
+
+    fun startWorkout(
+        title: String,
+        plan: WorkoutPlanEntity? = null,
+        onSessionReady: () -> Unit = {}
+    ) {
+        if (workoutStartingFlow.value) return
+        workoutStartingFlow.value = true
+        viewModelScope.launch {
+            try {
+                when (
+                    val res = repo.startWorkoutTransaction(
+                        title = title,
+                        planId = plan?.id,
+                        epochDay = LocalDate.now().toEpochDay(),
+                        replaceMode = WorkoutReplaceMode.NONE
+                    )
+                ) {
+                    is StartWorkoutResult.Started,
+                    is StartWorkoutResult.ResumedExisting -> {
+                        pendingWorkoutConflictFlow.value = null
+                        onSessionReady()
+                    }
+                    is StartWorkoutResult.ConflictActiveSession -> {
+                        pendingWorkoutConflictFlow.value = PendingWorkoutStartConflict(
+                            newTitle = title,
+                            newPlanId = plan?.id,
+                            activeSessionTitle = res.existing.title
+                        )
+                    }
                 }
-                plannedQueueFlow.value = matched
-            } else {
-                plannedQueueFlow.value = emptyList()
+            } finally {
+                workoutStartingFlow.value = false
             }
         }
     }
 
-    fun addExerciseToQueue(exercise: ExerciseEntity) {
-        val current = plannedQueueFlow.value
-        if (current.none { it.id == exercise.id }) {
-            plannedQueueFlow.value = current + exercise
+    fun resolveWorkoutConflict(
+        mode: WorkoutReplaceMode,
+        onSessionReady: () -> Unit = {}
+    ) {
+        val conflict = pendingWorkoutConflictFlow.value ?: return
+        pendingWorkoutConflictFlow.value = null
+        if (mode == WorkoutReplaceMode.NONE) {
+            onSessionReady()
+            return
+        }
+        viewModelScope.launch {
+            workoutStartingFlow.value = true
+            try {
+                repo.startWorkoutTransaction(
+                    title = conflict.newTitle,
+                    planId = conflict.newPlanId,
+                    epochDay = LocalDate.now().toEpochDay(),
+                    replaceMode = mode
+                )
+                stopTimerJobOnly()
+                onSessionReady()
+            } finally {
+                workoutStartingFlow.value = false
+            }
         }
     }
 
-    fun removeExerciseFromQueue(exerciseId: Long) {
-        plannedQueueFlow.value = plannedQueueFlow.value.filterNot { it.id == exerciseId }
+    fun dismissWorkoutConflict() {
+        pendingWorkoutConflictFlow.value = null
+    }
+
+    fun addExerciseToActiveSession(exercise: ExerciseEntity) {
+        val session = uiState.value.activeSession ?: return
+        viewModelScope.launch {
+            repo.addExerciseToSession(session.id, exercise)
+        }
+    }
+
+    fun removeSessionExercise(sessionExerciseId: Long) {
+        val session = uiState.value.activeSession ?: return
+        viewModelScope.launch {
+            repo.removeSessionExercise(session.id, sessionExerciseId)
+        }
+    }
+
+    fun moveSessionExercise(sessionExerciseId: Long, delta: Int) {
+        val session = uiState.value.activeSession ?: return
+        viewModelScope.launch {
+            repo.moveSessionExercise(session.id, sessionExerciseId, delta)
+        }
+    }
+
+    fun updateSessionExerciseRest(sessionExerciseId: Long, restSeconds: Int?) {
+        viewModelScope.launch {
+            repo.updateSessionExerciseRest(sessionExerciseId, restSeconds)
+        }
+    }
+
+    fun updateSessionExerciseNote(sessionExerciseId: Long, note: String) {
+        viewModelScope.launch {
+            repo.updateSessionExerciseNote(sessionExerciseId, note)
+        }
+    }
+
+    fun addSetToSessionExercise(sessionExerciseId: Long) {
+        viewModelScope.launch {
+            repo.addSetToSessionExercise(sessionExerciseId)
+        }
+    }
+
+    fun deleteSessionSetRow(sessionSetId: Long) {
+        viewModelScope.launch {
+            repo.deleteSessionSetRow(sessionSetId)
+        }
+    }
+
+    fun updateSessionSetDraft(sessionSetId: Long, draftKgText: String, draftRepsText: String) {
+        viewModelScope.launch {
+            repo.updateSessionSetDraft(sessionSetId, draftKgText, draftRepsText)
+        }
+    }
+
+    fun toggleSessionSetCompletion(sessionSetId: Long, targetCompleted: Boolean? = null) {
+        viewModelScope.launch {
+            when (val res = repo.toggleSessionSetCompletion(sessionSetId, targetCompleted)) {
+                is ToggleSessionSetResult.Completed -> {
+                    if (res.isPersonalRecord) {
+                        bannerFlow.value = "New Personal Record on ${res.exerciseName}!"
+                    }
+                    val restSec = res.restSeconds
+                    if (restSec != null && restSec > 0) {
+                        startRestTimer(restSec, exerciseId = findExerciseIdForSessionSet(sessionSetId))
+                    }
+                }
+                ToggleSessionSetResult.InvalidInput -> {
+                    bannerFlow.value = "Enter valid load and concrete reps to complete set"
+                }
+                ToggleSessionSetResult.Unchecked,
+                ToggleSessionSetResult.AlreadyCompleted -> Unit
+            }
+        }
+    }
+
+    private fun findExerciseIdForSessionSet(sessionSetId: Long): Long? {
+        return uiState.value.activeSessionExercises.firstOrNull { group ->
+            group.sets.any { it.id == sessionSetId }
+        }?.exercise?.id
     }
 
     suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity? =
@@ -795,54 +1144,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun logSet(
-        exercise: ExerciseEntity,
-        reps: Int,
-        weightKg: Double,
-        rpe: Double,
-        autoStartRestSeconds: Int = 90
-    ) {
-        val session = uiState.value.activeSession ?: return
-        viewModelScope.launch {
-            val nextSetNum = uiState.value.activeSessionSets.count { it.exerciseId == exercise.id } + 1
-            val isPr = repo.logWorkoutSet(
-                sessionId = session.id,
-                exercise = exercise,
-                setNumber = nextSetNum,
-                reps = reps,
-                weightKg = weightKg,
-                rpe = rpe
-            )
-            if (isPr) {
-                bannerFlow.value = "New Personal Record on ${exercise.name}!"
-            }
-            if (autoStartRestSeconds > 0) {
-                startRestTimer(autoStartRestSeconds)
-            }
-        }
-    }
-
-    fun updateSet(set: WorkoutSetEntity, reps: Int, weightKg: Double) {
-        viewModelScope.launch {
-            repo.updateWorkoutSet(
-                set.copy(
-                    reps = reps.coerceAtLeast(1),
-                    weightKg = weightKg.coerceAtLeast(0.0)
-                )
-            )
-        }
-    }
-
-    fun deleteSet(set: WorkoutSetEntity) {
-        viewModelScope.launch { repo.deleteWorkoutSet(set) }
-    }
-
     fun finishActiveWorkout(notes: String = "") {
         val session = uiState.value.activeSession ?: return
         viewModelScope.launch {
             repo.finishWorkoutSession(session, notes)
             plannedQueueFlow.value = emptyList()
-            stopRestTimer()
+            stopTimerJobOnly()
             bannerFlow.value = "Workout saved! Nice work."
         }
     }
@@ -852,7 +1159,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.deleteWorkoutSession(session)
             plannedQueueFlow.value = emptyList()
-            stopRestTimer()
+            stopTimerJobOnly()
             bannerFlow.value = "Workout discarded"
         }
     }
@@ -861,37 +1168,91 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.deleteWorkoutSession(session) }
     }
 
-    fun startRestTimer(seconds: Int) {
-        timerJob?.cancel()
+    fun startRestTimer(seconds: Int, exerciseId: Long? = null) {
         val safeSec = seconds.coerceIn(10, 600)
+        val deadline = System.currentTimeMillis() + safeSec * 1000L
         timerTotalFlow.value = safeSec
-        timerRemainingFlow.value = safeSec
+        timerExerciseIdFlow.value = exerciseId
+        uiState.value.activeSession?.let { active ->
+            viewModelScope.launch {
+                repo.updateSessionRestTimer(active.id, exerciseId, deadline)
+            }
+        }
+        resumeTimerWithDeadline(exerciseId, deadline)
+    }
+
+    private fun resumeTimerWithDeadline(exerciseId: Long?, deadlineMs: Long) {
+        timerJob?.cancel()
+        timerExerciseIdFlow.value = exerciseId
+        val initialRem = ((deadlineMs - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+        if (initialRem <= 0) {
+            stopTimerJobOnly()
+            return
+        }
+        if (initialRem > timerTotalFlow.value) {
+            timerTotalFlow.value = initialRem
+        }
+        timerRemainingFlow.value = initialRem
         timerRunningFlow.value = true
         timerJob = viewModelScope.launch {
-            while (timerRemainingFlow.value > 0) {
-                delay(1_000L)
-                timerRemainingFlow.value -= 1
+            while (true) {
+                val rem = ((deadlineMs - System.currentTimeMillis() + 999L) / 1000L).toInt()
+                if (rem <= 0) {
+                    timerRemainingFlow.value = 0
+                    timerRunningFlow.value = false
+                    timerExerciseIdFlow.value = null
+                    uiState.value.activeSession?.let { active ->
+                        repo.updateSessionRestTimer(active.id, null, null)
+                    }
+                    bannerFlow.value = "Rest timer complete — ready for next set"
+                    break
+                }
+                timerRemainingFlow.value = rem
+                delay(500L)
             }
-            timerRunningFlow.value = false
-            bannerFlow.value = "Rest timer complete — ready for next set"
         }
     }
 
     fun adjustRestTimer(deltaSeconds: Int) {
-        val updated = (timerRemainingFlow.value + deltaSeconds).coerceAtLeast(0)
-        timerRemainingFlow.value = updated
+        val active = uiState.value.activeSession
+        val currentDeadline = active?.restTimerDeadlineMs
+        val currentRem = if (currentDeadline != null) {
+            ((currentDeadline - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+        } else {
+            timerRemainingFlow.value
+        }
+        val updated = (currentRem + deltaSeconds).coerceAtLeast(0)
+        if (updated == 0) {
+            stopRestTimer()
+            return
+        }
+        val newDeadline = System.currentTimeMillis() + updated * 1000L
         if (updated > timerTotalFlow.value) {
             timerTotalFlow.value = updated
         }
-        if (updated == 0) {
-            stopRestTimer()
+        val exId = timerExerciseIdFlow.value ?: active?.restTimerExerciseId
+        if (active != null) {
+            viewModelScope.launch {
+                repo.updateSessionRestTimer(active.id, exId, newDeadline)
+            }
         }
+        resumeTimerWithDeadline(exId, newDeadline)
     }
 
     fun stopRestTimer() {
+        stopTimerJobOnly()
+        uiState.value.activeSession?.let { active ->
+            viewModelScope.launch {
+                repo.updateSessionRestTimer(active.id, null, null)
+            }
+        }
+    }
+
+    private fun stopTimerJobOnly() {
         timerJob?.cancel()
         timerRunningFlow.value = false
         timerRemainingFlow.value = 0
+        timerExerciseIdFlow.value = null
     }
 
     suspend fun exportJsonString(): String = repo.exportAllDataJson()
@@ -984,17 +1345,137 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addTask(title: String, priority: TaskPriority, dueEpochDay: Long?) {
+        saveTaskDraft(
+            TaskDraftInput(
+                title = title,
+                priority = priority,
+                dueEpochDay = dueEpochDay
+            )
+        )
+    }
+
+    fun saveTaskDraft(draft: TaskDraftInput) {
         viewModelScope.launch {
-            repo.addTask(title, priority, dueEpochDay)
+            val saved = repo.saveTaskDraft(draft) ?: return@launch
+            TaskReminderScheduler.scheduleOrCancelForTask(getApplication(), saved)
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun toggleTask(task: TaskEntity) {
-        viewModelScope.launch { repo.toggleTask(task) }
+        viewModelScope.launch {
+            val updated = repo.toggleTask(task)
+            TaskReminderScheduler.scheduleOrCancelForTask(getApplication(), updated)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun toggleTaskFlag(task: TaskEntity) {
+        viewModelScope.launch {
+            repo.toggleTaskFlag(task)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
     }
 
     fun deleteTask(task: TaskEntity) {
-        viewModelScope.launch { repo.deleteTask(task) }
+        viewModelScope.launch {
+            TaskReminderScheduler.cancelForTask(getApplication(), task.id)
+            repo.deleteTask(task)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun toggleTaskSubTask(subTask: TaskSubTaskEntity) {
+        viewModelScope.launch {
+            repo.toggleTaskSubTask(subTask)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun addTaskSubTask(taskId: Long, title: String) {
+        viewModelScope.launch {
+            repo.addTaskSubTask(taskId, title)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun deleteTaskSubTask(subTask: TaskSubTaskEntity) {
+        viewModelScope.launch {
+            repo.deleteTaskSubTask(subTask)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun bulkCompleteTasks(taskIds: List<Long>, completed: Boolean) {
+        viewModelScope.launch {
+            repo.bulkCompleteTasks(taskIds, completed)
+            val app = getApplication<AstraApplication>()
+            if (completed) {
+                taskIds.forEach { TaskReminderScheduler.cancelForTask(app, it) }
+            } else {
+                TaskReminderScheduler.cancelAllAndReschedulePending(app)
+            }
+            PlannerWidgetUpdater.refreshAll(app)
+        }
+    }
+
+    fun bulkFlagTasks(taskIds: List<Long>, flagged: Boolean) {
+        viewModelScope.launch {
+            repo.bulkFlagTasks(taskIds, flagged)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun bulkMoveTasksCategory(taskIds: List<Long>, categoryId: Long?) {
+        viewModelScope.launch {
+            repo.bulkMoveTasksCategory(taskIds, categoryId)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun bulkDeleteTasks(taskIds: List<Long>) {
+        viewModelScope.launch {
+            val app = getApplication<AstraApplication>()
+            taskIds.forEach { TaskReminderScheduler.cancelForTask(app, it) }
+            repo.bulkDeleteTasks(taskIds)
+            PlannerWidgetUpdater.refreshAll(app)
+        }
+    }
+
+    fun createTaskCategory(name: String, colorHex: String = "#006AB9") {
+        viewModelScope.launch {
+            repo.createTaskCategory(name, colorHex)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun renameTaskCategory(category: TaskCategoryEntity, newName: String) {
+        viewModelScope.launch {
+            repo.renameTaskCategory(category, newName)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun deleteTaskCategory(categoryId: Long, reassignToCategoryId: Long?) {
+        viewModelScope.launch {
+            repo.deleteTaskCategory(categoryId, reassignToCategoryId)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
+    }
+
+    fun setTaskSortOption(option: TaskSortOption) {
+        aiPrefs.setTaskSortOption(option)
+        taskSortOptionFlow.value = option
+    }
+
+    fun setShowTaskSubtasks(show: Boolean) {
+        aiPrefs.setShowTaskSubtasks(show)
+        showTaskSubtasksFlow.value = show
+    }
+
+    fun dismissTaskReminderBanner() {
+        aiPrefs.setTaskReminderBannerDismissed(true)
+        taskReminderBannerDismissedFlow.value = true
     }
 
     fun addGoal(
@@ -1047,6 +1528,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     label = focusLabelFlow.value,
                     durationMinutes = minutes
                 )
+                PlannerWidgetUpdater.refreshAll(getApplication())
                 bannerFlow.value = "Focus session complete (+15 XP)!"
             } else {
                 bannerFlow.value = "Break finished — ready for next focus block"
@@ -1061,7 +1543,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteFocusSession(session: FocusSessionEntity) {
-        viewModelScope.launch { repo.deleteFocusSession(session) }
+        viewModelScope.launch {
+            repo.deleteFocusSession(session)
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
     }
 
     fun addQuickNote(content: String) {
@@ -1093,6 +1578,40 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun setMiniPlayerEnabled(enabled: Boolean) {
         aiPrefs.setMiniPlayerEnabled(enabled)
         miniPlayerEnabledFlow.value = enabled
+    }
+
+    fun selectMusicProvider(provider: MusicProvider) {
+        preferredMusicPackageFlow.value = provider.packageName
+        if (rememberMusicChoiceFlow.value) {
+            aiPrefs.setPreferredMusicPackage(provider.packageName)
+        }
+        MediaPlaybackController.setPreferredPackage(provider.packageName, getApplication())
+    }
+
+    fun setRememberMusicChoice(remember: Boolean) {
+        aiPrefs.setRememberMusicProvider(remember)
+        rememberMusicChoiceFlow.value = remember
+        if (remember) {
+            preferredMusicPackageFlow.value?.let { aiPrefs.setPreferredMusicPackage(it) }
+        } else {
+            aiPrefs.setPreferredMusicPackage(null)
+        }
+    }
+
+    fun clearRememberedMusicProvider() {
+        aiPrefs.setRememberMusicProvider(false)
+        aiPrefs.setPreferredMusicPackage(null)
+        rememberMusicChoiceFlow.value = false
+        preferredMusicPackageFlow.value = null
+        MediaPlaybackController.setPreferredPackage(null, getApplication())
+    }
+
+    fun switchActiveMediaSession(packageName: String) {
+        preferredMusicPackageFlow.value = packageName
+        if (rememberMusicChoiceFlow.value && MusicProvider.fromPackageName(packageName) != null) {
+            aiPrefs.setPreferredMusicPackage(packageName)
+        }
+        MediaPlaybackController.setPreferredPackage(packageName, getApplication())
     }
 
     fun askAiCoach(prompt: String) {
@@ -1306,15 +1825,25 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             aiPrefs.clear()
             geminiApiKeyFlow.value = ""
             usdaApiKeyFlow.value = ""
+            val app = getApplication<AstraApplication>()
+            uiState.value.tasks.forEach { TaskReminderScheduler.cancelForTask(app, it.id) }
             miniPlayerEnabledFlow.value = true
+            preferredMusicPackageFlow.value = null
+            rememberMusicChoiceFlow.value = false
+            taskSortOptionFlow.value = TaskSortOption.DUE_DATE
+            showTaskSubtasksFlow.value = true
+            taskReminderBannerDismissedFlow.value = false
+            MediaPlaybackController.setPreferredPackage(null, app)
             onlineFoodResultsFlow.value = emptyList()
             scannedFoodFlow.value = null
-            val app = getApplication<AstraApplication>()
             com.astra.app.ui.components.AstraMediaHelper.clearCachedMedia(app)
             HydrationReminderWorker.cancel(app)
             WindDownReminderWorker.cancel(app)
             repo.wipeAllUserData()
+            persistThemePref(ThemeMode.LIGHT)
+            WidgetPrefs.clearAll(app)
             AstraQuickWidgetProvider.refreshAll(app)
+            PlannerWidgetUpdater.refreshAll(app)
         }
     }
 }

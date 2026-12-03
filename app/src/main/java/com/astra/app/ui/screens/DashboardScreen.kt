@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SentimentDissatisfied
 import androidx.compose.material.icons.filled.SentimentNeutral
@@ -72,12 +73,7 @@ import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.StatRing
-import com.astra.app.ui.theme.AstraAiNudgeBg
-import com.astra.app.ui.theme.AstraAiNudgeBorder
-import com.astra.app.ui.theme.AstraInfo
-import com.astra.app.ui.theme.AstraPrimary
-import com.astra.app.ui.theme.AstraSecondary
-import com.astra.app.ui.theme.AstraTertiary
+import com.astra.app.ui.theme.AstraTheme
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -98,6 +94,7 @@ fun DashboardScreen(
     onToggleTask: (TaskEntity) -> Unit,
     onNavigateToNutrition: () -> Unit,
     onNavigateToWorkouts: () -> Unit,
+    onOpenWorkoutMusic: () -> Unit,
     onNavigateToWellness: () -> Unit,
     onNavigateToPlan: () -> Unit,
     onNavigateToAiCoach: () -> Unit,
@@ -232,7 +229,7 @@ fun DashboardScreen(
             PillChip(
                 text = "Level $level · ${maxStreak}-day streak",
                 leadingIcon = Icons.Default.EmojiEvents,
-                leadingTint = AstraSecondary,
+                leadingTint = AstraTheme.colors.prAccent,
                 onClick = onOpenProfile
             )
         }
@@ -284,7 +281,7 @@ fun DashboardScreen(
                     StatRing(
                         progress = calProgress,
                         centerText = "$calPercent%",
-                        ringColor = AstraPrimary,
+                        ringColor = MaterialTheme.colorScheme.primary,
                         ringSize = 86.dp,
                         strokeWidth = 9.dp
                     )
@@ -323,7 +320,7 @@ fun DashboardScreen(
                             Icon(
                                 Icons.Default.WaterDrop,
                                 contentDescription = "Water",
-                                tint = AstraInfo,
+                                tint = AstraTheme.colors.water,
                                 modifier = Modifier.size(20.dp)
                             )
                             Row(verticalAlignment = Alignment.Bottom) {
@@ -345,7 +342,7 @@ fun DashboardScreen(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(50)),
-                                color = AstraInfo,
+                                color = AstraTheme.colors.water,
                                 trackColor = MaterialTheme.colorScheme.surfaceVariant
                             )
                         }
@@ -391,12 +388,23 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(
-                                Icons.Default.FitnessCenter,
-                                contentDescription = "Workout",
-                                tint = AstraPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.FitnessCenter,
+                                    contentDescription = "Workout",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                PillChip(
+                                    text = "Music",
+                                    leadingIcon = Icons.Default.MusicNote,
+                                    onClick = onOpenWorkoutMusic
+                                )
+                            }
                             Text(
                                 text = workoutTitle,
                                 style = MaterialTheme.typography.titleMedium,
@@ -462,7 +470,7 @@ fun DashboardScreen(
                         Icon(
                             Icons.Default.Bedtime,
                             contentDescription = "Sleep",
-                            tint = AstraTertiary,
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -501,14 +509,14 @@ fun DashboardScreen(
                             MoodCircleButton(
                                 icon = Icons.Default.SentimentSatisfiedAlt,
                                 contentDescription = "Feeling good",
-                                tint = AstraPrimary,
+                                tint = AstraTheme.colors.success,
                                 selected = dayMood?.moodScore == 5 || dayMood?.moodScore == 4,
                                 onClick = { onQuickLogMood(5) }
                             )
                             MoodCircleButton(
                                 icon = Icons.Default.SentimentNeutral,
                                 contentDescription = "Feeling okay",
-                                tint = AstraSecondary,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 selected = dayMood?.moodScore == 3,
                                 onClick = { onQuickLogMood(3) }
                             )
@@ -529,8 +537,8 @@ fun DashboardScreen(
         item {
             BentoCard(
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = AstraAiNudgeBg,
-                borderColor = AstraAiNudgeBorder,
+                containerColor = AstraTheme.colors.aiNudgeBackground,
+                borderColor = AstraTheme.colors.aiNudgeBorder,
                 cornerRadius = 20.dp,
                 contentPadding = 14.dp,
                 onClick = onNavigateToAiCoach
@@ -547,14 +555,14 @@ fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "AI Coach",
-                            tint = AstraPrimary,
+                            tint = AstraTheme.colors.aiNudgeContent,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = aiNudgeText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = AstraTheme.colors.aiNudgeContent,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -591,7 +599,7 @@ fun DashboardScreen(
                             Text(
                                 text = "Manage ›",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = AstraPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .defaultMinSize(minHeight = 44.dp)
                                     .clickable(onClick = onNavigateToWellness)
@@ -611,7 +619,7 @@ fun DashboardScreen(
                                     Icon(
                                         imageVector = if (hs.completedToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                         contentDescription = "Toggle ${hs.habit.title}",
-                                        tint = if (hs.completedToday) AstraPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = if (hs.completedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(Modifier.width(10.dp))
@@ -620,7 +628,7 @@ fun DashboardScreen(
                                 Text(
                                     text = "${hs.forgivingStreakDays}d",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = AstraPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -629,7 +637,7 @@ fun DashboardScreen(
                     if (topTasks.isNotEmpty()) {
                         if (state.habitStats.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                            HorizontalDivider(color = AstraTheme.colors.divider)
                             Spacer(Modifier.height(6.dp))
                         }
                         Row(
@@ -641,7 +649,7 @@ fun DashboardScreen(
                             Text(
                                 text = "Plan ›",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = AstraPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .defaultMinSize(minHeight = 44.dp)
                                     .clickable(onClick = onNavigateToPlan)
@@ -786,10 +794,10 @@ private fun MoodCircleButton(
             .size(44.dp)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = if (selected) AstraAiNudgeBg else MaterialTheme.colorScheme.surfaceVariant,
+        color = if (selected) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(
             width = 1.dp,
-            color = if (selected) tint else MaterialTheme.colorScheme.outline
+            color = if (selected) tint else AstraTheme.colors.divider
         )
     ) {
         Box(contentAlignment = Alignment.Center) {

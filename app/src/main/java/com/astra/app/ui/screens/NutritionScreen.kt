@@ -83,9 +83,7 @@ import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.model.MealType
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.MacroProgressBar
-import com.astra.app.ui.theme.CarbsColor
-import com.astra.app.ui.theme.FatColor
-import com.astra.app.ui.theme.ProteinColor
+import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
@@ -210,9 +208,9 @@ fun NutritionScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            MacroProgressBar("Protein", state.totalProteinG, targets.proteinTargetG, ProteinColor)
-                            MacroProgressBar("Carbs", state.totalCarbsG, targets.carbsTargetG, CarbsColor)
-                            MacroProgressBar("Fat", state.totalFatG, targets.fatTargetG, FatColor)
+                            MacroProgressBar("Protein", state.totalProteinG, targets.proteinTargetG, AstraTheme.colors.protein)
+                            MacroProgressBar("Carbs", state.totalCarbsG, targets.carbsTargetG, AstraTheme.colors.carbs)
+                            MacroProgressBar("Fat", state.totalFatG, targets.fatTargetG, AstraTheme.colors.fat)
                         }
                         Spacer(Modifier.width(14.dp))
                         StatRing(

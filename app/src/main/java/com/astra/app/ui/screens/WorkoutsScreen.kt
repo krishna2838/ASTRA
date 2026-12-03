@@ -1,11 +1,9 @@
 package com.astra.app.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,31 +21,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,44 +54,100 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
+import com.astra.app.data.local.entity.RoutineWithExercises
 import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.SectionHeader
-import com.astra.app.ui.theme.AstraPrimary
-import com.astra.app.ui.theme.AstraPrimaryContainerDark
 import kotlinx.coroutines.delay
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutsScreen(
     state: AstraUiState,
     onStartWorkout: (String, WorkoutPlanEntity?) -> Unit,
+    onResolveStartConflict: (WorkoutReplaceMode) -> Unit,
+    onDismissStartConflict: () -> Unit,
     onExpandActiveWorkout: () -> Unit,
-    onSaveWorkoutPlan: (name: String, subtitle: String, exerciseNames: List<String>, isHomeFriendly: Boolean) -> Unit,
+    onOpenNewRoutineEditor: () -> Unit,
+    onOpenEditRoutineEditor: (RoutineWithExercises) -> Unit,
     onDeleteWorkoutPlan: (WorkoutPlanEntity) -> Unit,
+    onRepairUnlinkedExercise: (Long, ExerciseEntity) -> Unit,
+    onCreateCustomExercise: (
+        name: String,
+        muscleGroup: MuscleGroup,
+        equipment: String,
+        formCue: String,
+        onCreated: (ExerciseEntity) -> Unit
+    ) -> Unit,
     onDeleteSession: (WorkoutSessionEntity) -> Unit,
     onDownloadExerciseDemo: (ExerciseEntity) -> Unit,
+    onOpenWorkoutMusic: () -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val activeSession = state.activeSession
     var showExercisePicker by remember { mutableStateOf(false) }
+    var repairRoutineExerciseId by remember { mutableStateOf<Long?>(null) }
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var customTitleDialog by remember { mutableStateOf(false) }
-    var showCreateRoutineSheet by remember { mutableStateOf(false) }
     var planToDelete by remember { mutableStateOf<WorkoutPlanEntity?>(null) }
+
+    val recentIds = remember(state.allSets) {
+        state.allSets.map { it.exerciseId }.filter { it > 0L }.distinct().take(15)
+    }
+
+    if (showExercisePicker || repairRoutineExerciseId != null) {
+        MultiSelectExercisePicker(
+            exercises = state.exercises,
+            multiSelect = false,
+            recentExerciseIds = recentIds,
+            onCancel = {
+                showExercisePicker = false
+                repairRoutineExerciseId = null
+            },
+            onConfirmSelection = { picked ->
+                val chosen = picked.firstOrNull()
+                if (chosen != null) {
+                    val repairId = repairRoutineExerciseId
+                    if (repairId != null) {
+                        onRepairUnlinkedExercise(repairId, chosen)
+                        repairRoutineExerciseId = null
+                    } else {
+                        detailExercise = chosen
+                    }
+                }
+            },
+            onCreateCustomExercise = onCreateCustomExercise,
+            onShowDetail = { detailExercise = it },
+            modifier = modifier
+        )
+
+        if (detailExercise != null) {
+            val liveExercise = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
+            ExerciseDetailDialog(
+                exercise = liveExercise,
+                hasActiveSession = false,
+                onDownloadOffline = { onDownloadExerciseDemo(liveExercise) },
+                onAddToWorkout = {},
+                onDismiss = { detailExercise = null }
+            )
+        }
+        return
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -120,7 +169,26 @@ fun WorkoutsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenWorkoutMusic,
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Music", maxLines = 1)
+                    }
+                    ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
+                }
             }
         }
 
@@ -130,8 +198,8 @@ fun WorkoutsScreen(
                 val vol = state.activeSessionSets.sumOf { it.weightKg * it.reps }.roundToInt()
                 BentoCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = AstraPrimaryContainerDark,
-                    borderColor = AstraPrimary.copy(alpha = 0.45f),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
                     cornerRadius = 22.dp,
                     contentPadding = 16.dp,
                     onClick = onExpandActiveWorkout
@@ -145,19 +213,20 @@ fun WorkoutsScreen(
                             Text(
                                 text = "WORKOUT IN PROGRESS",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AstraPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = activeSession.title,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
                                 text = "${state.activeSessionSets.size} sets logged · $vol kg volume",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -170,7 +239,7 @@ fun WorkoutsScreen(
             }
         }
 
-        // Quick Start Hub Row: Exercise Library + Empty Session
+        // Quick Start Hub Row: Library + Empty Session
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -187,6 +256,7 @@ fun WorkoutsScreen(
                 }
                 PrimaryActionButton(
                     text = "Empty Session",
+                    enabled = !state.workoutStarting,
                     onClick = { customTitleDialog = true },
                     leadingIcon = Icons.Default.Add,
                     modifier = Modifier.weight(1f)
@@ -199,11 +269,11 @@ fun WorkoutsScreen(
             SectionHeader(
                 title = "My Routines",
                 actionLabel = "+ New Routine",
-                onActionClick = { showCreateRoutineSheet = true }
+                onActionClick = onOpenNewRoutineEditor
             )
         }
 
-        if (state.workoutPlans.isEmpty()) {
+        if (state.routinesWithExercises.isEmpty()) {
             item {
                 BentoCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -214,20 +284,34 @@ fun WorkoutsScreen(
                     Text("No saved routines yet", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Tap \"+ New Routine\" above to build your own split.",
+                        text = "Tap \"+ New Routine\" above to build an ordered routine with sets and reps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
-            items(state.workoutPlans, key = { "plan_${it.id}" }) { plan ->
-                val previewLine = remember(plan.exerciseNamesCsv) {
-                    plan.exerciseNamesCsv
-                        .split(",")
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .joinToString(" · ")
+            items(state.routinesWithExercises, key = { "plan_${it.plan.id}" }) { routine ->
+                val plan = routine.plan
+                val orderedExercises = remember(routine.exercises) {
+                    routine.exercises.sortedBy { it.exercise.position }
+                }
+                val unlinkedList = remember(orderedExercises) {
+                    orderedExercises.map { it.exercise }.filter { it.exerciseId == null }
+                }
+                val previewLine = remember(orderedExercises, plan.exerciseNamesCsv) {
+                    if (orderedExercises.isNotEmpty()) {
+                        orderedExercises.joinToString(" · ") { ex ->
+                            val setCount = ex.sets.size
+                            if (setCount > 0) "${ex.exercise.nameSnapshot} ($setCount)" else ex.exercise.nameSnapshot
+                        }
+                    } else {
+                        plan.exerciseNamesCsv
+                            .split(",")
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .joinToString(" · ")
+                    }
                 }
 
                 BentoCard(
@@ -265,15 +349,27 @@ fun WorkoutsScreen(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = { planToDelete = plan },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = "Delete routine",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Row {
+                                IconButton(
+                                    onClick = { onOpenEditRoutineEditor(routine) },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Edit routine",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { planToDelete = plan },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteOutline,
+                                        contentDescription = "Delete routine",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
 
@@ -287,12 +383,45 @@ fun WorkoutsScreen(
                             )
                         }
 
-                        PrimaryActionButton(
-                            text = "Start Routine",
-                            onClick = { onStartWorkout(plan.name, plan) },
-                            leadingIcon = Icons.Default.PlayArrow,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        // Repair chip for unmatched/ambiguous legacy exercise names
+                        unlinkedList.firstOrNull()?.let { unlinked ->
+                            PillChip(
+                                text = "Repair: ${unlinked.nameSnapshot}",
+                                leadingIcon = Icons.Default.Build,
+                                leadingTint = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.error,
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                onClick = { repairRoutineExerciseId = unlinked.id }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PrimaryActionButton(
+                                text = "Start Routine",
+                                enabled = !state.workoutStarting,
+                                onClick = { onStartWorkout(plan.name, plan) },
+                                leadingIcon = Icons.Default.PlayArrow,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedButton(
+                                onClick = onOpenWorkoutMusic,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Music", maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
@@ -367,28 +496,6 @@ fun WorkoutsScreen(
         }
     }
 
-    // Exercise Library Sheet
-    if (showExercisePicker) {
-        ExercisePickerSheet(
-            exercises = state.exercises,
-            onSelectExercise = { ex -> detailExercise = ex },
-            onShowDetail = { ex -> detailExercise = ex },
-            onDismiss = { showExercisePicker = false }
-        )
-    }
-
-    // Create Custom Routine Bottom Sheet
-    if (showCreateRoutineSheet) {
-        CreateRoutineSheet(
-            exercises = state.exercises,
-            onSave = { name, subtitle, exerciseNames, homeFriendly ->
-                onSaveWorkoutPlan(name, subtitle, exerciseNames, homeFriendly)
-                showCreateRoutineSheet = false
-            },
-            onDismiss = { showCreateRoutineSheet = false }
-        )
-    }
-
     if (customTitleDialog) {
         var title by remember { mutableStateOf("Custom Workout") }
         AlertDialog(
@@ -405,12 +512,48 @@ fun WorkoutsScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    onStartWorkout(title, null)
                     customTitleDialog = false
+                    onStartWorkout(title, null)
                 }) { Text("Start") }
             },
             dismissButton = {
                 TextButton(onClick = { customTitleDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Conflict guard when an active workout is already running (ROUTINE-3)
+    val conflict = state.pendingWorkoutConflict
+    if (conflict != null) {
+        AlertDialog(
+            onDismissRequest = onDismissStartConflict,
+            title = { Text("Workout already in progress") },
+            text = {
+                Text(
+                    "\"${conflict.activeSessionTitle}\" is currently active. Resume it or choose how to replace it before starting \"${conflict.newTitle}\"."
+                )
+            },
+            confirmButton = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(
+                        onClick = { onResolveStartConflict(WorkoutReplaceMode.NONE) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Resume Current") }
+                    OutlinedButton(
+                        onClick = { onResolveStartConflict(WorkoutReplaceMode.FINISH_EXISTING) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Finish Current & Start New") }
+                    TextButton(
+                        onClick = { onResolveStartConflict(WorkoutReplaceMode.DISCARD_EXISTING) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Discard Current & Start New", color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(
+                        onClick = onDismissStartConflict,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Cancel") }
+                }
             }
         )
     }
@@ -448,281 +591,6 @@ fun WorkoutsScreen(
             onAddToWorkout = {},
             onDismiss = { detailExercise = null }
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun CreateRoutineSheet(
-    exercises: List<ExerciseEntity>,
-    onSave: (name: String, subtitle: String, exerciseNames: List<String>, homeFriendly: Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var routineName by remember { mutableStateOf("") }
-    var routineNote by remember { mutableStateOf("") }
-    var isHomeFriendly by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf("") }
-    val selectedNames = remember { mutableStateListOf<String>() }
-
-    val filtered = remember(exercises, search) {
-        exercises.filter { ex ->
-            search.isBlank() ||
-                ex.name.contains(search, ignoreCase = true) ||
-                ex.muscleGroup.label.contains(search, ignoreCase = true) ||
-                ex.equipment.contains(search, ignoreCase = true)
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("Create Custom Routine", style = MaterialTheme.typography.titleLarge)
-
-            OutlinedTextField(
-                value = routineName,
-                onValueChange = { routineName = it },
-                label = { Text("Routine Name") },
-                placeholder = { Text("e.g., Upper Body Hypertrophy") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = routineNote,
-                onValueChange = { routineNote = it },
-                label = { Text("Subtitle (optional)") },
-                placeholder = { Text("e.g., 4x/week · Heavy compound focus") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = isHomeFriendly,
-                    onClick = { isHomeFriendly = !isHomeFriendly },
-                    label = { Text("Home / No Equipment") }
-                )
-                Text(
-                    text = "${selectedNames.size} selected",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            if (selectedNames.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    selectedNames.forEach { name ->
-                        FilterChip(
-                            selected = true,
-                            onClick = { selectedNames.remove(name) },
-                            label = { Text("$name ×") }
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                placeholder = { Text("Filter exercises to add...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(filtered.take(120), key = { "routine_pick_${it.id}" }) { ex ->
-                    val picked = selectedNames.contains(ex.name)
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (picked) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                if (picked) {
-                                    selectedNames.remove(ex.name)
-                                } else {
-                                    selectedNames.add(ex.name)
-                                }
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(ex.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                Text(
-                                    text = "${ex.muscleGroup.label} · ${ex.equipment}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (picked) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            PrimaryActionButton(
-                text = "Save Routine",
-                enabled = routineName.isNotBlank() && selectedNames.isNotEmpty(),
-                onClick = {
-                    val subtitle = routineNote.trim().ifEmpty {
-                        "${selectedNames.size} exercises"
-                    }
-                    onSave(routineName, subtitle, selectedNames.toList(), isHomeFriendly)
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ExercisePickerSheet(
-    exercises: List<ExerciseEntity>,
-    onSelectExercise: (ExerciseEntity) -> Unit,
-    onShowDetail: (ExerciseEntity) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
-    var selectedEquipment by remember { mutableStateOf<String?>(null) }
-    var search by remember { mutableStateOf("") }
-
-    val equipmentOptions = remember {
-        listOf("Bodyweight", "Barbell", "Dumbbells", "Cable Machine", "Machine", "Kettlebell")
-    }
-
-    val filtered = remember(exercises, selectedGroup, selectedEquipment, search) {
-        exercises.filter { ex ->
-            (selectedGroup == null || ex.muscleGroup == selectedGroup) &&
-                (selectedEquipment == null || ex.equipment.equals(selectedEquipment, ignoreCase = true)) &&
-                (search.isBlank() || ex.name.contains(search, ignoreCase = true) || ex.equipment.contains(search, ignoreCase = true))
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("Exercise Library (${filtered.size})", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                placeholder = { Text("Search squat, bench, push-ups, cable...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FilterChip(
-                    selected = selectedGroup == null,
-                    onClick = { selectedGroup = null },
-                    label = { Text("All Muscles") }
-                )
-                MuscleGroup.entries.forEach { group ->
-                    FilterChip(
-                        selected = selectedGroup == group,
-                        onClick = { selectedGroup = group },
-                        label = { Text(group.label) }
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FilterChip(
-                    selected = selectedEquipment == null,
-                    onClick = { selectedEquipment = null },
-                    label = { Text("All Equipment") }
-                )
-                equipmentOptions.forEach { eq ->
-                    FilterChip(
-                        selected = selectedEquipment == eq,
-                        onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq },
-                        label = { Text(eq) }
-                    )
-                }
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(340.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(filtered, key = { "picker_${it.id}" }) { ex ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectExercise(ex) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(ex.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                val offlineBadge = if (ex.localGifPath.isNotBlank()) " · Offline Demo" else ""
-                                Text(
-                                    text = "${ex.muscleGroup.label} · ${ex.equipment}$offlineBadge",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(onClick = { onShowDetail(ex) }) {
-                                Icon(Icons.Default.Info, contentDescription = "View demo & instructions")
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

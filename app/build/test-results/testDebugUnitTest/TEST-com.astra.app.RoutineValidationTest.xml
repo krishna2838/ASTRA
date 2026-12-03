@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.astra.app.RoutineValidationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T16:33:44.298Z" hostname="Mac.bwrouter" time="0.001">
+  <properties/>
+  <testcase name="blankAndZeroLoadsAreValidNegativeLoadRejected" classname="com.astra.app.RoutineValidationTest" time="0.0"/>
+  <testcase name="repRangesRejectZeroAndReversedBounds" classname="com.astra.app.RoutineValidationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

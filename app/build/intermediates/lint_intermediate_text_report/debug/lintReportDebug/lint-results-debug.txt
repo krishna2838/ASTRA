@@ -1,0 +1,723 @@
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:729: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+            bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
+                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1303: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+            bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:301: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+                val waterL = String.format("%.1f", state.totalWaterMl / 1000.0)
+                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:302: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+                val targetL = String.format("%.1f", targets.waterTargetMl / 1000.0)
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1130: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+        String.format("%.1f", weightKg)
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "DefaultLocale":
+   Calling String#toLowerCase() or #toUpperCase() without specifying an
+   explicit locale is a common source of bugs. The reason for that is that
+   those methods will use the current locale on the user's device, and even
+   though the code appears to work correctly when you are developing the app,
+   it will fail in some locales. For example, in the Turkish locale, the
+   uppercase replacement for i is not I.
+
+   If you want the methods to just perform ASCII replacement, for example to
+   convert an enum name, call String#toUpperCase(Locale.ROOT) instead. If you
+   really want to use the current locale, call
+   String#toUpperCase(Locale.getDefault()) instead.
+
+   https://developer.android.com/reference/java/util/Locale.html#default_locale
+
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:15: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk = 36
+        ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application or sdk runs on a version of Android that is more
+   recent than your targetSdk specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdk is
+   less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdk to the highest available value. Then
+   test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/astra_quick_widget_info.xml:7: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/astra_quick_widget_info.xml:8: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="2"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_list_info.xml:9: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_list_info.xml:10: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="3"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_list_info.xml:13: Warning: Attribute widgetFeatures is only used in API level 28 and higher (current min is 26) [UnusedAttribute]
+    android:widgetFeatures="reconfigurable" />
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_monthly_info.xml:9: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_monthly_info.xml:10: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_monthly_info.xml:13: Warning: Attribute widgetFeatures is only used in API level 28 and higher (current min is 26) [UnusedAttribute]
+    android:widgetFeatures="reconfigurable" />
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_quick_info.xml:9: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="3"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_quick_info.xml:10: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="2"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_quick_info.xml:13: Warning: Attribute widgetFeatures is only used in API level 28 and higher (current min is 26) [UnusedAttribute]
+    android:widgetFeatures="reconfigurable" />
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_schedule_info.xml:9: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_schedule_info.xml:10: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="3"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/xml/widget_planner_schedule_info.xml:13: Warning: Attribute widgetFeatures is only used in API level 28 and higher (current min is 26) [UnusedAttribute]
+    android:widgetFeatures="reconfigurable" />
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+/Users/krishnaghodke/ASTRA/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.5.0 is available: 9.9.3 [AndroidGradlePluginVersion]
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:2: Warning: A newer version of com.android.application than 9.3.1 is available: 9.5.3. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.5.3 is difficult: 9.3.3) [AndroidGradlePluginVersion]
+agp = "9.3.1"
+      ~~~~~~~
+
+   Explanation for issues of type "AndroidGradlePluginVersion":
+   This detector looks for usage of the Android Gradle Plugin where the
+   version you are using is not the current stable release. Using older
+   versions is fine, and there are cases where you deliberately want to stick
+   with an older version. However, you may simply not be aware that a more
+   recent version is available, and that is what this lint check helps find.
+
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:10: Warning: A newer version of compileSdk than 36 is available: 37 [GradleDependency]
+    compileSdk = 36
+    ~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:5: Warning: A newer version of androidx.core:core-ktx than 1.16.0 is available: 1.19.1 [GradleDependency]
+coreKtx = "1.16.0"
+          ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.9.1 is available: 2.11.1 [GradleDependency]
+lifecycle = "2.9.1"
+            ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.9.1 is available: 2.11.1 [GradleDependency]
+lifecycle = "2.9.1"
+            ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.9.1 is available: 2.11.1 [GradleDependency]
+lifecycle = "2.9.1"
+            ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:7: Warning: A newer version of androidx.activity:activity-compose than 1.10.1 is available: 1.13.0 [GradleDependency]
+activityCompose = "1.10.1"
+                  ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:8: Warning: A newer version of androidx.compose:compose-bom than 2025.12.01 is available: 2026.12.00 [GradleDependency]
+composeBom = "2025.12.01"
+             ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:9: Warning: A newer version of androidx.navigation:navigation-compose than 2.9.0 is available: 2.10.2 [GradleDependency]
+navigationCompose = "2.9.0"
+                    ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:11: Warning: A newer version of androidx.work:work-runtime-ktx than 2.10.1 is available: 2.12.0 [GradleDependency]
+workManager = "2.10.1"
+              ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-camera2 than 1.5.2 is available: 1.7.0 [GradleDependency]
+camerax = "1.5.2"
+          ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-core than 1.5.2 is available: 1.7.0 [GradleDependency]
+camerax = "1.5.2"
+          ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-lifecycle than 1.5.2 is available: 1.7.0 [GradleDependency]
+camerax = "1.5.2"
+          ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-view than 1.5.2 is available: 1.7.0 [GradleDependency]
+camerax = "1.5.2"
+          ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:20: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
+androidxTestExt = "1.2.1"
+                  ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:21: Warning: A newer version of androidx.test.espresso:espresso-core than 3.6.1 is available: 3.7.0 [GradleDependency]
+espresso = "3.6.1"
+           ~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:90: Warning: A newer version of org.json:json than 20240303 is available: 20260814 [NewerVersionAvailable]
+    testImplementation("org.json:json:20240303")
+                       ~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:3: Warning: A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0 [NewerVersionAvailable]
+kotlin = "2.2.10"
+         ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:3: Warning: A newer version of org.jetbrains.kotlin.plugin.serialization than 2.2.10 is available: 2.5.0 [NewerVersionAvailable]
+kotlin = "2.2.10"
+         ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:12: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.10.2 is available: 1.11.0 [NewerVersionAvailable]
+coroutines = "1.10.2"
+             ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:12: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-test than 1.10.2 is available: 1.11.0 [NewerVersionAvailable]
+coroutines = "1.10.2"
+             ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:13: Warning: A newer version of com.squareup.retrofit2:converter-kotlinx-serialization than 2.12.0 is available: 3.0.0 [NewerVersionAvailable]
+retrofit = "2.12.0"
+           ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:13: Warning: A newer version of com.squareup.retrofit2:retrofit than 2.12.0 is available: 3.0.0 [NewerVersionAvailable]
+retrofit = "2.12.0"
+           ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:14: Warning: A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1 [NewerVersionAvailable]
+okhttp = "4.12.0"
+         ~~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:15: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.13.0 [NewerVersionAvailable]
+serialization = "1.9.0"
+                ~~~~~~~
+
+   Explanation for issues of type "NewerVersionAvailable":
+   This detector checks with a central repository to see if there are newer
+   versions available for the dependencies used by this project. This is
+   similar to the GradleDependency check, which checks for newer versions
+   available in the Android SDK tools and libraries, but this works with any
+   MavenCentral dependency, and connects to the library every time, which
+   makes it more flexible but also much slower.
+
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt:44: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt:85: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt:52: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt:55: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:179: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:109: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+
+   Explanation for issues of type "ModifierParameter":
+   The first (or only) Modifier parameter in a Composable function should
+   follow the following rules:
+   - Be named modifier
+   - Have a type of Modifier
+   - Either have no default value, or have a default value of Modifier
+   - If optional, be the first optional parameter in the parameter list
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:17: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+        android:allowBackup="false"
+                             ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1151: Warning: Do not place Android context classes in static fields; this is a memory leak [StaticFieldLeak]
+private var retainedPrintWebView: WebView? = null
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "StaticFieldLeak":
+   A static field will leak contexts.
+
+   Non-static inner classes have an implicit reference to their outer class.
+   If that outer class is for example a Fragment or Activity, then this
+   reference means that the long-running handler/loader/task will hold a
+   reference to the activity which prevents it from getting garbage
+   collected.
+
+   Similarly, direct field references to activities and fragments from these
+   longer running instances can cause leaks.
+
+   ViewModel classes should never point to Views or non-application Contexts.
+
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt:89: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+        mutableStateOf(PlannerStatistics.sundayOfWeek(today).toEpochDay())
+        ~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt:92: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+        mutableStateOf(PlannerStatistics.sundayOfWeek(today).toEpochDay())
+        ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AutoboxingStateCreation":
+   Calling mutableStateOf<T>() when T is either backed by a primitive type on
+   the JVM or is a value class results in a state implementation that requires
+   all state values to be boxed. This usually causes an additional allocation
+   for each state write, and adds some additional work to auto-unbox values
+   when reading the value of the state. Instead, prefer to use a specialized
+   primitive state implementation for Int, Long, Float, and Double when the
+   state does not need to track null values and does not override the default
+   SnapshotMutationPolicy. See mutableIntStateOf(), mutableLongStateOf(),
+   mutableFloatStateOf(), and mutableDoubleStateOf() for more information.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/Users/krishnaghodke/ASTRA/app/src/main/res/drawable/widget_chip_bg.xml:2: Warning: The resource R.drawable.widget_chip_bg appears to be unused [UnusedResources]
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+^
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests=true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests=true.
+
+   Available options:
+
+   **skip-libraries** (default is true):
+   Whether the unused resource check should skip reporting unused resources in libraries.
+
+   Many libraries will declare resources that are part of the library surface; other modules depending on the library will also reference the resources. To avoid reporting all these resources as unused (in the context of a library), the unused resource check normally skips reporting unused resources in libraries. Instead, run the unused resource check on the consuming app module (along with `checkDependencies=true`).
+
+   However, there are cases where you want to check that all the resources declared in a library are used; in that case, you can disable the skip option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UnusedResources">
+           <option name="skip-libraries" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:60: Warning: Buttons in button bars should be borderless; use style="?android:attr/buttonBarButtonStyle" (and ?android:attr/buttonBarStyle on the parent) [ButtonStyle]
+        <Button
+         ~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:72: Warning: Buttons in button bars should be borderless; use style="?android:attr/buttonBarButtonStyle" (and ?android:attr/buttonBarStyle on the parent) [ButtonStyle]
+        <Button
+         ~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:84: Warning: Buttons in button bars should be borderless; use style="?android:attr/buttonBarButtonStyle" (and ?android:attr/buttonBarStyle on the parent) [ButtonStyle]
+        <Button
+         ~~~~~~
+
+   Explanation for issues of type "ButtonStyle":
+   Button bars typically use a borderless style for the buttons. Set the
+   style="?android:attr/buttonBarButtonStyle" attribute on each of the
+   buttons, and set style="?android:attr/buttonBarStyle" on the parent layout
+
+   https://d.android.com/r/studio-ui/designer/material/dialogs
+
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:76: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:85: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:94: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:103: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:112: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:121: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:130: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+            android:textSize="10sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SmallSp":
+   Avoid using sizes smaller than 11sp.
+
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:15: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_GEMINI_API_KEY, key.trim()).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:21: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_USDA_API_KEY, key.trim()).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:27: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putBoolean(KEY_MINI_PLAYER_ENABLED, enabled).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:34: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        val editor = prefs.edit()
+                     ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:46: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putBoolean(KEY_REMEMBER_MUSIC_PROVIDER, remember).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:55: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_TASK_SORT_OPTION, option.name).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:61: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putBoolean(KEY_TASK_SHOW_SUBTASKS, show).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:67: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putBoolean(KEY_TASK_REMINDER_BANNER_DISMISSED, dismissed).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:71: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().clear().apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:705: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        getApplication<AstraApplication>()
+        ^
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:122: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
+            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:231: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        context.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+        ^
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:121: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+        runCatching { Color(android.graphics.Color.parseColor("#$clean")) }.getOrDefault(fallback)
+                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1204: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+        data = Uri.parse("mailto:support@astra.local")
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1204: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+        data = Uri.parse("mailto:support@astra.local")
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/ProviderLauncher.kt:81: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uriString)).apply {
+                                                ~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:24: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit().apply {
+        ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:58: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit().putLong("day_$appWidgetId", epochDay).apply()
+        ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:62: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit().putInt("idx_$appWidgetId", index.coerceAtLeast(0)).apply()
+        ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:66: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit()
+        ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:81: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit()
+        ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:104: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        p.edit()
+        ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:114: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs(context).edit().clear().apply()
+        ~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:90: Warning: Use version catalog instead [UseTomlInstead]
+    testImplementation("org.json:json:20240303")
+                       ~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseTomlInstead":
+   If your project is using a libs.versions.toml file, you should place all
+   Gradle dependencies in the TOML file. This lint check looks for version
+   declarations outside of the TOML file and suggests moving them (and in the
+   IDE, provides a quickfix to performing the operation automatically).
+
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:21: Warning: Hardcoded string "ASTRA Today", should use @string resource [HardcodedText]
+            android:text="ASTRA Today"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:30: Warning: Hardcoded string "Open", should use @string resource [HardcodedText]
+            android:text="Open"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:40: Warning: Hardcoded string "Calories: 0 kcal", should use @string resource [HardcodedText]
+        android:text="Calories: 0 kcal"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:50: Warning: Hardcoded string "Water: 0 ml", should use @string resource [HardcodedText]
+        android:text="Water: 0 ml"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:67: Warning: Hardcoded string "+100ml", should use @string resource [HardcodedText]
+            android:text="+100ml"
+            ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:79: Warning: Hardcoded string "+250ml", should use @string resource [HardcodedText]
+            android:text="+250ml"
+            ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_astra_quick.xml:90: Warning: Hardcoded string "+500ml", should use @string resource [HardcodedText]
+            android:text="+500ml"
+            ~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:23: Warning: Hardcoded string "Task List", should use @string resource [HardcodedText]
+            android:text="Task List"
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:35: Warning: Hardcoded string "<", should use @string resource [HardcodedText]
+            android:text="&lt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:47: Warning: Hardcoded string ">", should use @string resource [HardcodedText]
+            android:text="&gt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:58: Warning: Hardcoded string "+", should use @string resource [HardcodedText]
+            android:text="+"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:79: Warning: Hardcoded string "S", should use @string resource [HardcodedText]
+            android:text="S"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:90: Warning: Hardcoded string "M", should use @string resource [HardcodedText]
+            android:text="M"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:101: Warning: Hardcoded string "T", should use @string resource [HardcodedText]
+            android:text="T"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:112: Warning: Hardcoded string "W", should use @string resource [HardcodedText]
+            android:text="W"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:123: Warning: Hardcoded string "T", should use @string resource [HardcodedText]
+            android:text="T"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:134: Warning: Hardcoded string "F", should use @string resource [HardcodedText]
+            android:text="F"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:145: Warning: Hardcoded string "S", should use @string resource [HardcodedText]
+            android:text="S"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:164: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:176: Warning: Hardcoded string "No pending tasks", should use @string resource [HardcodedText]
+            android:text="No pending tasks"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:195: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:226: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:257: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_list.xml:281: Warning: Hardcoded string "0 pending · 0 done", should use @string resource [HardcodedText]
+        android:text="0 pending · 0 done"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:22: Warning: Hardcoded string "<", should use @string resource [HardcodedText]
+            android:text="&lt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:35: Warning: Hardcoded string "DEC 2026", should use @string resource [HardcodedText]
+            android:text="DEC 2026"
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:47: Warning: Hardcoded string ">", should use @string resource [HardcodedText]
+            android:text="&gt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:57: Warning: Hardcoded string "+", should use @string resource [HardcodedText]
+            android:text="+"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:74: Warning: Hardcoded string "Sun", should use @string resource [HardcodedText]
+            android:text="Sun"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:83: Warning: Hardcoded string "Mon", should use @string resource [HardcodedText]
+            android:text="Mon"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:92: Warning: Hardcoded string "Tue", should use @string resource [HardcodedText]
+            android:text="Tue"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:101: Warning: Hardcoded string "Wed", should use @string resource [HardcodedText]
+            android:text="Wed"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:110: Warning: Hardcoded string "Thu", should use @string resource [HardcodedText]
+            android:text="Thu"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:119: Warning: Hardcoded string "Fri", should use @string resource [HardcodedText]
+            android:text="Fri"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:128: Warning: Hardcoded string "Sat", should use @string resource [HardcodedText]
+            android:text="Sat"
+            ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_monthly.xml:206: Warning: Hardcoded string "0 tasks this month", should use @string resource [HardcodedText]
+        android:text="0 tasks this month"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:29: Warning: Hardcoded string "Today", should use @string resource [HardcodedText]
+                android:text="Today"
+                ~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:40: Warning: Hardcoded string "All Tasks", should use @string resource [HardcodedText]
+                android:text="All Tasks"
+                ~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:52: Warning: Hardcoded string "<", should use @string resource [HardcodedText]
+            android:text="&lt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:64: Warning: Hardcoded string ">", should use @string resource [HardcodedText]
+            android:text="&gt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:75: Warning: Hardcoded string "+", should use @string resource [HardcodedText]
+            android:text="+"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:95: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:107: Warning: Hardcoded string "No pending tasks", should use @string resource [HardcodedText]
+            android:text="No pending tasks"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:126: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:157: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_quick.xml:181: Warning: Hardcoded string "0 pending · 0 done", should use @string resource [HardcodedText]
+        android:text="0 pending · 0 done"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:22: Warning: Hardcoded string "<", should use @string resource [HardcodedText]
+            android:text="&lt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:34: Warning: Hardcoded string "Schedule", should use @string resource [HardcodedText]
+            android:text="Schedule"
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:46: Warning: Hardcoded string ">", should use @string resource [HardcodedText]
+            android:text="&gt;"
+            ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:56: Warning: Hardcoded string "+", should use @string resource [HardcodedText]
+            android:text="+"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:75: Warning: Hardcoded string "S", should use @string resource [HardcodedText]
+            android:text="S"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:86: Warning: Hardcoded string "M", should use @string resource [HardcodedText]
+            android:text="M"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:97: Warning: Hardcoded string "T", should use @string resource [HardcodedText]
+            android:text="T"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:108: Warning: Hardcoded string "W", should use @string resource [HardcodedText]
+            android:text="W"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:119: Warning: Hardcoded string "T", should use @string resource [HardcodedText]
+            android:text="T"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:130: Warning: Hardcoded string "F", should use @string resource [HardcodedText]
+            android:text="F"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:141: Warning: Hardcoded string "S", should use @string resource [HardcodedText]
+            android:text="S"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:151: Warning: Hardcoded string "Selected Day", should use @string resource [HardcodedText]
+        android:text="Selected Day"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:170: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:182: Warning: Hardcoded string "No scheduled tasks", should use @string resource [HardcodedText]
+            android:text="No scheduled tasks"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:201: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/res/layout/widget_planner_schedule.xml:232: Warning: Hardcoded string "○", should use @string resource [HardcodedText]
+            android:text="○"
+            ~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "HardcodedText":
+   Hardcoding text attributes directly in layout files is bad for several
+   reasons:
+
+   * When creating configuration variations (for example for landscape or
+   portrait) you have to repeat the actual text (and keep it up to date when
+   making changes)
+
+   * The application cannot be translated to other languages by just adding
+   new translations for existing string resources.
+
+   There are quickfixes to automatically extract this hardcoded string into a
+   resource lookup.
+
+0 errors, 151 warnings, 2 hints

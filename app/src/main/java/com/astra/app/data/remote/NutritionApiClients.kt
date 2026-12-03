@@ -1,6 +1,7 @@
 package com.astra.app.data.remote
 
 import com.astra.app.data.local.entity.FoodItemEntity
+import com.astra.app.data.model.NutrientFlags
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,11 +20,23 @@ data class OffNutriments(
     @SerialName("energy-kcal_100g") val energyKcal100g: Double? = null,
     @SerialName("energy-kcal_serving") val energyKcalServing: Double? = null,
     @SerialName("proteins_100g") val proteins100g: Double? = null,
+    @SerialName("proteins_serving") val proteinsServing: Double? = null,
     @SerialName("carbohydrates_100g") val carbs100g: Double? = null,
+    @SerialName("carbohydrates_serving") val carbsServing: Double? = null,
     @SerialName("fat_100g") val fat100g: Double? = null,
+    @SerialName("fat_serving") val fatServing: Double? = null,
     @SerialName("fiber_100g") val fiber100g: Double? = null,
+    @SerialName("fiber_serving") val fiberServing: Double? = null,
     @SerialName("sugars_100g") val sugars100g: Double? = null,
-    @SerialName("sodium_100g") val sodium100g: Double? = null
+    @SerialName("sugars_serving") val sugarsServing: Double? = null,
+    @SerialName("sodium_100g") val sodium100g: Double? = null,
+    @SerialName("sodium_serving") val sodiumServing: Double? = null,
+    @SerialName("saturated-fat_100g") val satFat100g: Double? = null,
+    @SerialName("saturated-fat_serving") val satFatServing: Double? = null,
+    @SerialName("monounsaturated-fat_100g") val monoFat100g: Double? = null,
+    @SerialName("polyunsaturated-fat_100g") val polyFat100g: Double? = null,
+    @SerialName("trans-fat_100g") val transFat100g: Double? = null,
+    @SerialName("cholesterol_100g") val cholesterol100g: Double? = null
 )
 
 @Serializable
@@ -155,14 +168,29 @@ object NutritionMappers {
         val servingGrams = (product.servingQuantity?.takeIf { it > 0.0 } ?: 100.0).roundToInt().coerceIn(5, 1000)
         val factor = servingGrams / 100.0
 
-        val kcal100 = n?.energyKcal100g ?: 0.0
-        val calories = (n?.energyKcalServing?.takeIf { it > 0.0 } ?: (kcal100 * factor)).roundToInt()
-        val protein = (((n?.proteins100g ?: 0.0) * factor) * 10.0).roundToInt() / 10.0
-        val carbs = (((n?.carbs100g ?: 0.0) * factor) * 10.0).roundToInt() / 10.0
-        val fat = (((n?.fat100g ?: 0.0) * factor) * 10.0).roundToInt() / 10.0
-        val fiber = (((n?.fiber100g ?: 0.0) * factor) * 10.0).roundToInt() / 10.0
-        val sugar = (((n?.sugars100g ?: 0.0) * factor) * 10.0).roundToInt() / 10.0
-        val sodiumMg = (((n?.sodium100g ?: 0.0) * 1000.0 * factor)).roundToInt()
+        val usePerServing = n?.energyKcalServing != null &&
+            (n.proteinsServing != null || n.carbsServing != null || n.fatServing != null)
+        val calories = if (usePerServing) {
+            (n?.energyKcalServing ?: 0.0).roundToInt()
+        } else {
+            ((n?.energyKcal100g ?: 0.0) * factor).roundToInt()
+        }
+        val protein = (((if (usePerServing) n?.proteinsServing else n?.proteins100g?.times(factor)) ?: 0.0) * 10.0).roundToInt() / 10.0
+        val carbs = (((if (usePerServing) n?.carbsServing else n?.carbs100g?.times(factor)) ?: 0.0) * 10.0).roundToInt() / 10.0
+        val fat = (((if (usePerServing) n?.fatServing else n?.fat100g?.times(factor)) ?: 0.0) * 10.0).roundToInt() / 10.0
+        val rawFiber = if (usePerServing) n?.fiberServing ?: n?.fiber100g?.times(factor) else n?.fiber100g?.times(factor)
+        val rawSugar = if (usePerServing) n?.sugarsServing ?: n?.sugars100g?.times(factor) else n?.sugars100g?.times(factor)
+        val rawSodiumG = if (usePerServing) n?.sodiumServing ?: n?.sodium100g?.times(factor) else n?.sodium100g?.times(factor)
+        val rawSatFat = if (usePerServing) n?.satFatServing ?: n?.satFat100g?.times(factor) else n?.satFat100g?.times(factor)
+
+        val fiber = ((rawFiber ?: 0.0) * 10.0).roundToInt() / 10.0
+        val sugar = ((rawSugar ?: 0.0) * 10.0).roundToInt() / 10.0
+        val sodiumMg = ((rawSodiumG ?: 0.0) * 1000.0).roundToInt()
+        val satFat = rawSatFat?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) }
+        val polyFat = n?.polyFat100g?.let { ((it * factor * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) }
+        val monoFat = n?.monoFat100g?.let { ((it * factor * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) }
+        val transFat = n?.transFat100g?.let { ((it * factor * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) }
+        val cholMg = n?.cholesterol100g?.let { ((it * 1000.0 * factor * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) }
 
         val label = product.servingSize?.takeIf { it.isNotBlank() } ?: "${servingGrams}g serving"
         val image = product.imageFrontSmallUrl?.takeIf { it.isNotBlank() }
@@ -181,8 +209,25 @@ object NutritionMappers {
             fiberG = fiber.coerceAtLeast(0.0),
             sugarG = sugar.coerceAtLeast(0.0),
             sodiumMg = sodiumMg.coerceAtLeast(0),
+            saturatedFatG = satFat,
+            polyFatG = polyFat,
+            monoFatG = monoFat,
+            transFatG = transFat,
+            cholesterolMg = cholMg,
             isIndianFood = false,
             isCustomRecipe = false,
+            isCustomFood = false,
+            isVerified = true,
+            nutrientPresenceFlags = NutrientFlags.buildFlags(
+                hasFiber = rawFiber != null,
+                hasSugar = rawSugar != null,
+                hasSodium = rawSodiumG != null,
+                hasSatFat = satFat != null,
+                hasPolyFat = polyFat != null,
+                hasMonoFat = monoFat != null,
+                hasTransFat = transFat != null,
+                hasCholesterol = cholMg != null
+            ),
             barcode = product.code?.takeIf { it.isNotBlank() } ?: fallbackBarcode,
             source = "OPEN_FOOD_FACTS",
             imageUrl = image
@@ -193,17 +238,28 @@ object NutritionMappers {
         val name = food.description.trim()
         if (name.isBlank()) return null
 
-        fun nutrientValue(id: Int): Double =
-            food.foodNutrients.firstOrNull { it.nutrientId == id }?.value ?: 0.0
+        fun nutrientOpt(id: Int): Double? =
+            food.foodNutrients.firstOrNull { it.nutrientId == id }?.value
+
+        fun nutrientValue(id: Int): Double = nutrientOpt(id) ?: 0.0
 
         // USDA reports nutrients per 100g
         val calories = nutrientValue(1008).roundToInt()
         val protein = (nutrientValue(1003) * 10.0).roundToInt() / 10.0
         val carbs = (nutrientValue(1005) * 10.0).roundToInt() / 10.0
         val fat = (nutrientValue(1004) * 10.0).roundToInt() / 10.0
-        val fiber = (nutrientValue(1079) * 10.0).roundToInt() / 10.0
-        val sugar = (nutrientValue(2000) * 10.0).roundToInt() / 10.0
-        val sodiumMg = nutrientValue(1093).roundToInt()
+        val fibRaw = nutrientOpt(1079)
+        val sugRaw = nutrientOpt(2000)
+        val naRaw = nutrientOpt(1093)
+        val satRaw = nutrientOpt(1258)
+        val monoRaw = nutrientOpt(1292)
+        val polyRaw = nutrientOpt(1293)
+        val transRaw = nutrientOpt(1257)
+        val cholRaw = nutrientOpt(1253)
+
+        val fiber = ((fibRaw ?: 0.0) * 10.0).roundToInt() / 10.0
+        val sugar = ((sugRaw ?: 0.0) * 10.0).roundToInt() / 10.0
+        val sodiumMg = (naRaw ?: 0.0).roundToInt()
 
         val prettyName = name.lowercase().replaceFirstChar { it.uppercaseChar() }
         val brandSuffix = food.brandOwner?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
@@ -220,8 +276,25 @@ object NutritionMappers {
             fiberG = fiber.coerceAtLeast(0.0),
             sugarG = sugar.coerceAtLeast(0.0),
             sodiumMg = sodiumMg.coerceAtLeast(0),
+            saturatedFatG = satRaw?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) },
+            polyFatG = polyRaw?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) },
+            monoFatG = monoRaw?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) },
+            transFatG = transRaw?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) },
+            cholesterolMg = cholRaw?.let { ((it * 10.0).roundToInt() / 10.0).coerceAtLeast(0.0) },
             isIndianFood = false,
             isCustomRecipe = false,
+            isCustomFood = false,
+            isVerified = true,
+            nutrientPresenceFlags = NutrientFlags.buildFlags(
+                hasFiber = fibRaw != null,
+                hasSugar = sugRaw != null,
+                hasSodium = naRaw != null,
+                hasSatFat = satRaw != null,
+                hasPolyFat = polyRaw != null,
+                hasMonoFat = monoRaw != null,
+                hasTransFat = transRaw != null,
+                hasCholesterol = cholRaw != null
+            ),
             barcode = "usda:${food.fdcId}",
             source = "USDA"
         )

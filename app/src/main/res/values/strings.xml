@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ASTRA</string>
+    <string name="widget_label_quick_task">ASTRA Quick Tasks</string>
+    <string name="widget_label_task_list">ASTRA Task List</string>
+    <string name="widget_label_schedule">ASTRA Schedule Planning</string>
+    <string name="widget_label_monthly">ASTRA Monthly Overview</string>
+    <string name="widget_desc_quick_task">Quick Task View (Lite, Today Task, Today Next)</string>
+    <string name="widget_desc_task_list">Task List (Standard, Week)</string>
+    <string name="widget_desc_schedule">Schedule Planning (Month List, Week Grid)</string>
+    <string name="widget_desc_monthly">Monthly Overview (Light &amp; Dark)</string>
 </resources>

@@ -1,0 +1,8 @@
+12-03 22:09:03.486 26093 26110 I TestRunner: started: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-03 22:09:03.488   727  2102 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-03 22:09:03.492  1120  1235 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-03 22:09:03.498  1120  1235 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-03 22:09:03.610  1121  1121 I LauncherAppWidgetHostView: App widget with id: 2 loaded
+12-03 22:09:03.622  1121  1121 D ShortcutAndWidgetContainer: appWidgetScale - [x,y]: [1.0,1.0]
+12-03 22:09:03.622  1121  1121 D NavigableAppWidgetHostView: updateScale - [fitScale,bounceScale]: [1.0,1.0]
+12-03 22:09:04.096 26093 26110 I TestRunner: finished: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)

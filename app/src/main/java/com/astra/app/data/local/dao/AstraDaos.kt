@@ -8,6 +8,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.astra.app.data.local.entity.AiMessageEntity
+import com.astra.app.data.local.entity.AuthoredRecipeEntity
+import com.astra.app.data.local.entity.AuthoredRecipeWithIngredients
+import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.local.entity.FoodLogEntity
@@ -18,9 +21,24 @@ import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
+import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
+import com.astra.app.data.local.entity.RecipeIngredientEntity
+import com.astra.app.data.local.entity.RoutineExerciseEntity
+import com.astra.app.data.local.entity.RoutineSetEntity
+import com.astra.app.data.local.entity.RoutineWithExercises
+import com.astra.app.data.local.entity.SavedMealEntity
+import com.astra.app.data.local.entity.SavedMealItemEntity
+import com.astra.app.data.local.entity.SavedMealWithItems
+import com.astra.app.data.local.entity.SessionExerciseEntity
+import com.astra.app.data.local.entity.SessionExerciseWithSets
+import com.astra.app.data.local.entity.SessionSetEntity
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.StepsLogEntity
+import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.local.entity.TaskSubTaskEntity
+import com.astra.app.data.local.entity.TaskWithDetails
 import com.astra.app.data.local.entity.UserProfileEntity
 import com.astra.app.data.local.entity.WaterLogEntity
 import com.astra.app.data.local.entity.WeightLogEntity
@@ -103,14 +121,146 @@ interface NutritionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFoodLog(log: FoodLogEntity): Long
 
+    @Update
+    suspend fun updateFoodLog(log: FoodLogEntity)
+
     @Delete
     suspend fun deleteFoodLog(log: FoodLogEntity)
+
+    @Query("SELECT * FROM food_logs WHERE dateEpochDay = :epochDay AND mealType = :mealType ORDER BY loggedAt ASC, id ASC")
+    suspend fun getFoodLogsForDayAndMealOnce(epochDay: Long, mealType: com.astra.app.data.model.MealType): List<FoodLogEntity>
+
+    @Query("DELETE FROM food_logs WHERE dateEpochDay = :epochDay AND mealType = :mealType")
+    suspend fun deleteFoodLogsForDayAndMeal(epochDay: Long, mealType: com.astra.app.data.model.MealType)
+
+    @Query("SELECT * FROM food_items WHERE id = :id LIMIT 1")
+    suspend fun getFoodItemByIdOnce(id: Long): FoodItemEntity?
+
+    @Update
+    suspend fun updateFoodItem(item: FoodItemEntity)
 
     @Query("DELETE FROM food_logs")
     suspend fun clearLogs()
 
-    @Query("DELETE FROM food_items WHERE isCustomRecipe = 1")
+    @Query("DELETE FROM food_items WHERE isCustomRecipe = 1 OR isCustomFood = 1")
     suspend fun clearCustomFoodItems()
+
+    // Saved Meals
+    @Transaction
+    @Query("SELECT * FROM saved_meals ORDER BY updatedAt DESC, id DESC")
+    fun observeSavedMealsWithItems(): Flow<List<SavedMealWithItems>>
+
+    @Transaction
+    @Query("SELECT * FROM saved_meals ORDER BY updatedAt DESC, id DESC")
+    suspend fun getAllSavedMealsWithItemsOnce(): List<SavedMealWithItems>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSavedMeal(meal: SavedMealEntity): Long
+
+    @Update
+    suspend fun updateSavedMeal(meal: SavedMealEntity)
+
+    @Delete
+    suspend fun deleteSavedMeal(meal: SavedMealEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSavedMealItems(items: List<SavedMealItemEntity>)
+
+    @Query("DELETE FROM saved_meal_items WHERE savedMealId = :mealId")
+    suspend fun deleteSavedMealItemsForMeal(mealId: Long)
+
+    @Query("DELETE FROM saved_meal_items")
+    suspend fun clearSavedMealItems()
+
+    @Query("DELETE FROM saved_meals")
+    suspend fun clearSavedMeals()
+
+    // Authored Recipes & Ingredients
+    @Transaction
+    @Query("SELECT * FROM authored_recipes ORDER BY updatedAt DESC, id DESC")
+    fun observeAuthoredRecipesWithIngredients(): Flow<List<AuthoredRecipeWithIngredients>>
+
+    @Transaction
+    @Query("SELECT * FROM authored_recipes ORDER BY updatedAt DESC, id DESC")
+    suspend fun getAllAuthoredRecipesWithIngredientsOnce(): List<AuthoredRecipeWithIngredients>
+
+    @Query("SELECT * FROM authored_recipes WHERE catalogFoodId = :catalogFoodId LIMIT 1")
+    suspend fun findAuthoredRecipeByCatalogFoodId(catalogFoodId: Long): AuthoredRecipeEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAuthoredRecipe(recipe: AuthoredRecipeEntity): Long
+
+    @Update
+    suspend fun updateAuthoredRecipe(recipe: AuthoredRecipeEntity)
+
+    @Delete
+    suspend fun deleteAuthoredRecipe(recipe: AuthoredRecipeEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecipeIngredients(ingredients: List<RecipeIngredientEntity>)
+
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId = :recipeId")
+    suspend fun deleteRecipeIngredientsForRecipe(recipeId: Long)
+
+    @Query("DELETE FROM recipe_ingredients")
+    suspend fun clearRecipeIngredients()
+
+    @Query("DELETE FROM authored_recipes")
+    suspend fun clearAuthoredRecipes()
+
+    // Exercise Energy Logs
+    @Query("SELECT * FROM exercise_energy_logs WHERE dateEpochDay = :epochDay ORDER BY createdAt DESC, id DESC")
+    fun observeExerciseEnergyForDay(epochDay: Long): Flow<List<ExerciseEnergyEntity>>
+
+    @Query("SELECT * FROM exercise_energy_logs ORDER BY dateEpochDay DESC, createdAt DESC")
+    fun observeAllExerciseEnergy(): Flow<List<ExerciseEnergyEntity>>
+
+    @Query("SELECT * FROM exercise_energy_logs ORDER BY dateEpochDay DESC, createdAt DESC")
+    suspend fun getAllExerciseEnergyOnce(): List<ExerciseEnergyEntity>
+
+    @Query("SELECT * FROM exercise_energy_logs WHERE originKey = :originKey LIMIT 1")
+    suspend fun findExerciseEnergyByOrigin(originKey: String): ExerciseEnergyEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExerciseEnergy(entry: ExerciseEnergyEntity): Long
+
+    @Delete
+    suspend fun deleteExerciseEnergy(entry: ExerciseEnergyEntity)
+
+    @Query("DELETE FROM exercise_energy_logs")
+    suspend fun clearExerciseEnergyLogs()
+
+    // Nutrition Goal History
+    @Query("SELECT * FROM nutrition_goal_history ORDER BY effectiveEpochDay DESC")
+    fun observeNutritionGoalHistory(): Flow<List<NutritionGoalHistoryEntity>>
+
+    @Query("SELECT * FROM nutrition_goal_history ORDER BY effectiveEpochDay DESC")
+    suspend fun getAllNutritionGoalHistoryOnce(): List<NutritionGoalHistoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNutritionGoalHistory(entry: NutritionGoalHistoryEntity): Long
+
+    @Query("DELETE FROM nutrition_goal_history")
+    suspend fun clearNutritionGoalHistory()
+
+    // Steps Logs
+    @Query("SELECT * FROM steps_logs ORDER BY dateEpochDay DESC")
+    fun observeAllSteps(): Flow<List<StepsLogEntity>>
+
+    @Query("SELECT * FROM steps_logs WHERE dateEpochDay = :epochDay LIMIT 1")
+    fun observeStepsForDay(epochDay: Long): Flow<StepsLogEntity?>
+
+    @Query("SELECT * FROM steps_logs ORDER BY dateEpochDay DESC")
+    suspend fun getAllStepsOnce(): List<StepsLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSteps(entry: StepsLogEntity): Long
+
+    @Query("DELETE FROM steps_logs WHERE dateEpochDay = :epochDay")
+    suspend fun deleteStepsForDay(epochDay: Long)
+
+    @Query("DELETE FROM steps_logs")
+    suspend fun clearStepsLogs()
 }
 
 @Dao
@@ -160,23 +310,64 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_plans ORDER BY id ASC")
     fun observeWorkoutPlans(): Flow<List<WorkoutPlanEntity>>
 
+    @Transaction
+    @Query("SELECT * FROM workout_plans ORDER BY id ASC")
+    fun observeRoutinesWithExercises(): Flow<List<RoutineWithExercises>>
+
+    @Transaction
+    @Query("SELECT * FROM workout_plans WHERE id = :planId LIMIT 1")
+    suspend fun getRoutineWithExercisesOnce(planId: Long): RoutineWithExercises?
+
+    @Query("SELECT * FROM workout_plans ORDER BY id ASC")
+    suspend fun getAllWorkoutPlansOnce(): List<WorkoutPlanEntity>
+
     @Query("SELECT COUNT(*) FROM workout_plans")
     suspend fun countWorkoutPlans(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWorkoutPlans(plans: List<WorkoutPlanEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertWorkoutPlan(plan: WorkoutPlanEntity): Long
+
+    @Update
+    suspend fun updateWorkoutPlan(plan: WorkoutPlanEntity)
 
     @Delete
     suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity)
+
+    @Insert
+    suspend fun insertRoutineExercise(item: RoutineExerciseEntity): Long
+
+    @Update
+    suspend fun updateRoutineExercise(item: RoutineExerciseEntity)
+
+    @Query("SELECT * FROM routine_exercise WHERE planId = :planId ORDER BY position ASC")
+    suspend fun getRoutineExercisesForPlanOnce(planId: Long): List<RoutineExerciseEntity>
+
+    @Query("SELECT * FROM routine_exercise WHERE exerciseId IS NULL")
+    suspend fun getUnlinkedRoutineExercisesOnce(): List<RoutineExerciseEntity>
+
+    @Query("SELECT COUNT(*) FROM routine_exercise WHERE planId = :planId")
+    suspend fun countRoutineExercisesForPlan(planId: Long): Int
+
+    @Query("DELETE FROM routine_exercise WHERE planId = :planId")
+    suspend fun deleteRoutineExercisesForPlan(planId: Long)
+
+    @Insert
+    suspend fun insertRoutineSets(sets: List<RoutineSetEntity>)
+
+    @Query("SELECT * FROM routine_set WHERE routineExerciseId = :routineExerciseId ORDER BY position ASC")
+    suspend fun getRoutineSetsForExerciseOnce(routineExerciseId: Long): List<RoutineSetEntity>
 
     @Query("SELECT * FROM workout_sessions ORDER BY dateEpochDay DESC, startedAt DESC")
     fun observeSessions(): Flow<List<WorkoutSessionEntity>>
 
     @Query("SELECT * FROM workout_sessions WHERE completedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
     fun observeActiveSession(): Flow<WorkoutSessionEntity?>
+
+    @Query("SELECT * FROM workout_sessions WHERE completedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun getActiveSessionOnce(): WorkoutSessionEntity?
 
     @Query("SELECT * FROM workout_sessions ORDER BY dateEpochDay DESC, startedAt DESC")
     suspend fun getAllSessionsOnce(): List<WorkoutSessionEntity>
@@ -190,6 +381,46 @@ interface WorkoutDao {
     @Delete
     suspend fun deleteSession(session: WorkoutSessionEntity)
 
+    @Transaction
+    @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY position ASC")
+    fun observeSessionExercisesWithSets(sessionId: Long): Flow<List<SessionExerciseWithSets>>
+
+    @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY position ASC")
+    suspend fun getSessionExercisesOnce(sessionId: Long): List<SessionExerciseEntity>
+
+    @Query("SELECT * FROM session_exercise WHERE id = :id LIMIT 1")
+    suspend fun getSessionExerciseById(id: Long): SessionExerciseEntity?
+
+    @Insert
+    suspend fun insertSessionExercise(item: SessionExerciseEntity): Long
+
+    @Update
+    suspend fun updateSessionExercise(item: SessionExerciseEntity)
+
+    @Delete
+    suspend fun deleteSessionExercise(item: SessionExerciseEntity)
+
+    @Query("SELECT * FROM session_set WHERE sessionExerciseId = :sessionExerciseId ORDER BY position ASC")
+    suspend fun getSessionSetsOnce(sessionExerciseId: Long): List<SessionSetEntity>
+
+    @Query("SELECT * FROM session_set WHERE id = :id LIMIT 1")
+    suspend fun getSessionSetById(id: Long): SessionSetEntity?
+
+    @Insert
+    suspend fun insertSessionSet(set: SessionSetEntity): Long
+
+    @Insert
+    suspend fun insertSessionSets(sets: List<SessionSetEntity>)
+
+    @Update
+    suspend fun updateSessionSet(set: SessionSetEntity)
+
+    @Delete
+    suspend fun deleteSessionSet(set: SessionSetEntity)
+
+    @Query("DELETE FROM session_set WHERE isCompleted = 0 AND sessionExerciseId IN (SELECT id FROM session_exercise WHERE sessionId = :sessionId)")
+    suspend fun deleteIncompleteSessionSets(sessionId: Long)
+
     @Query("SELECT * FROM workout_sets WHERE sessionId = :sessionId ORDER BY loggedAt ASC")
     fun observeSetsForSession(sessionId: Long): Flow<List<WorkoutSetEntity>>
 
@@ -198,6 +429,15 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId")
     suspend fun getSetsForExercise(exerciseId: Long): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_sets WHERE sessionSetId = :sessionSetId LIMIT 1")
+    suspend fun getSetBySessionSetId(sessionSetId: Long): WorkoutSetEntity?
+
+    @Query("DELETE FROM workout_sets WHERE sessionSetId = :sessionSetId")
+    suspend fun deleteSetBySessionSetId(sessionSetId: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSetIfAbsent(set: WorkoutSetEntity): Long
 
     @Query(
         """
@@ -230,6 +470,18 @@ interface WorkoutDao {
         deleteSetsForSession(session.id)
         deleteSession(session)
     }
+
+    @Query("DELETE FROM routine_set")
+    suspend fun clearRoutineSets()
+
+    @Query("DELETE FROM routine_exercise")
+    suspend fun clearRoutineExercises()
+
+    @Query("DELETE FROM session_set")
+    suspend fun clearSessionSets()
+
+    @Query("DELETE FROM session_exercise")
+    suspend fun clearSessionExercises()
 
     @Query("DELETE FROM workout_sets")
     suspend fun clearSets()
@@ -334,12 +586,47 @@ interface WellnessDao {
 
 @Dao
 interface ProductivityDao {
-    // Tasks
+    // Task Categories
+    @Query("SELECT * FROM task_categories ORDER BY position ASC, id ASC")
+    fun observeTaskCategories(): Flow<List<TaskCategoryEntity>>
+
+    @Query("SELECT * FROM task_categories ORDER BY position ASC, id ASC")
+    suspend fun getAllTaskCategoriesOnce(): List<TaskCategoryEntity>
+
+    @Query("SELECT COUNT(*) FROM task_categories")
+    suspend fun countTaskCategories(): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTaskCategory(category: TaskCategoryEntity): Long
+
+    @Update
+    suspend fun updateTaskCategory(category: TaskCategoryEntity)
+
+    @Query("UPDATE tasks SET categoryId = :newCategoryId WHERE categoryId = :oldCategoryId")
+    suspend fun reassignTaskCategory(oldCategoryId: Long, newCategoryId: Long?)
+
+    @Query("DELETE FROM task_categories WHERE id = :categoryId")
+    suspend fun deleteTaskCategoryById(categoryId: Long)
+
+    @Query("DELETE FROM task_categories WHERE isSystemSeed = 0")
+    suspend fun clearCustomTaskCategories()
+
+    // Tasks & Subtasks
     @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, createdAt DESC")
     fun observeTasks(): Flow<List<TaskEntity>>
 
+    @Transaction
+    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, createdAt DESC")
+    fun observeTasksWithDetails(): Flow<List<TaskWithDetails>>
+
     @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
     suspend fun getAllTasksOnce(): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    suspend fun getTaskByIdOnce(taskId: Long): TaskEntity?
+
+    @Query("SELECT * FROM tasks WHERE isCompleted = 0 AND reminderAtMillis IS NOT NULL")
+    suspend fun getPendingTasksWithRemindersOnce(): List<TaskEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity): Long
@@ -350,8 +637,45 @@ interface ProductivityDao {
     @Delete
     suspend fun deleteTask(task: TaskEntity)
 
+    @Query("DELETE FROM tasks WHERE id IN (:taskIds)")
+    suspend fun deleteTasksByIds(taskIds: List<Long>)
+
+    @Query("UPDATE tasks SET isCompleted = :completed, completedAt = :completedAt WHERE id IN (:taskIds)")
+    suspend fun setTasksCompletedByIds(taskIds: List<Long>, completed: Boolean, completedAt: Long?)
+
+    @Query("UPDATE tasks SET isFlagged = :flagged WHERE id IN (:taskIds)")
+    suspend fun setTasksFlaggedByIds(taskIds: List<Long>, flagged: Boolean)
+
+    @Query("UPDATE tasks SET categoryId = :categoryId WHERE id IN (:taskIds)")
+    suspend fun setTasksCategoryByIds(taskIds: List<Long>, categoryId: Long?)
+
     @Query("DELETE FROM tasks")
     suspend fun clearTasks()
+
+    // Task Subtasks
+    @Query("SELECT * FROM task_subtasks ORDER BY taskId ASC, position ASC, id ASC")
+    fun observeTaskSubTasks(): Flow<List<TaskSubTaskEntity>>
+
+    @Query("SELECT * FROM task_subtasks WHERE taskId = :taskId ORDER BY position ASC, id ASC")
+    suspend fun getSubTasksForTaskOnce(taskId: Long): List<TaskSubTaskEntity>
+
+    @Query("SELECT * FROM task_subtasks ORDER BY taskId ASC, position ASC, id ASC")
+    suspend fun getAllTaskSubTasksOnce(): List<TaskSubTaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTaskSubTask(subTask: TaskSubTaskEntity): Long
+
+    @Update
+    suspend fun updateTaskSubTask(subTask: TaskSubTaskEntity)
+
+    @Delete
+    suspend fun deleteTaskSubTask(subTask: TaskSubTaskEntity)
+
+    @Query("DELETE FROM task_subtasks WHERE taskId = :taskId")
+    suspend fun deleteTaskSubTasksForTask(taskId: Long)
+
+    @Query("DELETE FROM task_subtasks")
+    suspend fun clearTaskSubTasks()
 
     // Goals & Subtasks
     @Query("SELECT * FROM goals ORDER BY createdAt DESC")
