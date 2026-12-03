@@ -8,81 +8,130 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astra.app.data.model.ThemeMode
 
-// Semantic fitness & wellness accent palette
-val EmeraldPrimary = Color(0xFF14B8A6)
-val EmeraldBright = Color(0xFF2DD4BF)
-val EmeraldContainerDark = Color(0xFF0F3D37)
-val EmeraldContainerLight = Color(0xFFCCFBF1)
-
-val ProteinColor = Color(0xFF60A5FA)
-val CarbsColor = Color(0xFFFBBF24)
-val FatColor = Color(0xFFF472B6)
-val WaterColor = Color(0xFF38BDF8)
-val WorkoutColor = Color(0xFFA78BFA)
-val PrGoldColor = Color(0xFFF59E0B)
+object AstraSpacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val mdSm = 10.dp
+    val md = 14.dp
+    val lg = 16.dp
+    val xl = 18.dp
+    val xxl = 20.dp
+    val section = 28.dp
+}
 
 private val DarkColors = darkColorScheme(
-    primary = EmeraldBright,
-    onPrimary = Color(0xFF042F2E),
-    primaryContainer = EmeraldContainerDark,
-    onPrimaryContainer = Color(0xFF99F6E4),
-    secondary = WaterColor,
-    onSecondary = Color(0xFF082F49),
-    secondaryContainer = Color(0xFF0C4A6E),
-    onSecondaryContainer = Color(0xFFBAE6FD),
-    tertiary = WorkoutColor,
-    background = Color(0xFF0B1114),
-    onBackground = Color(0xFFECF3F6),
-    surface = Color(0xFF121A1E),
-    onSurface = Color(0xFFECF3F6),
-    surfaceVariant = Color(0xFF1B262C),
-    onSurfaceVariant = Color(0xFF9FB0B8),
-    outline = Color(0xFF2D3C44),
-    error = Color(0xFFF87171)
+    primary = AstraPrimary,
+    onPrimary = AstraOnPrimary,
+    primaryContainer = AstraPrimaryContainerDark,
+    onPrimaryContainer = Color(0xFFA7F3D0),
+    secondary = AstraSecondary,
+    onSecondary = Color(0xFF281800),
+    secondaryContainer = Color(0xFF2B2112),
+    onSecondaryContainer = Color(0xFFFFDDA8),
+    tertiary = AstraTertiary,
+    onTertiary = Color(0xFF1F1638),
+    tertiaryContainer = Color(0xFF211C33),
+    onTertiaryContainer = Color(0xFFE3DCFF),
+    background = AstraBackground,
+    onBackground = AstraOnBackground,
+    surface = AstraSurface,
+    onSurface = AstraOnBackground,
+    surfaceVariant = AstraSurfaceVariant,
+    onSurfaceVariant = AstraOnSurfaceVariant,
+    outline = AstraOutline,
+    error = Color(0xFFF87171),
+    onError = Color(0xFF2C0B0B)
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0D9488),
+    primary = Color(0xFF0E9F75),
     onPrimary = Color.White,
-    primaryContainer = EmeraldContainerLight,
-    onPrimaryContainer = Color(0xFF134E4A),
-    secondary = Color(0xFF0284C7),
+    primaryContainer = Color(0xFFD1FAE5),
+    onPrimaryContainer = Color(0xFF064E3B),
+    secondary = Color(0xFFD97706),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0F2FE),
-    onSecondaryContainer = Color(0xFF0C4A6E),
-    tertiary = Color(0xFF7C3AED),
-    background = Color(0xFFF6F9FA),
+    secondaryContainer = Color(0xFFFEF3C7),
+    onSecondaryContainer = Color(0xFF78350F),
+    tertiary = Color(0xFF6D28D9),
+    background = Color(0xFFF4F6F9),
     onBackground = Color(0xFF0F172A),
     surface = Color.White,
     onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFEAF0F3),
+    surfaceVariant = Color(0xFFE8ECF2),
     onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFCBD5E1),
+    outline = Color(0xFFD0D7E2),
     error = Color(0xFFDC2626)
 )
 
 private val AstraTypography = Typography(
-    headlineLarge = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 30.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.6).sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 28.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 24.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Normal
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Medium
+    )
 )
 
 @Composable
 fun AstraTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.DARK,
     content: @Composable () -> Unit
 ) {
     val useDark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.SYSTEM -> true // Dark-mode-first default matching the ASTRA design system
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
     }

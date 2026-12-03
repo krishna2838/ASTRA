@@ -15,9 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.PrimaryActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -193,12 +193,12 @@ fun OnboardingScreen(
         }
 
         // Live personalized preview card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            shape = RoundedCornerShape(18.dp),
+        BentoCard(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            cornerRadius = 20.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Your Personalized Daily Targets",
                     style = MaterialTheme.typography.titleMedium,
@@ -226,7 +226,8 @@ fun OnboardingScreen(
             }
         }
 
-        Button(
+        PrimaryActionButton(
+            text = if (existingProfile == null) "Launch ASTRA Dashboard" else "Save Updated Profile",
             onClick = {
                 onSave(
                     name,
@@ -240,16 +241,8 @@ fun OnboardingScreen(
                     goal
                 )
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(
-                text = if (existingProfile == null) "Launch ASTRA Dashboard" else "Save Updated Profile",
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(Modifier.height(16.dp))
     }
 }

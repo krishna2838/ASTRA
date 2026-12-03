@@ -524,8 +524,40 @@ class AstraRepository(private val db: AstraDatabase) {
         return isPr
     }
 
+    suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity? {
+        return workoutDao.getLastSetForExercise(exerciseId)
+    }
+
+    suspend fun updateWorkoutSet(set: WorkoutSetEntity) {
+        workoutDao.updateSet(set)
+    }
+
     suspend fun deleteWorkoutSet(set: WorkoutSetEntity) {
         workoutDao.deleteSet(set)
+    }
+
+    suspend fun saveWorkoutPlan(
+        name: String,
+        subtitle: String,
+        exerciseNames: List<String>,
+        isHomeFriendly: Boolean
+    ): Long {
+        val cleanNames = exerciseNames.map { it.trim() }.filter { it.isNotEmpty() }
+        val finalSubtitle = subtitle.trim().ifEmpty {
+            "${cleanNames.size} exercises"
+        }
+        return workoutDao.insertWorkoutPlan(
+            WorkoutPlanEntity(
+                name = name.trim().ifEmpty { "Custom Routine" },
+                subtitle = finalSubtitle,
+                exerciseNamesCsv = cleanNames.joinToString(", "),
+                isHomeFriendly = isHomeFriendly
+            )
+        )
+    }
+
+    suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity) {
+        workoutDao.deleteWorkoutPlan(plan)
     }
 
     suspend fun exportAllDataJson(): String {

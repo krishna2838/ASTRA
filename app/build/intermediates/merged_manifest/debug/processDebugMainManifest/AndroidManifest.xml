@@ -37,7 +37,6 @@
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_astra_launcher"
         android:supportsRtl="true"
-        android:testOnly="true"
         android:theme="@style/Theme.ASTRA" >
         <activity
             android:name="com.astra.app.MainActivity"

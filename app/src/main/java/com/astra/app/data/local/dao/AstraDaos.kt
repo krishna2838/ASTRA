@@ -166,6 +166,12 @@ interface WorkoutDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWorkoutPlans(plans: List<WorkoutPlanEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWorkoutPlan(plan: WorkoutPlanEntity): Long
+
+    @Delete
+    suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity)
+
     @Query("SELECT * FROM workout_sessions ORDER BY dateEpochDay DESC, startedAt DESC")
     fun observeSessions(): Flow<List<WorkoutSessionEntity>>
 
@@ -193,11 +199,25 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId")
     suspend fun getSetsForExercise(exerciseId: Long): List<WorkoutSetEntity>
 
+    @Query(
+        """
+        SELECT ws.* FROM workout_sets ws
+        INNER JOIN workout_sessions s ON ws.sessionId = s.id
+        WHERE ws.exerciseId = :exerciseId AND s.completedAt IS NOT NULL
+        ORDER BY s.completedAt DESC, ws.loggedAt DESC
+        LIMIT 1
+        """
+    )
+    suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity?
+
     @Query("SELECT * FROM workout_sets ORDER BY loggedAt DESC")
     suspend fun getAllSetsOnce(): List<WorkoutSetEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSet(set: WorkoutSetEntity): Long
+
+    @Update
+    suspend fun updateSet(set: WorkoutSetEntity)
 
     @Delete
     suspend fun deleteSet(set: WorkoutSetEntity)

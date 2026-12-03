@@ -406,7 +406,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun UsdaKeyDialog(
+fun UsdaKeyDialog(
     hasExistingKey: Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit

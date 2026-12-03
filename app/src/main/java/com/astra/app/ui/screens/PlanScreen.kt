@@ -32,9 +32,9 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.ProfileAvatarButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -96,13 +96,28 @@ fun PlanScreen(
     onAddQuickNote: (String) -> Unit,
     onTogglePinNote: (QuickNoteEntity) -> Unit,
     onDeleteQuickNote: (QuickNoteEntity) -> Unit,
+    onOpenProfile: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var section by rememberSaveable { mutableStateOf(PlanSection.TASKS_FOCUS) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("Life & Productivity", style = MaterialTheme.typography.headlineMedium)
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Plan",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                ProfileAvatarButton(
+                    name = state.profile?.name ?: "A",
+                    onClick = onOpenProfile
+                )
+            }
             Spacer(Modifier.height(10.dp))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 PlanSection.entries.forEachIndexed { idx, item ->
@@ -168,23 +183,20 @@ private fun TasksAndFocusContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Pomodoro Focus Timer Card
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (state.focusRunning) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                ),
+            BentoCard(
+                containerColor = if (state.focusRunning) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -281,7 +293,7 @@ private fun TasksAndFocusContent(
                 )
             }
         } else {
-            items(sortedTasks, key = { it.id }) { task ->
+            items(sortedTasks, key = { "task_${it.id}" }) { task ->
                 val dueLabel = task.dueEpochDay?.let { day ->
                     val today = LocalDate.now().toEpochDay()
                     when (day) {
@@ -291,17 +303,14 @@ private fun TasksAndFocusContent(
                     }
                 } ?: "No due date"
 
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleTask(task) }
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 14.dp,
+                    onClick = { onToggleTask(task) },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -347,7 +356,7 @@ private fun TasksAndFocusContent(
                 Spacer(Modifier.height(4.dp))
                 Text("Focus Session History", style = MaterialTheme.typography.titleMedium)
             }
-            items(state.focusSessions.take(8), key = { it.id }) { session ->
+            items(state.focusSessions.take(8), key = { "focus_${it.id}" }) { session ->
                 val dateStr = LocalDate.ofEpochDay(session.dateEpochDay)
                     .format(DateTimeFormatter.ofPattern("d MMM"))
                 Surface(
@@ -404,7 +413,7 @@ private fun GoalsContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -442,12 +451,11 @@ private fun GoalsContent(
                 val done = subTasks.count { it.isCompleted }
                 val progress = if (subTasks.isNotEmpty()) done.toFloat() / subTasks.size.toFloat() else 0f
 
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                BentoCard(
+                    cornerRadius = 20.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -581,7 +589,7 @@ private fun WeeklyPlannerContent(state: AstraUiState) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -606,14 +614,13 @@ private fun WeeklyPlannerContent(state: AstraUiState) {
             val dayTasks = state.tasks.filter { it.dueEpochDay == day }
             val habitsLabel = "${state.habitStats.count { it.completedToday && isToday }}/${state.habitStats.size} habits"
 
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                ),
+            BentoCard(
+                cornerRadius = 18.dp,
+                contentPadding = 14.dp,
+                containerColor = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -665,16 +672,16 @@ private fun BrainDumpContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            BentoCard(
+                cornerRadius = 20.dp,
+                contentPadding = 16.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
@@ -701,21 +708,18 @@ private fun BrainDumpContent(
         }
 
         items(state.quickNotes, key = { it.id }) { note ->
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (note.isPinned) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                ),
+            BentoCard(
+                cornerRadius = 18.dp,
+                contentPadding = 14.dp,
+                containerColor = if (note.isPinned) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

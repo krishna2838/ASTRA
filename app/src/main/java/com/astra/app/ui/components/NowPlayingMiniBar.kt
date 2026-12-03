@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.astra.app.media.NowPlayingState
+import com.astra.app.ui.theme.AstraNavBarBackground
+import com.astra.app.ui.theme.AstraOutline
 
 /**
  * Slim universal "Now Playing" mini-player bar pinned above the bottom navigation bar
@@ -48,8 +50,8 @@ fun NowPlayingMiniBar(
 ) {
     if (!nowPlaying.hasPermission) {
         Surface(
-            tonalElevation = 3.dp,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            tonalElevation = 0.dp,
+            color = AstraNavBarBackground,
             modifier = modifier.fillMaxWidth()
         ) {
             Row(
@@ -85,8 +87,8 @@ fun NowPlayingMiniBar(
     if (!nowPlaying.hasActiveSession) return
 
     Surface(
-        tonalElevation = 4.dp,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 0.dp,
+        color = AstraNavBarBackground,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(

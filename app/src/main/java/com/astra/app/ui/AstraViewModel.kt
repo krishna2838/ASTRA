@@ -769,6 +769,32 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun removeExerciseFromQueue(exerciseId: Long) {
+        plannedQueueFlow.value = plannedQueueFlow.value.filterNot { it.id == exerciseId }
+    }
+
+    suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity? =
+        repo.getLastSetForExercise(exerciseId)
+
+    fun saveWorkoutPlan(
+        name: String,
+        subtitle: String,
+        exerciseNames: List<String>,
+        isHomeFriendly: Boolean
+    ) {
+        viewModelScope.launch {
+            repo.saveWorkoutPlan(name, subtitle, exerciseNames, isHomeFriendly)
+            bannerFlow.value = "Routine \"$name\" saved"
+        }
+    }
+
+    fun deleteWorkoutPlan(plan: WorkoutPlanEntity) {
+        viewModelScope.launch {
+            repo.deleteWorkoutPlan(plan)
+            bannerFlow.value = "Routine deleted"
+        }
+    }
+
     fun logSet(
         exercise: ExerciseEntity,
         reps: Int,
@@ -796,6 +822,17 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateSet(set: WorkoutSetEntity, reps: Int, weightKg: Double) {
+        viewModelScope.launch {
+            repo.updateWorkoutSet(
+                set.copy(
+                    reps = reps.coerceAtLeast(1),
+                    weightKg = weightKg.coerceAtLeast(0.0)
+                )
+            )
+        }
+    }
+
     fun deleteSet(set: WorkoutSetEntity) {
         viewModelScope.launch { repo.deleteWorkoutSet(set) }
     }
@@ -807,6 +844,16 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             plannedQueueFlow.value = emptyList()
             stopRestTimer()
             bannerFlow.value = "Workout saved! Nice work."
+        }
+    }
+
+    fun discardActiveWorkout() {
+        val session = uiState.value.activeSession ?: return
+        viewModelScope.launch {
+            repo.deleteWorkoutSession(session)
+            plannedQueueFlow.value = emptyList()
+            stopRestTimer()
+            bannerFlow.value = "Workout discarded"
         }
     }
 

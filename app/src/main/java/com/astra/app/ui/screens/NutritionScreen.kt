@@ -41,7 +41,12 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.ui.components.BarcodeScannerDialog
+import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.FoodVisualThumbnail
+import com.astra.app.ui.components.MacroProgressBar
+import com.astra.app.ui.components.PillChip
+import com.astra.app.ui.components.ProfileAvatarButton
+import com.astra.app.ui.components.StatRing
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -103,8 +108,10 @@ fun NutritionScreen(
     onAnalyzeFoodPhoto: (ByteArray, String) -> Unit,
     onConfirmPhotoEstimate: (String, MealType, Int, Double, Double, Double) -> Unit,
     onDismissPhotoEstimate: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val profile = state.profile ?: return
     val targets = state.targets ?: return
     val context = LocalContext.current
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
@@ -145,49 +152,83 @@ fun NutritionScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Daily Calorie & Macro Summary Header
+        // Screen Header with Profile Avatar
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Nutrition", style = MaterialTheme.typography.headlineLarge)
+                    val rem = targets.calorieTarget - state.totalCalories
+                    Text(
+                        text = if (rem >= 0) "$rem kcal remaining of ${targets.calorieTarget}" else "${-rem} kcal over target",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (rem >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PillChip(
+                        text = "+ Recipe",
+                        leadingIcon = Icons.Default.BookmarkAdd,
+                        leadingTint = MaterialTheme.colorScheme.primary,
+                        onClick = { showCustomRecipeDialog = true }
+                    )
+                    ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
+                }
+            }
+        }
+
+        // Daily Calorie & Macro Bento Hero
+        item {
+            val pct = if (targets.calorieTarget > 0) {
+                ((state.totalCalories.toFloat() / targets.calorieTarget.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+            } else 0
+            val prog = if (targets.calorieTarget > 0) {
+                (state.totalCalories.toFloat() / targets.calorieTarget.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+
+            BentoCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 24.dp,
+                contentPadding = 18.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("Daily Food Diary", style = MaterialTheme.typography.headlineMedium)
-                            val rem = targets.calorieTarget - state.totalCalories
-                            Text(
-                                text = if (rem >= 0) "$rem kcal remaining of ${targets.calorieTarget}" else "${-rem} kcal over target",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (rem >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                            )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            MacroProgressBar("Protein", state.totalProteinG, targets.proteinTargetG, ProteinColor)
+                            MacroProgressBar("Carbs", state.totalCarbsG, targets.carbsTargetG, CarbsColor)
+                            MacroProgressBar("Fat", state.totalFatG, targets.fatTargetG, FatColor)
                         }
-                        OutlinedButton(onClick = { showCustomRecipeDialog = true }) {
-                            Icon(Icons.Default.BookmarkAdd, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("New Recipe")
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        MacroProgressBar("Protein", state.totalProteinG, targets.proteinTargetG, ProteinColor, Modifier.weight(1f))
-                        MacroProgressBar("Carbs", state.totalCarbsG, targets.carbsTargetG, CarbsColor, Modifier.weight(1f))
-                        MacroProgressBar("Fat", state.totalFatG, targets.fatTargetG, FatColor, Modifier.weight(1f))
+                        Spacer(Modifier.width(14.dp))
+                        StatRing(
+                            progress = prog,
+                            centerText = "$pct%",
+                            ringSize = 84.dp,
+                            strokeWidth = 8.dp
+                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         FilledTonalButton(
                             onClick = { showNaturalLanguageDialog = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -196,7 +237,8 @@ fun NutritionScreen(
                         FilledTonalButton(
                             onClick = { showPhotoSourceDialog = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -205,7 +247,8 @@ fun NutritionScreen(
                         FilledTonalButton(
                             onClick = { showBarcodeScanner = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -229,19 +272,19 @@ fun NutritionScreen(
 
         if (state.foodLogs.isEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
+                BentoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    cornerRadius = 20.dp,
+                    contentPadding = 16.dp
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Your food diary is empty for today", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "Tap + Add Food on any meal, scan a packaged barcode, or use Type/Voice (\"2 rotis and dal for lunch\").",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text("Your food diary is empty for today", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Tap + Add Food on any meal, scan a packaged barcode, or use Type/Voice (\"2 rotis and dal for lunch\").",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -251,12 +294,12 @@ fun NutritionScreen(
             val mealLogs = state.foodLogs.filter { it.mealType == mealType }
             val mealCalories = mealLogs.sumOf { it.calories }
 
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
+            BentoCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 22.dp,
+                contentPadding = 16.dp
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
