@@ -1,2 +1,4 @@
-12-03 22:27:47.233 28068 28083 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
-12-03 22:27:47.246 28068 28083 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-04 14:52:34.480 15948 15967 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-04 14:52:34.489  1117  1117 D RecentsView: onTaskRemoved: 347, not handling task stack changes
+12-04 14:52:34.489  1117  1117 D RecentsView: onTaskRemoved: 347, not handling task stack changes
+12-04 14:52:34.491 15948 15967 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)

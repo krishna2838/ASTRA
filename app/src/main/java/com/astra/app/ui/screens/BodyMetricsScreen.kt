@@ -34,13 +34,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.entity.WeightLogEntity
+import com.astra.app.data.model.MeasurementsMetric
+import com.astra.app.data.model.MeasurementsRange
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.MeasurementsScreen
 import com.astra.app.ui.components.WeightTrendChart
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun BodyMetricsScreen(
+    state: AstraUiState,
+    onSelectMetric: (MeasurementsMetric) -> Unit,
+    onSelectRange: (MeasurementsRange) -> Unit,
+    onShiftPeriod: (Int) -> Unit,
+    onLogWeight: (Double, String, Long, ByteArray?) -> Unit,
+    onUpdateWeight: (WeightLogEntity, Double, Long, String, ByteArray?, Boolean) -> Unit,
+    onDeleteWeight: (WeightLogEntity) -> Unit,
+    onLogSteps: (Long, Int) -> Unit,
+    onClearSteps: (Long) -> Unit,
+    onExportCsv: () -> String,
+    onEditProfile: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    MeasurementsScreen(
+        state = state,
+        onSelectMetric = onSelectMetric,
+        onSelectRange = onSelectRange,
+        onShiftPeriod = onShiftPeriod,
+        onLogWeight = onLogWeight,
+        onUpdateWeight = onUpdateWeight,
+        onDeleteWeight = onDeleteWeight,
+        onLogSteps = onLogSteps,
+        onClearSteps = onClearSteps,
+        onExportCsv = onExportCsv,
+        onEditProfile = onEditProfile,
+        modifier = modifier
+    )
+}
+
+@Composable
+@Suppress("unused")
+private fun LegacyBodyMetricsScreen(
     state: AstraUiState,
     onLogWeight: (Double, String) -> Unit,
     onDeleteWeight: (WeightLogEntity) -> Unit,

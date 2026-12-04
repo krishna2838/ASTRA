@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.astra.app.data.local.AstraDatabase
+import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
 import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.CustomFoodDraft
 import com.astra.app.data.model.MealType
@@ -180,6 +181,46 @@ class Migration7To8AndNutritionTest {
             val idB = repo.logExerciseEnergy(day2, "Workout A", 250, 45, originKey = "workout:42")
             assertEquals(idA, idB)
             assertEquals(1, db.nutritionDao().getAllExerciseEnergyOnce().size)
+
+            // Phase 07: Weight + Photo persistence, update without duplication, GoalHistory, and Steps (missing vs 0 vs 3200)
+            val jpegHeader = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0x00, 0x10)
+            val photoPath = com.astra.app.ui.components.AstraMediaHelper.saveWeightPhotoBytes(ctx, jpegHeader)!!
+            val wId1 = repo.logWeight(58.5, day1, "Initial", photoPath = photoPath)
+            val wId2 = repo.logWeight(59.0, day2, "Afternoon")
+            assertTrue(wId1 > 0 && wId2 > 0)
+            val allW = db.weightDao().getAllOnce()
+            assertEquals(2, allW.size)
+            val firstW = allW.first { it.id == wId1 }
+            assertEquals(photoPath, firstW.photoPath)
+            assertTrue(java.io.File(firstW.photoPath).exists())
+
+            repo.updateWeight(firstW, 58.7, day1, "Edited", newPhotoPath = "", clearPhoto = false)
+            assertEquals(2, db.weightDao().getAllOnce().size)
+            assertEquals(58.7, db.weightDao().getAllOnce().first { it.id == wId1 }.weightKg, 0.01)
+            assertEquals(photoPath, db.weightDao().getAllOnce().first { it.id == wId1 }.photoPath)
+
+            repo.logManualSteps(day2, 3200)
+            repo.logManualSteps(day1, 0)
+            val steps = db.nutritionDao().getAllStepsOnce()
+            assertEquals(2, steps.size)
+            assertEquals(3200, steps.first { it.dateEpochDay == day2 }.steps)
+            assertEquals(0, steps.first { it.dateEpochDay == day1 }.steps)
+            repo.clearStepsForDay(day1)
+            assertEquals(1, db.nutritionDao().getAllStepsOnce().size)
+
+            repo.saveNutritionGoalHistory(
+                NutritionGoalHistoryEntity(
+                    effectiveEpochDay = day2,
+                    calorieTarget = 2200,
+                    proteinTargetG = 140,
+                    carbsTargetG = 240,
+                    fatTargetG = 73,
+                    proteinPct = 25,
+                    carbsPct = 45,
+                    fatPct = 30
+                )
+            )
+            assertEquals(2200, db.nutritionDao().getAllNutritionGoalHistoryOnce().first().calorieTarget)
         } finally {
             db.close()
         }

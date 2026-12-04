@@ -44,7 +44,9 @@ import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.BarcodeLookupOutcome
+import com.astra.app.data.model.CaloriesChartMode
 import com.astra.app.data.model.CustomFoodDraft
+import com.astra.app.data.model.EffectiveNutritionGoals
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.GamificationCalculations
 import com.astra.app.data.model.GamificationSummary
@@ -52,8 +54,12 @@ import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HabitStats
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.MeasurementsMetric
+import com.astra.app.data.model.MeasurementsRange
 import com.astra.app.data.model.NutritionCalculations
+import com.astra.app.data.model.NutritionPeriodReport
 import com.astra.app.data.model.OnlineSearchOutcome
+import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.MealType
@@ -173,6 +179,14 @@ data class AstraUiState(
     val allExerciseEnergy: List<ExerciseEnergyEntity> = emptyList(),
     val nutritionGoalHistory: List<NutritionGoalHistoryEntity> = emptyList(),
     val stepsLogs: List<StepsLogEntity> = emptyList(),
+    val progressRangeOption: ReportRangeOption = ReportRangeOption.WEEK,
+    val progressStartEpochDay: Long = NutritionCalculations.weekWindowContaining(LocalDate.now().toEpochDay()).first,
+    val progressEndEpochDay: Long = NutritionCalculations.weekWindowContaining(LocalDate.now().toEpochDay()).second,
+    val caloriesChartMode: CaloriesChartMode = CaloriesChartMode.NET,
+    val nutritionPeriodReport: NutritionPeriodReport? = null,
+    val measurementsMetric: MeasurementsMetric = MeasurementsMetric.WEIGHT,
+    val measurementsRange: MeasurementsRange = MeasurementsRange.ONE_WEEK,
+    val measurementsAnchorEpochDay: Long = LocalDate.now().toEpochDay(),
     val pendingParsedMeal: ParsedMealResult? = null,
     val pendingPhotoEstimate: PhotoFoodEstimate? = null,
     val aiWeeklyInsights: List<String> = emptyList(),
@@ -186,8 +200,10 @@ data class AstraUiState(
     val totalFatG: Double get() = ((foodLogs.sumOf { it.fatG }) * 10.0).roundToInt() / 10.0
     val totalWaterMl: Int get() = waterLogs.sumOf { it.amountMl }
     val foodLoggingStreak: Int get() = NutritionCalculations.computeFoodLoggingStreak(allFoodLogs)
+    val effectiveDayGoals: EffectiveNutritionGoals
+        get() = NutritionCalculations.effectiveGoalsForDay(selectedEpochDay, nutritionGoalHistory, targets)
     val effectiveDayCalorieGoal: Int
-        get() = NutritionCalculations.effectiveGoalForDay(selectedEpochDay, nutritionGoalHistory, targets).first
+        get() = effectiveDayGoals.calorieTarget
     val moodForSelectedDay: MoodLogEntity? get() = moodLogs.firstOrNull { it.dateEpochDay == selectedEpochDay }
     val sleepForSelectedDay: SleepLogEntity? get() = sleepLogs.firstOrNull { it.dateEpochDay == selectedEpochDay }
 }
@@ -283,7 +299,16 @@ private data class NutritionSearchSlice(
     val exerciseForDay: List<ExerciseEnergyEntity>,
     val allExercise: List<ExerciseEnergyEntity>,
     val goalHistory: List<NutritionGoalHistoryEntity>,
-    val stepsLogs: List<StepsLogEntity>
+    val stepsLogs: List<StepsLogEntity>,
+    val progressRangeOption: ReportRangeOption,
+    val progressStartEpochDay: Long,
+    val progressEndEpochDay: Long,
+    val caloriesChartMode: CaloriesChartMode,
+    val rangeFoodLogs: List<FoodLogEntity>,
+    val rangeExerciseLogs: List<ExerciseEnergyEntity>,
+    val measurementsMetric: MeasurementsMetric,
+    val measurementsRange: MeasurementsRange,
+    val measurementsAnchorEpochDay: Long
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -326,6 +351,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val parsedMealFlow = MutableStateFlow<ParsedMealResult?>(null)
     private val photoEstimateFlow = MutableStateFlow<PhotoFoodEstimate?>(null)
     private val aiWeeklyInsightsFlow = MutableStateFlow<List<String>>(emptyList())
+    private val progressAnchorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
+    private val progressRangeOptionFlow = MutableStateFlow(ReportRangeOption.WEEK)
+    private val caloriesChartModeFlow = MutableStateFlow(CaloriesChartMode.NET)
+    private val measurementsMetricFlow = MutableStateFlow(MeasurementsMetric.WEIGHT)
+    private val measurementsRangeFlow = MutableStateFlow(MeasurementsRange.ONE_WEEK)
+    private val measurementsAnchorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
     private val quickAddDedupMap = mutableMapOf<String, Long>()
 
     private var timerJob: Job? = null
@@ -370,6 +401,37 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val exerciseEnergyForDay = selectedDayFlow.flatMapLatest { day ->
         repo.observeExerciseEnergyForDay(day)
     }
+
+    private val progressBoundsFlow = combine(
+        progressAnchorEpochDayFlow,
+        progressRangeOptionFlow
+    ) { anchor, option ->
+        when (option) {
+            ReportRangeOption.WEEK -> {
+                val (s, e) = NutritionCalculations.weekWindowContaining(anchor)
+                Triple(option, s, e)
+            }
+            ReportRangeOption.TWO_WEEKS -> Triple(option, anchor - 13L, anchor)
+            ReportRangeOption.MONTH -> Triple(option, anchor - 29L, anchor)
+            ReportRangeOption.DAY -> Triple(option, anchor, anchor)
+        }
+    }
+
+    private val progressRangeLogsFlow = progressBoundsFlow.flatMapLatest { (option, start, end) ->
+        combine(
+            repo.observeFoodLogsInRange(start, end),
+            repo.observeExerciseEnergyInRange(start, end),
+            caloriesChartModeFlow
+        ) { foods, ex, mode ->
+            listOf(option, start, end, mode, foods, ex)
+        }
+    }
+
+    private val measurementsStateFlow = combine(
+        measurementsMetricFlow,
+        measurementsRangeFlow,
+        measurementsAnchorEpochDayFlow
+    ) { m, r, a -> Triple(m, r, a) }
 
     private val activeSessionSets = repo.activeSession.flatMapLatest { session ->
         if (session == null) flowOf(emptyList()) else repo.observeSetsForSession(session.id)
@@ -548,7 +610,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         exerciseEnergyForDay,
         repo.allExerciseEnergy,
         repo.nutritionGoalHistory,
-        repo.allStepsLogs
+        repo.allStepsLogs,
+        progressRangeLogsFlow,
+        measurementsStateFlow
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         arrayOf(
@@ -557,7 +621,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             values[2] as List<ExerciseEnergyEntity>,
             values[3] as List<ExerciseEnergyEntity>,
             values[4] as List<NutritionGoalHistoryEntity>,
-            values[5] as List<StepsLogEntity>
+            values[5] as List<StepsLogEntity>,
+            values[6] as List<Any>,
+            values[7] as Triple<MeasurementsMetric, MeasurementsRange, Long>
         )
     }
 
@@ -575,6 +641,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         @Suppress("UNCHECKED_CAST")
         val meta = values[8] as Array<Any>
         @Suppress("UNCHECKED_CAST")
+        val pRangeList = meta[6] as List<Any>
+        @Suppress("UNCHECKED_CAST")
+        val mTriple = meta[7] as Triple<MeasurementsMetric, MeasurementsRange, Long>
+        @Suppress("UNCHECKED_CAST")
         NutritionSearchSlice(
             onlineResults = values[0] as List<FoodItemEntity>,
             searching = values[1] as Boolean,
@@ -589,7 +659,16 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             exerciseForDay = meta[2] as List<ExerciseEnergyEntity>,
             allExercise = meta[3] as List<ExerciseEnergyEntity>,
             goalHistory = meta[4] as List<NutritionGoalHistoryEntity>,
-            stepsLogs = meta[5] as List<StepsLogEntity>
+            stepsLogs = meta[5] as List<StepsLogEntity>,
+            progressRangeOption = pRangeList[0] as ReportRangeOption,
+            progressStartEpochDay = pRangeList[1] as Long,
+            progressEndEpochDay = pRangeList[2] as Long,
+            caloriesChartMode = pRangeList[3] as CaloriesChartMode,
+            rangeFoodLogs = pRangeList[4] as List<FoodLogEntity>,
+            rangeExerciseLogs = pRangeList[5] as List<ExerciseEnergyEntity>,
+            measurementsMetric = mTriple.first,
+            measurementsRange = mTriple.second,
+            measurementsAnchorEpochDay = mTriple.third
         )
     }
 
@@ -652,6 +731,15 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             moodLogs = wellness.moodLogs,
             habits = wellness.habits,
             habitLogs = wellness.habitLogs
+        )
+        val nutritionPeriodReport = NutritionCalculations.computePeriodReport(
+            startEpochDay = nutSearch.progressStartEpochDay,
+            endEpochDay = nutSearch.progressEndEpochDay,
+            todayEpochDay = today,
+            allFoodLogs = nutSearch.rangeFoodLogs,
+            allExerciseLogs = nutSearch.rangeExerciseLogs,
+            goalHistory = nutSearch.goalHistory,
+            fallbackTargets = targets
         )
         val gamification = GamificationCalculations.computeSummary(
             workoutSessions = workout.sessions,
@@ -741,6 +829,14 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             allExerciseEnergy = nutSearch.allExercise,
             nutritionGoalHistory = nutSearch.goalHistory,
             stepsLogs = nutSearch.stepsLogs,
+            progressRangeOption = nutSearch.progressRangeOption,
+            progressStartEpochDay = nutSearch.progressStartEpochDay,
+            progressEndEpochDay = nutSearch.progressEndEpochDay,
+            caloriesChartMode = nutSearch.caloriesChartMode,
+            nutritionPeriodReport = nutritionPeriodReport,
+            measurementsMetric = nutSearch.measurementsMetric,
+            measurementsRange = nutSearch.measurementsRange,
+            measurementsAnchorEpochDay = nutSearch.measurementsAnchorEpochDay,
             pendingParsedMeal = ai.parsedMeal,
             pendingPhotoEstimate = ai.photoEstimate,
             aiWeeklyInsights = ai.weeklyInsights,
@@ -833,15 +929,158 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun logWeight(weightKg: Double, note: String = "", epochDay: Long = selectedDayFlow.value) {
+    fun logWeight(
+        weightKg: Double,
+        note: String = "",
+        epochDay: Long = selectedDayFlow.value,
+        photoBytes: ByteArray? = null
+    ) {
         viewModelScope.launch {
-            repo.logWeight(weightKg, epochDay, note)
+            val savedPath = photoBytes?.let {
+                AstraMediaHelper.saveWeightPhotoBytes(getApplication(), it)
+            }.orEmpty()
+            repo.logWeight(weightKg, epochDay, note, savedPath)
             bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
+        }
+    }
+
+    fun updateWeightEntry(
+        existing: WeightLogEntity,
+        weightKg: Double,
+        epochDay: Long,
+        note: String,
+        newPhotoBytes: ByteArray? = null,
+        clearPhoto: Boolean = false
+    ) {
+        viewModelScope.launch {
+            val newPath = newPhotoBytes?.let {
+                AstraMediaHelper.saveWeightPhotoBytes(getApplication(), it)
+            }.orEmpty()
+            repo.updateWeight(existing, weightKg, epochDay, note, newPath, clearPhoto)
+            bannerFlow.value = "Updated weight entry (${String.format("%.1f", weightKg)} kg)"
         }
     }
 
     fun deleteWeight(log: WeightLogEntity) {
         viewModelScope.launch { repo.deleteWeight(log) }
+    }
+
+    fun shiftProgressPeriod(delta: Int) {
+        val step = when (progressRangeOptionFlow.value) {
+            ReportRangeOption.WEEK -> 7L
+            ReportRangeOption.TWO_WEEKS -> 14L
+            ReportRangeOption.MONTH -> 30L
+            ReportRangeOption.DAY -> 1L
+        }
+        progressAnchorEpochDayFlow.value += (delta * step)
+    }
+
+    fun setProgressRangeOption(option: ReportRangeOption) {
+        progressRangeOptionFlow.value = option
+    }
+
+    fun selectProgressWeekContaining(epochDay: Long) {
+        progressAnchorEpochDayFlow.value = epochDay
+    }
+
+    fun setCaloriesChartMode(mode: CaloriesChartMode) {
+        caloriesChartModeFlow.value = mode
+    }
+
+    fun saveNutritionGoalForDay(
+        effectiveEpochDay: Long,
+        calorieTarget: Int,
+        carbsPct: Int,
+        fatPct: Int,
+        proteinPct: Int,
+        fiberTargetG: Double? = null,
+        sugarTargetG: Double? = null,
+        sodiumTargetMg: Int? = null,
+        saturatedFatTargetG: Double? = null,
+        cholesterolTargetMg: Double? = null
+    ) {
+        val safeKcal = calorieTarget.coerceIn(800, 10_000)
+        val totalPct = (carbsPct + fatPct + proteinPct).coerceAtLeast(1)
+        val normC = ((carbsPct.toDouble() / totalPct) * 100.0).roundToInt()
+        val normF = ((fatPct.toDouble() / totalPct) * 100.0).roundToInt()
+        val normP = (100 - normC - normF).coerceAtLeast(0)
+        val cG = ((safeKcal * (normC / 100.0)) / 4.0).roundToInt()
+        val fG = ((safeKcal * (normF / 100.0)) / 9.0).roundToInt()
+        val pG = ((safeKcal * (normP / 100.0)) / 4.0).roundToInt()
+        viewModelScope.launch {
+            repo.saveNutritionGoalHistory(
+                NutritionGoalHistoryEntity(
+                    effectiveEpochDay = effectiveEpochDay,
+                    calorieTarget = safeKcal,
+                    proteinTargetG = pG,
+                    carbsTargetG = cG,
+                    fatTargetG = fG,
+                    proteinPct = normP,
+                    carbsPct = normC,
+                    fatPct = normF,
+                    fiberTargetG = fiberTargetG,
+                    sugarTargetG = sugarTargetG,
+                    sodiumTargetMg = sodiumTargetMg,
+                    saturatedFatTargetG = saturatedFatTargetG,
+                    cholesterolTargetMg = cholesterolTargetMg,
+                    isEstimate = 0
+                )
+            )
+            bannerFlow.value = "Saved goal ($safeKcal kcal from ${LocalDate.ofEpochDay(effectiveEpochDay)})"
+        }
+    }
+
+    fun setMeasurementsMetric(metric: MeasurementsMetric) {
+        measurementsMetricFlow.value = metric
+    }
+
+    fun setMeasurementsRange(range: MeasurementsRange) {
+        measurementsRangeFlow.value = range
+    }
+
+    fun shiftMeasurementsPeriod(delta: Int) {
+        val step = measurementsRangeFlow.value.days?.toLong() ?: 30L
+        measurementsAnchorEpochDayFlow.value += (delta * step)
+    }
+
+    fun logManualSteps(epochDay: Long, steps: Int) {
+        viewModelScope.launch {
+            repo.logManualSteps(epochDay, steps)
+            bannerFlow.value = "Saved $steps steps for ${LocalDate.ofEpochDay(epochDay)}"
+        }
+    }
+
+    fun clearStepsForDay(epochDay: Long) {
+        viewModelScope.launch {
+            repo.clearStepsForDay(epochDay)
+            bannerFlow.value = "Cleared steps for ${LocalDate.ofEpochDay(epochDay)}"
+        }
+    }
+
+    fun exportNutritionProgressCsv(): String {
+        val state = uiState.value
+        val report = state.nutritionPeriodReport ?: return ""
+        return NutritionCalculations.buildNutritionProgressCsv(report, state.caloriesChartMode)
+    }
+
+    fun exportMeasurementsCsv(): String {
+        val state = uiState.value
+        val end = state.measurementsAnchorEpochDay
+        val start = when (val days = state.measurementsRange.days) {
+            null -> {
+                val minW = state.rawWeights.minOfOrNull { it.dateEpochDay }
+                val minS = state.stepsLogs.minOfOrNull { it.dateEpochDay }
+                listOfNotNull(minW, minS, end - 29L).minOrNull() ?: (end - 29L)
+            }
+            else -> end - (days.toLong() - 1L)
+        }
+        return NutritionCalculations.buildMeasurementsCsv(
+            metric = state.measurementsMetric,
+            startEpochDay = start,
+            endEpochDay = end,
+            weights = state.rawWeights,
+            stepsLogs = state.stepsLogs
+        )
     }
 
     fun logFoodItem(
@@ -2153,6 +2392,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             com.astra.app.ui.components.AstraMediaHelper.clearCachedMedia(app)
             HydrationReminderWorker.cancel(app)
             WindDownReminderWorker.cancel(app)
+            val today = LocalDate.now().toEpochDay()
+            progressAnchorEpochDayFlow.value = today
+            progressRangeOptionFlow.value = ReportRangeOption.WEEK
+            caloriesChartModeFlow.value = CaloriesChartMode.NET
+            measurementsMetricFlow.value = MeasurementsMetric.WEIGHT
+            measurementsRangeFlow.value = MeasurementsRange.ONE_WEEK
+            measurementsAnchorEpochDayFlow.value = today
             repo.wipeAllUserData()
             persistThemePref(ThemeMode.LIGHT)
             WidgetPrefs.clearAll(app)

@@ -31,6 +31,8 @@ public class WeightDao_Impl(
   private val __insertAdapterOfWeightLogEntity: EntityInsertAdapter<WeightLogEntity>
 
   private val __deleteAdapterOfWeightLogEntity: EntityDeleteOrUpdateAdapter<WeightLogEntity>
+
+  private val __updateAdapterOfWeightLogEntity: EntityDeleteOrUpdateAdapter<WeightLogEntity>
   init {
     this.__db = __db
     this.__insertAdapterOfWeightLogEntity = object : EntityInsertAdapter<WeightLogEntity>() {
@@ -52,6 +54,19 @@ public class WeightDao_Impl(
         statement.bindLong(1, entity.id)
       }
     }
+    this.__updateAdapterOfWeightLogEntity = object : EntityDeleteOrUpdateAdapter<WeightLogEntity>() {
+      protected override fun createQuery(): String = "UPDATE OR ABORT `weight_logs` SET `id` = ?,`dateEpochDay` = ?,`weightKg` = ?,`note` = ?,`photoPath` = ?,`loggedAt` = ? WHERE `id` = ?"
+
+      protected override fun bind(statement: SQLiteStatement, entity: WeightLogEntity) {
+        statement.bindLong(1, entity.id)
+        statement.bindLong(2, entity.dateEpochDay)
+        statement.bindDouble(3, entity.weightKg)
+        statement.bindText(4, entity.note)
+        statement.bindText(5, entity.photoPath)
+        statement.bindLong(6, entity.loggedAt)
+        statement.bindLong(7, entity.id)
+      }
+    }
   }
 
   public override suspend fun insertWeight(log: WeightLogEntity): Long = performSuspending(__db, false, true) { _connection ->
@@ -61,6 +76,10 @@ public class WeightDao_Impl(
 
   public override suspend fun deleteWeight(log: WeightLogEntity): Unit = performSuspending(__db, false, true) { _connection ->
     __deleteAdapterOfWeightLogEntity.handle(_connection, log)
+  }
+
+  public override suspend fun updateWeight(log: WeightLogEntity): Unit = performSuspending(__db, false, true) { _connection ->
+    __updateAdapterOfWeightLogEntity.handle(_connection, log)
   }
 
   public override fun observeAllWeights(): Flow<List<WeightLogEntity>> {

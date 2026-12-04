@@ -1,15 +1,27 @@
 [
     {
-        "merged": "com.astra.app-debug-63:/xml_widget_planner_schedule_info.xml.flat",
-        "source": "com.astra.app-main-65:/xml/widget_planner_schedule_info.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/xml_widget_planner_list_info.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/widget_planner_list_info.xml"
+    },
+    {
+        "merged": "com.astra.app-debug-63:/xml_file_paths.xml.flat",
+        "source": "com.astra.app-main-65:/xml/file_paths.xml"
+    },
+    {
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/xml_widget_planner_quick_info.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/widget_planner_quick_info.xml"
     },
     {
         "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/xml_astra_quick_widget_info.xml.flat",
         "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/astra_quick_widget_info.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/layout_widget_planner_list.xml.flat",
-        "source": "com.astra.app-main-65:/layout/widget_planner_list.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/layout_widget_planner_monthly.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/layout/widget_planner_monthly.xml"
+    },
+    {
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/layout_widget_planner_list.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/layout/widget_planner_list.xml"
     },
     {
         "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/drawable_widget_bg.xml.flat",
@@ -20,16 +32,12 @@
         "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/drawable/ic_astra_launcher.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/xml_widget_planner_quick_info.xml.flat",
-        "source": "com.astra.app-main-65:/xml/widget_planner_quick_info.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/xml_widget_planner_schedule_info.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/widget_planner_schedule_info.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/layout_widget_planner_quick.xml.flat",
-        "source": "com.astra.app-main-65:/layout/widget_planner_quick.xml"
-    },
-    {
-        "merged": "com.astra.app-debug-63:/xml_widget_planner_monthly_info.xml.flat",
-        "source": "com.astra.app-main-65:/xml/widget_planner_monthly_info.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/drawable_widget_bg_dark.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/drawable/widget_bg_dark.xml"
     },
     {
         "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/drawable-night_widget_bg.xml.flat",
@@ -40,27 +48,23 @@
         "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/file_paths.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/layout_widget_planner_monthly.xml.flat",
-        "source": "com.astra.app-main-65:/layout/widget_planner_monthly.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/drawable_widget_chip_bg.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/drawable/widget_chip_bg.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/drawable_widget_bg_dark.xml.flat",
-        "source": "com.astra.app-main-65:/drawable/widget_bg_dark.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/layout_widget_planner_quick.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/layout/widget_planner_quick.xml"
     },
     {
         "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/layout_widget_astra_quick.xml.flat",
         "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/layout/widget_astra_quick.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/xml_widget_planner_list_info.xml.flat",
-        "source": "com.astra.app-main-65:/xml/widget_planner_list_info.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/xml_widget_planner_monthly_info.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/xml/widget_planner_monthly_info.xml"
     },
     {
-        "merged": "com.astra.app-debug-63:/layout_widget_planner_schedule.xml.flat",
-        "source": "com.astra.app-main-65:/layout/widget_planner_schedule.xml"
-    },
-    {
-        "merged": "com.astra.app-debug-63:/drawable_widget_chip_bg.xml.flat",
-        "source": "com.astra.app-main-65:/drawable/widget_chip_bg.xml"
+        "merged": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-debug-63:/layout_widget_planner_schedule.xml.flat",
+        "source": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-main-65:/layout/widget_planner_schedule.xml"
     }
 ]

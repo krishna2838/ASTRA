@@ -58,6 +58,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
@@ -74,6 +75,7 @@ import com.astra.app.ui.screens.DashboardScreen
 import com.astra.app.ui.screens.GamificationScreen
 import com.astra.app.ui.screens.LogWorkoutScreen
 import com.astra.app.ui.screens.NutritionScreen
+import com.astra.app.ui.screens.NutritionSubSection
 import com.astra.app.ui.screens.OnboardingScreen
 import com.astra.app.ui.screens.PlanScreen
 import com.astra.app.ui.screens.ProfileScreen
@@ -175,6 +177,9 @@ private fun AstraRoot(
     val uiScope = androidx.compose.runtime.rememberCoroutineScope()
     var currentTab by rememberSaveable { mutableStateOf(initialTab) }
     var secondaryScreen by rememberSaveable { mutableStateOf<SecondaryScreen?>(null) }
+    var secondaryReturnToRoot by rememberSaveable { mutableStateOf(false) }
+    var nutritionSubSectionName by rememberSaveable { mutableStateOf(NutritionSubSection.TODAY.name) }
+    var nutritionProgressTabName by rememberSaveable { mutableStateOf(ProgressSubTab.OVERVIEW.name) }
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var isWorkoutLoggerExpanded by rememberSaveable { mutableStateOf(false) }
     var showWorkoutMusicSheet by rememberSaveable { mutableStateOf(false) }
@@ -201,7 +206,8 @@ private fun AstraRoot(
                 secondaryScreen == SecondaryScreen.WEEKLY_REPORT ||
                 secondaryScreen == SecondaryScreen.BADGES ||
                 secondaryScreen == SecondaryScreen.CHANGELOG -> {
-                secondaryScreen = SecondaryScreen.PROFILE
+                secondaryScreen = if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
+                if (secondaryReturnToRoot) secondaryReturnToRoot = false
             }
             else -> secondaryScreen = null
         }
@@ -407,10 +413,22 @@ private fun AstraRoot(
                             state = state,
                             onBack = { secondaryScreen = null },
                             onEditProfile = { editingProfile = true },
-                            onOpenBodyMetrics = { secondaryScreen = SecondaryScreen.BODY_METRICS },
-                            onOpenWeeklyReport = { secondaryScreen = SecondaryScreen.WEEKLY_REPORT },
-                            onOpenBadges = { secondaryScreen = SecondaryScreen.BADGES },
-                            onOpenChangelog = { secondaryScreen = SecondaryScreen.CHANGELOG },
+                            onOpenBodyMetrics = {
+                                secondaryReturnToRoot = false
+                                secondaryScreen = SecondaryScreen.BODY_METRICS
+                            },
+                            onOpenWeeklyReport = {
+                                secondaryReturnToRoot = false
+                                secondaryScreen = SecondaryScreen.WEEKLY_REPORT
+                            },
+                            onOpenBadges = {
+                                secondaryReturnToRoot = false
+                                secondaryScreen = SecondaryScreen.BADGES
+                            },
+                            onOpenChangelog = {
+                                secondaryReturnToRoot = false
+                                secondaryScreen = SecondaryScreen.CHANGELOG
+                            },
                             onThemeModeChange = viewModel::setThemeMode,
                             onToggleHydrationReminders = viewModel::toggleHydrationReminders,
                             onToggleWindDownReminders = { enabled ->
@@ -448,9 +466,10 @@ private fun AstraRoot(
                                             SecondaryScreen.BODY_METRICS,
                                             SecondaryScreen.WEEKLY_REPORT,
                                             SecondaryScreen.BADGES,
-                                            SecondaryScreen.CHANGELOG -> SecondaryScreen.PROFILE
+                                            SecondaryScreen.CHANGELOG -> if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
                                             else -> null
                                         }
+                                        if (secondaryScreen == null) secondaryReturnToRoot = false
                                     }
                                 )
                                 Text(
@@ -471,8 +490,15 @@ private fun AstraRoot(
                                 )
                                 SecondaryScreen.BODY_METRICS -> BodyMetricsScreen(
                                     state = state,
-                                    onLogWeight = viewModel::logWeight,
+                                    onSelectMetric = viewModel::setMeasurementsMetric,
+                                    onSelectRange = viewModel::setMeasurementsRange,
+                                    onShiftPeriod = viewModel::shiftMeasurementsPeriod,
+                                    onLogWeight = { kg, note, day, bytes -> viewModel.logWeight(kg, note, day, bytes) },
+                                    onUpdateWeight = viewModel::updateWeightEntry,
                                     onDeleteWeight = viewModel::deleteWeight,
+                                    onLogSteps = viewModel::logManualSteps,
+                                    onClearSteps = viewModel::clearStepsForDay,
+                                    onExportCsv = viewModel::exportMeasurementsCsv,
                                     onEditProfile = { editingProfile = true }
                                 )
                                 SecondaryScreen.WEEKLY_REPORT -> WeeklyReportScreen(
@@ -515,6 +541,10 @@ private fun AstraRoot(
                             )
                             AstraTab.NUTRITION -> NutritionScreen(
                                 state = state,
+                                selectedSubSection = NutritionSubSection.entries.firstOrNull { it.name == nutritionSubSectionName } ?: NutritionSubSection.TODAY,
+                                onSelectSubSection = { nutritionSubSectionName = it.name },
+                                selectedProgressTab = ProgressSubTab.entries.firstOrNull { it.name == nutritionProgressTabName } ?: ProgressSubTab.OVERVIEW,
+                                onSelectProgressTab = { nutritionProgressTabName = it.name },
                                 onSelectEpochDay = viewModel::selectEpochDay,
                                 onShiftDay = viewModel::shiftSelectedDay,
                                 onLogFoodItem = viewModel::logFoodItem,
@@ -550,9 +580,24 @@ private fun AstraRoot(
                                 onLogExerciseEnergy = viewModel::logExerciseEnergy,
                                 onDeleteExerciseEnergy = viewModel::deleteExerciseEnergy,
                                 onNavigateToWorkouts = { currentTab = AstraTab.WORKOUTS },
-                                onOpenWeeklyReport = { secondaryScreen = SecondaryScreen.WEEKLY_REPORT },
-                                onOpenBodyMetrics = { secondaryScreen = SecondaryScreen.BODY_METRICS },
-                                onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
+                                onOpenWeeklyReport = {
+                                    secondaryReturnToRoot = true
+                                    secondaryScreen = SecondaryScreen.WEEKLY_REPORT
+                                },
+                                onOpenBodyMetrics = { metric ->
+                                    viewModel.setMeasurementsMetric(metric)
+                                    secondaryReturnToRoot = true
+                                    secondaryScreen = SecondaryScreen.BODY_METRICS
+                                },
+                                onShiftProgressPeriod = viewModel::shiftProgressPeriod,
+                                onSelectProgressRangeOption = viewModel::setProgressRangeOption,
+                                onSetCaloriesChartMode = viewModel::setCaloriesChartMode,
+                                onSaveNutritionGoalForDay = viewModel::saveNutritionGoalForDay,
+                                onExportProgressCsv = viewModel::exportNutritionProgressCsv,
+                                onOpenProfile = {
+                                    secondaryReturnToRoot = false
+                                    secondaryScreen = SecondaryScreen.PROFILE
+                                },
                                 modifier = contentModifier
                             )
                             AstraTab.WORKOUTS -> WorkoutsScreen(

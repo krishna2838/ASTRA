@@ -1,2 +1,2 @@
-12-03 22:27:46.675 28068 28083 I TestRunner: started: widgetPrefsPersistAndConsumePendingPinPerWidgetId(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
-12-03 22:27:46.679 28068 28083 I TestRunner: finished: widgetPrefsPersistAndConsumePendingPinPerWidgetId(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-04 14:52:27.511 15948 15967 I TestRunner: started: widgetPrefsPersistAndConsumePendingPinPerWidgetId(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-04 14:52:27.513 15948 15967 I TestRunner: finished: widgetPrefsPersistAndConsumePendingPinPerWidgetId(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)

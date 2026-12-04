@@ -1,2 +1,3 @@
-12-03 22:27:47.248 28068 28083 I TestRunner: started: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
-12-03 22:27:47.250 28068 28083 I TestRunner: finished: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
+12-04 14:52:34.499 15948 15967 I TestRunner: started: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
+12-04 14:52:34.499  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-04 14:52:34.502 15948 15967 I TestRunner: finished: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)

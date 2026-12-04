@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.ThemeResolutionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T16:57:38.886Z" hostname="Mac.bwrouter" time="0.006">
+<testsuite name="com.astra.app.ThemeResolutionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:22:20.336Z" hostname="Mac.bwrouter" time="0.006">
   <properties/>
   <testcase name="newUserProfileDefaultsToLightTheme" classname="com.astra.app.ThemeResolutionTest" time="0.0"/>
   <testcase name="lightAndDarkTokenPairsMeetAccessibilityContrast" classname="com.astra.app.ThemeResolutionTest" time="0.006"/>

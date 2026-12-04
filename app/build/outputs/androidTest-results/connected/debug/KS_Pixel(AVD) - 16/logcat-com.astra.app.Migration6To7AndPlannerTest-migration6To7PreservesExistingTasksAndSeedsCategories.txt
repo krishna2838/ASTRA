@@ -1,3 +1,5 @@
-12-03 22:27:46.362 28068 28083 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
-12-03 22:27:46.365 28068 28082 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-03 22:27:46.493 28068 28083 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-04 14:52:27.187 15948 15967 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-04 14:52:27.189 15948 15966 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-04 14:52:27.231  1107  1248 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-04 14:52:27.233  1107  1248 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-04 14:52:27.336 15948 15967 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)

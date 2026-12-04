@@ -32,10 +32,10 @@
                             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/PlanScreen.kt"
                             line="2153"
                             column="18"
-                            startOffset="97886"
+                            startOffset="97897"
                             endLine="2153"
                             endColumn="67"
-                            endOffset="97935"/>
+                            endOffset="97946"/>
                     </map>
             </map>
     </map>

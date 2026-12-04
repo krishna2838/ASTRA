@@ -1,17 +1,83 @@
-12-03 22:27:46.029 28068 28083 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
-12-03 22:27:46.286 28068 28089 D WM-SystemJobScheduler: Scheduling work ID d7719e5f-a230-422f-8965-8828707119d8Job ID 0
-12-03 22:27:46.306 28068 28089 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-03 22:27:46.313 28068 28082 D WM-Processor: Processor cancelling d7719e5f-a230-422f-8965-8828707119d8
-12-03 22:27:46.313 28068 28082 D WM-Processor: WorkerWrapper could not be found for d7719e5f-a230-422f-8965-8828707119d8
-12-03 22:27:46.317 28068 28082 D WM-GreedyScheduler: Cancelling work ID d7719e5f-a230-422f-8965-8828707119d8
-12-03 22:27:46.325 28068 28082 D WM-SystemJobScheduler: Scheduling work ID 91e6a79f-1a19-453b-b62a-f9df8164100eJob ID 1
-12-03 22:27:46.327 28068 28082 D WM-Processor: Processor cancelling 91e6a79f-1a19-453b-b62a-f9df8164100e
-12-03 22:27:46.327 28068 28082 D WM-Processor: WorkerWrapper could not be found for 91e6a79f-1a19-453b-b62a-f9df8164100e
-12-03 22:27:46.329 28068 28082 D WM-GreedyScheduler: Cancelling work ID 91e6a79f-1a19-453b-b62a-f9df8164100e
-12-03 22:27:46.336 28068 28088 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-03 22:27:46.340 28068 28088 D WM-SystemJobScheduler: Scheduling work ID a09bdc4f-12a1-4892-9e61-8f20fdced73fJob ID 2
-12-03 22:27:46.346 28068 28088 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-03 22:27:46.353 28068 28082 D WM-Processor: Processor cancelling a09bdc4f-12a1-4892-9e61-8f20fdced73f
-12-03 22:27:46.353 28068 28082 D WM-Processor: WorkerWrapper could not be found for a09bdc4f-12a1-4892-9e61-8f20fdced73f
-12-03 22:27:46.356 28068 28082 D WM-GreedyScheduler: Cancelling work ID a09bdc4f-12a1-4892-9e61-8f20fdced73f
-12-03 22:27:46.358 28068 28083 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-04 14:52:26.820 15948 15967 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-04 14:52:26.905  2595 15877 I duev    : storeVerificationResponse for rcsProvisioningId: redacted-pii:sim_id[chars:20,last3:897], verificationResponseStatus: 5
+12-04 14:52:26.913  2595 13866 I etot    : Connection unavailable. Retry in 770 seconds [5914a6d8-33bf-4308-b194-28aed93166f5] [CONTEXT log_prefix="(PEv2-SM255837118-DefaultCallSmsData-1-4a1)" thread_id=124 ]
+12-04 14:52:26.914  2595 13866 I etsi    : Added deferred 11 (sync)
+12-04 14:52:26.914  2595 15877 I etsi    : State transition requested, from 37 to 24
+12-04 14:52:26.914  2595 15877 I etsi    : Exiting etob@1571382
+12-04 14:52:26.914  2595 15877 I etot    : Exit DroidGuardAttestationState [5914a6d8-33bf-4308-b194-28aed93166f5] [CONTEXT log_prefix="(PEv2-SM255837118-DefaultCallSmsData-1-4a1)" thread_id=127 ]
+12-04 14:52:26.915  2595 15877 I etsi    : Exiting etol@52465ff
+12-04 14:52:26.916  2595 15877 I etot    : Exit InProgressState [5914a6d8-33bf-4308-b194-28aed93166f5] [CONTEXT log_prefix="(PEv2-SM255837118-DefaultCallSmsData-1-4a1)" thread_id=127 ]
+12-04 14:52:26.916  2595 15877 I etsi    : Entering etpu@69f1535
+12-04 14:52:26.917  2595 15877 I etot    : Enter ReplayRequestState [5914a6d8-33bf-4308-b194-28aed93166f5] [CONTEXT log_prefix="(PEv2-SM255837118-DefaultCallSmsData-1-4a1)" thread_id=127 ]
+12-04 14:52:26.922  2595 15877 I etsi    : Queuing delayed 9 for PT5M
+12-04 14:52:26.923  2595 15877 I etsi    : Sending deferred 11 to 24
+12-04 14:52:26.923  2595 15877 I etot    : ReplayRequestState: event Retry after [5914a6d8-33bf-4308-b194-28aed93166f5] [CONTEXT log_prefix="(PEv2-SM255837118-DefaultCallSmsData-1-4a1)" thread_id=127 ]
+12-04 14:52:26.941  2595 15877 I BugleRcsWorker: [seqId=1][workId=e69e6002-ce63-4efb-ba14-e8e7616c78b6] Provisioning Engine entered ReplayRequestState, request will be re-attempted in 770
+12-04 14:52:26.945  2595 13864 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=121 ]
+12-04 14:52:26.948  2595 13864 I ecnm    : isDefaultSmsApp: true [CONTEXT class_name="PhoneConfiguration" ]
+12-04 14:52:26.955  2595 15820 D WM-EnqueueRunnable: WorkSpec 921159bc-6cfb-4fd6-9093-3ef9e7f5619d with unique name "com.google.android.apps.messaging.shared.rcs.availability.metrics.RcsAvailabilityLogWorker" is already in state ENQUEUED. Ignoring enqueue with ExistingWorkPolicy.KEEP for: [5ceb66de-75ed-4faf-83ef-3bf0ade74df8]
+12-04 14:52:26.956  2595 13864 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=121 ]
+12-04 14:52:26.956  2595 13864 I drvk    : RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], isConfigurationAvailableAndEnabled: false
+12-04 14:52:26.956  2595 13864 I drvk    : Checking isConfigServerUrlAvailable with simId: redacted-pii:sim_id[chars:20,last3:897],
+12-04 14:52:26.956  2595 13864 I eukc    : getConfigServerUrl with simId: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningServerUtil" thread_id=121 ]
+12-04 14:52:26.957  2595 13864 I eukc    : Using config server URL from dkor [CONTEXT log_prefix="ProvisioningServerUtil" thread_id=121 ]
+12-04 14:52:26.961  2595 15877 I BugleRcsWorker: [seqId=1][workId=e69e6002-ce63-4efb-ba14-e8e7616c78b6] finish provisioning task with result Success {mOutputData=Data {}}
+12-04 14:52:26.961  2595 15877 I BugleRcsWorker: [seqId=1][workId=e69e6002-ce63-4efb-ba14-e8e7616c78b6] RCS provisioning task has finished with result Success {mOutputData=Data {}}
+12-04 14:52:26.966  2595 13864 I drvk    : RcsAvailability: Subscription Id: 1, simId: redacted-pii:sim_id[chars:20,last3:897], isRcsAvailable: false
+12-04 14:52:26.970  2595 13864 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=121 ]
+12-04 14:52:26.971  2595 13866 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=e69e6002-ce63-4efb-ba14-e8e7616c78b6, class=com.google.android.apps.messaging.shared.rcsprovisioning.RcsProvisioningListenableWorker, tags={ com.google.android.apps.messaging.shared.rcsprovisioning.RcsProvisioningListenableWorker,provisioning } ]
+12-04 14:52:26.972  2595 13864 I drvk    : updateAvailabilityForRcsProvisioningId. SimId: redacted-pii:sim_id[chars:20,last3:897], currentAvailability: 10, newAvailability: 10, hint: NO_HINT
+12-04 14:52:26.973  2595 15820 I ecnm    : isDefaultSmsApp: true [CONTEXT class_name="PhoneConfiguration" ]
+12-04 14:52:26.976  2595 13864 I duvu    : RcsProvisioningTrigger: onRcsAvailabilityUpdate : availability is updated to Carrier RCS is not set up, lastAvailabilityLocal is Carrier RCS is not set up, simId hash = -2132840204381555586, simId = redacted-pii:sim_id[chars:20,last3:897], isPev3Enabled = true
+12-04 14:52:26.977  2595 15979 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=129 ]
+12-04 14:52:26.977  2595 15979 I dusd    : Rescue skipped: config is still valid or not enabled
+12-04 14:52:26.981  2595 15820 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=126 ]
+12-04 14:52:26.981  2595 15820 I drvk    : RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], isConfigurationAvailableAndEnabled: false
+12-04 14:52:26.981  2595 15820 I drvk    : Checking isConfigServerUrlAvailable with simId: redacted-pii:sim_id[chars:20,last3:897],
+12-04 14:52:26.981  2595 15820 I eukc    : getConfigServerUrl with simId: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningServerUtil" thread_id=126 ]
+12-04 14:52:26.981  2595 15820 I eukc    : Using config server URL from dkor [CONTEXT log_prefix="ProvisioningServerUtil" thread_id=126 ]
+12-04 14:52:26.982  2595 15979 I dusd    : Scheduled provisioning task with 770 seconds delay, APPEND policy, trigger is STATE_MACHINE_REPLAY, workerId is 229f2066-ea02-4b98-8416-a9411e2dc5df, simId is redacted-pii:sim_id[chars:20,last3:897]
+12-04 14:52:26.984  2595 15979 I dusd    : scheduleProvisioning: isConfigRefresh=false, enableStandaloneConfigRefresh=false
+12-04 14:52:26.992  2595 15820 I drvk    : RcsAvailability: Subscription Id: 1, simId: redacted-pii:sim_id[chars:20,last3:897], isRcsAvailable: false
+12-04 14:52:26.999  2595  2595 D WM-Processor: wdi e69e6002-ce63-4efb-ba14-e8e7616c78b6 executed; reschedule = false
+12-04 14:52:26.999  2595  2595 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=e69e6002-ce63-4efb-ba14-e8e7616c78b6, generation=0)
+12-04 14:52:26.999  2595  2595 D WM-SystemJobService: e69e6002-ce63-4efb-ba14-e8e7616c78b6 executed on JobScheduler
+12-04 14:52:27.001  2595 15820 I eukc    : No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=126 ]
+12-04 14:52:27.003  2595  2882 I dtpx    : EVENT_TYPE_PROVISIONING_TASK_SCHEDULED logging skipped for redacted-pii:sim_id[chars:20,last3:897] because of NOT_ELIGIBLE_PREVIOUS_EVENT_NOT_LOGGED
+12-04 14:52:27.006  2595 15820 I drvk    : updateAvailabilityForRcsProvisioningId. SimId: redacted-pii:sim_id[chars:20,last3:897], currentAvailability: 10, newAvailability: 10, hint: NO_HINT
+12-04 14:52:27.011  2595 15979 D WM-SystemJobScheduler: Scheduling work ID 0f39b5b4-70bf-44ce-8843-9d558bd12e59 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 1241
+12-04 14:52:27.013  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: 3a673d3d-988d-4b2c-bc4c-0a2427d54688}. Requires device idle.
+12-04 14:52:27.013  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: 3d892d55-c443-4fb9-b32c-c297f237fb5a}. Requires device idle.
+12-04 14:52:27.013  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: 02af33b7-d12e-4151-8a75-38d8d675e431}. Requires device idle.
+12-04 14:52:27.013  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: f745f6b2-e5fc-4782-858a-8b4ed7070e88}. Requires device idle.
+12-04 14:52:27.014  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: 54ce53e6-f0a6-4e43-9099-4acbc47b5224}. Requires device idle.
+12-04 14:52:27.014  2595 15979 D WM-GreedyScheduler: Ignoring {WorkSpec: 382e41fc-7002-4aa0-b184-12871722096f}. Requires device idle.
+12-04 14:52:27.014  2595 15979 D WM-GreedyScheduler: Starting tracking for 4e1cb265-3a54-4e4f-b723-c64abc79ba4d,83625a53-f16a-4160-bf71-c215c0159444,e4dc7546-0447-4bda-aa0e-eee7f17d6435,3c16fb91-1017-4f81-8757-7826936ddccf
+12-04 14:52:27.018  2595 13864 I duvu    : RcsProvisioningTrigger: onRcsAvailabilityUpdate : availability is updated to Carrier RCS is not set up, lastAvailabilityLocal is Carrier RCS is not set up, simId hash = -2132840204381555586, simId = redacted-pii:sim_id[chars:20,last3:897], isPev3Enabled = true
+12-04 14:52:27.029  2595 15978 D WM-GreedyScheduler: Cancelling work ID e69e6002-ce63-4efb-ba14-e8e7616c78b6
+12-04 14:52:27.030  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: 3a673d3d-988d-4b2c-bc4c-0a2427d54688}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: 3d892d55-c443-4fb9-b32c-c297f237fb5a}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: 02af33b7-d12e-4151-8a75-38d8d675e431}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: f745f6b2-e5fc-4782-858a-8b4ed7070e88}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: 54ce53e6-f0a6-4e43-9099-4acbc47b5224}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Ignoring {WorkSpec: 382e41fc-7002-4aa0-b184-12871722096f}. Requires device idle.
+12-04 14:52:27.031  2595 15978 D WM-GreedyScheduler: Starting tracking for 4e1cb265-3a54-4e4f-b723-c64abc79ba4d,83625a53-f16a-4160-bf71-c215c0159444,e4dc7546-0447-4bda-aa0e-eee7f17d6435,3c16fb91-1017-4f81-8757-7826936ddccf
+12-04 14:52:27.036  2595 15981 I dtnb    : Closing DroidGuard handle in DroidguardManager
+12-04 14:52:27.046  2595  2848 I dyia    : reclaimMemory: Clearing caches
+12-04 14:52:27.046  2595  2848 I edny    : HadesBitmapStore: Purged 0 images during memory reclamation
+12-04 14:52:27.054  2595  2848 W eatb    : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-04 14:52:27.121 15948 15973 D WM-SystemJobScheduler: Scheduling work ID 0a7dd75b-1eb0-4782-a400-87336b9a01f1Job ID 0
+12-04 14:52:27.135 15948 15973 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-04 14:52:27.142 15948 15972 D WM-Processor: Processor cancelling 0a7dd75b-1eb0-4782-a400-87336b9a01f1
+12-04 14:52:27.142 15948 15972 D WM-Processor: WorkerWrapper could not be found for 0a7dd75b-1eb0-4782-a400-87336b9a01f1
+12-04 14:52:27.145 15948 15972 D WM-GreedyScheduler: Cancelling work ID 0a7dd75b-1eb0-4782-a400-87336b9a01f1
+12-04 14:52:27.153 15948 15972 D WM-SystemJobScheduler: Scheduling work ID 33fdf4db-2462-4a34-850c-044528a7df72Job ID 1
+12-04 14:52:27.164 15948 15972 D WM-Processor: Processor cancelling 33fdf4db-2462-4a34-850c-044528a7df72
+12-04 14:52:27.164 15948 15972 D WM-Processor: WorkerWrapper could not be found for 33fdf4db-2462-4a34-850c-044528a7df72
+12-04 14:52:27.166 15948 15972 D WM-GreedyScheduler: Cancelling work ID 33fdf4db-2462-4a34-850c-044528a7df72
+12-04 14:52:27.170 15948 15972 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-04 14:52:27.174 15948 15972 D WM-SystemJobScheduler: Scheduling work ID 0ee4d349-6003-4d54-9f0c-575ab512992cJob ID 2
+12-04 14:52:27.179 15948 15972 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-04 14:52:27.183 15948 15966 D WM-Processor: Processor cancelling 0ee4d349-6003-4d54-9f0c-575ab512992c
+12-04 14:52:27.184 15948 15966 D WM-Processor: WorkerWrapper could not be found for 0ee4d349-6003-4d54-9f0c-575ab512992c
+12-04 14:52:27.185 15948 15967 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)

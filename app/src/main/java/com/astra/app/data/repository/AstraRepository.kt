@@ -119,6 +119,12 @@ class AstraRepository(private val db: AstraDatabase) {
     val allExerciseEnergy: Flow<List<ExerciseEnergyEntity>> = nutritionDao.observeAllExerciseEnergy()
     val nutritionGoalHistory: Flow<List<NutritionGoalHistoryEntity>> = nutritionDao.observeNutritionGoalHistory()
     val allStepsLogs: Flow<List<StepsLogEntity>> = nutritionDao.observeAllSteps()
+    fun observeFoodLogsInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<FoodLogEntity>> =
+        nutritionDao.observeFoodLogsInRange(startEpochDay, endEpochDay)
+
+    fun observeExerciseEnergyInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<ExerciseEnergyEntity>> =
+        nutritionDao.observeExerciseEnergyInRange(startEpochDay, endEpochDay)
+
     val allWaterLogs: Flow<List<WaterLogEntity>> = hydrationDao.observeAllWaterLogs()
     val exercises: Flow<List<ExerciseEntity>> = workoutDao.observeExercises()
     val workoutPlans: Flow<List<WorkoutPlanEntity>> = workoutDao.observeWorkoutPlans()
@@ -408,17 +414,71 @@ class AstraRepository(private val db: AstraDatabase) {
         }
     }
 
-    suspend fun logWeight(weightKg: Double, epochDay: Long, note: String = "") {
-        weightDao.insertWeight(
+    suspend fun logWeight(
+        weightKg: Double,
+        epochDay: Long,
+        note: String = "",
+        photoPath: String = ""
+    ): Long {
+        val rowId = weightDao.insertWeight(
             WeightLogEntity(
                 dateEpochDay = epochDay,
                 weightKg = weightKg,
-                note = note.trim()
+                note = note.trim(),
+                photoPath = photoPath
             )
         )
-        val latest = weightDao.getAllOnce().lastOrNull()
+        syncCurrentWeightWithLatest()
+        return rowId
+    }
+
+    suspend fun updateWeight(
+        existing: WeightLogEntity,
+        weightKg: Double,
+        epochDay: Long,
+        note: String,
+        newPhotoPath: String = "",
+        clearPhoto: Boolean = false
+    ) {
+        val updatedPhotoPath = when {
+            newPhotoPath.isNotBlank() -> {
+                if (existing.photoPath.isNotBlank() && existing.photoPath != newPhotoPath) {
+                    runCatching { java.io.File(existing.photoPath).delete() }
+                }
+                newPhotoPath
+            }
+            clearPhoto -> {
+                if (existing.photoPath.isNotBlank()) {
+                    runCatching { java.io.File(existing.photoPath).delete() }
+                }
+                ""
+            }
+            else -> existing.photoPath
+        }
+        weightDao.updateWeight(
+            existing.copy(
+                dateEpochDay = epochDay,
+                weightKg = weightKg,
+                note = note.trim(),
+                photoPath = updatedPhotoPath
+            )
+        )
+        syncCurrentWeightWithLatest()
+    }
+
+    suspend fun deleteWeight(log: WeightLogEntity) {
+        if (log.photoPath.isNotBlank()) {
+            runCatching { java.io.File(log.photoPath).delete() }
+        }
+        weightDao.deleteWeight(log)
+        syncCurrentWeightWithLatest()
+    }
+
+    private suspend fun syncCurrentWeightWithLatest() {
+        val latest = weightDao.getAllOnce()
+            .maxWithOrNull(compareBy<WeightLogEntity> { it.dateEpochDay }.thenBy { it.loggedAt }.thenBy { it.id })
         val profile = profileDao.getProfileOnce()
-        if (profile != null && latest != null) {
+        if (profile != null && latest != null && profile.currentWeightKg != latest.weightKg) {
             profileDao.upsertProfile(
                 profile.copy(
                     currentWeightKg = latest.weightKg,
@@ -426,10 +486,6 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             )
         }
-    }
-
-    suspend fun deleteWeight(log: WeightLogEntity) {
-        weightDao.deleteWeight(log)
     }
 
     suspend fun logFoodItem(
@@ -1594,6 +1650,7 @@ class AstraRepository(private val db: AstraDatabase) {
                         put("weightKg", w.weightKg)
                         put("note", w.note)
                         put("loggedAt", w.loggedAt)
+                        put("photoPath", w.photoPath ?: JSONObject.NULL)
                     })
                 }
             }

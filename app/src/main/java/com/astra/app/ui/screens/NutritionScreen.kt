@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DinnerDining
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.FreeBreakfast
 import androidx.compose.material.icons.filled.Home
@@ -101,11 +102,15 @@ import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.local.entity.SavedMealEntity
 import com.astra.app.data.local.entity.SavedMealWithItems
 import com.astra.app.data.model.AuthoredRecipeDraft
+import com.astra.app.data.model.CaloriesChartMode
 import com.astra.app.data.model.CustomFoodDraft
 import com.astra.app.data.model.FoodPickerTab
 import com.astra.app.data.model.MealType
+import com.astra.app.data.model.MeasurementsMetric
 import com.astra.app.data.model.NutritionCalculations
 import com.astra.app.data.model.PlannerStatistics
+import com.astra.app.data.model.ProgressSubTab
+import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BarcodeScannerDialog
@@ -116,6 +121,7 @@ import com.astra.app.ui.components.FoodVisualThumbnail
 import com.astra.app.ui.components.FullFoodDiarySheet
 import com.astra.app.ui.components.MealFoodPickerSheet
 import com.astra.app.ui.components.NutritionDatePickerDialog
+import com.astra.app.ui.components.NutritionProgressSection
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.QuickAddSheet
 import com.astra.app.ui.components.QuickExerciseEnergyDialog
@@ -129,7 +135,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private enum class NutritionSubSection(val label: String, val icon: ImageVector) {
+enum class NutritionSubSection(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Default.Home),
     PROGRESS("Progress", Icons.Default.BarChart),
     MORE("More", Icons.Default.MoreHoriz)
@@ -139,6 +145,10 @@ private enum class NutritionSubSection(val label: String, val icon: ImageVector)
 @Composable
 fun NutritionScreen(
     state: AstraUiState,
+    selectedSubSection: NutritionSubSection = NutritionSubSection.TODAY,
+    onSelectSubSection: (NutritionSubSection) -> Unit = {},
+    selectedProgressTab: ProgressSubTab = ProgressSubTab.OVERVIEW,
+    onSelectProgressTab: (ProgressSubTab) -> Unit = {},
     onSelectEpochDay: (Long) -> Unit,
     onShiftDay: (Long) -> Unit,
     onLogFoodItem: (FoodItemEntity, MealType, Double, Long) -> Unit,
@@ -171,18 +181,19 @@ fun NutritionScreen(
     onDeleteExerciseEnergy: (ExerciseEnergyEntity) -> Unit,
     onNavigateToWorkouts: () -> Unit,
     onOpenWeeklyReport: () -> Unit,
-    onOpenBodyMetrics: () -> Unit,
+    onOpenBodyMetrics: (MeasurementsMetric) -> Unit,
+    onShiftProgressPeriod: (Int) -> Unit,
+    onSelectProgressRangeOption: (ReportRangeOption) -> Unit,
+    onSetCaloriesChartMode: (CaloriesChartMode) -> Unit,
+    onSaveNutritionGoalForDay: (Long, Int, Int, Int, Int, Double?, Double?, Int?, Double?, Double?) -> Unit,
+    onExportProgressCsv: () -> String,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val targets = state.targets ?: return
     val context = LocalContext.current
-
-    var subSectionName by rememberSaveable { mutableStateOf(NutritionSubSection.TODAY.name) }
-    val subSection = remember(subSectionName) {
-        NutritionSubSection.entries.firstOrNull { it.name == subSectionName } ?: NutritionSubSection.TODAY
-    }
+    val subSection = selectedSubSection
 
     var macroPercentMode by rememberSaveable { mutableStateOf(false) }
 
@@ -286,7 +297,7 @@ fun NutritionScreen(
                     NutritionSubSection.entries.forEach { tab ->
                         val active = subSection == tab
                         Surface(
-                            onClick = { subSectionName = tab.name },
+                            onClick = { onSelectSubSection(tab) },
                             shape = RoundedCornerShape(99.dp),
                             color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                             modifier = Modifier.weight(1f)
@@ -572,7 +583,7 @@ fun NutritionScreen(
                                         MacroMiniTrackColumn(
                                             label = "Carbs",
                                             actualG = dailyTotals.carbsG,
-                                            targetG = targets.carbsTargetG,
+                                            targetG = state.effectiveDayGoals.carbsTargetG,
                                             energyPct = dailyTotals.macroEnergyCarbsPct,
                                             percentMode = macroPercentMode,
                                             color = AstraTheme.colors.carbs,
@@ -581,7 +592,7 @@ fun NutritionScreen(
                                         MacroMiniTrackColumn(
                                             label = "Fat",
                                             actualG = dailyTotals.fatG,
-                                            targetG = targets.fatTargetG,
+                                            targetG = state.effectiveDayGoals.fatTargetG,
                                             energyPct = dailyTotals.macroEnergyFatPct,
                                             percentMode = macroPercentMode,
                                             color = AstraTheme.colors.fat,
@@ -590,7 +601,7 @@ fun NutritionScreen(
                                         MacroMiniTrackColumn(
                                             label = "Protein",
                                             actualG = dailyTotals.proteinG,
-                                            targetG = targets.proteinTargetG,
+                                            targetG = state.effectiveDayGoals.proteinTargetG,
                                             energyPct = dailyTotals.macroEnergyProteinPct,
                                             percentMode = macroPercentMode,
                                             color = AstraTheme.colors.protein,
@@ -789,43 +800,19 @@ fun NutritionScreen(
                 }
 
                 NutritionSubSection.PROGRESS -> {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Nutrition Progress ($selectedDateLabel)",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        BentoCard(contentPadding = 16.dp) {
-                            Text("Daily Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.height(8.dp))
-                            Text("Intake: ${dailyTotals.intakeKcal} kcal / ${dailyTotals.goalKcal} kcal")
-                            Text("Exercise Burned: -${dailyTotals.exerciseKcal} kcal")
-                            Text("Net Energy: ${dailyTotals.netKcal} kcal", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Macro Share: Carbs ${dailyTotals.macroEnergyCarbsPct}% · Fat ${dailyTotals.macroEnergyFatPct}% · Protein ${dailyTotals.macroEnergyProteinPct}%",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onOpenWeeklyReport) { Text("Weekly Digest") }
-                                OutlinedButton(onClick = onOpenBodyMetrics) { Text("Weight & Body") }
-                            }
-                        }
-                        Button(
-                            onClick = { subSectionName = NutritionSubSection.TODAY.name },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Back to Today ($selectedDateLabel)")
-                        }
-                    }
+                    NutritionProgressSection(
+                        state = state,
+                        activeTab = selectedProgressTab,
+                        onSelectTab = onSelectProgressTab,
+                        onShiftPeriod = onShiftProgressPeriod,
+                        onSelectRangeOption = onSelectProgressRangeOption,
+                        onSetCaloriesChartMode = onSetCaloriesChartMode,
+                        onSaveGoalForDay = onSaveNutritionGoalForDay,
+                        onExportCsv = onExportProgressCsv,
+                        onOpenMeasurements = onOpenBodyMetrics,
+                        onOpenWeeklyDigest = onOpenWeeklyReport,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 NutritionSubSection.MORE -> {
@@ -867,14 +854,20 @@ fun NutritionScreen(
                         )
                         MoreShortcutCard(
                             icon = Icons.Default.MonitorWeight,
-                            title = "Measurements & Body Targets",
-                            subtitle = "Weight logs, BMI, BMR/TDEE & calories target",
-                            onClick = onOpenBodyMetrics
+                            title = "Measurements · Weight & Photos",
+                            subtitle = "Trend chart, dated entries, photos & body targets",
+                            onClick = { onOpenBodyMetrics(MeasurementsMetric.WEIGHT) }
+                        )
+                        MoreShortcutCard(
+                            icon = Icons.Default.DirectionsWalk,
+                            title = "Measurements · Steps",
+                            subtitle = "Sourced daily steps & manual step logging",
+                            onClick = { onOpenBodyMetrics(MeasurementsMetric.STEPS) }
                         )
                         MoreShortcutCard(
                             icon = Icons.Default.BarChart,
                             title = "Weekly Nutrition Digest",
-                            subtitle = "Multi-day averages & health report",
+                            subtitle = "Selected week averages, goals & health report",
                             onClick = onOpenWeeklyReport
                         )
                     }

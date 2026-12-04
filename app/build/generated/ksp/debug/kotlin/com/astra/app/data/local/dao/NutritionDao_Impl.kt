@@ -1099,6 +1099,126 @@ public class NutritionDao_Impl(
     }
   }
 
+  public override fun observeFoodLogsInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<FoodLogEntity>> {
+    val _sql: String = "SELECT * FROM food_logs WHERE dateEpochDay BETWEEN ? AND ? ORDER BY dateEpochDay ASC, loggedAt ASC"
+    return createFlow(__db, false, arrayOf("food_logs")) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindLong(_argIndex, startEpochDay)
+        _argIndex = 2
+        _stmt.bindLong(_argIndex, endEpochDay)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
+        val _columnIndexOfMealType: Int = getColumnIndexOrThrow(_stmt, "mealType")
+        val _columnIndexOfFoodItemId: Int = getColumnIndexOrThrow(_stmt, "foodItemId")
+        val _columnIndexOfFoodName: Int = getColumnIndexOrThrow(_stmt, "foodName")
+        val _columnIndexOfServingLabel: Int = getColumnIndexOrThrow(_stmt, "servingLabel")
+        val _columnIndexOfServings: Int = getColumnIndexOrThrow(_stmt, "servings")
+        val _columnIndexOfCalories: Int = getColumnIndexOrThrow(_stmt, "calories")
+        val _columnIndexOfProteinG: Int = getColumnIndexOrThrow(_stmt, "proteinG")
+        val _columnIndexOfCarbsG: Int = getColumnIndexOrThrow(_stmt, "carbsG")
+        val _columnIndexOfFatG: Int = getColumnIndexOrThrow(_stmt, "fatG")
+        val _columnIndexOfFiberG: Int = getColumnIndexOrThrow(_stmt, "fiberG")
+        val _columnIndexOfSugarG: Int = getColumnIndexOrThrow(_stmt, "sugarG")
+        val _columnIndexOfSodiumMg: Int = getColumnIndexOrThrow(_stmt, "sodiumMg")
+        val _columnIndexOfImageUrl: Int = getColumnIndexOrThrow(_stmt, "imageUrl")
+        val _columnIndexOfLocalPhotoPath: Int = getColumnIndexOrThrow(_stmt, "localPhotoPath")
+        val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
+        val _columnIndexOfSaturatedFatG: Int = getColumnIndexOrThrow(_stmt, "saturatedFatG")
+        val _columnIndexOfPolyFatG: Int = getColumnIndexOrThrow(_stmt, "polyFatG")
+        val _columnIndexOfMonoFatG: Int = getColumnIndexOrThrow(_stmt, "monoFatG")
+        val _columnIndexOfTransFatG: Int = getColumnIndexOrThrow(_stmt, "transFatG")
+        val _columnIndexOfCholesterolMg: Int = getColumnIndexOrThrow(_stmt, "cholesterolMg")
+        val _columnIndexOfNutrientPresenceFlags: Int = getColumnIndexOrThrow(_stmt, "nutrientPresenceFlags")
+        val _columnIndexOfSourceTag: Int = getColumnIndexOrThrow(_stmt, "sourceTag")
+        val _result: MutableList<FoodLogEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: FoodLogEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpDateEpochDay: Long
+          _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
+          val _tmpMealType: MealType
+          val _tmp: String
+          _tmp = _stmt.getText(_columnIndexOfMealType)
+          _tmpMealType = __converters.toMealType(_tmp)
+          val _tmpFoodItemId: Long?
+          if (_stmt.isNull(_columnIndexOfFoodItemId)) {
+            _tmpFoodItemId = null
+          } else {
+            _tmpFoodItemId = _stmt.getLong(_columnIndexOfFoodItemId)
+          }
+          val _tmpFoodName: String
+          _tmpFoodName = _stmt.getText(_columnIndexOfFoodName)
+          val _tmpServingLabel: String
+          _tmpServingLabel = _stmt.getText(_columnIndexOfServingLabel)
+          val _tmpServings: Double
+          _tmpServings = _stmt.getDouble(_columnIndexOfServings)
+          val _tmpCalories: Int
+          _tmpCalories = _stmt.getLong(_columnIndexOfCalories).toInt()
+          val _tmpProteinG: Double
+          _tmpProteinG = _stmt.getDouble(_columnIndexOfProteinG)
+          val _tmpCarbsG: Double
+          _tmpCarbsG = _stmt.getDouble(_columnIndexOfCarbsG)
+          val _tmpFatG: Double
+          _tmpFatG = _stmt.getDouble(_columnIndexOfFatG)
+          val _tmpFiberG: Double
+          _tmpFiberG = _stmt.getDouble(_columnIndexOfFiberG)
+          val _tmpSugarG: Double
+          _tmpSugarG = _stmt.getDouble(_columnIndexOfSugarG)
+          val _tmpSodiumMg: Int
+          _tmpSodiumMg = _stmt.getLong(_columnIndexOfSodiumMg).toInt()
+          val _tmpImageUrl: String
+          _tmpImageUrl = _stmt.getText(_columnIndexOfImageUrl)
+          val _tmpLocalPhotoPath: String
+          _tmpLocalPhotoPath = _stmt.getText(_columnIndexOfLocalPhotoPath)
+          val _tmpLoggedAt: Long
+          _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
+          val _tmpSaturatedFatG: Double?
+          if (_stmt.isNull(_columnIndexOfSaturatedFatG)) {
+            _tmpSaturatedFatG = null
+          } else {
+            _tmpSaturatedFatG = _stmt.getDouble(_columnIndexOfSaturatedFatG)
+          }
+          val _tmpPolyFatG: Double?
+          if (_stmt.isNull(_columnIndexOfPolyFatG)) {
+            _tmpPolyFatG = null
+          } else {
+            _tmpPolyFatG = _stmt.getDouble(_columnIndexOfPolyFatG)
+          }
+          val _tmpMonoFatG: Double?
+          if (_stmt.isNull(_columnIndexOfMonoFatG)) {
+            _tmpMonoFatG = null
+          } else {
+            _tmpMonoFatG = _stmt.getDouble(_columnIndexOfMonoFatG)
+          }
+          val _tmpTransFatG: Double?
+          if (_stmt.isNull(_columnIndexOfTransFatG)) {
+            _tmpTransFatG = null
+          } else {
+            _tmpTransFatG = _stmt.getDouble(_columnIndexOfTransFatG)
+          }
+          val _tmpCholesterolMg: Double?
+          if (_stmt.isNull(_columnIndexOfCholesterolMg)) {
+            _tmpCholesterolMg = null
+          } else {
+            _tmpCholesterolMg = _stmt.getDouble(_columnIndexOfCholesterolMg)
+          }
+          val _tmpNutrientPresenceFlags: String
+          _tmpNutrientPresenceFlags = _stmt.getText(_columnIndexOfNutrientPresenceFlags)
+          val _tmpSourceTag: String
+          _tmpSourceTag = _stmt.getText(_columnIndexOfSourceTag)
+          _item = FoodLogEntity(_tmpId,_tmpDateEpochDay,_tmpMealType,_tmpFoodItemId,_tmpFoodName,_tmpServingLabel,_tmpServings,_tmpCalories,_tmpProteinG,_tmpCarbsG,_tmpFatG,_tmpFiberG,_tmpSugarG,_tmpSodiumMg,_tmpImageUrl,_tmpLocalPhotoPath,_tmpLoggedAt,_tmpSaturatedFatG,_tmpPolyFatG,_tmpMonoFatG,_tmpTransFatG,_tmpCholesterolMg,_tmpNutrientPresenceFlags,_tmpSourceTag)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override fun observeAllFoodLogs(): Flow<List<FoodLogEntity>> {
     val _sql: String = "SELECT * FROM food_logs ORDER BY dateEpochDay DESC"
     return createFlow(__db, false, arrayOf("food_logs")) { _connection ->
@@ -2246,6 +2366,60 @@ public class NutritionDao_Impl(
       try {
         var _argIndex: Int = 1
         _stmt.bindLong(_argIndex, epochDay)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
+        val _columnIndexOfTitle: Int = getColumnIndexOrThrow(_stmt, "title")
+        val _columnIndexOfCaloriesBurned: Int = getColumnIndexOrThrow(_stmt, "caloriesBurned")
+        val _columnIndexOfDurationMinutes: Int = getColumnIndexOrThrow(_stmt, "durationMinutes")
+        val _columnIndexOfWorkoutSessionId: Int = getColumnIndexOrThrow(_stmt, "workoutSessionId")
+        val _columnIndexOfOriginKey: Int = getColumnIndexOrThrow(_stmt, "originKey")
+        val _columnIndexOfCreatedAt: Int = getColumnIndexOrThrow(_stmt, "createdAt")
+        val _result: MutableList<ExerciseEnergyEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: ExerciseEnergyEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpDateEpochDay: Long
+          _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
+          val _tmpTitle: String
+          _tmpTitle = _stmt.getText(_columnIndexOfTitle)
+          val _tmpCaloriesBurned: Int
+          _tmpCaloriesBurned = _stmt.getLong(_columnIndexOfCaloriesBurned).toInt()
+          val _tmpDurationMinutes: Int
+          _tmpDurationMinutes = _stmt.getLong(_columnIndexOfDurationMinutes).toInt()
+          val _tmpWorkoutSessionId: Long?
+          if (_stmt.isNull(_columnIndexOfWorkoutSessionId)) {
+            _tmpWorkoutSessionId = null
+          } else {
+            _tmpWorkoutSessionId = _stmt.getLong(_columnIndexOfWorkoutSessionId)
+          }
+          val _tmpOriginKey: String?
+          if (_stmt.isNull(_columnIndexOfOriginKey)) {
+            _tmpOriginKey = null
+          } else {
+            _tmpOriginKey = _stmt.getText(_columnIndexOfOriginKey)
+          }
+          val _tmpCreatedAt: Long
+          _tmpCreatedAt = _stmt.getLong(_columnIndexOfCreatedAt)
+          _item = ExerciseEnergyEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpCaloriesBurned,_tmpDurationMinutes,_tmpWorkoutSessionId,_tmpOriginKey,_tmpCreatedAt)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override fun observeExerciseEnergyInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<ExerciseEnergyEntity>> {
+    val _sql: String = "SELECT * FROM exercise_energy_logs WHERE dateEpochDay BETWEEN ? AND ? ORDER BY dateEpochDay ASC, createdAt ASC"
+    return createFlow(__db, false, arrayOf("exercise_energy_logs")) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindLong(_argIndex, startEpochDay)
+        _argIndex = 2
+        _stmt.bindLong(_argIndex, endEpochDay)
         val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfTitle: Int = getColumnIndexOrThrow(_stmt, "title")

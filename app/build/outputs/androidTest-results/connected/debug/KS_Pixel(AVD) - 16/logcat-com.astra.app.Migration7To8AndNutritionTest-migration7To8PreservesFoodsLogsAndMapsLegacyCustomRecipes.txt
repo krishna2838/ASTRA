@@ -1,2 +1,2 @@
-12-03 22:27:46.560 28068 28083 I TestRunner: started: migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes(com.astra.app.Migration7To8AndNutritionTest)
-12-03 22:27:46.657 28068 28083 I TestRunner: finished: migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes(com.astra.app.Migration7To8AndNutritionTest)
+12-04 14:52:27.438 15948 15967 I TestRunner: started: migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes(com.astra.app.Migration7To8AndNutritionTest)
+12-04 14:52:27.499 15948 15967 I TestRunner: finished: migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes(com.astra.app.Migration7To8AndNutritionTest)

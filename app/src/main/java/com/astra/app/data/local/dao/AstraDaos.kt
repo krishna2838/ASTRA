@@ -73,6 +73,9 @@ interface WeightDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWeight(log: WeightLogEntity): Long
 
+    @Update
+    suspend fun updateWeight(log: WeightLogEntity)
+
     @Delete
     suspend fun deleteWeight(log: WeightLogEntity)
 
@@ -102,6 +105,9 @@ interface NutritionDao {
 
     @Query("SELECT * FROM food_logs WHERE dateEpochDay >= :startEpochDay ORDER BY dateEpochDay DESC")
     fun observeFoodLogsSince(startEpochDay: Long): Flow<List<FoodLogEntity>>
+
+    @Query("SELECT * FROM food_logs WHERE dateEpochDay BETWEEN :startEpochDay AND :endEpochDay ORDER BY dateEpochDay ASC, loggedAt ASC")
+    fun observeFoodLogsInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<FoodLogEntity>>
 
     @Query("SELECT * FROM food_logs ORDER BY dateEpochDay DESC")
     fun observeAllFoodLogs(): Flow<List<FoodLogEntity>>
@@ -211,6 +217,9 @@ interface NutritionDao {
     // Exercise Energy Logs
     @Query("SELECT * FROM exercise_energy_logs WHERE dateEpochDay = :epochDay ORDER BY createdAt DESC, id DESC")
     fun observeExerciseEnergyForDay(epochDay: Long): Flow<List<ExerciseEnergyEntity>>
+
+    @Query("SELECT * FROM exercise_energy_logs WHERE dateEpochDay BETWEEN :startEpochDay AND :endEpochDay ORDER BY dateEpochDay ASC, createdAt ASC")
+    fun observeExerciseEnergyInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<ExerciseEnergyEntity>>
 
     @Query("SELECT * FROM exercise_energy_logs ORDER BY dateEpochDay DESC, createdAt DESC")
     fun observeAllExerciseEnergy(): Flow<List<ExerciseEnergyEntity>>

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import com.astra.app.ui.components.BentoCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.content.FileProvider
+import com.astra.app.data.model.NutritionCalculations
 import com.astra.app.ui.AstraUiState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -148,6 +151,30 @@ fun WeeklyReportScreen(
                         sub = "Completed across ${state.habitStats.size} tracked habits",
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    state.nutritionPeriodReport?.let { periodReport ->
+                        val pFmt = DateTimeFormatter.ofPattern("d MMM")
+                        val pStart = LocalDate.ofEpochDay(periodReport.startEpochDay).format(pFmt)
+                        val pEnd = LocalDate.ofEpochDay(periodReport.endEpochDay).format(pFmt)
+                        val wSum = NutritionCalculations.computeWeightSummary(state.rawWeights, periodReport.startEpochDay, periodReport.endEpochDay)
+                        val stepsInRange = state.stepsLogs.filter { it.dateEpochDay in periodReport.startEpochDay..periodReport.endEpochDay }
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        Text("Selected Nutrition Range ($pStart – $pEnd)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            ReportMetricTile(
+                                title = "Selected Period Avg",
+                                value = "${((periodReport.avgIntakeKcal * 10.0).roundToInt() / 10.0)} kcal",
+                                sub = "Net: ${((periodReport.avgNetKcal * 10.0).roundToInt() / 10.0)} kcal • Under goal: ${periodReport.netUnderGoalKcal} kcal",
+                                modifier = Modifier.weight(1f)
+                            )
+                            ReportMetricTile(
+                                title = "Period Weight & Steps",
+                                value = wSum.changeKg?.let { "${if (it > 0) "+" else ""}$it kg" } ?: "-- kg",
+                                sub = "${stepsInRange.size} step day(s) recorded",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
         }
