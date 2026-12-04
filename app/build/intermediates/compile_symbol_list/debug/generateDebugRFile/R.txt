@@ -114,7 +114,10 @@ int string widget_label_schedule 0x0
 int string widget_label_task_list 0x0
 int style Theme_ASTRA 0x0
 int xml astra_quick_widget_info 0x0
+int xml data_extraction_rules 0x0
 int xml file_paths 0x0
+int xml full_backup_content 0x0
+int xml network_security_config 0x0
 int xml widget_planner_list_info 0x0
 int xml widget_planner_monthly_info 0x0
 int xml widget_planner_quick_info 0x0

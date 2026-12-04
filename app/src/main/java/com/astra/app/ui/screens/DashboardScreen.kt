@@ -68,6 +68,7 @@ import com.astra.app.data.ai.SmartCoachEngine
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.local.entity.WaterLogEntity
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.AiCoachHeaderPill
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
@@ -162,10 +163,10 @@ fun DashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header: Greeting + Date on left, single Profile Avatar on right
+        // Header: Greeting + Date on left, Coach Pill + Profile Avatar on right
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -216,10 +217,16 @@ fun DashboardScreen(
                         }
                     }
                 }
-                ProfileAvatarButton(
-                    name = profile.name,
-                    onClick = onOpenProfile
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AiCoachHeaderPill(onClick = onNavigateToAiCoach)
+                    ProfileAvatarButton(
+                        name = profile.name,
+                        onClick = onOpenProfile
+                    )
+                }
             }
         }
 

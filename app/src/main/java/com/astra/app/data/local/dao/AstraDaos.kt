@@ -316,6 +316,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM exercises WHERE name = :name LIMIT 1")
     suspend fun findExerciseByName(name: String): ExerciseEntity?
 
+    @Query("DELETE FROM exercises WHERE id IN (:ids)")
+    suspend fun deleteExercisesByIds(ids: List<Long>)
+
     @Query("SELECT * FROM workout_plans ORDER BY id ASC")
     fun observeWorkoutPlans(): Flow<List<WorkoutPlanEntity>>
 
@@ -438,6 +441,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout_sets WHERE exerciseId = :exerciseId")
     suspend fun getSetsForExercise(exerciseId: Long): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_sets WHERE LOWER(exerciseName) = LOWER(:exerciseName)")
+    suspend fun getSetsForExerciseName(exerciseName: String): List<WorkoutSetEntity>
 
     @Query("SELECT * FROM workout_sets WHERE sessionSetId = :sessionSetId LIMIT 1")
     suspend fun getSetBySessionSetId(sessionSetId: Long): WorkoutSetEntity?

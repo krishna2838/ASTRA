@@ -219,10 +219,10 @@ private fun WidgetGalleryPreviewCard(
     onClick: () -> Unit
 ) {
     val isDark = variant == PlannerWidgetVariant.MONTHLY_DARK
-    val cardBg = if (isDark) Color(0xFF171E29) else MaterialTheme.colorScheme.surface
-    val titleColor = if (isDark) Color(0xFF5FB8FF) else MaterialTheme.colorScheme.primary
-    val primaryText = if (isDark) Color(0xFFF3F6FA) else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (isDark) Color(0xFFA6B4C3) else MaterialTheme.colorScheme.onSurfaceVariant
+    val cardBg = if (isDark) Color(0xFF141416) else MaterialTheme.colorScheme.surface
+    val titleColor = if (isDark) Color(0xFF0A84FF) else MaterialTheme.colorScheme.primary
+    val primaryText = if (isDark) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.onSurface
+    val secondaryText = if (isDark) Color(0xFF8E8E93) else MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,8 +231,8 @@ private fun WidgetGalleryPreviewCard(
         BentoCard(
             onClick = onClick,
             containerColor = cardBg,
-            borderColor = if (isDark) Color(0xFF283447) else AstraTheme.colors.divider,
-            cornerRadius = 18.dp,
+            borderColor = if (isDark) Color(0xFF242428) else AstraTheme.colors.cardBorder,
+            cornerRadius = 16.dp,
             contentPadding = 12.dp,
             modifier = Modifier
                 .width(210.dp)

@@ -4,16 +4,16 @@
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:960: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Updated weight entry (${String.format("%.1f", weightKg)} kg)"
                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1818: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1819: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:301: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:308: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val waterL = String.format("%.1f", state.totalWaterMl / 1000.0)
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:302: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:309: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val targetL = String.format("%.1f", targets.waterTargetMl / 1000.0)
                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1130: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1219: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
         String.format("%.1f", weightKg)
         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -32,7 +32,7 @@
 
    https://developer.android.com/reference/java/util/Locale.html#default_locale
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:15: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:37: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
         targetSdk = 36
         ~~~~~~~~~~~~~~
 
@@ -128,7 +128,7 @@ agp = "9.3.1"
    with an older version. However, you may simply not be aware that a more
    recent version is available, and that is what this lint check helps find.
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:10: Warning: A newer version of compileSdk than 36 is available: 37 [GradleDependency]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:32: Warning: A newer version of compileSdk than 36 is available: 37 [GradleDependency]
     compileSdk = 36
     ~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:5: Warning: A newer version of androidx.core:core-ktx than 1.16.0 is available: 1.19.1 [GradleDependency]
@@ -178,7 +178,7 @@ androidxTestExt = "1.2.1"
    However, you may simply not be aware that a more recent version is
    available, and that is what this lint check helps find.
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:90: Warning: A newer version of org.json:json than 20240303 is available: 20260814 [NewerVersionAvailable]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:131: Warning: A newer version of org.json:json than 20240303 is available: 20260814 [NewerVersionAvailable]
     testImplementation("org.json:json:20240303")
                        ~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:3: Warning: A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0 [NewerVersionAvailable]
@@ -235,7 +235,7 @@ serialization = "1.9.0"
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:179: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:109: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:112: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 
@@ -250,26 +250,6 @@ serialization = "1.9.0"
    Vendor: Jetpack Compose
    Identifier: androidx.compose.ui
    Feedback: https://issuetracker.google.com/issues/new?component=612128
-
-/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:17: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
-        android:allowBackup="false"
-                             ~~~~~
-
-   Explanation for issues of type "DataExtractionRules":
-   Before Android 12, the attributes android:allowBackup and
-   android:fullBackupContent were used to configure all forms of backup,
-   including cloud backups, device-to-device transfers and adb backup.
-
-   In Android 12 and higher, these attributes have been deprecated and will
-   only apply to cloud backups. You should instead use the attribute
-   android:dataExtractionRules, specifying an @xml resource that configures
-   which files to back up, for cloud backups and for device-to-device
-   transfers, separately. If your minSdkVersion supports older versions,
-   you'll still want to specify an android:fullBackupContent resource if the
-   default behavior is not right for your app.
-
-   https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   https://goo.gle/DataExtractionRules
 
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1151: Warning: Do not place Android context classes in static fields; this is a memory leak [StaticFieldLeak]
 private var retainedPrintWebView: WebView? = null
@@ -289,6 +269,9 @@ private var retainedPrintWebView: WebView? = null
 
    ViewModel classes should never point to Views or non-application Contexts.
 
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:147: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
+                                                        ~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:1358: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var effectiveDay by remember { mutableStateOf(initialEffectiveEpochDay) }
                                    ~~~~~~~~~~~~~~
@@ -432,7 +415,7 @@ private var retainedPrintWebView: WebView? = null
         getApplication<AstraApplication>()
         ^
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:124: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
-            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())
+            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:237: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         context.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
@@ -527,7 +510,7 @@ private var retainedPrintWebView: WebView? = null
    </lint>
    ```
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:90: Warning: Use version catalog instead [UseTomlInstead]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:131: Warning: Use version catalog instead [UseTomlInstead]
     testImplementation("org.json:json:20240303")
                        ~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -738,4 +721,4 @@ private var retainedPrintWebView: WebView? = null
    There are quickfixes to automatically extract this hardcoded string into a
    resource lookup.
 
-0 errors, 153 warnings, 6 hints
+0 errors, 152 warnings, 7 hints

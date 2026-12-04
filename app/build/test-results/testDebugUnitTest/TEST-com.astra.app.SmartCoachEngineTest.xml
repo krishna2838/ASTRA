@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.SmartCoachEngineTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:22:20.331Z" hostname="Mac.bwrouter" time="0.004">
+<testsuite name="com.astra.app.SmartCoachEngineTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:39:27.596Z" hostname="Mac.bwrouter" time="0.035">
   <properties/>
   <testcase name="smart meal suggestions prioritize high protein fits" classname="com.astra.app.SmartCoachEngineTest" time="0.0"/>
   <testcase name="gemini meal json parser strips markdown fences and parses items" classname="com.astra.app.SmartCoachEngineTest" time="0.001"/>
-  <testcase name="photo estimate json parser extracts nutrition breakdown" classname="com.astra.app.SmartCoachEngineTest" time="0.0"/>
-  <testcase name="offline nlp parses indian meal with quantities and meal type" classname="com.astra.app.SmartCoachEngineTest" time="0.0"/>
+  <testcase name="photo estimate json parser extracts nutrition breakdown" classname="com.astra.app.SmartCoachEngineTest" time="0.03"/>
+  <testcase name="offline nlp parses indian meal with quantities and meal type" classname="com.astra.app.SmartCoachEngineTest" time="0.001"/>
   <testcase name="offline coach answers protein and sore leg workout queries" classname="com.astra.app.SmartCoachEngineTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

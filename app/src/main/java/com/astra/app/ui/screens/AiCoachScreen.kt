@@ -48,6 +48,8 @@ import com.astra.app.data.ai.SmartCoachEngine
 import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.model.MealType
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.PrimaryActionButton
+import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -110,6 +112,39 @@ fun AiCoachScreen(
                             IconButton(onClick = onClearChat) {
                                 Icon(Icons.Default.DeleteSweep, contentDescription = "Clear chat")
                             }
+                        }
+                    }
+                }
+            }
+
+            // Actionable 1-Tap Setup Banner when Gemini API key is not configured
+            if (!state.hasGeminiKey) {
+                item {
+                    BentoCard(
+                        containerColor = AstraTheme.colors.aiNudgeBackground,
+                        borderColor = AstraTheme.colors.aiNudgeBorder,
+                        cornerRadius = 16.dp,
+                        contentPadding = 16.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Gemini AI Key Not Set — Local Smart Coach Active",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = AstraTheme.colors.aiNudgeContent
+                            )
+                            Text(
+                                text = "You already get deterministic offline recommendations from SmartCoachEngine. Add your Gemini API key in 1 tap to unlock Gemini 2.5 Flash cloud coaching.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            PrimaryActionButton(
+                                text = "Add Gemini Key",
+                                leadingIcon = Icons.Default.Key,
+                                onClick = { showKeyDialog = true },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

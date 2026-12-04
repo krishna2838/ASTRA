@@ -43,6 +43,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -57,12 +58,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.astra.app.data.model.AchievementBadge
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
@@ -76,6 +79,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.NumberFormat
+import kotlin.math.roundToInt
+
+private fun parseBadgeProgressFraction(badge: AchievementBadge): Float {
+    if (badge.unlocked) return 1f
+    val parts = Regex("(\\d+)\\s*/\\s*(\\d+)").find(badge.progressLabel)?.groupValues
+    if (parts != null && parts.size == 3) {
+        val cur = parts[1].toFloatOrNull() ?: 0f
+        val target = (parts[2].toFloatOrNull() ?: 1f).coerceAtLeast(1f)
+        return (cur / target).coerceIn(0f, 1f)
+    }
+    return 0.08f
+}
 
 /**
  * Consolidated Profile screen combining Body stats, This Week snapshot, Badges preview,
@@ -242,12 +257,17 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val avgCalStr = if (report != null && report.loggedNutritionDays > 0) {
-                        numberFmt.format(report.avgDailyCalories)
-                    } else "--"
+                        "${numberFmt.format(report.avgDailyCalories)} kcal"
+                    } else {
+                        "0 kcal"
+                    }
                     val workoutsStr = "${report?.workoutSessionsCount ?: 0}/5"
                     val sleepStr = if (report != null && report.sleepSummary.loggedNightsLast7Days > 0) {
-                        "${report.sleepSummary.avgHoursLast7Days}h"
-                    } else "--"
+                        val totalMins = (report.sleepSummary.avgHoursLast7Days * 60.0).roundToInt().coerceAtLeast(0)
+                        "${totalMins / 60}h ${totalMins % 60}m"
+                    } else {
+                        "0h 0m"
+                    }
 
                     WeeklyStatMiniCard(
                         value = avgCalStr,
@@ -299,7 +319,7 @@ fun ProfileScreen(
             }
         }
 
-        // Badges Preview Section
+        // Badges Preview 4-Column Grid with Previews & Progress Bars
         item {
             val previewBadges = (gamification?.badges ?: emptyList()).take(4)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -310,11 +330,11 @@ fun ProfileScreen(
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     previewBadges.forEachIndexed { idx, badge ->
-                        val bg = if (badge.unlocked) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surfaceVariant
-                        val border = if (badge.unlocked) AstraTheme.colors.aiNudgeBorder else AstraTheme.colors.divider
+                        val bg = if (badge.unlocked) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surface
+                        val border = if (badge.unlocked) AstraTheme.colors.aiNudgeBorder else AstraTheme.colors.cardBorder
                         val icon = when {
                             !badge.unlocked -> Icons.Default.Lock
                             idx == 0 -> Icons.Default.AutoAwesome
@@ -325,21 +345,42 @@ fun ProfileScreen(
                             idx == 0 -> AstraTheme.colors.aiNudgeContent
                             else -> AstraTheme.colors.prAccent
                         }
+                        val fraction = parseBadgeProgressFraction(badge)
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = bg,
                             border = BorderStroke(1.dp, border),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(64.dp)
                                 .clickable(onClick = onOpenBadges)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = badge.title,
                                     tint = tint,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = badge.title,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (badge.unlocked) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (badge.unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                LinearProgressIndicator(
+                                    progress = { fraction },
+                                    color = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape)
                                 )
                             }
                         }

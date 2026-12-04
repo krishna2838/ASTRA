@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.HealthCalculationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:22:20.227Z" hostname="Mac.bwrouter" time="0.004">
+<testsuite name="com.astra.app.HealthCalculationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:39:27.091Z" hostname="Mac.bwrouter" time="0.008">
   <properties/>
-  <testcase name="calorie and macro targets adapt to fitness goal" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
+  <testcase name="calorie and macro targets adapt to fitness goal" classname="com.astra.app.HealthCalculationsTest" time="0.004"/>
   <testcase name="epley estimated 1rm increases with weight and reps" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
   <testcase name="exponential smoothing dampens noisy weight fluctuations" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
   <testcase name="seed catalog prioritizes indian foods and starter workout plans" classname="com.astra.app.HealthCalculationsTest" time="0.002"/>

@@ -2,7 +2,7 @@ package com.astra.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light palette tokens (handoff/design/theme-tokens.json)
+// Light palette tokens
 val AstraLightBackground = Color(0xFFEFF3F6)
 val AstraLightSurface = Color(0xFFFFFFFF)
 val AstraLightSurfaceVariant = Color(0xFFE6EDF2)
@@ -23,23 +23,38 @@ val AstraLightMyMeals = Color(0xFF006E69)
 val AstraLightMyRecipes = Color(0xFF7950A0)
 val AstraLightMyFoods = Color(0xFFA63560)
 
-// Dark palette tokens (handoff/design/theme-tokens.json)
-val AstraDarkBackground = Color(0xFF10141C)
-val AstraDarkSurface = Color(0xFF1B202B)
-val AstraDarkSurfaceVariant = Color(0xFF28303D)
-val AstraDarkOnSurface = Color(0xFFF4F7FB)
-val AstraDarkOnSurfaceVariant = Color(0xFFB7C2D0)
-val AstraDarkOutline = Color(0xFF8896A8)
-val AstraDarkDivider = Color(0xFF394251)
-val AstraDarkPrimary = Color(0xFF80C5FF)
-val AstraDarkOnPrimary = Color(0xFF002B48)
-val AstraDarkPrimaryContainer = Color(0xFF123953)
-val AstraDarkOnPrimaryContainer = Color(0xFFC7E8FF)
-val AstraDarkError = Color(0xFFFFB4AB)
-val AstraDarkSuccess = Color(0xFF78DDA8)
-val AstraDarkCarbs = Color(0xFF59D2C4)
-val AstraDarkFat = Color(0xFFCCA4EC)
-val AstraDarkProtein = Color(0xFFFFC878)
-val AstraDarkMyMeals = Color(0xFF75DAD1)
-val AstraDarkMyRecipes = Color(0xFFD8B5FF)
-val AstraDarkMyFoods = Color(0xFFFFABCB)
+// Pitch-Black OLED Dark palette tokens
+val BackgroundPrimary = Color(0xFF000000)
+val SurfaceCard = Color(0xFF141416)
+val SurfaceElevated = Color(0xFF1E1E22)
+val BorderSubtle = Color(0xFF2A2A2F)
+val CardBorderDark = Color(0xFF242428)
+val SecondaryButtonContainerDark = Color(0xFF1C1C1E)
+val SecondaryButtonBorderDark = Color(0xFF2C2C2E)
+val NavDividerDark = Color(0xFF222225)
+val PrimaryAccent = Color(0xFF0A84FF)
+val OnPrimaryAccent = Color(0xFFFFFFFF)
+val GoldPR = Color(0xFFFFD60A)
+val TextPrimary = Color(0xFFFFFFFF)
+val TextSecondary = Color(0xFF8E8E93)
+val TextTertiary = Color(0xFF636366)
+
+val AstraDarkBackground = BackgroundPrimary
+val AstraDarkSurface = SurfaceCard
+val AstraDarkSurfaceVariant = SurfaceElevated
+val AstraDarkOnSurface = TextPrimary
+val AstraDarkOnSurfaceVariant = TextSecondary
+val AstraDarkOutline = TextTertiary
+val AstraDarkDivider = BorderSubtle
+val AstraDarkPrimary = PrimaryAccent
+val AstraDarkOnPrimary = OnPrimaryAccent
+val AstraDarkPrimaryContainer = Color(0xFF0D2847)
+val AstraDarkOnPrimaryContainer = Color(0xFF7AC0FF)
+val AstraDarkError = Color(0xFFFF453A)
+val AstraDarkSuccess = Color(0xFF30D158)
+val AstraDarkCarbs = Color(0xFF40D9C8)
+val AstraDarkFat = Color(0xFFBF5AF2)
+val AstraDarkProtein = Color(0xFFFF9F0A)
+val AstraDarkMyMeals = Color(0xFF5AC8FA)
+val AstraDarkMyRecipes = Color(0xFFBF5AF2)
+val AstraDarkMyFoods = Color(0xFFFF375F)

@@ -76,7 +76,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(8, "399c5494f9e3b285cb1f888302bf8c1d", "2df36f946701f4a13e54f1f70b97db32") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(9, "7adfee1d087e38be21e9bc074901cca5", "3fa09d117f476d34d806953a359d44a8") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `age` INTEGER NOT NULL, `gender` TEXT NOT NULL, `heightCm` REAL NOT NULL, `currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, `bodyFatPercent` REAL, `activityLevel` TEXT NOT NULL, `goal` TEXT NOT NULL, `themeMode` TEXT NOT NULL, `hydrationRemindersEnabled` INTEGER NOT NULL, `sleepTargetHours` REAL NOT NULL, `windDownRemindersEnabled` INTEGER NOT NULL, `windDownHour` INTEGER NOT NULL, `windDownMinute` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
@@ -114,7 +114,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_session_exercise_exerciseId` ON `session_exercise` (`exerciseId`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `session_set` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionExerciseId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `targetKg` REAL, `targetRepsMin` INTEGER, `targetRepsMax` INTEGER, `draftKgText` TEXT NOT NULL, `draftRepsText` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, FOREIGN KEY(`sessionExerciseId`) REFERENCES `session_exercise`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_session_set_sessionExerciseId_position` ON `session_set` (`sessionExerciseId`, `position`)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `exerciseName` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `setNumber` INTEGER NOT NULL, `reps` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `rpe` REAL NOT NULL, `isPersonalRecord` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL, `sessionSetId` INTEGER)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `workout_sets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `exerciseName` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `setNumber` INTEGER NOT NULL, `reps` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `rpe` REAL NOT NULL, `isPersonalRecord` INTEGER NOT NULL, `prDetail` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, `sessionSetId` INTEGER)")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_workout_sets_sessionSetId` ON `workout_sets` (`sessionSetId`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `mood_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `moodScore` INTEGER NOT NULL, `stressLevel` INTEGER NOT NULL, `energyLevel` INTEGER NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `journal_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `entryType` TEXT NOT NULL, `prompt` TEXT NOT NULL, `content` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
@@ -137,7 +137,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `quick_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `content` TEXT NOT NULL, `isPinned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `ai_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `sourceLabel` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '399c5494f9e3b285cb1f888302bf8c1d')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7adfee1d087e38be21e9bc074901cca5')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -719,6 +719,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsWorkoutSets.put("weightKg", TableInfo.Column("weightKg", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWorkoutSets.put("rpe", TableInfo.Column("rpe", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWorkoutSets.put("isPersonalRecord", TableInfo.Column("isPersonalRecord", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsWorkoutSets.put("prDetail", TableInfo.Column("prDetail", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWorkoutSets.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsWorkoutSets.put("sessionSetId", TableInfo.Column("sessionSetId", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysWorkoutSets: MutableSet<TableInfo.ForeignKey> = mutableSetOf()

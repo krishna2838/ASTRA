@@ -2233,8 +2233,11 @@ int styleable ViewStubCompat_android_id 0
 int styleable ViewStubCompat_android_layout 1
 int styleable ViewStubCompat_android_inflatedId 2
 int xml astra_quick_widget_info 0x7f0f0000
-int xml file_paths 0x7f0f0001
-int xml widget_planner_list_info 0x7f0f0002
-int xml widget_planner_monthly_info 0x7f0f0003
-int xml widget_planner_quick_info 0x7f0f0004
-int xml widget_planner_schedule_info 0x7f0f0005
+int xml data_extraction_rules 0x7f0f0001
+int xml file_paths 0x7f0f0002
+int xml full_backup_content 0x7f0f0003
+int xml network_security_config 0x7f0f0004
+int xml widget_planner_list_info 0x7f0f0005
+int xml widget_planner_monthly_info 0x7f0f0006
+int xml widget_planner_quick_info 0x7f0f0007
+int xml widget_planner_schedule_info 0x7f0f0008

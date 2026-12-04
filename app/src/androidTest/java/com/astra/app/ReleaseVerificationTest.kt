@@ -1,7 +1,9 @@
 package com.astra.app
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.security.NetworkSecurityPolicy
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +61,7 @@ import com.astra.app.worker.TaskReminderWorker
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -80,7 +83,7 @@ class ReleaseVerificationTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun migrationChain_v1ThroughV8_v5WithFixture_andFreshV8_allValid() {
+    fun migrationChain_v1ThroughV9_v5WithFixture_andFreshV9_allValid() {
         val migrations = arrayOf(
             AstraDatabase.MIGRATION_1_2,
             AstraDatabase.MIGRATION_2_3,
@@ -88,17 +91,18 @@ class ReleaseVerificationTest {
             AstraDatabase.MIGRATION_4_5,
             AstraDatabase.MIGRATION_5_6,
             AstraDatabase.MIGRATION_6_7,
-            AstraDatabase.MIGRATION_7_8
+            AstraDatabase.MIGRATION_7_8,
+            AstraDatabase.MIGRATION_8_9
         )
 
-        // 1. Upgrade from earliest v1 schema through all successive schemas -> v8
-        val v1Name = "release-v1-to-v8.db"
+        // 1. Upgrade from earliest v1 schema through all successive schemas -> v9
+        val v1Name = "release-v1-to-v9.db"
         migrationHelper.createDatabase(v1Name, 1).close()
-        val migratedFromV1 = migrationHelper.runMigrationsAndValidate(v1Name, 8, true, *migrations)
+        val migratedFromV1 = migrationHelper.runMigrationsAndValidate(v1Name, 9, true, *migrations)
         migratedFromV1.close()
 
-        // 2. Upgrade seeded v5 database -> v8 preserving plans, sessions, weights, tasks, food logs
-        val v5Name = "release-v5-to-v8.db"
+        // 2. Upgrade seeded v5 database -> v9 preserving plans, sessions, weights, tasks, food logs
+        val v5Name = "release-v5-to-v9.db"
         migrationHelper.createDatabase(v5Name, 5).apply {
             execSQL(
                 "INSERT INTO user_profile (id, name, age, gender, heightCm, currentWeightKg, targetWeightKg, activityLevel, goal, themeMode, hydrationRemindersEnabled, sleepTargetHours, windDownRemindersEnabled, windDownHour, windDownMinute, updatedAt) VALUES " +
@@ -122,24 +126,24 @@ class ReleaseVerificationTest {
             )
             close()
         }
-        val upgradedV8 = migrationHelper.runMigrationsAndValidate(
-            v5Name, 8, true,
-            AstraDatabase.MIGRATION_5_6, AstraDatabase.MIGRATION_6_7, AstraDatabase.MIGRATION_7_8
+        val upgradedV9 = migrationHelper.runMigrationsAndValidate(
+            v5Name, 9, true,
+            AstraDatabase.MIGRATION_5_6, AstraDatabase.MIGRATION_6_7, AstraDatabase.MIGRATION_7_8, AstraDatabase.MIGRATION_8_9
         )
-        upgradedV8.query("SELECT weightKg, photoPath FROM weight_logs WHERE id = 1").use { c ->
+        upgradedV9.query("SELECT weightKg, photoPath FROM weight_logs WHERE id = 1").use { c ->
             assertTrue(c.moveToFirst())
             assertEquals(58.5, c.getDouble(0), 0.01)
             assertEquals("", c.getString(1))
         }
-        upgradedV8.query("SELECT nameSnapshot FROM routine_exercise WHERE planId = 1").use { c ->
+        upgradedV9.query("SELECT nameSnapshot FROM routine_exercise WHERE planId = 1").use { c ->
             assertTrue(c.moveToFirst())
             assertEquals("Incline Bench Press (Dumbbell)", c.getString(0))
         }
-        upgradedV8.close()
+        upgradedV9.close()
 
-        // 3. Fresh v8 creation
-        val freshName = "release-fresh-v8.db"
-        migrationHelper.createDatabase(freshName, 8).close()
+        // 3. Fresh v9 creation
+        val freshName = "release-fresh-v9.db"
+        migrationHelper.createDatabase(freshName, 9).close()
     }
 
     @Test
@@ -448,5 +452,51 @@ class ReleaseVerificationTest {
         assertNotNull(req)
         assertEquals("CALENDAR", req!!.section)
         assertEquals(42L, req.taskId)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun manifestSecurity_noProhibitedPermissions_backupDisabled_andHttpsEnforced() {
+        val ctx = ApplicationProvider.getApplicationContext<AstraApplication>()
+        val pkgInfo = ctx.packageManager.getPackageInfo(
+            ctx.packageName,
+            PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES
+        )
+        val requested = pkgInfo.requestedPermissions?.toSet().orEmpty()
+        val prohibited = listOf(
+            "android.permission.QUERY_ALL_PACKAGES",
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.WRITE_EXTERNAL_STORAGE",
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.SYSTEM_ALERT_WINDOW",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_BACKGROUND_LOCATION",
+            "android.permission.SCHEDULE_EXACT_ALARM",
+            "android.permission.USE_EXACT_ALARM"
+        )
+        prohibited.forEach { perm ->
+            assertFalse("Unexpected sensitive permission in merged manifest: $perm", perm in requested)
+        }
+
+        val mediaService = pkgInfo.services?.firstOrNull {
+            it.name == "com.astra.app.media.AstraMediaListenerService"
+        }
+        assertNotNull(mediaService)
+        assertTrue(mediaService!!.exported)
+        assertEquals(
+            "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+            mediaService.permission
+        )
+
+        val appFlags = ctx.applicationInfo.flags
+        assertEquals(0, appFlags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+        assertEquals(0, appFlags and ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
+
+        val netPolicy = NetworkSecurityPolicy.getInstance()
+        assertFalse("Cleartext traffic must remain disabled globally", netPolicy.isCleartextTrafficPermitted)
+        assertFalse(netPolicy.isCleartextTrafficPermitted("world.openfoodfacts.org"))
+        assertFalse(netPolicy.isCleartextTrafficPermitted("api.nal.usda.gov"))
+        assertFalse(netPolicy.isCleartextTrafficPermitted("generativelanguage.googleapis.com"))
     }
 }

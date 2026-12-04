@@ -135,7 +135,7 @@ import java.time.format.DateTimeFormatter
 private enum class PlanSection(val label: String) {
     TASKS("Tasks"),
     CALENDAR("Calendar"),
-    MINE("Mine"),
+    MINE("Insights"),
     FOCUS("Focus"),
     GOALS("Goals"),
     WEEK("Week"),
@@ -419,8 +419,11 @@ fun PlanScreen(
             )
         } else {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Compact Plan Header + Menu/Tasks/Calendar/Mine Sub-Switcher
-            Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp)) {
+            // De-congested 2-Row Plan Header: Row 1 (Menu + Plan + Avatar), Row 2 (Tasks | Calendar | Insights)
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -471,46 +474,49 @@ fun PlanScreen(
                         }
                     }
 
+                    ProfileAvatarButton(
+                        name = state.profile?.name ?: "A",
+                        onClick = onOpenProfile
+                    )
+                }
+
+                // Equal-weight full-width segmented pill selector
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            FilterChip(
-                                selected = section == PlanSection.TASKS,
-                                onClick = { sectionName = PlanSection.TASKS.name },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary
-                                ),
-                                label = { Text("Tasks") }
-                            )
-                            FilterChip(
-                                selected = section == PlanSection.CALENDAR,
-                                onClick = { sectionName = PlanSection.CALENDAR.name },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary
-                                ),
-                                label = { Text("Calendar") }
-                            )
-                            FilterChip(
-                                selected = section == PlanSection.MINE,
-                                onClick = { sectionName = PlanSection.MINE.name },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary
-                                ),
-                                label = { Text("Mine") }
-                            )
+                        listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE).forEach { target ->
+                            val selected = section == target
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 38.dp)
+                                    .clickable { sectionName = target.name }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = target.label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
-                        ProfileAvatarButton(
-                            name = state.profile?.name ?: "A",
-                            onClick = onOpenProfile
-                        )
                     }
                 }
             }
@@ -982,15 +988,16 @@ private fun TasksAgendaContent(
     val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // P01 Category Pill Bar + Trailing Overflow Menu
+        // P01 Horizontally scrollable Category Pill Bar + non-colliding Trailing Overflow Menu
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp, bottom = 6.dp),
+                .padding(end = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LazyRow(
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {

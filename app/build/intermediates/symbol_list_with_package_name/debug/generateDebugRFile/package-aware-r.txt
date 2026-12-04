@@ -115,7 +115,10 @@ string widget_label_schedule
 string widget_label_task_list
 style Theme_ASTRA
 xml astra_quick_widget_info
+xml data_extraction_rules
 xml file_paths
+xml full_backup_content
+xml network_security_config
 xml widget_planner_list_info
 xml widget_planner_monthly_info
 xml widget_planner_quick_info

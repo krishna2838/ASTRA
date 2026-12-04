@@ -1,5 +1,8 @@
 package com.astra.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,6 +67,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,9 +79,12 @@ import androidx.compose.ui.unit.sp
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.SessionExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
+import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.WorkoutHistoryCalculator
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
@@ -134,12 +142,22 @@ fun LogWorkoutScreen(
     val elapsedSec = ((nowMillis - activeSession.startedAt) / 1000L).coerceAtLeast(0L)
     val durationText = "${elapsedSec / 60L}m ${(elapsedSec % 60L).toString().padStart(2, '0')}s"
     val totalVolumeKg = state.activeSessionSets.sumOf { it.weightKg * it.reps }.roundToInt()
+    val sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }
+    val haptic = LocalHapticFeedback.current
+    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
+    LaunchedEffect(sessionPrCount) {
+        if (sessionPrCount > previousPrCount) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        previousPrCount = sessionPrCount
+    }
 
     var showFinishDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showExercisePicker by rememberSaveable { mutableStateOf(false) }
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var restDialogExercise by remember { mutableStateOf<SessionExerciseEntity?>(null) }
+    var selectedRecordSummary by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
 
     val lastSetCache = remember(activeSession.id) { mutableStateMapOf<Long, WorkoutSetEntity?>() }
     val noteEditorVisible = remember(activeSession.id) { mutableStateMapOf<Long, Boolean>() }
@@ -281,7 +299,7 @@ fun LogWorkoutScreen(
             }
         }
 
-        // 3-Column Metrics Strip (Duration | Volume | Sets)
+        // 4-Column Metrics Strip (Duration | Volume | Sets | Records)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -317,7 +335,7 @@ fun LogWorkoutScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "Sets",
                     style = MaterialTheme.typography.labelMedium,
@@ -330,6 +348,29 @@ fun LogWorkoutScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "Records",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = "Session PRs",
+                        tint = if (sessionPrCount > 0) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "$sessionPrCount",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (sessionPrCount > 0) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.onBackground
+                    )
+                }
             }
         }
 
@@ -437,7 +478,16 @@ fun LogWorkoutScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            WorkoutHistoryCalculator.buildExerciseRecords(
+                                                exerciseId = sessEx.exerciseId ?: 0L,
+                                                exerciseName = sessEx.nameSnapshot,
+                                                allSets = state.allSets,
+                                                sessions = state.workoutSessions
+                                            )?.let { selectedRecordSummary = it }
+                                        }
                                 )
                                 Box {
                                     IconButton(
@@ -806,6 +856,38 @@ fun LogWorkoutScreen(
                                         }
                                     }
                                 }
+
+                                AnimatedVisibility(
+                                    visible = linkedActual?.isPersonalRecord == true,
+                                    enter = fadeIn() + expandVertically()
+                                ) {
+                                    val detailSuffix = linkedActual?.prDetail?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = AstraTheme.colors.prAccent.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, AstraTheme.colors.prAccent.copy(alpha = 0.45f)),
+                                        modifier = Modifier.padding(start = 44.dp, top = 4.dp, bottom = 2.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.EmojiEvents,
+                                                contentDescription = null,
+                                                tint = AstraTheme.colors.prAccent,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = "NEW PR!$detailSuffix",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = AstraTheme.colors.prAccent
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
                             // + Add Set
@@ -870,6 +952,13 @@ fun LogWorkoutScreen(
                 detailExercise = null
             },
             onDismiss = { detailExercise = null }
+        )
+    }
+
+    if (selectedRecordSummary != null) {
+        ExerciseRecordsSheet(
+            summary = selectedRecordSummary!!,
+            onDismiss = { selectedRecordSummary = null }
         )
     }
 

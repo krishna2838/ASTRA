@@ -1615,7 +1615,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             when (val res = repo.toggleSessionSetCompletion(sessionSetId, targetCompleted)) {
                 is ToggleSessionSetResult.Completed -> {
                     if (res.isPersonalRecord) {
-                        bannerFlow.value = "New Personal Record on ${res.exerciseName}!"
+                        val suffix = if (res.prDetail.isNotBlank()) " (${res.prDetail})" else ""
+                        bannerFlow.value = "🏆 NEW PR! ${res.exerciseName}$suffix"
                     }
                     val restSec = res.restSeconds
                     if (restSec != null && restSec > 0) {

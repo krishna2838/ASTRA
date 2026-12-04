@@ -1,2 +1,114 @@
-12-04 14:52:26.654 15948 15967 I TestRunner: started: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
-12-04 14:52:26.818 15948 15967 I TestRunner: finished: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-05 02:08:46.763  9922  9939 I TestRunner: started: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-05 02:08:46.936  1115  1115 D CarrierSvcBindHelper: onPackageModified: com.astra.app
+12-05 02:08:46.946  1115  1115 D CarrierSvcBindHelper: No carrier app for: 0
+12-05 02:08:46.954  1166  1212 I PluginActionManager[com.android.systemui.action.ICON_WRAPPER_PLUGIN]: Found 0 plugins
+12-05 02:08:46.955  1115  1270 I SatelliteAppTracker: onPackageModified : com.astra.app
+12-05 02:08:46.955  1115  1270 E SatelliteAppTracker: packageName: com.astra.app, value: null
+12-05 02:08:46.957  1166  1212 I PluginActionManager[com.android.systemui.action.PLUGIN_CUSTOM_WIDGET]: Found 0 plugins
+12-05 02:08:46.959  1166  1212 I PluginActionManager[com.android.systemui.action.PLUGIN_NETWORK_FETCHER_ACTIONS]: Found 0 plugins
+12-05 02:08:46.960  1166  1212 I PluginActionManager[com.android.launcher3.action.PLUGIN_DYNAMIC_RESOURCE]: Found 0 plugins
+12-05 02:08:46.960  1166  1212 I PluginActionManager[com.android.systemui.action.PLUGIN_LAUNCHER_OVERLAY]: Found 0 plugins
+12-05 02:08:46.960  1166  1212 I PluginActionManager[com.android.systemui.action.PLUGIN_BC_SMARTSPACE_DATA]: Found 0 plugins
+12-05 02:08:46.960  1166  1212 I PluginActionManager[com.android.systemui.action.PLUGIN_ALL_APPS_ACTIONS]: Found 0 plugins
+12-05 02:08:46.965  1388  4460 I PermissionControllerServiceImpl: Updating user sensitive for uid 10285
+12-05 02:08:46.975   982   982 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-05 02:08:46.976   982  1201 I PluginActionManager[com.android.systemui.action.FALSING_PLUGIN]: Found 0 plugins
+12-05 02:08:46.976   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_SENSOR_MANAGER]: Found 0 plugins
+12-05 02:08:46.976   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_AUTH_CONTEXT]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_VOLUME]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_TOAST]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_GLOBAL_ACTIONS]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_QS]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_NOTIFICATION_ASSISTANT]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_OVERLAY]: Found 0 plugins
+12-05 02:08:46.977   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW]: Found 0 plugins
+12-05 02:08:46.978   982  1201 I PluginActionManager[com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW]: Found 0 plugins
+12-05 02:08:46.992   720  2823 W ParceledListSlice: Element #29 is 21560 bytes.
+12-05 02:08:46.992   720   796 W ParceledListSlice: Element #30 is 21740 bytes.
+12-05 02:08:46.992   720   796 W ParceledListSlice: Element #31 is 21952 bytes.
+12-05 02:08:46.992   720   796 W ParceledListSlice: Element #32 is 21188 bytes.
+12-05 02:08:46.993   720   796 W ParceledListSlice: Element #33 is 21464 bytes.
+12-05 02:08:46.993   720   796 W ParceledListSlice: Overly large reply size: 86368
+12-05 02:08:46.993   720   822 I RoleService: Granting default roles...
+12-05 02:08:47.008  1115  1115 D SatelliteController: packageStateChanged: package:com.astra.app defaultSmsPackageName: com.google.android.apps.messaging satelliteGatewayServicePackageName:
+12-05 02:08:47.008   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+12-05 02:08:47.008   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
+12-05 02:08:47.008   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0, mMetaData=[]}
+12-05 02:08:47.008   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
+12-05 02:08:47.009   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+12-05 02:08:47.015  1754  9822 I AiAiEcho: AppIndexer Package:[com.astra.app] UserProfile:[0] Enabled:[true].
+12-05 02:08:47.015  1115  1320 D ImsResolver: maybeAddedImsService, packageName: com.astra.app
+12-05 02:08:47.015  1115  1320 V ImsResolver: searchForImsServices: package=com.astra.app, users=[UserHandle{0}]
+12-05 02:08:47.015  1754  9822 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.astra.app], userId:[0], reason:[package is updated.].
+12-05 02:08:47.016  1115  1320 V ImsResolver: searchForImsServices: package=com.astra.app, users=[UserHandle{0}]
+12-05 02:08:47.018   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.018   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.020   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.020   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.020   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.020   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.020   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:47.032   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_DEPENDENCY_INSTALLER due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.content.pm.action.INSTALL_DEPENDENCY', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_DEPENDENCY_INSTALLER', mQueryFlags=0, mMetaData=[]}
+12-05 02:08:47.033  1115  1327 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+12-05 02:08:47.033  1115  1327 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+12-05 02:08:47.033  1115  1327 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+12-05 02:08:47.033   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_DEPENDENCY_INSTALLER, user: 0
+12-05 02:08:47.047   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
+12-05 02:08:47.049   720  5289 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+12-05 02:08:47.061  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+12-05 02:08:47.061  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+12-05 02:08:47.063  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+12-05 02:08:47.063  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+12-05 02:08:47.063  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+12-05 02:08:47.064  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+12-05 02:08:47.064  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+12-05 02:08:47.064  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+12-05 02:08:47.064  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+12-05 02:08:47.064  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+12-05 02:08:47.065  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+12-05 02:08:47.065  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google Play Store sectionName: G
+12-05 02:08:47.065  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+12-05 02:08:47.065  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
+12-05 02:08:47.065  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+12-05 02:08:47.066  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+12-05 02:08:47.066  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+12-05 02:08:47.066  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+12-05 02:08:47.124  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
+12-05 02:08:47.124  1166  1166 D AllAppsStore: setApps: apps.length=22
+12-05 02:08:47.124  1166  1166 D AllAppsStore: notifyUpdate: notifying listeners
+12-05 02:08:47.124  1166  1166 D ActivityAllAppsContainerView: onAppsUpdated; number of apps: 22
+12-05 02:08:47.124  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: force: false
+12-05 02:08:47.124  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: Not needed.
+12-05 02:08:47.124  1166  1166 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
+12-05 02:08:47.124  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
+12-05 02:08:47.127  1166  1166 D b/387844520: getOutlineOffsetX: measured width = 173, mNormalizedIconSize = 159, last updated width = 173
+12-05 02:08:47.177  9922  9939 I TestRunner: finished: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)

@@ -177,9 +177,9 @@ document.getElementById(id).style.display = 'none';
 <div class="mdl-layout mdl-js-layout mdl-layout--fixed-header">
   <header class="mdl-layout__header">
     <div class="mdl-layout__header-row">
-      <span class="mdl-layout-title">Lint Report: 153 warnings and 6 hints</span>
+      <span class="mdl-layout-title">Lint Report: 152 warnings and 7 hints</span>
       <div class="mdl-layout-spacer"></div>
-      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Fri Dec 04 14:53:09 IST 2026 by AGP (9.3.1)</nav>
+      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Sat Dec 05 02:09:31 IST 2026 by AGP (9.3.1)</nav>
     </div>
   </header>
   <div class="mdl-layout__drawer">
@@ -193,9 +193,8 @@ document.getElementById(id).style.display = 'none';
       <a class="mdl-navigation__link" href="#GradleDependency"><i class="material-icons warning-icon">warning</i>Obsolete Gradle Dependency (14)</a>
       <a class="mdl-navigation__link" href="#NewerVersionAvailable"><i class="material-icons warning-icon">warning</i>Newer Library Versions Available (9)</a>
       <a class="mdl-navigation__link" href="#ModifierParameter"><i class="material-icons warning-icon">warning</i>Guidelines for Modifier parameters in a Composable function (8)</a>
-      <a class="mdl-navigation__link" href="#DataExtractionRules"><i class="material-icons warning-icon">warning</i>Missing data extraction rules (1)</a>
       <a class="mdl-navigation__link" href="#StaticFieldLeak"><i class="material-icons warning-icon">warning</i>Static Field Leaks (1)</a>
-      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (6)</a>
+      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (7)</a>
       <a class="mdl-navigation__link" href="#UnusedResources"><i class="material-icons warning-icon">warning</i>Unused resources (1)</a>
       <a class="mdl-navigation__link" href="#ButtonStyle"><i class="material-icons warning-icon">warning</i>Button should be borderless (3)</a>
       <a class="mdl-navigation__link" href="#SmallSp"><i class="material-icons warning-icon">warning</i>Text size is too small (7)</a>
@@ -237,18 +236,13 @@ document.getElementById(id).style.display = 'none';
 <tr>
 <td class="countColumn">8</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#ModifierParameter">ModifierParameter</a>: Guidelines for Modifier parameters in a Composable function</td></tr>
-<tr><td class="countColumn"></td><td class="categoryColumn"><a href="#Security">Security</a>
-</td></tr>
-<tr>
-<td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
-<a href="#DataExtractionRules">DataExtractionRules</a>: Missing data extraction rules</td></tr>
 <tr><td class="countColumn"></td><td class="categoryColumn"><a href="#Performance">Performance</a>
 </td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#StaticFieldLeak">StaticFieldLeak</a>: Static Field Leaks</td></tr>
 <tr>
-<td class="countColumn">6</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<td class="countColumn">7</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#AutoboxingStateCreation">AutoboxingStateCreation</a>: <code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead.</td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
@@ -313,41 +307,41 @@ Dismiss</button>            </div>
 <span class="lineno">  962 </span>    }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:1818</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 1815 </span>                factors = factors,
-<span class="lineno"> 1816 </span>                note = note
-<span class="lineno"> 1817 </span>            )
-<span class="caretline"><span class="lineno"> 1818 </span>            bannerFlow.value = <span class="string">"Sleep logged (${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, durationHours)</span><span class="string">}h)"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1819 </span>        }
-<span class="lineno"> 1820 </span>    }
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/AstraViewModel.kt">../../src/main/java/com/astra/app/ui/AstraViewModel.kt</a>:1819</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 1816 </span>                factors = factors,
+<span class="lineno"> 1817 </span>                note = note
+<span class="lineno"> 1818 </span>            )
+<span class="caretline"><span class="lineno"> 1819 </span>            bannerFlow.value = <span class="string">"Sleep logged (${</span><span class="warning">String.format(<span class="string">"%.1f"</span>, durationHours)</span><span class="string">}h)"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1820 </span>        }
+<span class="lineno"> 1821 </span>    }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:301</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 298 </span>      horizontalArrangement = Arrangement.spacedBy(<span class="number">14.d</span>p)
-<span class="lineno"> 299 </span>  ) {
-<span class="lineno"> 300 </span>      <span class="comment">// Water BentoCard</span>
-<span class="caretline"><span class="lineno"> 301 </span>      <span class="keyword">val</span> waterL = <span class="warning">String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 302 </span>      <span class="keyword">val</span> targetL = String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)
-<span class="lineno"> 303 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
-<span class="lineno"> 304 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:308</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 305 </span>      horizontalArrangement = Arrangement.spacedBy(<span class="number">14.d</span>p)
+<span class="lineno"> 306 </span>  ) {
+<span class="lineno"> 307 </span>      <span class="comment">// Water BentoCard</span>
+<span class="caretline"><span class="lineno"> 308 </span>      <span class="keyword">val</span> waterL = <span class="warning">String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 309 </span>      <span class="keyword">val</span> targetL = String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)
+<span class="lineno"> 310 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
+<span class="lineno"> 311 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:302</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 299 </span>  ) {
-<span class="lineno"> 300 </span>      <span class="comment">// Water BentoCard</span>
-<span class="lineno"> 301 </span>      <span class="keyword">val</span> waterL = String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)
-<span class="caretline"><span class="lineno"> 302 </span>      <span class="keyword">val</span> targetL = <span class="warning">String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 303 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
-<span class="lineno"> 304 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
-<span class="lineno"> 305 </span>      } <span class="keyword">else</span> <span class="number">0f</span></pre>
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:309</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 306 </span>  ) {
+<span class="lineno"> 307 </span>      <span class="comment">// Water BentoCard</span>
+<span class="lineno"> 308 </span>      <span class="keyword">val</span> waterL = String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)
+<span class="caretline"><span class="lineno"> 309 </span>      <span class="keyword">val</span> targetL = <span class="warning">String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 310 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
+<span class="lineno"> 311 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
+<span class="lineno"> 312 </span>      } <span class="keyword">else</span> <span class="number">0f</span></pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:1130</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 1127 </span>    <span class="keyword">return</span> <span class="keyword">if</span> (weightKg % <span class="number">1.0</span> == <span class="number">0.0</span>) {
-<span class="lineno"> 1128 </span>        weightKg.roundToInt().toString()
-<span class="lineno"> 1129 </span>    } <span class="keyword">else</span> {
-<span class="caretline"><span class="lineno"> 1130 </span>        <span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1131 </span>    }
-<span class="lineno"> 1132 </span>}
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:1219</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 1216 </span>    <span class="keyword">return</span> <span class="keyword">if</span> (weightKg % <span class="number">1.0</span> == <span class="number">0.0</span>) {
+<span class="lineno"> 1217 </span>        weightKg.roundToInt().toString()
+<span class="lineno"> 1218 </span>    } <span class="keyword">else</span> {
+<span class="caretline"><span class="lineno"> 1219 </span>        <span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1220 </span>    }
+<span class="lineno"> 1221 </span>}
 </pre>
 
 </div>
@@ -389,13 +383,13 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:15</span>: <span class="message">Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the <code>android.os.Build.VERSION_CODES</code> javadoc for details.</span><br /><pre class="errorlines">
-<span class="lineno">  12 </span>    defaultConfig {
-<span class="lineno">  13 </span>        applicationId = "com.astra.app"
-<span class="lineno">  14 </span>        minSdk = 26
-<span class="caretline"><span class="lineno">  15 </span>        <span class="warning">targetSdk = 36</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  16 </span>        versionCode = 2
-<span class="lineno">  17 </span>        versionName = "0.5.0"
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:37</span>: <span class="message">Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the <code>android.os.Build.VERSION_CODES</code> javadoc for details.</span><br /><pre class="errorlines">
+<span class="lineno">  34 </span>    defaultConfig {
+<span class="lineno">  35 </span>        applicationId = "com.astra.app"
+<span class="lineno">  36 </span>        minSdk = 26
+<span class="caretline"><span class="lineno">  37 </span>        <span class="warning">targetSdk = 36</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  38 </span>        versionCode = 2
+<span class="lineno">  39 </span>        versionName = "0.5.0"
 </pre>
 
 </div>
@@ -658,14 +652,14 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:10</span>: <span class="message">A newer version of <code>compileSdk</code> than 36 is available: 37</span><br /><pre class="errorlines">
-<span class="lineno">   7 </span>
-<span class="lineno">   8 </span>android {
-<span class="lineno">   9 </span>    namespace = "com.astra.app"
-<span class="caretline"><span class="lineno">  10 </span>    <span class="warning">compileSdk = 36</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  11 </span>
-<span class="lineno">  12 </span>    defaultConfig {
-<span class="lineno">  13 </span>        applicationId = "com.astra.app"
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:32</span>: <span class="message">A newer version of <code>compileSdk</code> than 36 is available: 37</span><br /><pre class="errorlines">
+<span class="lineno">  29 </span>
+<span class="lineno">  30 </span>android {
+<span class="lineno">  31 </span>    namespace = "com.astra.app"
+<span class="caretline"><span class="lineno">  32 </span>    <span class="warning">compileSdk = 36</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  33 </span>
+<span class="lineno">  34 </span>    defaultConfig {
+<span class="lineno">  35 </span>        applicationId = "com.astra.app"
 </pre>
 
 <span class="location"><a href="../../../gradle/libs.versions.toml">../../../gradle/libs.versions.toml</a>:5</span>: <span class="message">A newer version of androidx.core:core-ktx than 1.16.0 is available: 1.19.1</span><br /><pre class="errorlines">
@@ -837,14 +831,14 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:90</span>: <span class="message">A newer version of org.json:json than 20240303 is available: 20260814</span><br /><pre class="errorlines">
-<span class="lineno">  87 </span>
-<span class="lineno">  88 </span>    testImplementation(libs.junit)
-<span class="lineno">  89 </span>    testImplementation(libs.kotlinx.coroutines.test)
-<span class="caretline"><span class="lineno">  90 </span>    testImplementation(<span class="warning">"org.json:json:20240303"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  91 </span>    androidTestImplementation(libs.androidx.room.testing)
-<span class="lineno">  92 </span>    androidTestImplementation(libs.androidx.junit)
-<span class="lineno">  93 </span>    androidTestImplementation(libs.androidx.espresso.core)
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:131</span>: <span class="message">A newer version of org.json:json than 20240303 is available: 20260814</span><br /><pre class="errorlines">
+<span class="lineno"> 128 </span>
+<span class="lineno"> 129 </span>    testImplementation(libs.junit)
+<span class="lineno"> 130 </span>    testImplementation(libs.kotlinx.coroutines.test)
+<span class="caretline"><span class="lineno"> 131 </span>    testImplementation(<span class="warning">"org.json:json:20240303"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 132 </span>    androidTestImplementation(libs.androidx.room.testing)
+<span class="lineno"> 133 </span>    androidTestImplementation(libs.androidx.junit)
+<span class="lineno"> 134 </span>    androidTestImplementation(libs.androidx.espresso.core)
 </pre>
 
 <span class="location"><a href="../../../gradle/libs.versions.toml">../../../gradle/libs.versions.toml</a>:3</span>: <span class="message">A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0</span><br /><pre class="errorlines">
@@ -1033,13 +1027,13 @@ Dismiss</button>            </div>
 <span class="lineno">  182 </span>    <span class="keyword">val</span> lifecycleOwner = LocalLifecycleOwner.current
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt">../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt</a>:109</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
-<span class="lineno">  106 </span>    onDeleteHabit: (HabitEntity) -> Unit,
-<span class="lineno">  107 </span>    onToggleHabit: (Long) -> Unit,
-<span class="lineno">  108 </span>    onOpenProfile: () -> Unit = {},
-<span class="caretline"><span class="lineno">  109 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  110 </span>) {
-<span class="lineno">  111 </span>    <span class="keyword">var</span> section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt">../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt</a>:112</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  109 </span>    onDeleteHabit: (HabitEntity) -> Unit,
+<span class="lineno">  110 </span>    onToggleHabit: (Long) -> Unit,
+<span class="lineno">  111 </span>    onOpenProfile: () -> Unit = {},
+<span class="caretline"><span class="lineno">  112 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  113 </span>) {
+<span class="lineno">  114 </span>    <span class="keyword">var</span> section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }
 </pre>
 
 </div>
@@ -1075,57 +1069,6 @@ Feedback: <a href="https://issuetracker.google.com/issues/new?component=612128">
               <div class="mdl-card__actions mdl-card--border">
 <button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationModifierParameterLink" onclick="reveal('explanationModifierParameter');">
 Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="ModifierParameterCardLink" onclick="hideid('ModifierParameterCard');">
-Dismiss</button>            </div>
-            </div>
-          </section>
-<a name="Security"></a>
-<a name="DataExtractionRules"></a>
-<section class="section--center mdl-grid mdl-grid--no-spacing mdl-shadow--2dp" id="DataExtractionRulesCard" style="display: block;">
-            <div class="mdl-card mdl-cell mdl-cell--12-col">
-  <div class="mdl-card__title">
-    <h2 class="mdl-card__title-text">Missing data extraction rules</h2>
-  </div>
-              <div class="mdl-card__supporting-text">
-<div class="issue">
-<div class="warningslist">
-<span class="location"><a href="../../src/main/AndroidManifest.xml">../../src/main/AndroidManifest.xml</a>:17</span>: <span class="message">The attribute <code>android:allowBackup</code> is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute <code>android:dataExtractionRules</code> specifying an <code>@xml</code> resource which configures cloud backups and device transfers on Android 12 and higher.</span><br /><pre class="errorlines">
-<span class="lineno">  14 </span>
-<span class="lineno">  15 </span>    <span class="tag">&lt;application</span><span class="attribute">
-</span><span class="lineno">  16 </span><span class="attribute">        </span><span class="prefix">android:</span><span class="attribute">name</span>=<span class="value">".AstraApplication"</span>
-<span class="caretline"><span class="lineno">  17 </span>        <span class="prefix">android:</span><span class="attribute">allowBackup</span>=<span class="value">"</span><span class="warning"><span class="value">false</span></span><span class="value">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  18 </span>        <span class="prefix">android:</span><span class="attribute">icon</span>=<span class="value">"@drawable/ic_astra_launcher"</span>
-<span class="lineno">  19 </span>        <span class="prefix">android:</span><span class="attribute">label</span>=<span class="value">"@string/app_name"</span>
-<span class="lineno">  20 </span>        <span class="prefix">android:</span><span class="attribute">roundIcon</span>=<span class="value">"@drawable/ic_astra_launcher"</span></pre>
-
-</div>
-<div class="metadata"><div class="explanation" id="explanationDataExtractionRules" style="display: none;">
-Before Android 12, the attributes <code>android:allowBackup</code> and <code>android:fullBackupContent</code> were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.<br/>
-<br/>
-In Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute <code>android:dataExtractionRules</code>, specifying an <code>@xml</code> resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your <code>minSdkVersion</code> supports older versions, you'll still want to specify an <code>android:fullBackupContent</code> resource if the default behavior is not right for your app.<br/><div class="moreinfo">More info: <ul><li><a href="https://developer.android.com/about/versions/12/backup-restore#xml-changes">https://developer.android.com/about/versions/12/backup-restore#xml-changes</a>
-<li><a href="https://goo.gle/DataExtractionRules">https://goo.gle/DataExtractionRules</a>
-</ul></div>Note: This issue has an associated quickfix operation in Android Studio and IntelliJ IDEA.<br>
-To suppress this error, use the issue id "DataExtractionRules" as explained in the <a href="#SuppressInfo">Suppressing Warnings and Errors</a> section.<br/>
-<br/></div>
-</div>
-</div>
-<div class="chips">
-<span class="mdl-chip">
-    <span class="mdl-chip__text">DataExtractionRules</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Security</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Warning</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Priority 3/10</span>
-</span>
-</div>
-              </div>
-              <div class="mdl-card__actions mdl-card--border">
-<button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationDataExtractionRulesLink" onclick="reveal('explanationDataExtractionRules');">
-Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="DataExtractionRulesCardLink" onclick="hideid('DataExtractionRulesCard');">
 Dismiss</button>            </div>
             </div>
           </section>
@@ -1189,6 +1132,16 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:147</span>: <span class="message">Prefer <code>mutableIntStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
+<span class="lineno">  144 </span>    <span class="keyword">val</span> totalVolumeKg = state.activeSessionSets.sumOf { it.weightKg * it.reps }.roundToInt()
+<span class="lineno">  145 </span>    <span class="keyword">val</span> sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }
+<span class="lineno">  146 </span>    <span class="keyword">val</span> haptic = LocalHapticFeedback.current
+<span class="caretline"><span class="lineno">  147 </span>    <span class="keyword">var</span> previousPrCount by remember(activeSession.id) { <span class="warning">mutableStateOf</span>(sessionPrCount) }&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  148 </span>    LaunchedEffect(sessionPrCount) {
+<span class="lineno">  149 </span>        <span class="keyword">if</span> (sessionPrCount > previousPrCount) {
+<span class="lineno">  150 </span>            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+</pre>
+
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt">../../src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt</a>:1358</span>: <span class="message">Prefer <code>mutableLongStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
 <span class="lineno"> 1355 </span>        cholesterolMg: Double?
 <span class="lineno"> 1356 </span>    ) -> Unit
@@ -1627,7 +1580,7 @@ Dismiss</button>            </div>
 <span class="lineno"> 121 </span>            ThemeMode.LIGHT -> <span class="keyword">false</span>
 <span class="lineno"> 122 </span>        }
 <span class="lineno"> 123 </span>        window.setBackgroundDrawable(
-<span class="caretline"><span class="lineno"> 124 </span>            <span class="warning">ColorDrawable(<span class="keyword">if</span> (initialDark) <span class="number">0xFF10141C.</span>toInt() <span class="keyword">else</span> <span class="number">0xFFEFF3F6.</span>toInt())</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="caretline"><span class="lineno"> 124 </span>            <span class="warning">ColorDrawable(<span class="keyword">if</span> (initialDark) <span class="number">0xFF000000.</span>toInt() <span class="keyword">else</span> <span class="number">0xFFEFF3F6.</span>toInt())</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
 <span class="lineno"> 125 </span>        )
 <span class="lineno"> 126 </span>        <span class="keyword">super</span>.onCreate(savedInstanceState)
 <span class="lineno"> 127 </span>        enableEdgeToEdge(
@@ -1835,14 +1788,14 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:90</span>: <span class="message">Use version catalog instead</span><br /><pre class="errorlines">
-<span class="lineno">  87 </span>
-<span class="lineno">  88 </span>    testImplementation(libs.junit)
-<span class="lineno">  89 </span>    testImplementation(libs.kotlinx.coroutines.test)
-<span class="caretline"><span class="lineno">  90 </span>    testImplementation(<span class="warning">"org.json:json:20240303"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  91 </span>    androidTestImplementation(libs.androidx.room.testing)
-<span class="lineno">  92 </span>    androidTestImplementation(libs.androidx.junit)
-<span class="lineno">  93 </span>    androidTestImplementation(libs.androidx.espresso.core)
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:131</span>: <span class="message">Use version catalog instead</span><br /><pre class="errorlines">
+<span class="lineno"> 128 </span>
+<span class="lineno"> 129 </span>    testImplementation(libs.junit)
+<span class="lineno"> 130 </span>    testImplementation(libs.kotlinx.coroutines.test)
+<span class="caretline"><span class="lineno"> 131 </span>    testImplementation(<span class="warning">"org.json:json:20240303"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 132 </span>    androidTestImplementation(libs.androidx.room.testing)
+<span class="lineno"> 133 </span>    androidTestImplementation(libs.androidx.junit)
+<span class="lineno"> 134 </span>    androidTestImplementation(libs.androidx.espresso.core)
 </pre>
 
 </div>

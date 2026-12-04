@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-61:/values-night-v8/values-night-v8.xml",
+            "outputFile": "/Users/krishnaghodke/.gradle/daemon/9.5.0/com.astra.app-mergeDebugResources-61:/values-night-v8/values-night-v8.xml",
             "map": [
                 {
                     "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/40b74b8d1fc5028082e23c311e00fe4e/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
@@ -37,6 +37,62 @@
                         "endLines": "18",
                         "endColumns": "12",
                         "endOffsets": "1019"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/ASTRA/app/src/main/res/values-night/colors.xml",
+                    "from": {
+                        "startLines": "2,9,11,12,10,4,3,6,7,5,8",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,411,516,579,466,154,105,249,303,202,359",
+                        "endColumns": "49,54,62,57,49,47,48,53,55,46,51",
+                        "endOffsets": "100,461,574,632,511,197,149,298,354,244,406"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,105,160,223,281,331,379,428,482,538,585",
+                        "endColumns": "49,54,62,57,49,47,48,53,55,46,51",
+                        "endOffsets": "100,155,218,276,326,374,423,477,533,580,632"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "com.astra.app-mergeDebugResources-61:/values-night-v8/values-night-v8.xml",
+            "map": [
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/40b74b8d1fc5028082e23c311e00fe4e/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startColumns": "-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startOffsets": "-1,-1,-1,-1,-1,-1,-1,-1"
+                    },
+                    "to": {
+                        "startLines": "19,20,21,22,23,24,25,26",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "1012,1082,1166,1250,1346,1448,1550,1644",
+                        "endColumns": "69,83,83,95,101,101,93,88",
+                        "endOffsets": "1077,1161,1245,1341,1443,1545,1639,1728"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/ASTRA/app/src/main/res/values-night/themes.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "7",
+                        "endColumns": "12",
+                        "endOffsets": "425"
+                    },
+                    "to": {
+                        "startLines": "13",
+                        "startColumns": "4",
+                        "startOffsets": "637",
+                        "endLines": "18",
+                        "endColumns": "12",
+                        "endOffsets": "1007"
                     }
                 },
                 {

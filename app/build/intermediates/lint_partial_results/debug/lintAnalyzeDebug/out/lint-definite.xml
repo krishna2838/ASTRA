@@ -35,12 +35,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-            line="1818"
+            line="1819"
             column="49"
-            startOffset="72424"
-            endLine="1818"
+            startOffset="72515"
+            endLine="1819"
             endColumn="85"
-            endOffset="72460"/>
+            endOffset="72551"/>
     </incident>
 
     <incident
@@ -49,12 +49,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="301"
+            line="308"
             column="30"
-            startOffset="13586"
-            endLine="301"
+            startOffset="13928"
+            endLine="308"
             endColumn="80"
-            endOffset="13636"/>
+            endOffset="13978"/>
     </incident>
 
     <incident
@@ -63,12 +63,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="302"
+            line="309"
             column="31"
-            startOffset="13667"
-            endLine="302"
+            startOffset="14009"
+            endLine="309"
             endColumn="84"
-            endOffset="13720"/>
+            endOffset="14062"/>
     </incident>
 
     <incident
@@ -77,12 +77,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1130"
+            line="1219"
             column="9"
-            startOffset="55365"
-            endLine="1130"
+            startOffset="60556"
+            endLine="1219"
             endColumn="40"
-            endOffset="55396"/>
+            endOffset="60587"/>
     </incident>
 
     <incident
@@ -96,12 +96,12 @@
             priority="0"/>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="15"
+            line="37"
             column="9"
-            startOffset="320"
-            endLine="15"
+            startOffset="1255"
+            endLine="37"
             endColumn="23"
-            endOffset="334"/>
+            endOffset="1269"/>
     </incident>
 
     <incident
@@ -172,12 +172,12 @@
             priority="0"/>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="10"
+            line="32"
             column="5"
-            startOffset="215"
-            endLine="10"
+            startOffset="1150"
+            endLine="32"
             endColumn="20"
-            endOffset="230"/>
+            endOffset="1165"/>
     </incident>
 
     <incident
@@ -452,12 +452,12 @@
             priority="0"/>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="90"
+            line="131"
             column="24"
-            startOffset="2628"
-            endLine="90"
+            startOffset="4163"
+            endLine="131"
             endColumn="48"
-            endOffset="2652"/>
+            endOffset="4187"/>
     </incident>
 
     <incident
@@ -712,10 +712,10 @@
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/PlanScreen.kt"
             line="179"
             column="5"
-            startOffset="8228"
+            startOffset="8232"
             endLine="179"
             endColumn="13"
-            endOffset="8236"/>
+            endOffset="8240"/>
     </incident>
 
     <incident
@@ -724,12 +724,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/WellnessScreen.kt"
-            line="109"
+            line="112"
             column="5"
-            startOffset="4904"
-            endLine="109"
+            startOffset="5028"
+            endLine="112"
             endColumn="13"
-            endOffset="4912"/>
+            endOffset="5036"/>
     </incident>
 
     <incident
@@ -744,6 +744,30 @@
             endLine="1151"
             endColumn="50"
             endOffset="55952"/>
+    </incident>
+
+    <incident
+        id="AutoboxingStateCreation"
+        severity="informational"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`">
+        <fix-replace
+            description="Replace with mutableIntStateOf"
+            replacement="androidx.compose.runtime.mutableIntStateOf"
+            shortenNames="true"
+            priority="0">
+            <range
+                file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+                startOffset="6708"
+                endOffset="6722"/>
+        </fix-replace>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+            line="147"
+            column="57"
+            startOffset="6708"
+            endLine="147"
+            endColumn="71"
+            endOffset="6722"/>
     </incident>
 
     <incident
@@ -1952,8 +1976,8 @@
             family="Replace with the toDrawable extension function"
             robot="true"
             independent="true"
-            oldString="ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())"
-            replacement="if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt().toDrawable()"
+            oldString="ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())"
+            replacement="if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt().toDrawable()"
             reformat="value"
             imports="androidx.core.graphics.drawable.toDrawable"
             priority="0">
@@ -1992,8 +2016,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10348"
-                    endOffset="10353"/>
+                    startOffset="10336"
+                    endOffset="10341"/>
             </fix-replace>
             <fix-replace
                 description="Replace with  {"
@@ -2004,8 +2028,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10353"
-                    endOffset="10354"/>
+                    startOffset="10341"
+                    endOffset="10342"/>
             </fix-replace>
             <fix-replace
                 description="Delete &quot;.&quot;"
@@ -2016,8 +2040,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10367"
-                    endOffset="10368"/>
+                    startOffset="10355"
+                    endOffset="10356"/>
             </fix-replace>
             <fix-replace
                 description="Replace with }"
@@ -2028,8 +2052,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10415"
-                    endOffset="10423"/>
+                    startOffset="10403"
+                    endOffset="10411"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2040,18 +2064,18 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10355"
-                    endOffset="10355"/>
+                    startOffset="10343"
+                    endOffset="10343"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
             line="237"
             column="9"
-            startOffset="10269"
+            startOffset="10257"
             endLine="238"
             endColumn="20"
-            endOffset="10354"/>
+            endOffset="10342"/>
     </incident>
 
     <incident
@@ -2852,18 +2876,18 @@
                 priority="0">
                 <range
                     file="${:app*projectDir}/build.gradle.kts"
-                    startOffset="2628"
-                    endOffset="2652"/>
+                    startOffset="4163"
+                    endOffset="4187"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="90"
+            line="131"
             column="24"
-            startOffset="2628"
-            endLine="90"
+            startOffset="4163"
+            endLine="131"
             endColumn="48"
-            endOffset="2652"/>
+            endOffset="4187"/>
     </incident>
 
     <incident

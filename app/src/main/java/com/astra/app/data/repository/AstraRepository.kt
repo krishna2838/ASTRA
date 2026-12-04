@@ -89,7 +89,8 @@ sealed interface ToggleSessionSetResult {
     data class Completed(
         val isPersonalRecord: Boolean,
         val restSeconds: Int?,
-        val exerciseName: String
+        val exerciseName: String,
+        val prDetail: String = ""
     ) : ToggleSessionSetResult
     data object Unchecked : ToggleSessionSetResult
     data object AlreadyCompleted : ToggleSessionSetResult
@@ -98,8 +99,16 @@ sealed interface ToggleSessionSetResult {
 
 class AstraRepository(private val db: AstraDatabase) {
 
+    private val seedMutex = Mutex()
     private val workoutStartMutex = Mutex()
     private val setToggleMutex = Mutex()
+    private val cacheLock = Any()
+    private val barcodeMemoryCache = object : LinkedHashMap<String, FoodItemEntity>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FoodItemEntity>?): Boolean = size > 64
+    }
+    private val onlineSearchMemoryCache = object : LinkedHashMap<String, List<FoodItemEntity>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<FoodItemEntity>>?): Boolean = size > 32
+    }
 
     private val profileDao = db.profileDao()
     private val weightDao = db.weightDao()
@@ -164,7 +173,11 @@ class AstraRepository(private val db: AstraDatabase) {
     fun observeSessionExercisesWithSets(sessionId: Long): Flow<List<SessionExerciseWithSets>> =
         workoutDao.observeSessionExercisesWithSets(sessionId)
 
-    suspend fun ensureSeeded(context: Context? = null) {
+    suspend fun ensureSeeded(context: Context? = null) = seedMutex.withLock {
+        ensureSeededInternal(context)
+    }
+
+    private suspend fun ensureSeededInternal(context: Context? = null) {
         val existingFoods = nutritionDao.getAllFoodItemsOnce()
         val existingFoodNames = existingFoods.map { it.name.lowercase() }.toSet()
         val missingFoods = SeedData.initialFoodItems().filter { it.name.lowercase() !in existingFoodNames }
@@ -173,7 +186,21 @@ class AstraRepository(private val db: AstraDatabase) {
         }
 
         val currentExercises = workoutDao.getAllExercisesOnce()
-        if (currentExercises.size < 50) {
+        // Deduplicate identical seeded names if earlier migrations/seeds created duplicates
+        val dupExerciseIds = mutableListOf<Long>()
+        val canonicalByName = mutableMapOf<String, Long>()
+        currentExercises.groupBy { it.name.trim().lowercase() }.forEach { (normName, list) ->
+            val sorted = list.sortedWith(
+                compareByDescending<ExerciseEntity> { it.gifUrl.isNotBlank() }.thenBy { it.id }
+            )
+            val keep = sorted.first()
+            canonicalByName[normName] = keep.id
+            if (sorted.size > 1) {
+                dupExerciseIds.addAll(sorted.drop(1).map { it.id })
+            }
+        }
+
+        if (canonicalByName.size < 50) {
             val fullLibrary = if (context != null) {
                 ExerciseDatasetLoader.loadFromAssets(context)
             } else {
@@ -199,6 +226,34 @@ class AstraRepository(private val db: AstraDatabase) {
             }
             if (toInsert.isNotEmpty()) {
                 workoutDao.insertExercises(toInsert)
+            }
+        }
+
+        if (dupExerciseIds.isNotEmpty()) {
+            val freshByName = workoutDao.getAllExercisesOnce()
+                .groupBy { it.name.trim().lowercase() }
+                .mapValues { (_, list) ->
+                    list.sortedWith(
+                        compareByDescending<ExerciseEntity> { it.gifUrl.isNotBlank() }.thenBy { it.id }
+                    ).first().id
+                }
+            val unlinkedBeforeDelete = workoutDao.getUnlinkedRoutineExercisesOnce()
+            val allPlansForRemap = workoutDao.getAllWorkoutPlansOnce()
+            for (p in allPlansForRemap) {
+                workoutDao.getRoutineExercisesForPlanOnce(p.id).forEach { re ->
+                    if (re.exerciseId != null && re.exerciseId in dupExerciseIds) {
+                        val targetId = freshByName[re.nameSnapshot.trim().lowercase()]
+                        if (targetId != null && targetId !in dupExerciseIds) {
+                            workoutDao.updateRoutineExercise(re.copy(exerciseId = targetId))
+                        }
+                    }
+                }
+            }
+            if (unlinkedBeforeDelete.isNotEmpty()) {
+                normalizeUnlinkedRoutineExercises()
+            }
+            dupExerciseIds.chunked(400).forEach { chunk ->
+                workoutDao.deleteExercisesByIds(chunk)
             }
         }
 
@@ -239,16 +294,14 @@ class AstraRepository(private val db: AstraDatabase) {
 
     private suspend fun backfillPlanChildren(planId: Long, csv: String) {
         val allExercises = workoutDao.getAllExercisesOnce()
-        val byNormalized = allExercises.groupBy { it.name.trim().lowercase() }
         val tokens = csv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         tokens.forEachIndexed { pos, rawName ->
-            val candidates = byNormalized[rawName.lowercase()].orEmpty()
-            val matchedId = if (candidates.size == 1) candidates.first().id else null
+            val matched = com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(rawName, allExercises)
             val reId = workoutDao.insertRoutineExercise(
                 RoutineExerciseEntity(
                     planId = planId,
-                    exerciseId = matchedId,
-                    nameSnapshot = rawName,
+                    exerciseId = matched?.id,
+                    nameSnapshot = matched?.name ?: rawName,
                     position = pos,
                     restSeconds = 90,
                     note = "",
@@ -272,11 +325,11 @@ class AstraRepository(private val db: AstraDatabase) {
     private suspend fun normalizeUnlinkedRoutineExercises() {
         val unlinked = workoutDao.getUnlinkedRoutineExercisesOnce()
         if (unlinked.isEmpty()) return
-        val byNormalized = workoutDao.getAllExercisesOnce().groupBy { it.name.trim().lowercase() }
+        val allExercises = workoutDao.getAllExercisesOnce()
         for (item in unlinked) {
-            val candidates = byNormalized[item.nameSnapshot.trim().lowercase()].orEmpty()
-            if (candidates.size == 1) {
-                workoutDao.updateRoutineExercise(item.copy(exerciseId = candidates.first().id))
+            val matched = com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(item.nameSnapshot, allExercises)
+            if (matched != null) {
+                workoutDao.updateRoutineExercise(item.copy(exerciseId = matched.id))
             }
         }
     }
@@ -885,7 +938,13 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun lookupOrFetchBarcodeDetailed(barcode: String): BarcodeLookupOutcome {
         val clean = barcode.trim()
         if (clean.isEmpty()) return BarcodeLookupOutcome.NotFound("")
-        nutritionDao.findFoodByBarcode(clean)?.let { return BarcodeLookupOutcome.Found(it) }
+        synchronized(cacheLock) { barcodeMemoryCache[clean] }?.let {
+            return BarcodeLookupOutcome.Found(it)
+        }
+        nutritionDao.findFoodByBarcode(clean)?.let { cachedDb ->
+            synchronized(cacheLock) { barcodeMemoryCache[clean] = cachedDb }
+            return BarcodeLookupOutcome.Found(cachedDb)
+        }
 
         val attempt = runCatching { NutritionApiClients.openFoodFacts.getProductByBarcode(clean) }
         if (attempt.isFailure) {
@@ -900,7 +959,9 @@ class AstraRepository(private val db: AstraDatabase) {
         val mapped = NutritionMappers.mapOffProductToFoodItem(product, clean)
             ?: return BarcodeLookupOutcome.NotFound(clean)
         val id = cacheFoodItem(mapped)
-        return BarcodeLookupOutcome.Found(mapped.copy(id = id))
+        val stored = mapped.copy(id = id)
+        synchronized(cacheLock) { barcodeMemoryCache[clean] = stored }
+        return BarcodeLookupOutcome.Found(stored)
     }
 
     suspend fun searchOnlineFoods(query: String, usdaApiKey: String): List<FoodItemEntity> =
@@ -912,6 +973,11 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun searchOnlineFoodsDetailed(query: String, usdaApiKey: String): OnlineSearchOutcome {
         val q = query.trim()
         if (q.length < 2) return OnlineSearchOutcome.Success(emptyList())
+        val normKey = q.lowercase()
+        synchronized(cacheLock) { onlineSearchMemoryCache[normKey] }?.let { hit ->
+            if (hit.isNotEmpty()) return OnlineSearchOutcome.Success(hit)
+        }
+
         val results = mutableListOf<FoodItemEntity>()
 
         val effectiveUsdaKey = usdaApiKey.trim().ifEmpty { "DEMO_KEY" }
@@ -930,12 +996,25 @@ class AstraRepository(private val db: AstraDatabase) {
         }
 
         if (usdaAttempt.isFailure && offAttempt.isFailure) {
+            val roomCached = nutritionDao.getAllFoodItemsOnce()
+                .filter {
+                    it.name.contains(q, ignoreCase = true) &&
+                        (it.source == "OPEN_FOOD_FACTS" || it.source == "USDA" || it.barcode.isNotBlank())
+                }
+                .take(15)
+            if (roomCached.isNotEmpty()) {
+                synchronized(cacheLock) { onlineSearchMemoryCache[normKey] = roomCached }
+                return OnlineSearchOutcome.Success(roomCached)
+            }
             return OnlineSearchOutcome.Error("No network connection — check connection or add custom food below")
         }
 
         val cached = results.distinctBy { it.name.lowercase() }.map { item ->
             val id = cacheFoodItem(item)
             item.copy(id = id)
+        }
+        if (cached.isNotEmpty()) {
+            synchronized(cacheLock) { onlineSearchMemoryCache[normKey] = cached }
         }
         return OnlineSearchOutcome.Success(cached)
     }
@@ -1083,11 +1162,13 @@ class AstraRepository(private val db: AstraDatabase) {
             )
 
             if (routine != null) {
-                val catalogById = workoutDao.getAllExercisesOnce().associateBy { it.id }
+                val allExercises = workoutDao.getAllExercisesOnce()
+                val catalogById = allExercises.associateBy { it.id }
                 val orderedExercises = routine.exercises.sortedBy { it.exercise.position }
                 orderedExercises.forEachIndexed { exPos, exWithSets ->
                     val tmplEx = exWithSets.exercise
                     val catalog = tmplEx.exerciseId?.let { catalogById[it] }
+                        ?: com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(tmplEx.nameSnapshot, allExercises)
                     val sessionExId = workoutDao.insertSessionExercise(
                         SessionExerciseEntity(
                             sessionId = newSessionId,
@@ -1357,20 +1438,18 @@ class AstraRepository(private val db: AstraDatabase) {
             }
 
             val catalogId = exRow.exerciseId ?: 0L
-            val priorSets = if (catalogId > 0L) workoutDao.getSetsForExercise(catalogId) else emptyList()
-            val newScore = if (exRow.isBodyweight && parsedKg <= 0.0) {
-                parsedReps.toDouble()
-            } else {
-                HealthCalculations.estimateOneRepMax(parsedKg, parsedReps)
-            }
-            val bestPrevious = priorSets.maxOfOrNull { prev ->
-                if (exRow.isBodyweight && prev.weightKg <= 0.0) {
-                    prev.reps.toDouble()
-                } else {
-                    HealthCalculations.estimateOneRepMax(prev.weightKg, prev.reps)
-                }
-            } ?: 0.0
-            val isPr = priorSets.isNotEmpty() && newScore > bestPrevious
+            val priorSets = (
+                (if (catalogId > 0L) workoutDao.getSetsForExercise(catalogId) else emptyList<WorkoutSetEntity>()) +
+                    workoutDao.getSetsForExerciseName(exRow.nameSnapshot)
+                )
+                .distinctBy { it.id }
+                .filter { it.sessionSetId != setRow.id }
+            val prEval = com.astra.app.data.model.PersonalRecordEngine.evaluateSet(
+                weightKg = parsedKg,
+                reps = parsedReps,
+                isBodyweight = exRow.isBodyweight,
+                priorSets = priorSets
+            )
 
             val insertedId = workoutDao.insertSetIfAbsent(
                 WorkoutSetEntity(
@@ -1382,7 +1461,8 @@ class AstraRepository(private val db: AstraDatabase) {
                     reps = parsedReps,
                     weightKg = parsedKg,
                     rpe = 8.0,
-                    isPersonalRecord = isPr,
+                    isPersonalRecord = prEval.isPersonalRecord,
+                    prDetail = prEval.detailLabel,
                     sessionSetId = setRow.id
                 )
             )
@@ -1391,9 +1471,10 @@ class AstraRepository(private val db: AstraDatabase) {
                 return@withTransaction ToggleSessionSetResult.AlreadyCompleted
             }
             ToggleSessionSetResult.Completed(
-                isPersonalRecord = isPr,
+                isPersonalRecord = prEval.isPersonalRecord,
                 restSeconds = exRow.restSeconds,
-                exerciseName = exRow.nameSnapshot
+                exerciseName = exRow.nameSnapshot,
+                prDetail = prEval.detailLabel
             )
         }
     }
@@ -1422,21 +1503,12 @@ class AstraRepository(private val db: AstraDatabase) {
         rpe: Double
     ): Boolean {
         val priorSets = workoutDao.getSetsForExercise(exercise.id)
-        val newScore = if (exercise.isBodyweight && weightKg <= 0.0) {
-            reps.toDouble()
-        } else {
-            HealthCalculations.estimateOneRepMax(weightKg, reps)
-        }
-
-        val bestPrevious = priorSets.maxOfOrNull { set ->
-            if (exercise.isBodyweight && set.weightKg <= 0.0) {
-                set.reps.toDouble()
-            } else {
-                HealthCalculations.estimateOneRepMax(set.weightKg, set.reps)
-            }
-        } ?: 0.0
-
-        val isPr = priorSets.isNotEmpty() && newScore > bestPrevious
+        val prEval = com.astra.app.data.model.PersonalRecordEngine.evaluateSet(
+            weightKg = weightKg.coerceAtLeast(0.0),
+            reps = reps.coerceAtLeast(1),
+            isBodyweight = exercise.isBodyweight,
+            priorSets = priorSets
+        )
 
         workoutDao.insertSet(
             WorkoutSetEntity(
@@ -1448,10 +1520,11 @@ class AstraRepository(private val db: AstraDatabase) {
                 reps = reps.coerceAtLeast(1),
                 weightKg = weightKg.coerceAtLeast(0.0),
                 rpe = rpe.coerceIn(1.0, 10.0),
-                isPersonalRecord = isPr
+                isPersonalRecord = prEval.isPersonalRecord,
+                prDetail = prEval.detailLabel
             )
         )
-        return isPr
+        return prEval.isPersonalRecord
     }
 
     suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity? {
@@ -1504,11 +1577,14 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
 
+            val allCatalog = workoutDao.getAllExercisesOnce()
             draft.exercises.forEachIndexed { exPos, exDraft ->
+                val resolvedId = exDraft.exerciseId
+                    ?: com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(exDraft.nameSnapshot, allCatalog)?.id
                 val reId = workoutDao.insertRoutineExercise(
                     RoutineExerciseEntity(
                         planId = planId,
-                        exerciseId = exDraft.exerciseId,
+                        exerciseId = resolvedId,
                         nameSnapshot = exDraft.nameSnapshot.trim(),
                         position = exPos,
                         restSeconds = exDraft.restSeconds,

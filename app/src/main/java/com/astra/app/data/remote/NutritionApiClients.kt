@@ -121,7 +121,7 @@ object NutritionApiClients {
         .readTimeout(18, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val req = chain.request().newBuilder()
-                .header("User-Agent", "ASTRA-Android/0.5.0 (personal-wellness)")
+                .header("User-Agent", "ASTRA-Android/0.5.0 (support@astra.local)")
                 .build()
             chain.proceed(req)
         }

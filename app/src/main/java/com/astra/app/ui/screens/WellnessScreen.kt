@@ -2,6 +2,7 @@ package com.astra.app.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.astra.app.data.local.SeedData
 import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
@@ -81,6 +83,7 @@ import com.astra.app.data.model.BreathingPattern
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -210,40 +213,115 @@ private fun MindTabContent(
                     }
 
                     val moodOptions = listOf(
-                        1 to "😞 Low",
-                        2 to "😕 Meh",
-                        3 to "😐 Okay",
-                        4 to "🙂 Good",
-                        5 to "😄 Great"
+                        Triple(1, "😞", "Low"),
+                        Triple(2, "😕", "Meh"),
+                        Triple(3, "😐", "Okay"),
+                        Triple(4, "🙂", "Good"),
+                        Triple(5, "😄", "Great")
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        moodOptions.forEach { (score, label) ->
-                            FilterChip(
-                                selected = selectedMood == score,
-                                onClick = { selectedMood = score },
-                                label = { Text(label) }
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        moodOptions.forEach { (score, emoji, label) ->
+                            val selected = selectedMood == score
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else AstraTheme.colors.divider
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { selectedMood = score }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(text = emoji, fontSize = 20.sp)
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    Text("Stress: $stressLevel / 5   •   Energy: $energyLevel / 5", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Stress", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Full-width vertically stacked Stress & Energy sliders with clear numeric badges
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Stress Level",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        text = "$stressLevel/5",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
                             Slider(
                                 value = stressLevel.toFloat(),
                                 onValueChange = { stressLevel = it.roundToInt() },
                                 valueRange = 1f..5f,
-                                steps = 3
+                                steps = 3,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Energy", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Energy Level",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        text = "$energyLevel/5",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
                             Slider(
                                 value = energyLevel.toFloat(),
                                 onValueChange = { energyLevel = it.roundToInt() },
                                 valueRange = 1f..5f,
-                                steps = 3
+                                steps = 3,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -278,8 +356,8 @@ private fun MindTabContent(
 
         // Guided Breathing & Calm Session Card
         item {
-            BentoCard(modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BentoCard(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.SelfImprovement, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
@@ -290,7 +368,7 @@ private fun MindTabContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = { showBreathingSheet = true },
                             modifier = Modifier.weight(1f)
@@ -320,7 +398,10 @@ private fun MindTabContent(
                             }) { Text("End") }
                         }
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             listOf(3, 5, 10).forEach { mins ->
                                 FilledTonalButton(
                                     onClick = {
@@ -328,7 +409,7 @@ private fun MindTabContent(
                                         calmRunning = true
                                     },
                                     modifier = Modifier.weight(1f)
-                                ) { Text("${mins}m Calm") }
+                                ) { Text("${mins}m") }
                             }
                         }
                     }

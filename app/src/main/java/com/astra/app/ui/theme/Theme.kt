@@ -36,6 +36,11 @@ object AstraSpacing {
 data class AstraExtendedColors(
     val isDark: Boolean,
     val divider: Color,
+    val cardBorder: Color,
+    val navDivider: Color,
+    val secondaryButtonContainer: Color,
+    val secondaryButtonBorder: Color,
+    val textTertiary: Color,
     val success: Color,
     val carbs: Color,
     val fat: Color,
@@ -56,6 +61,11 @@ data class AstraExtendedColors(
 private val LightExtendedColors = AstraExtendedColors(
     isDark = false,
     divider = AstraLightDivider,
+    cardBorder = AstraLightDivider,
+    navDivider = AstraLightDivider,
+    secondaryButtonContainer = AstraLightSurfaceVariant,
+    secondaryButtonBorder = AstraLightDivider,
+    textTertiary = AstraLightOutline,
     success = AstraLightSuccess,
     carbs = AstraLightCarbs,
     fat = AstraLightFat,
@@ -76,20 +86,25 @@ private val LightExtendedColors = AstraExtendedColors(
 private val DarkExtendedColors = AstraExtendedColors(
     isDark = true,
     divider = AstraDarkDivider,
+    cardBorder = CardBorderDark,
+    navDivider = NavDividerDark,
+    secondaryButtonContainer = SecondaryButtonContainerDark,
+    secondaryButtonBorder = SecondaryButtonBorderDark,
+    textTertiary = TextTertiary,
     success = AstraDarkSuccess,
     carbs = AstraDarkCarbs,
     fat = AstraDarkFat,
     protein = AstraDarkProtein,
     water = AstraDarkPrimary,
     workout = AstraDarkSuccess,
-    prAccent = AstraDarkProtein,
+    prAccent = GoldPR,
     myMeals = AstraDarkMyMeals,
     myRecipes = AstraDarkMyRecipes,
     myFoods = AstraDarkMyFoods,
-    navBarBackground = Color(0xFF151A24),
-    navInactive = AstraDarkOnSurfaceVariant,
-    aiNudgeBackground = AstraDarkPrimaryContainer,
-    aiNudgeBorder = Color(0xFF285578),
+    navBarBackground = BackgroundPrimary,
+    navInactive = TextSecondary,
+    aiNudgeBackground = Color(0xFF0C1D30),
+    aiNudgeBorder = Color(0xFF1A3A5C),
     aiNudgeContent = AstraDarkOnPrimaryContainer
 )
 
@@ -144,9 +159,9 @@ private val DarkColors = darkColorScheme(
     outline = AstraDarkOutline,
     outlineVariant = AstraDarkDivider,
     error = AstraDarkError,
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6)
+    onError = Color.White,
+    errorContainer = Color(0xFF3A1012),
+    onErrorContainer = Color(0xFFFFB4AB)
 )
 
 private val AstraTypography = Typography(

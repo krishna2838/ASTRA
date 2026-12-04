@@ -1,29 +1,84 @@
-12-04 14:52:27.514 15948 15967 I TestRunner: started: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
-12-04 14:52:27.614   721   877 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
-12-04 14:52:27.804 15985 15985 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: package
-12-04 14:52:27.833  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/base.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
-12-04 14:52:27.836  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_AdsDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.837  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_CronetDynamite_installtime.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
-12-04 14:52:27.839  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteLoader_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.840  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteModulesA_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.841  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteModulesC_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.842  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_GoogleCertificates_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.844  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_MapsDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.846  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_MeasurementDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.847  3817  3817 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_all_locale_splits.odex) is kOatUpToDate with filter 'speed' executable 'false'
-12-04 14:52:27.848  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000011/dl-Appsearch.optional_263737100400.apk has no usable artifacts
-12-04 14:52:27.848  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk has no usable artifacts
-12-04 14:52:27.848  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.apk has no usable artifacts
-12-04 14:52:27.850  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000013/dl-TfliteDynamiteDynamite.integ_264010405100400.apk has no usable artifacts
-12-04 14:52:27.850  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.apk has no usable artifacts
-12-04 14:52:27.851  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000e/dl-MlkitOcrCommon.optional_263737100400.apk has no usable artifacts
-12-04 14:52:27.852  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000001b/dl-Actionlearner.optional_263737100400.apk has no usable artifacts
-12-04 14:52:27.853  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000009/dl-TfliteDynamiteDynamite.integ_262730502100400.apk has no usable artifacts
-12-04 14:52:27.854  3817  3817 I artd    : GetBestInfo: vdex next to the dex file (/data/user/0/com.google.android.gms/app_dg_cache/6A92237061178548AFBE58EEE2E20B8F52A34F6A/oat/arm64/the.vdex) is kOatUpToDate with filter 'verify' executable 'false'
-12-04 14:52:27.856  3817  3817 I artd    : GetBestInfo: /data/user/0/com.google.android.gms/app_dg_cache/8348DD80A734238B4413C219FE27351BE6B49361/the.apk has no usable artifacts
-12-04 14:52:27.858  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000012/dl-IdentityCredentialsPlatform.optional_263737100400.apk has no usable artifacts
-12-04 14:52:27.860  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000b/dl-VisionOcr.optional_263737100000.apk has no usable artifacts
-12-04 14:52:27.861  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000d/dl-MlkitBarcodeUi.optional_263737100400.apk has no usable artifacts
-12-04 14:52:27.862  3817  3817 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000001d/dl-PlayCloudSearch.optional_263737100000.apk has no usable artifacts
-12-04 14:52:27.863  3817  3817 W artd    : Could not get dex checksums for location /data/app/~~Z3k9p0kiPvH-GshA7SDApg==/com.android.vending-IQKm5aBC47p5K8nRmIWjRQ==/base.apk, fd=-1
-12-04 14:52:28.066 15948 15967 I TestRunner: finished: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-05 02:08:48.437  9922  9939 I TestRunner: started: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-05 02:08:48.691   720   822 I RoleService: Granting default roles...
+12-05 02:08:48.693  1388  4460 I PermissionControllerServiceImpl: Updating user sensitive for uid 10285
+12-05 02:08:48.698   720  2823 W ParceledListSlice: Element #29 is 21560 bytes.
+12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #30 is 21740 bytes.
+12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #31 is 21952 bytes.
+12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #32 is 21188 bytes.
+12-05 02:08:48.701  1754  9808 I AiAiEcho: AppIndexer Package:[com.astra.app] UserProfile:[0] Enabled:[true].
+12-05 02:08:48.701  1754  9808 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.astra.app], userId:[0], reason:[package is updated.].
+12-05 02:08:48.701   720  2856 W ParceledListSlice: Element #33 is 21464 bytes.
+12-05 02:08:48.701   720  2856 W ParceledListSlice: Overly large reply size: 86368
+12-05 02:08:48.703   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+12-05 02:08:48.703   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
+12-05 02:08:48.708   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0, mMetaData=[]}
+12-05 02:08:48.708   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
+12-05 02:08:48.708   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+12-05 02:08:48.717   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.717   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.718   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.718   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.718   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_DEPENDENCY_INSTALLER due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.content.pm.action.INSTALL_DEPENDENCY', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_DEPENDENCY_INSTALLER', mQueryFlags=0, mMetaData=[]}
+12-05 02:08:48.718   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_DEPENDENCY_INSTALLER, user: 0
+12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:48.731   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
+12-05 02:08:48.732   720  5289 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+12-05 02:08:48.758  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+12-05 02:08:48.758  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+12-05 02:08:48.761  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+12-05 02:08:48.762  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+12-05 02:08:48.762  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google Play Store sectionName: G
+12-05 02:08:48.764  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+12-05 02:08:48.764  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
+12-05 02:08:48.765  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+12-05 02:08:48.766  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+12-05 02:08:48.767  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+12-05 02:08:48.768  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+12-05 02:08:48.829  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
+12-05 02:08:48.830  1166  1166 D AllAppsStore: setApps: apps.length=22
+12-05 02:08:48.830  1166  1166 D AllAppsStore: notifyUpdate: notifying listeners
+12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: onAppsUpdated; number of apps: 22
+12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: force: false
+12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: Not needed.
+12-05 02:08:48.830  1166  1166 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-05 02:08:48.830  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
+12-05 02:08:48.830  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
+12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
+12-05 02:08:48.835  1166  1166 D b/387844520: getOutlineOffsetX: measured width = 173, mNormalizedIconSize = 159, last updated width = 173
+12-05 02:08:49.010  9922  9939 I TestRunner: finished: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)

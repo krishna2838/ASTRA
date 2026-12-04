@@ -473,6 +473,7 @@ data class WorkoutSetEntity(
     val weightKg: Double,
     val rpe: Double = 8.0,
     val isPersonalRecord: Boolean = false,
+    val prDetail: String = "",
     val loggedAt: Long = System.currentTimeMillis(),
     val sessionSetId: Long? = null
 )

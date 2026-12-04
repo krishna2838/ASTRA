@@ -1,270 +1,242 @@
-12-04 14:52:28.067 15948 15967 I TestRunner: started: processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals(com.astra.app.ReleaseVerificationTest)
-12-04 14:52:28.082 15948 15967 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
-12-04 14:52:28.087 15948 15967 D IdlingRegistry: Registering idling resources: [androidx.compose.ui.test.EspressoLink@b55fe36]
-12-04 14:52:28.096 15948 15967 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-04 14:52:28.103   721  1238 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@acf56b03 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-12-04 14:52:28.115  1117  1117 D RecentsView: onTaskDisplayChanged: 339, new displayId = 0
-12-04 14:52:28.118  1117  1117 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
-12-04 14:52:28.119  1117  1117 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
-12-04 14:52:28.119  1117  1117 W SplitSelectStateCtor: Missing session instanceIds
-12-04 14:52:28.120  1117  1117 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
-12-04 14:52:28.136  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:28.136  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:28.172  1117  1117 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
-12-04 14:52:28.188 15948 15948 D DesktopExperienceFlags: Toggle override initialized to: false
-12-04 14:52:28.200   606   701 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.212   721   820 I RoleService: Granting default roles...
-12-04 14:52:28.218 15948 15988 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
-12-04 14:52:28.219 15948 15988 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
-12-04 14:52:28.228 15948 15988 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
-12-04 14:52:28.230 15948 15988 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
-12-04 14:52:28.231   721  4182 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
-12-04 14:52:28.231   721  4182 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
-12-04 14:52:28.232   721  4182 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0, mMetaData=[]}
-12-04 14:52:28.233   721  4182 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
-12-04 14:52:28.233   721  4182 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
-12-04 14:52:28.235  1186  1992 I PermissionControllerServiceImpl: Updating user sensitive for uid 10270
-12-04 14:52:28.237 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: PRE_ON_CREATE
-12-04 14:52:28.238 15948 15948 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-12-04 14:52:28.252  1557 15795 I AiAiEcho: AppIndexer Package:[com.astra.app] UserProfile:[0] Enabled:[true].
-12-04 14:52:28.252  1557 15795 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.astra.app], userId:[0], reason:[package is updated.].
-12-04 14:52:28.254   721  4182 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_DEPENDENCY_INSTALLER due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.content.pm.action.INSTALL_DEPENDENCY', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_DEPENDENCY_INSTALLER', mQueryFlags=0, mMetaData=[]}
-12-04 14:52:28.255   721  4182 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_DEPENDENCY_INSTALLER, user: 0
-12-04 14:52:28.258  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:28.258  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:28.264 15948 15948 D CompatChangeReporter: Compat change id reported: 377864165; UID 10270; state: ENABLED
-12-04 14:52:28.265 15948 15948 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
-12-04 14:52:28.274 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: CREATED
-12-04 14:52:28.274 15948 15948 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@a97927d
-12-04 14:52:28.284 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: STARTED
-12-04 14:52:28.285 15948 15948 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@a97927d
-12-04 14:52:28.285   721  4182 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
-12-04 14:52:28.291   721   721 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.292   721  4182 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
-12-04 14:52:28.293   721   721 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.294   721   721 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.295   721   721 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.295   721   721 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.297 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: RESUMED
-12-04 14:52:28.298 15948 15948 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@a97927d
-12-04 14:52:28.318  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
-12-04 14:52:28.320  1117  1117 D AllAppsStore: setApps: apps.length=22
-12-04 14:52:28.320  1117  1117 D AllAppsStore: notifyUpdate: notifying listeners
-12-04 14:52:28.320  1117  1117 D ActivityAllAppsContainerView: onAppsUpdated; number of apps: 22
-12-04 14:52:28.322  1117  1117 D ActivityAllAppsContainerView: rebindAdapters: force: false
-12-04 14:52:28.322  1117  1117 D ActivityAllAppsContainerView: rebindAdapters: Not needed.
-12-04 14:52:28.322  1117  1117 D StatsLog: LAUNCHER_ALLAPPS_COUNT
-12-04 14:52:28.322  1117  1117 D AlphabeticalAppsList: Clearing FastScrollerSections.
-12-04 14:52:28.322  1117  1117 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: Clearing FastScrollerSections.
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
-12-04 14:52:28.323  1117  1117 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
-12-04 14:52:28.325 15948 15948 W HWUI    : Unknown dataspace 0
-12-04 14:52:28.328   721  1042 W ParceledListSlice: Element #27 is 21560 bytes.
-12-04 14:52:28.328   721  1042 W ParceledListSlice: Element #28 is 21740 bytes.
-12-04 14:52:28.328   721  1042 W ParceledListSlice: Element #29 is 21952 bytes.
-12-04 14:52:28.328   721  1042 W ParceledListSlice: Overly large reply size: 86420
-12-04 14:52:28.329   721  1238 W ParceledListSlice: Element #30 is 21188 bytes.
-12-04 14:52:28.329   721  1238 W ParceledListSlice: Element #31 is 21464 bytes.
-12-04 14:52:28.341 15948 15948 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@e38859
-12-04 14:52:28.341 15948 15948 D VRI[ComponentActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
-12-04 14:52:28.379  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
-12-04 14:52:28.384  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
-12-04 14:52:28.384  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
-12-04 14:52:28.384  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
-12-04 14:52:28.385   721   741 I ActivityTaskManager: Displayed com.astra.app/androidx.activity.ComponentActivity for user 0: +283ms
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
-12-04 14:52:28.387  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
-12-04 14:52:28.388  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Google Play Store sectionName: G
-12-04 14:52:28.388  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
-12-04 14:52:28.388  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
-12-04 14:52:28.388  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
-12-04 14:52:28.388  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
-12-04 14:52:28.391  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
-12-04 14:52:28.391  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
-12-04 14:52:28.391  1117  1174 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
-12-04 14:52:28.406   721   839 I ImeTracker: com.astra.app:61a5f9ec: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-12-04 14:52:28.409  1117  1127 W System  : A resource failed to call release.
-12-04 14:52:28.409  1117  1127 W System  : A resource failed to call release.
-12-04 14:52:28.409  1117  1127 W System  : A resource failed to call release.
-12-04 14:52:28.409  1462  1462 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
-12-04 14:52:28.412  1462  1462 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
-12-04 14:52:28.412 15948 15948 I ImeTracker: com.astra.app:61a5f9ec: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-04 14:52:28.414  1462  1462 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
-12-04 14:52:28.415  1462  1462 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.astra.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=0}}, false)
-12-04 14:52:28.417  1462  1462 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
-12-04 14:52:28.419   721  1042 I ImeTracker: system_server:8b2c405d: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
-12-04 14:52:28.422   721   744 I ImeTracker: system_server:8b2c405d: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-04 14:52:28.423  1462 14452 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
-12-04 14:52:28.425  1462 14452 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
-12-04 14:52:28.494 15948 15952 I com.astra.app: Compiler allocated 5145KB to compile void android.view.ViewRootImpl.performTraversals()
-12-04 14:52:28.567  1117  1117 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-04 14:52:28.567   975  1354 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8be3c69
-12-04 14:52:28.598  1117  1117 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
-12-04 14:52:28.604  1117  1117 D BaseActivity: Launcher flags updated: [] -[state_started]
-12-04 14:52:28.604  1117  1117 D BaseDepthController: setSurface:
-12-04 14:52:28.604  1117  1117 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
-12-04 14:52:28.604  1117  1117 D BaseDepthController: 	mBaseSurface: null
-12-04 14:52:28.604  1117  1117 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
-12-04 14:52:28.605  1117  1117 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
-12-04 14:52:28.605  1117  1117 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:6)
-12-04 14:52:28.605  1117  1117 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:2)
-12-04 14:52:28.605  1117  1117 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:32)
-12-04 14:52:28.605  1117  1117 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
-12-04 14:52:28.605  1117  1117 D ActivityContext: hideKeyboard
-12-04 14:52:28.605  1117  1117 D ActivityContext: isImeShown: false
-12-04 14:52:28.605  1117  1117 D StatsLog: LAUNCHER_ONSTOP
-12-04 14:52:28.606  1117  1117 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
-12-04 14:52:28.686   606   701 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed live tcp sockets for uids={10182} in 1ms
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
-12-04 14:52:28.693   721   883 D InetDiagMessage: Destroyed live tcp sockets for uids={20182} in 0ms
-12-04 14:52:28.807   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
-12-04 14:52:28.808   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
-12-04 14:52:28.808   721   883 D InetDiagMessage: Destroyed live tcp sockets for uids={10157} in 1ms
-12-04 14:52:28.808   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
-12-04 14:52:28.809   721   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
-12-04 14:52:28.809   721   883 D InetDiagMessage: Destroyed live tcp sockets for uids={20157} in 1ms
-12-04 14:52:28.821  1307  1582 I FontLog : (REDACTED) Received query %s, URI %s
-12-04 14:52:28.822  1307  1582 I FontLog : (REDACTED) Query [%s] resolved to %s
-12-04 14:52:28.824  1307  1582 I FontLog : (REDACTED) Fetch %s end status %s
-12-04 14:52:28.828  1307  2135 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
-12-04 14:52:28.830 15948 15997 I HWUI    : Using FreeType backend (prop=Auto)
-12-04 14:52:28.833  1307  2135 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
-12-04 14:52:28.920   721   732 I system_server: Background young concurrent mark compact GC freed 24MB AllocSpace bytes, 34(1392KB) LOS objects, 38% free, 39MB/63MB, paused 370us,2.051ms total 103.196ms
-12-04 14:52:28.945   721  1042 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@aeaa43a2 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-12-04 14:52:28.954  1117  1117 D RecentsView: onTaskDisplayChanged: 340, new displayId = 0
-12-04 14:52:28.956   721   744 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@aeaa43a2 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-12-04 14:52:28.958 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: PAUSED
-12-04 14:52:28.958 15948 15948 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@a97927d
-12-04 14:52:28.959  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:28.972   606   701 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-04 14:52:28.978   506   506 D Zygote  : Forked child process 15998
-12-04 14:52:28.988 15998 15998 I Zygote  : Process 15998 created for com.astra.app.test
-12-04 14:52:28.989 15998 15998 I .astra.app.test: Late-enabling -Xcheck:jni
-12-04 14:52:29.016 15998 15998 I .astra.app.test: Using CollectorTypeCMC GC.
-12-04 14:52:29.021   560   616 I adbd    : jdwp connection from 15998
-12-04 14:52:29.032 15998 15998 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
-12-04 14:52:29.057  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:29.062  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:29.105 15998 15998 D nativeloader: Configuring clns-9 for other apk /data/app/~~JCm_8DB09NHM7E8SaigNVw==/com.astra.app.test-FKuvjeEeAyPW97tNDpTITg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~JCm_8DB09NHM7E8SaigNVw==/com.astra.app.test-FKuvjeEeAyPW97tNDpTITg==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.astra.app.test
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment: Currently set values for:
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment: com.astra.app.test is not listed in per-application setting
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
-12-04 14:52:29.119 15998 15998 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
-12-04 14:52:29.143 15998 15998 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
-12-04 14:52:29.164 15998 15998 D CompatChangeReporter: Compat change id reported: 377864165; UID 10271; state: ENABLED
-12-04 14:52:29.164 15998 15998 D DesktopExperienceFlags: Toggle override initialized to: false
-12-04 14:52:29.164 15998 15998 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
-12-04 14:52:29.196 15998 16013 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
-12-04 14:52:29.196 15998 16013 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
-12-04 14:52:29.220 15998 16013 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
-12-04 14:52:29.222 15998 16013 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
-12-04 14:52:29.223 15998 15998 W HWUI    : Unknown dataspace 0
-12-04 14:52:29.277 15948 15953 W com.astra.app: userfaultfd: MOVE ioctl seems unsupported: Connection timed out
-12-04 14:52:29.280 15998 15998 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@9ff7f9c
-12-04 14:52:29.281 15998 15998 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
-12-04 14:52:29.294  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:29.301   550   602 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10271 pid=0
-12-04 14:52:29.301   550   602 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10271 => denied (557 us)
-12-04 14:52:29.303   550   961 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10271 pid=15998
-12-04 14:52:29.303   550   961 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10271 => denied (175 us)
-12-04 14:52:29.303   550   602 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10271 pid=0
-12-04 14:52:29.303   550   602 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10271 => denied (2060 us)
-12-04 14:52:29.304   550   602 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10271 pid=0
-12-04 14:52:29.304   550   602 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10271 => denied (1533 us)
-12-04 14:52:29.305   550   961 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10271 pid=15998
-12-04 14:52:29.305   550   961 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10271 => denied (2334 us)
-12-04 14:52:29.333   721  1042 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10271 pid=0
-12-04 14:52:29.333   721  1042 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10271 => denied (91 us)
-12-04 14:52:29.333   721  1042 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10271 pid=0
-12-04 14:52:29.333   721  1042 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10271 => denied (9 us)
-12-04 14:52:29.333   721  1042 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10271 pid=0
-12-04 14:52:29.333   721  1042 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10271 => denied (4 us)
-12-04 14:52:29.357  1117  1117 D ViewRootImpl: Skipping stats log for color mode
-12-04 14:52:29.362  1117  1117 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
-12-04 14:52:29.363  1117  1117 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
-12-04 14:52:29.366  1117  1117 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
-12-04 14:52:29.375  1117  1117 D BaseDepthController: setSurface:
-12-04 14:52:29.375  1117  1117 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
-12-04 14:52:29.375  1117  1117 D BaseDepthController: 	mBaseSurface: Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1782)/@0xf663b50
-12-04 14:52:29.375  1117  1117 V BaseDepthController: Applying blur: 0 to Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1782)/@0xf663b50 applyImmediately: false
-12-04 14:52:29.375  1117  1117 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{479d149 V.ED..... .......D 0,0-1080,2400 #7f0a049d app:id/workspace}, com.android.launcher3.Hotseat{d188a4e V.ED..... .......D 0,1905-1080,2400 #7f0a01ee app:id/hotseat}]
-12-04 14:52:29.387   975  1354 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8be3c69
-12-04 14:52:29.393  1117  1117 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
-12-04 14:52:29.395  1117  1117 D StatsLog: LAUNCHER_ONRESUME
-12-04 14:52:29.399  1307  1307 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
-12-04 14:52:29.407  2003  2021 W s.youtube.music: Reducing the number of considered missed Gc histogram windows from 364 to 100
-12-04 14:52:29.407  1557  1849 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
-12-04 14:52:29.407  1557  1849 I AiAiEcho: EchoTargets:
-12-04 14:52:29.407  1557  1849 I AiAiEcho: Filtered by AiAi flag check:
-12-04 14:52:29.407  1557  1849 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
-12-04 14:52:29.408  1557  1849 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
-12-04 14:52:29.409  1557  1849 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
-12-04 14:52:29.409  1117  1174 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
-12-04 14:52:29.418  1117  1117 D SsBaseTemplateCard: Passed-in item info is null
-12-04 14:52:29.418  1117  1117 D SsBaseTemplateCard: Passed-in item info is null
-12-04 14:52:29.418  1117  1117 D SsBaseTemplateCard: Passed-in item info is null
-12-04 14:52:29.418  1117  1117 D SsBaseTemplateCard: Passed-in item info is null
-12-04 14:52:29.418  1117  1117 I SsBaseTemplateCard: Secondary card pane is null
-12-04 14:52:29.424 15948 15948 D VRI[ComponentActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-04 14:52:29.440  1117  1117 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
-12-04 14:52:29.440  1117  1117 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:18)
-12-04 14:52:29.440  1117  1117 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:646)
-12-04 14:52:29.440  1117  1117 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:96)
-12-04 14:52:29.441  1117  1117 D LauncherStateManager: StateManager.createAtomicAnimation: fromState: Normal, toState: Normal, partial trace:
-12-04 14:52:29.441  1117  1117 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:20)
-12-04 14:52:29.441  1117  1117 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:11)
-12-04 14:52:29.441  1117  1117 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:683)
-12-04 14:52:29.442  1117  1117 D AllAppsTransitionController: shouldProtectHeader: false skipScrim: true state: Normal stateManager.getState(): Normal
-12-04 14:52:29.443  1117  1117 D KeyboardInsetsHandler: removePendingImeController: pendingImeController=null
-12-04 14:52:29.443  1117  1117 D b/311077782: LauncherAnimationRunner.setAnimation
-12-04 14:52:29.449 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: STOPPED
-12-04 14:52:29.449 15948 15948 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@a97927d
-12-04 14:52:29.453  1117  1117 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
-12-04 14:52:29.453 15948 15948 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
-12-04 14:52:29.453 15948 15948 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@a97927d in: DESTROYED
-12-04 14:52:29.454 15948 15948 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-12-04 14:52:29.458 15948 15948 D ViewRootImpl: Skipping stats log for color mode
-12-04 14:52:29.464 15948 15967 D IdlingRegistry: Unregistering idling resources: [androidx.compose.ui.test.EspressoLink@b55fe36]
-12-04 14:52:29.466   721  1238 I ImeTracker: system_server:d7a7a80: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
-12-04 14:52:29.469  1117  1117 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-04 14:52:29.472   721   839 I ImeTracker: com.google.android.apps.nexuslauncher:fe668236: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-12-04 14:52:29.473  1117  1117 I ImeTracker: com.google.android.apps.nexuslauncher:fe668236: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-04 14:52:29.473  1462  1462 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
-12-04 14:52:29.476 15948 15967 I TestRunner: finished: processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals(com.astra.app.ReleaseVerificationTest)
+12-05 02:08:49.013  9922  9939 I TestRunner: started: processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals(com.astra.app.ReleaseVerificationTest)
+12-05 02:08:49.020  9922  9939 I com.astra.app: Waiting for a blocking GC ClassLinker
+12-05 02:08:49.049  9922  9939 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+12-05 02:08:49.060  9922  9939 D IdlingRegistry: Registering idling resources: [androidx.compose.ui.test.EspressoLink@9bbcbeb]
+12-05 02:08:49.072  9922  9939 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-05 02:08:49.082   720  2815 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@ba2bc5aa does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-05 02:08:49.092  1166  1166 D RecentsView: onTaskDisplayChanged: 429, new displayId = 0
+12-05 02:08:49.094  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-05 02:08:49.094  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-05 02:08:49.105  1166  1166 W SplitSelectStateCtor: Missing session instanceIds
+12-05 02:08:49.105  1166  1166 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-05 02:08:49.135   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:49.141  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:49.161  9922  9922 D DesktopExperienceFlags: Toggle override initialized to: false
+12-05 02:08:49.206  1166  1166 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-05 02:08:49.207  9922  9954 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-05 02:08:49.208  9922  9954 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-05 02:08:49.220  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: PRE_ON_CREATE
+12-05 02:08:49.220  9922  9922 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-05 02:08:49.239  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:49.239  9922  9954 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-05 02:08:49.247  9922  9954 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 02:08:49.263  9922  9922 D CompatChangeReporter: Compat change id reported: 377864165; UID 10285; state: ENABLED
+12-05 02:08:49.264  9922  9922 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+12-05 02:08:49.328  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: CREATED
+12-05 02:08:49.328  9922  9922 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7259fb6
+12-05 02:08:49.328  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: STARTED
+12-05 02:08:49.328  9922  9922 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7259fb6
+12-05 02:08:49.383  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: RESUMED
+12-05 02:08:49.383  9922  9922 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7259fb6
+12-05 02:08:49.399  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:49.413  9922  9922 W HWUI    : Unknown dataspace 0
+12-05 02:08:49.468   720  5407 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-05 02:08:49.471   720  5407 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-05 02:08:49.511   720  5407 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-05 02:08:49.512   720  5407 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 02:08:49.649  9922  9922 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@28548a2
+12-05 02:08:49.650  9922  9922 D VRI[ComponentActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
+12-05 02:08:49.912  1166  1166 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-05 02:08:49.912   982  1558 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
+12-05 02:08:49.927   556   775 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10285 pid=0
+12-05 02:08:49.927   556   775 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10285 => denied (463 us)
+12-05 02:08:49.927   556   775 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10285 pid=0
+12-05 02:08:49.927   556   775 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10285 => denied (284 us)
+12-05 02:08:49.928   556   652 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10285 pid=9922
+12-05 02:08:49.928   556   652 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10285 => denied (408 us)
+12-05 02:08:49.928   556   775 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10285 pid=0
+12-05 02:08:49.928   556   775 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10285 => denied (1173 us)
+12-05 02:08:49.954  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-05 02:08:50.066   720  2815 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10285 pid=0
+12-05 02:08:50.070   720  2815 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10285 => denied (3507 us)
+12-05 02:08:50.070   720  2815 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10285 pid=0
+12-05 02:08:50.070   720  2815 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10285 => denied (98 us)
+12-05 02:08:50.070   720  2815 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10285 pid=0
+12-05 02:08:50.070   720  2815 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10285 => denied (8 us)
+12-05 02:08:50.071   720   739 I ActivityTaskManager: Displayed com.astra.app/androidx.activity.ComponentActivity for user 0: +992ms
+12-05 02:08:50.114  1166  1166 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-05 02:08:50.114  1166  1166 D BaseDepthController: setSurface:
+12-05 02:08:50.114  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-05 02:08:50.114  1166  1166 D BaseDepthController: 	mBaseSurface: null
+12-05 02:08:50.115  1166  1166 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-05 02:08:50.115  1166  1166 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-05 02:08:50.115  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:6)
+12-05 02:08:50.115  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:2)
+12-05 02:08:50.115  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:32)
+12-05 02:08:50.115  1166  1166 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-05 02:08:50.116  1166  1166 D ActivityContext: hideKeyboard
+12-05 02:08:50.116  1166  1166 D ActivityContext: isImeShown: false
+12-05 02:08:50.116  1166  1166 D StatsLog: LAUNCHER_ONSTOP
+12-05 02:08:50.119  1166  1166 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-05 02:08:50.125   720   838 I ImeTracker: com.astra.app:7887c2fe: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-05 02:08:50.131  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
+12-05 02:08:50.135  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
+12-05 02:08:50.145  9922  9922 I ImeTracker: com.astra.app:7887c2fe: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-05 02:08:50.161  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
+12-05 02:08:50.212  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.astra.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=0}}, false)
+12-05 02:08:50.212  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
+12-05 02:08:50.218  1583  9966 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
+12-05 02:08:50.219   720  1106 I ImeTracker: system_server:e232b486: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-05 02:08:50.221  9922  9926 I com.astra.app: Compiler allocated 5145KB to compile void android.view.ViewRootImpl.performTraversals()
+12-05 02:08:50.221  1583  9966 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-05 02:08:50.251   720   742 I ImeTracker: system_server:e232b486: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 02:08:50.252  1287  2330 I FontLog : (REDACTED) Received query %s, URI %s
+12-05 02:08:50.252  1287  2330 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-05 02:08:50.259  1287  2330 I FontLog : (REDACTED) Fetch %s end status %s
+12-05 02:08:50.286  1287  1309 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-05 02:08:50.287  9922  9927 I com.astra.app: Background concurrent mark compact GC freed 965KB AllocSpace bytes, 4(144KB) LOS objects, 49% free, 3973KB/7947KB, paused 80us,3.925ms total 104.492ms
+12-05 02:08:50.288  9922  9963 I HWUI    : Using FreeType backend (prop=Auto)
+12-05 02:08:50.311  1287  1309 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-05 02:08:50.478   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-05 02:08:50.501   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:50.796   982  1024 I ndroid.systemui: Waiting for a blocking GC ProfileSaver
+12-05 02:08:50.836   982  1024 I ndroid.systemui: WaitForGcToComplete blocked ProfileSaver on CollectorTransition for 40.209ms
+12-05 02:08:51.148   982   990 W System  : A resource failed to call release.
+12-05 02:08:51.149   982   990 W System  : A resource failed to call release.
+12-05 02:08:51.149   982   990 W System  : A resource failed to call release.
+12-05 02:08:51.149   982   990 W System  : A resource failed to call release.
+12-05 02:08:51.149   982   990 W System  : A resource failed to call release.
+12-05 02:08:51.344   970   970 I wpa_supplicant: wlan0: CTRL-EVENT-BEACON-LOSS
+12-05 02:08:51.692  9922  9970 D ProfileInstaller: Installing profile for com.astra.app
+12-05 02:08:51.869   720  2815 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@bbe09e49 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-05 02:08:51.898  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: PAUSED
+12-05 02:08:51.898  9922  9922 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7259fb6
+12-05 02:08:51.918   720   742 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@bbe09e49 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-05 02:08:51.920  1166  1166 D RecentsView: onTaskDisplayChanged: 430, new displayId = 0
+12-05 02:08:51.933   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-05 02:08:51.937  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:52.046   506   506 D Zygote  : Forked child process 9971
+12-05 02:08:52.099  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:52.194  9971  9971 I Zygote  : Process 9971 created for com.astra.app.test
+12-05 02:08:52.195  9971  9971 I .astra.app.test: Late-enabling -Xcheck:jni
+12-05 02:08:52.356  9971  9971 I .astra.app.test: Using CollectorTypeCMC GC.
+12-05 02:08:52.364  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:52.367   561   610 I adbd    : jdwp connection from 9971
+12-05 02:08:52.381  9971  9971 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-05 02:08:52.548  9971  9971 D nativeloader: Configuring clns-9 for other apk /data/app/~~qZxqe57mYduCF-vZJZcScg==/com.astra.app.test-NtzshpGRjpj6INLcGVa1bA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~qZxqe57mYduCF-vZJZcScg==/com.astra.app.test-NtzshpGRjpj6INLcGVa1bA==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.astra.app.test
+12-05 02:08:52.595  9971  9971 V GraphicsEnvironment: Currently set values for:
+12-05 02:08:52.603  9971  9971 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-05 02:08:52.603  9971  9971 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-05 02:08:52.603  9971  9971 V GraphicsEnvironment: com.astra.app.test is not listed in per-application setting
+12-05 02:08:52.606  9971  9971 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+12-05 02:08:52.607  9971  9971 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-05 02:08:52.607  9971  9971 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-05 02:08:52.681  9971  9971 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-05 02:08:52.733  9971  9971 D CompatChangeReporter: Compat change id reported: 377864165; UID 10286; state: ENABLED
+12-05 02:08:52.734  9971  9971 D DesktopExperienceFlags: Toggle override initialized to: false
+12-05 02:08:52.734  9971  9971 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+12-05 02:08:52.738   613   813 D installd: Device /data has 432017408 free; requested 622811544; needed 190794136
+12-05 02:08:52.739   613   813 W installd: Failed to find storage mount for /data/media
+12-05 02:08:52.797   613   813 D installd: Purging /data/user_de/0/com.google.android.inputmethod.latin/cache/auto_clean/stylesheet|app>176071766|os>36_1765434807000/overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0d0e12-ffbac5ee-2c17b68c1e2c11098976748f8f22233d_1_2_10_14_f56f635bcd500bb1d45b539956fa130b size=69632 mod=1796415944 from UID=10166 used=34476032 quota=10542524 ratio=32701
+12-05 02:08:52.797   613   813 D installd: Purging /data/user_de/0/com.google.android.inputmethod.latin/cache/auto_clean/stylesheet|app>176071766|os>36_1765434807000/overlay_builtin_dynamic_color_light_base.binarypb:gm3-light-fffaf8fe-ff4e5e8b-4fee5571778e92b08ff4c2d3d15b9d3f_1_2_10_12_14_2f1ccc581511186d306b43b475e06780 size=69632 mod=1796415961 from UID=10166 used=34406400 quota=10542524 ratio=32635
+12-05 02:08:52.798   613   813 D installd: Purging /data/user_de/0/com.google.android.inputmethod.latin/cache/auto_clean/stylesheet|app>176071766|os>36_1765434807000 size=8192 mod=1796415961 from UID=10166 used=34336768 quota=10542524 ratio=32569
+12-05 02:08:52.799   613   813 D installd: Purging /data/user_de/0/com.google.android.inputmethod.latin/cache/auto_clean size=8192 mod=1796415961 from UID=10166 used=34328576 quota=10542524 ratio=32562
+12-05 02:08:52.799   613   813 D installd: Active ratio 3395 isn't over quota, and defy not requested
+12-05 02:08:52.799   613   813 E installd: Failed to free up 622811544 on /data; final free space 432156672: Success
+12-05 02:08:52.830   613   623 D installd: Device /data has 432156672 free; requested 622811544; needed 190654872
+12-05 02:08:52.830   613   623 W installd: Failed to find storage mount for /data/media
+12-05 02:08:52.881   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common/shared/cgal.mdi.sync.moonlander.autofill-domain-predictions-prod-spanner/infinite_data_cache size=32768 mod=1796416413 from UID=10155 used=5267456 quota=16163801 ratio=3258
+12-05 02:08:52.881   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common/shared/cgal.mdi.sync.moonlander.autofill-domain-predictions-prod-spanner/infinite_data_cache-shm size=36864 mod=1796416723 from UID=10155 used=5234688 quota=16163801 ratio=3238
+12-05 02:08:52.895   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common/shared/cgal.mdi.sync.moonlander.autofill-domain-predictions-prod-spanner/infinite_data_cache-wal size=16384 mod=1796416723 from UID=10155 used=5197824 quota=16163801 ratio=3215
+12-05 02:08:52.895   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common/shared/cgal.mdi.sync.moonlander.autofill-domain-predictions-prod-spanner size=8192 mod=1796416723 from UID=10155 used=5181440 quota=16163801 ratio=3205
+12-05 02:08:52.895   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common/shared size=8192 mod=1796416723 from UID=10155 used=5173248 quota=16163801 ratio=3200
+12-05 02:08:52.895   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed/common size=8192 mod=1796416723 from UID=10155 used=5165056 quota=16163801 ratio=3195
+12-05 02:08:52.896   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms/managed size=8192 mod=1796416723 from UID=10155 used=5156864 quota=16163801 ratio=3190
+12-05 02:08:52.896   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android:/com.google.android.gms size=8192 mod=1796416723 from UID=10155 used=5148672 quota=16163801 ratio=3185
+12-05 02:08:52.896   613   623 D installd: Purging /data/data/com.google.android.gms/cache/android: size=8192 mod=1796416723 from UID=10155 used=5140480 quota=16163801 ratio=3180
+12-05 02:08:52.921  9971  9985 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-05 02:08:52.921  9971  9985 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-05 02:08:52.924  9971  9971 W HWUI    : Unknown dataspace 0
+12-05 02:08:52.929   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/com.google.krishnaghodke03%40gmail.com.metalog/logs_upload_attempt.log size=4096 mod=1796416610 from UID=10153 used=339968 quota=10542524 ratio=322
+12-05 02:08:52.929   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/com.google.krishnaghodke03%40gmail.com.metalog/play_metalog.log size=8192 mod=1796416610 from UID=10153 used=335872 quota=10542524 ratio=318
+12-05 02:08:52.929   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/null_account.metalog/logs_upload_attempt.log size=8192 mod=1796416610 from UID=10153 used=327680 quota=10542524 ratio=310
+12-05 02:08:52.929   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/null_account.metalog/play_metalog.log size=8192 mod=1796416610 from UID=10153 used=319488 quota=10542524 ratio=303
+12-05 02:08:52.940  9971  9985 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-05 02:08:52.940  9971  9985 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 02:08:52.947   613   623 D installd: Purging /data/user_de/0/com.android.settings/cache/battery-usage-db-v11.lck size=4096 mod=1796416200 from UID=1000 used=364544 quota=12013104 ratio=303
+12-05 02:08:52.947   613   623 D installd: Purging /data/data/com.android.vending/cache/data-loader-logs/null_account.metalog/logs_upload_attempt.log size=8192 mod=1796416610 from UID=10153 used=311296 quota=10542524 ratio=295
+12-05 02:08:52.947   613   623 D installd: Purging /data/data/com.android.vending/cache/data-loader-logs/null_account.metalog/play_metalog.log size=8192 mod=1796416610 from UID=10153 used=303104 quota=10542524 ratio=287
+12-05 02:08:52.947   613   623 D installd: Purging /data/data/com.android.vending/cache/data-loader-logs/null_account.metalog size=8192 mod=1796416610 from UID=10153 used=294912 quota=10542524 ratio=279
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/null_account.metalog size=8192 mod=1796416610 from UID=10153 used=286720 quota=10542524 ratio=271
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/logs/com.google.krishnaghodke03%40gmail.com.metalog size=8192 mod=1796416610 from UID=10153 used=278528 quota=10542524 ratio=264
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/data-loader-logs size=8192 mod=1796416610 from UID=10153 used=270336 quota=10542524 ratio=256
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/logs size=8192 mod=1796416610 from UID=10153 used=262144 quota=10542524 ratio=248
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/null_account.metalog/logs_upload_attempt.log size=8192 mod=1796416724 from UID=10153 used=253952 quota=10542524 ratio=240
+12-05 02:08:52.949   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/null_account.metalog/play_metalog.log size=8192 mod=1796416724 from UID=10153 used=245760 quota=10542524 ratio=233
+12-05 02:08:52.950   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/com.google.krishnaghodke03%40gmail.com.metalog/logs_upload_attempt.log size=4096 mod=1796416724 from UID=10153 used=237568 quota=10542524 ratio=225
+12-05 02:08:52.952   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/com.google.krishnaghodke03%40gmail.com.metalog/play_metalog.log size=8192 mod=1796416724 from UID=10153 used=233472 quota=10542524 ratio=221
+12-05 02:08:52.952   613   623 D installd: Purging /data/data/com.android.vending/cache/store_app_usage_logs_background/com.google.krishnaghodke03%40gmail.com.metalog/logs_upload_attempt.log size=4096 mod=1796416724 from UID=10153 used=225280 quota=10542524 ratio=213
+12-05 02:08:52.952   613   623 D installd: Purging /data/data/com.android.vending/cache/store_app_usage_logs_background/com.google.krishnaghodke03%40gmail.com.metalog/play_metalog.log size=8192 mod=1796416724 from UID=10153 used=221184 quota=10542524 ratio=209
+12-05 02:08:52.953   613   623 D installd: Purging /data/data/com.android.vending/cache/store_app_usage_logs_background/com.google.krishnaghodke03%40gmail.com.metalog size=8192 mod=1796416724 from UID=10153 used=212992 quota=10542524 ratio=202
+12-05 02:08:52.953   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/com.google.krishnaghodke03%40gmail.com.metalog size=8192 mod=1796416724 from UID=10153 used=204800 quota=10542524 ratio=194
+12-05 02:08:52.953   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background/null_account.metalog size=8192 mod=1796416724 from UID=10153 used=196608 quota=10542524 ratio=186
+12-05 02:08:52.964   613   623 D installd: Purging /data/data/com.android.vending/cache/store_app_usage_logs_background size=8192 mod=1796416724 from UID=10153 used=188416 quota=10542524 ratio=178
+12-05 02:08:52.964   613   623 D installd: Purging /data/data/com.android.vending/cache/logs_background size=8192 mod=1796416724 from UID=10153 used=180224 quota=10542524 ratio=170
+12-05 02:08:53.113  9922  9922 D VRI[ComponentActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-05 02:08:53.150   613   623 D installd: Purging /data/data/com.astra.app/cache/data/user/0/com.astra.app/no_backup/androidx.work.workdb.lck size=4096 mod=1796416725 from UID=10285 used=102400 quota=67108864 ratio=15
+12-05 02:08:53.209   613   623 D installd: Purging /data/data/com.astra.app/cache/data/user/0/com.astra.app/no_backup size=8192 mod=1796416725 from UID=10285 used=98304 quota=67108864 ratio=14
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/data/user/0/com.astra.app size=8192 mod=1796416725 from UID=10285 used=90112 quota=67108864 ratio=13
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/data/user/0 size=8192 mod=1796416725 from UID=10285 used=81920 quota=67108864 ratio=12
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/data/user size=8192 mod=1796416725 from UID=10285 used=73728 quota=67108864 ratio=10
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/data size=8192 mod=1796416725 from UID=10285 used=65536 quota=67108864 ratio=9
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/astra_local.db.lck size=4096 mod=1796416726 from UID=10285 used=57344 quota=67108864 ratio=8
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/migration_6_to_7_test.db.lck size=4096 mod=1796416727 from UID=10285 used=53248 quota=67108864 ratio=7
+12-05 02:08:53.216   613   623 D installd: Purging /data/data/com.astra.app/cache/migration-5-6-test.db.lck size=4096 mod=1796416727 from UID=10285 used=49152 quota=67108864 ratio=7
+12-05 02:08:53.216   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-05 02:08:53.225   720   882 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-05 02:08:53.225   720   882 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-05 02:08:53.225   720   882 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 29ms
+12-05 02:08:53.232   613   623 D installd: Purging /data/data/com.astra.app/cache/migration-test-8-to-9.lck size=4096 mod=1796416728 from UID=10285 used=45056 quota=67108864 ratio=6
+12-05 02:08:53.233   613   623 D installd: Purging /data/data/com.astra.app/cache/migration_7_to_8_test.db.lck size=4096 mod=1796416728 from UID=10285 used=40960 quota=67108864 ratio=6
+12-05 02:08:53.233   613   623 D installd: Purging /data/data/com.astra.app/cache/release_process_death_check.db.lck size=4096 mod=1796416731 from UID=10285 used=36864 quota=67108864 ratio=5
+12-05 02:08:53.234   613   623 E installd: Failed to free up 622811544 on /data; final free space 432246784: Success
+12-05 02:08:53.246  1738  1940 I ExternalStorageServiceImpl: Free cache requested for 190564760 bytes
+12-05 02:08:53.323  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-05 02:08:53.342  9971  9971 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@6d6db90
+12-05 02:08:53.347  9971  9971 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
+12-05 02:08:53.363   556  1167 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10286 pid=0
+12-05 02:08:53.363   556  1167 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10286 => denied (1030 us)
+12-05 02:08:53.363   556  1167 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10286 pid=0
+12-05 02:08:53.363   556  1167 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10286 => denied (191 us)
+12-05 02:08:53.363   556  1244 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10286 pid=9971
+12-05 02:08:53.363   556  1244 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10286 => denied (407 us)
+12-05 02:08:53.363   556  1244 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10286 pid=9971
+12-05 02:08:53.363   556  1244 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10286 => denied (61 us)
+12-05 02:08:53.363   556  1167 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10286 pid=0
+12-05 02:08:53.363   556  1167 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10286 => denied (125 us)
+12-05 02:08:53.485   720   796 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10286 pid=0
+12-05 02:08:53.485   720   796 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10286 => denied (377 us)
+12-05 02:08:53.485   720   796 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10286 pid=0
+12-05 02:08:53.485   720   796 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10286 => denied (65 us)
+12-05 02:08:53.485   720   796 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10286 pid=0
+12-05 02:08:53.485   720   796 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10286 => denied (38 us)
+12-05 02:08:53.494  1166  1166 D ViewRootImpl: Skipping stats log for color mode
+12-05 02:08:53.495  1166  1166 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-05 02:08:53.498  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+12-05 02:08:53.499  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+12-05 02:08:53.499  1166  1166 D StatsLog: LAUNCHER_ONRESUME
+12-05 02:08:53.499   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-05 02:08:53.505  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: STOPPED
+12-05 02:08:53.505  9922  9922 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7259fb6
+12-05 02:08:53.508  9922  9922 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-05 02:08:53.509  9922  9922 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7259fb6 in: DESTROYED
+12-05 02:08:53.509  9922  9922 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-05 02:08:53.518  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-05 02:08:53.520  1166  1212 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-05 02:08:53.524  9922  9939 D IdlingRegistry: Unregistering idling resources: [androidx.compose.ui.test.EspressoLink@9bbcbeb]
+12-05 02:08:53.531  9922  9922 D ViewRootImpl: Skipping stats log for color mode
+12-05 02:08:53.535  1754  1898 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-05 02:08:53.536  1754  1898 I AiAiEcho: EchoTargets:
+12-05 02:08:53.536  1754  1898 I AiAiEcho: Filtered by AiAi flag check:
+12-05 02:08:53.536  1754  1898 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 02:08:53.537  1754  1898 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-05 02:08:53.540  1754  1898 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-05 02:08:53.540  1166  1166 D BaseDepthController: setSurface:
+12-05 02:08:53.540  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-05 02:08:53.540  1166  1166 D BaseDepthController: 	mBaseSurface: Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1581)/@0xefb5347
+12-05 02:08:53.541   720   796 I ImeTracker: system_server:3bb6b6a3: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-05 02:08:53.543   720   742 I ImeTracker: system_server:3bb6b6a3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 02:08:53.548  1166  1166 V BaseDepthController: Applying blur: 0 to Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1581)/@0xefb5347 applyImmediately: false
+12-05 02:08:53.549  1166  1166 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{44c4774 V.ED..... .......D 0,0-1080,2400 #7f0a049d app:id/workspace}, com.android.launcher3.Hotseat{9f7f49d V.ED..... .......D 0,1905-1080,2400 #7f0a01ee app:id/hotseat}]
+12-05 02:08:53.550   982  1558 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
+12-05 02:08:53.581  9922  9939 I TestRunner: finished: processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals(com.astra.app.ReleaseVerificationTest)

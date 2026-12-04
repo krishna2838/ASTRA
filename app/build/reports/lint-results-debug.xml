@@ -51,7 +51,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="1818"
+            line="1819"
             column="49"/>
     </issue>
 
@@ -69,7 +69,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="301"
+            line="308"
             column="30"/>
     </issue>
 
@@ -87,7 +87,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="302"
+            line="309"
             column="31"/>
     </issue>
 
@@ -105,7 +105,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1130"
+            line="1219"
             column="9"/>
     </issue>
 
@@ -123,7 +123,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/build.gradle.kts"
-            line="15"
+            line="37"
             column="9"/>
     </issue>
 
@@ -395,7 +395,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/build.gradle.kts"
-            line="10"
+            line="32"
             column="5"/>
     </issue>
 
@@ -619,7 +619,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/build.gradle.kts"
-            line="90"
+            line="131"
             column="24"/>
     </issue>
 
@@ -875,26 +875,8 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
-            line="109"
+            line="112"
             column="5"/>
-    </issue>
-
-    <issue
-        id="DataExtractionRules"
-        severity="Warning"
-        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        category="Security"
-        priority="3"
-        summary="Missing data extraction rules"
-        explanation="Before Android 12, the attributes `android:allowBackup` and `android:fullBackupContent` were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.&#xA;&#xA;In Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute `android:dataExtractionRules`, specifying an `@xml` resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your `minSdkVersion` supports older versions, you&apos;ll still want to specify an `android:fullBackupContent` resource if the default behavior is not right for your app."
-        url="https://developer.android.com/about/versions/12/backup-restore#xml-changes"
-        urls="https://developer.android.com/about/versions/12/backup-restore#xml-changes,https://goo.gle/DataExtractionRules"
-        errorLine1="        android:allowBackup=&quot;false&quot;"
-        errorLine2="                             ~~~~~">
-        <location
-            file="/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml"
-            line="17"
-            column="30"/>
     </issue>
 
     <issue
@@ -911,6 +893,22 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
             line="1151"
             column="1"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Hint"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }"
+        errorLine2="                                                        ~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+            line="147"
+            column="57"/>
     </issue>
 
     <issue
@@ -1359,7 +1357,7 @@
         priority="6"
         summary="Use KTX extension function"
         explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
-        errorLine1="            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())"
+        errorLine1="            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt"
@@ -1571,7 +1569,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/build.gradle.kts"
-            line="90"
+            line="131"
             column="24"/>
     </issue>
 

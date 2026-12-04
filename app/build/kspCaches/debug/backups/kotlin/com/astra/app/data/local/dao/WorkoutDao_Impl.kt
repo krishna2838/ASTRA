@@ -292,7 +292,7 @@ public class WorkoutDao_Impl(
       }
     }
     this.__insertAdapterOfWorkoutSetEntity = object : EntityInsertAdapter<WorkoutSetEntity>() {
-      protected override fun createQuery(): String = "INSERT OR IGNORE INTO `workout_sets` (`id`,`sessionId`,`exerciseId`,`exerciseName`,`muscleGroup`,`setNumber`,`reps`,`weightKg`,`rpe`,`isPersonalRecord`,`loggedAt`,`sessionSetId`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR IGNORE INTO `workout_sets` (`id`,`sessionId`,`exerciseId`,`exerciseName`,`muscleGroup`,`setNumber`,`reps`,`weightKg`,`rpe`,`isPersonalRecord`,`prDetail`,`loggedAt`,`sessionSetId`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: WorkoutSetEntity) {
         statement.bindLong(1, entity.id)
@@ -307,17 +307,18 @@ public class WorkoutDao_Impl(
         statement.bindDouble(9, entity.rpe)
         val _tmp_1: Int = if (entity.isPersonalRecord) 1 else 0
         statement.bindLong(10, _tmp_1.toLong())
-        statement.bindLong(11, entity.loggedAt)
+        statement.bindText(11, entity.prDetail)
+        statement.bindLong(12, entity.loggedAt)
         val _tmpSessionSetId: Long? = entity.sessionSetId
         if (_tmpSessionSetId == null) {
-          statement.bindNull(12)
+          statement.bindNull(13)
         } else {
-          statement.bindLong(12, _tmpSessionSetId)
+          statement.bindLong(13, _tmpSessionSetId)
         }
       }
     }
     this.__insertAdapterOfWorkoutSetEntity_1 = object : EntityInsertAdapter<WorkoutSetEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `workout_sets` (`id`,`sessionId`,`exerciseId`,`exerciseName`,`muscleGroup`,`setNumber`,`reps`,`weightKg`,`rpe`,`isPersonalRecord`,`loggedAt`,`sessionSetId`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `workout_sets` (`id`,`sessionId`,`exerciseId`,`exerciseName`,`muscleGroup`,`setNumber`,`reps`,`weightKg`,`rpe`,`isPersonalRecord`,`prDetail`,`loggedAt`,`sessionSetId`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: WorkoutSetEntity) {
         statement.bindLong(1, entity.id)
@@ -332,12 +333,13 @@ public class WorkoutDao_Impl(
         statement.bindDouble(9, entity.rpe)
         val _tmp_1: Int = if (entity.isPersonalRecord) 1 else 0
         statement.bindLong(10, _tmp_1.toLong())
-        statement.bindLong(11, entity.loggedAt)
+        statement.bindText(11, entity.prDetail)
+        statement.bindLong(12, entity.loggedAt)
         val _tmpSessionSetId: Long? = entity.sessionSetId
         if (_tmpSessionSetId == null) {
-          statement.bindNull(12)
+          statement.bindNull(13)
         } else {
-          statement.bindLong(12, _tmpSessionSetId)
+          statement.bindLong(13, _tmpSessionSetId)
         }
       }
     }
@@ -534,7 +536,7 @@ public class WorkoutDao_Impl(
       }
     }
     this.__updateAdapterOfWorkoutSetEntity = object : EntityDeleteOrUpdateAdapter<WorkoutSetEntity>() {
-      protected override fun createQuery(): String = "UPDATE OR ABORT `workout_sets` SET `id` = ?,`sessionId` = ?,`exerciseId` = ?,`exerciseName` = ?,`muscleGroup` = ?,`setNumber` = ?,`reps` = ?,`weightKg` = ?,`rpe` = ?,`isPersonalRecord` = ?,`loggedAt` = ?,`sessionSetId` = ? WHERE `id` = ?"
+      protected override fun createQuery(): String = "UPDATE OR ABORT `workout_sets` SET `id` = ?,`sessionId` = ?,`exerciseId` = ?,`exerciseName` = ?,`muscleGroup` = ?,`setNumber` = ?,`reps` = ?,`weightKg` = ?,`rpe` = ?,`isPersonalRecord` = ?,`prDetail` = ?,`loggedAt` = ?,`sessionSetId` = ? WHERE `id` = ?"
 
       protected override fun bind(statement: SQLiteStatement, entity: WorkoutSetEntity) {
         statement.bindLong(1, entity.id)
@@ -549,14 +551,15 @@ public class WorkoutDao_Impl(
         statement.bindDouble(9, entity.rpe)
         val _tmp_1: Int = if (entity.isPersonalRecord) 1 else 0
         statement.bindLong(10, _tmp_1.toLong())
-        statement.bindLong(11, entity.loggedAt)
+        statement.bindText(11, entity.prDetail)
+        statement.bindLong(12, entity.loggedAt)
         val _tmpSessionSetId: Long? = entity.sessionSetId
         if (_tmpSessionSetId == null) {
-          statement.bindNull(12)
+          statement.bindNull(13)
         } else {
-          statement.bindLong(12, _tmpSessionSetId)
+          statement.bindLong(13, _tmpSessionSetId)
         }
-        statement.bindLong(13, entity.id)
+        statement.bindLong(14, entity.id)
       }
     }
   }
@@ -1819,6 +1822,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: MutableList<WorkoutSetEntity> = mutableListOf()
@@ -1848,6 +1852,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -1856,7 +1862,7 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
           _result.add(_item)
         }
         _result
@@ -1881,6 +1887,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: MutableList<WorkoutSetEntity> = mutableListOf()
@@ -1910,6 +1917,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -1918,7 +1927,7 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
           _result.add(_item)
         }
         _result
@@ -1945,6 +1954,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: MutableList<WorkoutSetEntity> = mutableListOf()
@@ -1974,6 +1984,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -1982,7 +1994,74 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun getSetsForExerciseName(exerciseName: String): List<WorkoutSetEntity> {
+    val _sql: String = "SELECT * FROM workout_sets WHERE LOWER(exerciseName) = LOWER(?)"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindText(_argIndex, exerciseName)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfSessionId: Int = getColumnIndexOrThrow(_stmt, "sessionId")
+        val _columnIndexOfExerciseId: Int = getColumnIndexOrThrow(_stmt, "exerciseId")
+        val _columnIndexOfExerciseName: Int = getColumnIndexOrThrow(_stmt, "exerciseName")
+        val _columnIndexOfMuscleGroup: Int = getColumnIndexOrThrow(_stmt, "muscleGroup")
+        val _columnIndexOfSetNumber: Int = getColumnIndexOrThrow(_stmt, "setNumber")
+        val _columnIndexOfReps: Int = getColumnIndexOrThrow(_stmt, "reps")
+        val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
+        val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
+        val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
+        val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
+        val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
+        val _result: MutableList<WorkoutSetEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: WorkoutSetEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpSessionId: Long
+          _tmpSessionId = _stmt.getLong(_columnIndexOfSessionId)
+          val _tmpExerciseId: Long
+          _tmpExerciseId = _stmt.getLong(_columnIndexOfExerciseId)
+          val _tmpExerciseName: String
+          _tmpExerciseName = _stmt.getText(_columnIndexOfExerciseName)
+          val _tmpMuscleGroup: MuscleGroup
+          val _tmp: String
+          _tmp = _stmt.getText(_columnIndexOfMuscleGroup)
+          _tmpMuscleGroup = __converters.toMuscleGroup(_tmp)
+          val _tmpSetNumber: Int
+          _tmpSetNumber = _stmt.getLong(_columnIndexOfSetNumber).toInt()
+          val _tmpReps: Int
+          _tmpReps = _stmt.getLong(_columnIndexOfReps).toInt()
+          val _tmpWeightKg: Double
+          _tmpWeightKg = _stmt.getDouble(_columnIndexOfWeightKg)
+          val _tmpRpe: Double
+          _tmpRpe = _stmt.getDouble(_columnIndexOfRpe)
+          val _tmpIsPersonalRecord: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
+          _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
+          val _tmpLoggedAt: Long
+          _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
+          val _tmpSessionSetId: Long?
+          if (_stmt.isNull(_columnIndexOfSessionSetId)) {
+            _tmpSessionSetId = null
+          } else {
+            _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
+          }
+          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
           _result.add(_item)
         }
         _result
@@ -2009,6 +2088,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: WorkoutSetEntity?
@@ -2037,6 +2117,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -2045,7 +2127,7 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _result = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _result = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
         } else {
           _result = null
         }
@@ -2081,6 +2163,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: WorkoutSetEntity?
@@ -2109,6 +2192,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -2117,7 +2202,7 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _result = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _result = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
         } else {
           _result = null
         }
@@ -2143,6 +2228,7 @@ public class WorkoutDao_Impl(
         val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
         val _columnIndexOfRpe: Int = getColumnIndexOrThrow(_stmt, "rpe")
         val _columnIndexOfIsPersonalRecord: Int = getColumnIndexOrThrow(_stmt, "isPersonalRecord")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
         val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
         val _result: MutableList<WorkoutSetEntity> = mutableListOf()
@@ -2172,6 +2258,8 @@ public class WorkoutDao_Impl(
           val _tmp_1: Int
           _tmp_1 = _stmt.getLong(_columnIndexOfIsPersonalRecord).toInt()
           _tmpIsPersonalRecord = _tmp_1 != 0
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
           val _tmpSessionSetId: Long?
@@ -2180,10 +2268,32 @@ public class WorkoutDao_Impl(
           } else {
             _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
           }
-          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpLoggedAt,_tmpSessionSetId)
+          _item = WorkoutSetEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpExerciseName,_tmpMuscleGroup,_tmpSetNumber,_tmpReps,_tmpWeightKg,_tmpRpe,_tmpIsPersonalRecord,_tmpPrDetail,_tmpLoggedAt,_tmpSessionSetId)
           _result.add(_item)
         }
         _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun deleteExercisesByIds(ids: List<Long>) {
+    val _stringBuilder: StringBuilder = StringBuilder()
+    _stringBuilder.append("DELETE FROM exercises WHERE id IN (")
+    val _inputSize: Int = ids.size
+    appendPlaceholders(_stringBuilder, _inputSize)
+    _stringBuilder.append(")")
+    val _sql: String = _stringBuilder.toString()
+    return performSuspending(__db, false, true) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        for (_item: Long in ids) {
+          _stmt.bindLong(_argIndex, _item)
+          _argIndex++
+        }
+        _stmt.step()
       } finally {
         _stmt.close()
       }

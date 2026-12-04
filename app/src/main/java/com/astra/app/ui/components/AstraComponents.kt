@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.min
 
@@ -48,9 +50,9 @@ import kotlin.math.min
 fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = AstraTheme.colors.divider,
-    cornerRadius: Dp = 22.dp,
-    contentPadding: Dp = 18.dp,
+    borderColor: Color = AstraTheme.colors.cardBorder,
+    cornerRadius: Dp = 16.dp,
+    contentPadding: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -198,8 +200,8 @@ fun PrimaryActionButton(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        modifier = modifier.defaultMinSize(minHeight = 44.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -211,8 +213,51 @@ fun PrimaryActionButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Secondary pill/rectangle CTA matching elevated dark charcoal styling (#1C1C1E + #2C2C2E border).
+ */
+@Composable
+fun SecondaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AstraTheme.colors.secondaryButtonContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, AstraTheme.colors.secondaryButtonBorder),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+        modifier = modifier.defaultMinSize(minHeight = 46.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -373,6 +418,45 @@ fun SectionHeader(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+        }
+    }
+}
+
+/**
+ * Header AI Coach pill ("✦ Coach") placed in top bars without overlapping page content.
+ */
+@Composable
+fun AiCoachHeaderPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .defaultMinSize(minHeight = 40.dp)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = AstraTheme.colors.aiNudgeBackground,
+        border = BorderStroke(1.dp, AstraTheme.colors.aiNudgeBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = "Open AI Coach",
+                tint = AstraTheme.colors.aiNudgeContent,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Coach",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = AstraTheme.colors.aiNudgeContent,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }

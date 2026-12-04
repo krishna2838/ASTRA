@@ -312,15 +312,43 @@ object SmartCoachEngine {
         val t = state.targets
         val remCal = (t?.calorieTarget ?: 2000) - state.totalCalories
         val remProt = ((t?.proteinTargetG ?: 120) - state.totalProteinG).roundToInt()
+        val remCarbs = ((t?.carbsTargetG ?: 220) - state.totalCarbsG).roundToInt()
+        val remFat = ((t?.fatTargetG ?: 65) - state.totalFatG).roundToInt()
         val remWater = (t?.waterTargetMl ?: 2500) - state.totalWaterMl
-        val recentWorkouts = state.workoutSessions.take(4).joinToString { it.title }.ifBlank { "None recently" }
+
+        val recentSessions = state.workoutSessions.filter { it.completedAt != null }.take(5)
+        val recentSessionIds = recentSessions.map { it.id }.toSet()
+        val recentSets = state.allSets.filter { it.sessionId in recentSessionIds }
+        val recentVolumeKg = recentSets.sumOf { it.weightKg * it.reps }.roundToInt()
+        val recentPrCount = recentSets.count { it.isPersonalRecord }
+        val prExercises = recentSets.filter { it.isPersonalRecord }.map { it.exerciseName }.distinct().take(3)
+        val recentWorkoutNames = recentSessions.joinToString { it.title }.ifBlank { "None recently" }
+
+        val latestSleep = state.sleepLogs.maxByOrNull { it.dateEpochDay }
+        val pendingTasks = state.tasks.filter { !it.isCompleted }
+        val pendingTaskSample = pendingTasks.take(3).joinToString { it.title }
         val week = state.weeklyReport
 
         return buildString {
             appendLine("User: ${p?.name ?: "Athlete"}, Goal: ${p?.goal?.label ?: "Maintain"}, Weight: ${p?.currentWeightKg ?: 70}kg -> Target: ${p?.targetWeightKg ?: 70}kg")
-            appendLine("Today: ${state.totalCalories}/${t?.calorieTarget ?: 2000} kcal eaten ($remCal kcal left), Protein ${state.totalProteinG}/${t?.proteinTargetG ?: 120}g ($remProt g left), Water ${state.totalWaterMl}/${t?.waterTargetMl ?: 2500}ml ($remWater ml left)")
-            appendLine("Sleep 7d avg: ${state.sleepSummary.avgHoursLast7Days}h, Sleep debt: ${state.sleepSummary.sleepDebtHours}h")
-            appendLine("Recent workouts: $recentWorkouts")
+            appendLine(
+                "Today Macros: Calories ${state.totalCalories}/${t?.calorieTarget ?: 2000} kcal ($remCal left), " +
+                    "Protein ${state.totalProteinG}/${t?.proteinTargetG ?: 120}g ($remProt g left), " +
+                    "Carbs ${state.totalCarbsG}/${t?.carbsTargetG ?: 220}g ($remCarbs g left), " +
+                    "Fat ${state.totalFatG}/${t?.fatTargetG ?: 65}g ($remFat g left), " +
+                    "Water ${state.totalWaterMl}/${t?.waterTargetMl ?: 2500}ml ($remWater ml left)"
+            )
+            appendLine(
+                "Recent Workouts (${recentSessions.size}): $recentWorkoutNames | Total Volume: $recentVolumeKg kg | PRs: $recentPrCount" +
+                    if (prExercises.isNotEmpty()) " (${prExercises.joinToString()})" else ""
+            )
+            appendLine(
+                "Sleep: Latest ${latestSleep?.durationHours ?: 0.0}h, 7d avg ${state.sleepSummary.avgHoursLast7Days}h, Sleep debt ${state.sleepSummary.sleepDebtHours}h"
+            )
+            appendLine(
+                "Pending Tasks (${pendingTasks.size}): " +
+                    if (pendingTaskSample.isNotBlank()) pendingTaskSample else "All clear"
+            )
             if (week != null) {
                 appendLine("Weekly summary: ${week.workoutSessionsCount} workouts, ${week.avgDailyCalories} avg kcal, ${week.avgDailyProteinG}g avg protein, mood ${week.avgMoodScore}/5 (${week.moodTrendLabel}), habit consistency ${week.habitConsistencyPercent}%")
             }

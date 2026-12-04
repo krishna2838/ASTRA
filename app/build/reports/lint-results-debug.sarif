@@ -74,25 +74,6 @@
                             }
                         },
                         {
-                            "id": "DataExtractionRules",
-                            "shortDescription": {
-                                "text": "Missing data extraction rules"
-                            },
-                            "fullDescription": {
-                                "text": "Before Android 12, the attributes android:allowBackup and android:fullBackupContent were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.\n\nIn Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute android:dataExtractionRules, specifying an @xml resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your minSdkVersion supports older versions, you'll still want to specify an android:fullBackupContent resource if the default behavior is not right for your app.",
-                                "markdown": "Before Android 12, the attributes `android:allowBackup` and `android:fullBackupContent` were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.\n\nIn Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute `android:dataExtractionRules`, specifying an `@xml` resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your `minSdkVersion` supports older versions, you'll still want to specify an `android:fullBackupContent` resource if the default behavior is not right for your app."
-                            },
-                            "defaultConfiguration": {
-                                "level": "warning",
-                                "rank": 80
-                            },
-                            "properties": {
-                                "tags": [
-                                    "Security"
-                                ]
-                            }
-                        },
-                        {
                             "id": "DefaultLocale",
                             "shortDescription": {
                                 "text": "Implied default locale in case conversion"
@@ -327,7 +308,7 @@
             "results": [
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -366,7 +347,7 @@
                 },
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -405,7 +386,7 @@
                 },
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -418,19 +399,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 1818,
+                                    "startLine": 1819,
                                     "startColumn": 49,
-                                    "endLine": 1818,
+                                    "endLine": 1819,
                                     "endColumn": 85,
-                                    "charOffset": 72424,
+                                    "charOffset": 72515,
                                     "charLength": 36,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", durationHours)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1816,
-                                    "endLine": 1821,
+                                    "startLine": 1817,
+                                    "endLine": 1822,
                                     "snippet": {
                                         "text": "                note = note\n            )\n            bannerFlow.value = \"Sleep logged (${String.format(\"%.1f\", durationHours)}h)\"\n        }\n    }\n"
                                     }
@@ -444,7 +425,7 @@
                 },
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -457,19 +438,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 301,
+                                    "startLine": 308,
                                     "startColumn": 30,
-                                    "endLine": 301,
+                                    "endLine": 308,
                                     "endColumn": 80,
-                                    "charOffset": 13586,
+                                    "charOffset": 13928,
                                     "charLength": 50,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", state.totalWaterMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 299,
-                                    "endLine": 304,
+                                    "startLine": 306,
+                                    "endLine": 311,
                                     "snippet": {
                                         "text": "            ) {\n                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n"
                                     }
@@ -483,7 +464,7 @@
                 },
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -496,19 +477,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 302,
+                                    "startLine": 309,
                                     "startColumn": 31,
-                                    "endLine": 302,
+                                    "endLine": 309,
                                     "endColumn": 84,
-                                    "charOffset": 13667,
+                                    "charOffset": 14009,
                                     "charLength": 53,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", targets.waterTargetMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 300,
-                                    "endLine": 305,
+                                    "startLine": 307,
+                                    "endLine": 312,
                                     "snippet": {
                                         "text": "                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n                    (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(0f, 1f)\n"
                                     }
@@ -522,7 +503,7 @@
                 },
                 {
                     "ruleId": "DefaultLocale",
-                    "ruleIndex": 4,
+                    "ruleIndex": 3,
                     "message": {
                         "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
                         "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
@@ -535,19 +516,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 1130,
+                                    "startLine": 1219,
                                     "startColumn": 9,
-                                    "endLine": 1130,
+                                    "endLine": 1219,
                                     "endColumn": 40,
-                                    "charOffset": 55365,
+                                    "charOffset": 60556,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1128,
-                                    "endLine": 1133,
+                                    "startLine": 1217,
+                                    "endLine": 1222,
                                     "snippet": {
                                         "text": "        weightKg.roundToInt().toString()\n    } else {\n        String.format(\"%.1f\", weightKg)\n    }\n}\n"
                                     }
@@ -561,7 +542,7 @@
                 },
                 {
                     "ruleId": "OldTargetApi",
-                    "ruleIndex": 9,
+                    "ruleIndex": 8,
                     "message": {
                         "text": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details.",
                         "markdown": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
@@ -574,19 +555,19 @@
                                     "uri": "app/build.gradle.kts"
                                 },
                                 "region": {
-                                    "startLine": 15,
+                                    "startLine": 37,
                                     "startColumn": 9,
-                                    "endLine": 15,
+                                    "endLine": 37,
                                     "endColumn": 23,
-                                    "charOffset": 320,
+                                    "charOffset": 1255,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "targetSdk = 36"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 13,
-                                    "endLine": 18,
+                                    "startLine": 35,
+                                    "endLine": 40,
                                     "snippet": {
                                         "text": "        applicationId = \"com.astra.app\"\n        minSdk = 26\n        targetSdk = 36\n        versionCode = 2\n        versionName = \"0.5.0\"\n"
                                     }
@@ -608,10 +589,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 15,
+                                                "startLine": 37,
                                                 "startColumn": 21,
-                                                "charOffset": 332,
-                                                "endLine": 15,
+                                                "charOffset": 1267,
+                                                "endLine": 37,
                                                 "endColumn": 23,
                                                 "charLength": 2
                                             },
@@ -630,7 +611,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -671,7 +652,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -712,7 +693,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -753,7 +734,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -794,7 +775,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -835,7 +816,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -876,7 +857,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -917,7 +898,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -958,7 +939,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -999,7 +980,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -1040,7 +1021,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -1081,7 +1062,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -1122,7 +1103,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -1163,7 +1144,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 12,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -1368,7 +1349,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of compileSdk than 36 is available: 37",
                         "markdown": "A newer version of `compileSdk` than 36 is available: 37"
@@ -1381,19 +1362,19 @@
                                     "uri": "app/build.gradle.kts"
                                 },
                                 "region": {
-                                    "startLine": 10,
+                                    "startLine": 32,
                                     "startColumn": 5,
-                                    "endLine": 10,
+                                    "endLine": 32,
                                     "endColumn": 20,
-                                    "charOffset": 215,
+                                    "charOffset": 1150,
                                     "charLength": 15,
                                     "snippet": {
                                         "text": "compileSdk = 36"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 8,
-                                    "endLine": 13,
+                                    "startLine": 30,
+                                    "endLine": 35,
                                     "snippet": {
                                         "text": "android {\n    namespace = \"com.astra.app\"\n    compileSdk = 36\n\n    defaultConfig {\n"
                                     }
@@ -1415,10 +1396,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 10,
+                                                "startLine": 32,
                                                 "startColumn": 18,
-                                                "charOffset": 228,
-                                                "endLine": 10,
+                                                "charOffset": 1163,
+                                                "endLine": 32,
                                                 "endColumn": 20,
                                                 "charLength": 2
                                             },
@@ -1437,7 +1418,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.core:core-ktx than 1.16.0 is available: 1.19.1"
                     },
@@ -1505,7 +1486,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.9.1 is available: 2.11.1"
                     },
@@ -1573,7 +1554,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.9.1 is available: 2.11.1"
                     },
@@ -1641,7 +1622,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.9.1 is available: 2.11.1"
                     },
@@ -1709,7 +1690,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.activity:activity-compose than 1.10.1 is available: 1.13.0"
                     },
@@ -1777,7 +1758,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.compose:compose-bom than 2025.12.01 is available: 2026.12.00"
                     },
@@ -1845,7 +1826,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.navigation:navigation-compose than 2.9.0 is available: 2.10.2"
                     },
@@ -1913,7 +1894,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.work:work-runtime-ktx than 2.10.1 is available: 2.12.0"
                     },
@@ -1981,7 +1962,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.camera:camera-camera2 than 1.5.2 is available: 1.7.0"
                     },
@@ -2049,7 +2030,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.camera:camera-core than 1.5.2 is available: 1.7.0"
                     },
@@ -2117,7 +2098,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.camera:camera-lifecycle than 1.5.2 is available: 1.7.0"
                     },
@@ -2185,7 +2166,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.camera:camera-view than 1.5.2 is available: 1.7.0"
                     },
@@ -2253,7 +2234,7 @@
                 },
                 {
                     "ruleId": "GradleDependency",
-                    "ruleIndex": 5,
+                    "ruleIndex": 4,
                     "message": {
                         "text": "A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0"
                     },
@@ -2321,7 +2302,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.json:json than 20240303 is available: 20260814"
                     },
@@ -2333,19 +2314,19 @@
                                     "uri": "app/build.gradle.kts"
                                 },
                                 "region": {
-                                    "startLine": 90,
+                                    "startLine": 131,
                                     "startColumn": 24,
-                                    "endLine": 90,
+                                    "endLine": 131,
                                     "endColumn": 48,
-                                    "charOffset": 2628,
+                                    "charOffset": 4163,
                                     "charLength": 24,
                                     "snippet": {
                                         "text": "\"org.json:json:20240303\""
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 88,
-                                    "endLine": 93,
+                                    "startLine": 129,
+                                    "endLine": 134,
                                     "snippet": {
                                         "text": "    testImplementation(libs.junit)\n    testImplementation(libs.kotlinx.coroutines.test)\n    testImplementation(\"org.json:json:20240303\")\n    androidTestImplementation(libs.androidx.room.testing)\n    androidTestImplementation(libs.androidx.junit)\n"
                                     }
@@ -2367,10 +2348,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 90,
+                                                "startLine": 131,
                                                 "startColumn": 39,
-                                                "charOffset": 2643,
-                                                "endLine": 90,
+                                                "charOffset": 4178,
+                                                "endLine": 131,
                                                 "endColumn": 47,
                                                 "charLength": 8
                                             },
@@ -2389,7 +2370,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0"
                     },
@@ -2457,7 +2438,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.2.10 is available: 2.5.0"
                     },
@@ -2525,7 +2506,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.10.2 is available: 1.11.0"
                     },
@@ -2593,7 +2574,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-test than 1.10.2 is available: 1.11.0"
                     },
@@ -2661,7 +2642,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of com.squareup.retrofit2:converter-kotlinx-serialization than 2.12.0 is available: 3.0.0"
                     },
@@ -2729,7 +2710,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of com.squareup.retrofit2:retrofit than 2.12.0 is available: 3.0.0"
                     },
@@ -2797,7 +2778,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
                     },
@@ -2865,7 +2846,7 @@
                 },
                 {
                     "ruleId": "NewerVersionAvailable",
-                    "ruleIndex": 8,
+                    "ruleIndex": 7,
                     "message": {
                         "text": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.13.0"
                     },
@@ -2933,7 +2914,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -2971,7 +2952,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3009,7 +2990,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3047,7 +3028,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3085,7 +3066,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3123,7 +3104,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3161,7 +3142,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3177,7 +3158,7 @@
                                     "startColumn": 5,
                                     "endLine": 179,
                                     "endColumn": 13,
-                                    "charOffset": 8228,
+                                    "charOffset": 8232,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
@@ -3199,7 +3180,7 @@
                 },
                 {
                     "ruleId": "ModifierParameter",
-                    "ruleIndex": 7,
+                    "ruleIndex": 6,
                     "message": {
                         "text": "Modifier parameter should be the first optional parameter"
                     },
@@ -3211,19 +3192,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 109,
+                                    "startLine": 112,
                                     "startColumn": 5,
-                                    "endLine": 109,
+                                    "endLine": 112,
                                     "endColumn": 13,
-                                    "charOffset": 4904,
+                                    "charOffset": 5028,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 107,
-                                    "endLine": 112,
+                                    "startLine": 110,
+                                    "endLine": 115,
                                     "snippet": {
                                         "text": "    onToggleHabit: (Long) -> Unit,\n    onOpenProfile: () -> Unit = {},\n    modifier: Modifier = Modifier\n) {\n    var section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }\n"
                                     }
@@ -3236,92 +3217,8 @@
                     }
                 },
                 {
-                    "ruleId": "DataExtractionRules",
-                    "ruleIndex": 3,
-                    "message": {
-                        "text": "The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher.",
-                        "markdown": "The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-                    },
-                    "locations": [
-                        {
-                            "physicalLocation": {
-                                "artifactLocation": {
-                                    "uriBaseId": "%SRCROOT%",
-                                    "uri": "app/src/main/AndroidManifest.xml"
-                                },
-                                "region": {
-                                    "startLine": 17,
-                                    "startColumn": 30,
-                                    "endLine": 17,
-                                    "endColumn": 35,
-                                    "charOffset": 729,
-                                    "charLength": 5,
-                                    "snippet": {
-                                        "text": "false"
-                                    }
-                                },
-                                "contextRegion": {
-                                    "startLine": 15,
-                                    "endLine": 20,
-                                    "snippet": {
-                                        "text": "    <application\n        android:name=\".AstraApplication\"\n        android:allowBackup=\"false\"\n        android:icon=\"@drawable/ic_astra_launcher\"\n        android:label=\"@string/app_name\"\n"
-                                    }
-                                }
-                            }
-                        }
-                    ],
-                    "fixes": [
-                        {
-                            "description": {
-                                "text": "Create data_extraction_rules.xml"
-                            },
-                            "artifactChanges": [
-                                {
-                                    "artifactLocation": {
-                                        "uriBaseId": "%SRCROOT%",
-                                        "uri": "app/src/main/res/xml/data_extraction_rules.xml"
-                                    },
-                                    "replacements": [
-                                        {
-                                            "deletedRegion": {
-                                                "startLine": 1,
-                                                "startColumn": 1,
-                                                "charOffset": 0
-                                            },
-                                            "insertedContent": {
-                                                "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!--\n   Sample data extraction rules file; uncomment and customize as necessary.\n   See https://developer.android.com/about/versions/12/backup-restore#xml-changes\n   for details.\n-->\n<data-extraction-rules>\n    <cloud-backup>\n        <!--\n        TODO: Use <include> and <exclude> to control what is backed up.\n        The domain can be file, database, sharedpref, external or root.\n        Examples:\n\n        <include domain=\"file\" path=\"file_to_include\"/>\n        <exclude domain=\"file\" path=\"file_to_exclude\"/>\n        <include domain=\"file\" path=\"include_folder\"/>\n        <exclude domain=\"file\" path=\"include_folder/file_to_exclude\"/>\n        <exclude domain=\"file\" path=\"exclude_folder\"/>\n        <include domain=\"file\" path=\"exclude_folder/file_to_include\"/>\n\n        <include domain=\"sharedpref\" path=\"include_shared_pref1.xml\"/>\n        <include domain=\"database\" path=\"db_name/file_to_include\"/>\n        <exclude domain=\"database\" path=\"db_name/include_folder/file_to_exclude\"/>\n        <include domain=\"external\" path=\"file_to_include\"/>\n        <exclude domain=\"external\" path=\"file_to_exclude\"/>\n        <include domain=\"root\" path=\"file_to_include\"/>\n        <exclude domain=\"root\" path=\"file_to_exclude\"/>\n        -->\n    </cloud-backup>\n    <!--\n    <device-transfer>\n        <include .../>\n        <exclude .../>\n    </device-transfer>\n    -->\n</data-extraction-rules>\n"
-                                            }
-                                        }
-                                    ]
-                                },
-                                {
-                                    "artifactLocation": {
-                                        "uriBaseId": "%SRCROOT%",
-                                        "uri": "app/src/main/AndroidManifest.xml"
-                                    },
-                                    "replacements": [
-                                        {
-                                            "deletedRegion": {
-                                                "startLine": 18,
-                                                "startColumn": 9,
-                                                "charOffset": 744
-                                            },
-                                            "insertedContent": {
-                                                "text": "android:dataExtractionRules=\"@xml/data_extraction_rules\" \n"
-                                            }
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
-                    ],
-                    "partialFingerprints": {
-                        "sourceContext/v1": "606b053f4857edb5"
-                    }
-                },
-                {
                     "ruleId": "StaticFieldLeak",
-                    "ruleIndex": 11,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Do not place Android context classes in static fields; this is a memory leak"
                     },
@@ -3355,6 +3252,75 @@
                     ],
                     "partialFingerprints": {
                         "sourceContext/v1": "b5c187671b8cbc39"
+                    }
+                },
+                {
+                    "ruleId": "AutoboxingStateCreation",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Prefer mutableIntStateOf instead of mutableStateOf",
+                        "markdown": "Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+                                },
+                                "region": {
+                                    "startLine": 147,
+                                    "startColumn": 57,
+                                    "endLine": 147,
+                                    "endColumn": 71,
+                                    "charOffset": 6708,
+                                    "charLength": 14,
+                                    "snippet": {
+                                        "text": "mutableStateOf"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 145,
+                                    "endLine": 150,
+                                    "snippet": {
+                                        "text": "    val sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }\n    val haptic = LocalHapticFeedback.current\n    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }\n    LaunchedEffect(sessionPrCount) {\n        if (sessionPrCount > previousPrCount) {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with mutableIntStateOf"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 147,
+                                                "startColumn": 57,
+                                                "charOffset": 6708,
+                                                "endLine": 147,
+                                                "endColumn": 71,
+                                                "charLength": 14
+                                            },
+                                            "insertedContent": {
+                                                "text": "androidx.compose.runtime.mutableIntStateOf\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "7bd701192208ce2b"
                     }
                 },
                 {
@@ -3773,7 +3739,7 @@
                 },
                 {
                     "ruleId": "UnusedResources",
-                    "ruleIndex": 13,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "The resource R.drawable.widget_chip_bg appears to be unused",
                         "markdown": "The resource `R.drawable.widget_chip_bg` appears to be unused"
@@ -4102,7 +4068,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4141,7 +4107,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4180,7 +4146,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4219,7 +4185,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4258,7 +4224,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4297,7 +4263,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4336,7 +4302,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 10,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4375,7 +4341,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4483,7 +4449,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4591,7 +4557,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4699,7 +4665,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4883,7 +4849,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4991,7 +4957,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5099,7 +5065,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5207,7 +5173,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5315,7 +5281,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5423,7 +5389,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5541,7 +5507,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function Int.toDrawable instead?",
                         "markdown": "Use the KTX extension function `Int.toDrawable` instead?"
@@ -5561,14 +5527,14 @@
                                     "charOffset": 5547,
                                     "charLength": 74,
                                     "snippet": {
-                                        "text": "ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())"
+                                        "text": "ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())"
                                     }
                                 },
                                 "contextRegion": {
                                     "startLine": 122,
                                     "endLine": 127,
                                     "snippet": {
-                                        "text": "        }\n        window.setBackgroundDrawable(\n            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())\n        )\n        super.onCreate(savedInstanceState)\n"
+                                        "text": "        }\n        window.setBackgroundDrawable(\n            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())\n        )\n        super.onCreate(savedInstanceState)\n"
                                     }
                                 }
                             }
@@ -5596,7 +5562,7 @@
                                                 "charLength": 74
                                             },
                                             "insertedContent": {
-                                                "text": "if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt().toDrawable()\n"
+                                                "text": "if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt().toDrawable()\n"
                                             }
                                         }
                                     ]
@@ -5605,12 +5571,12 @@
                         }
                     ],
                     "partialFingerprints": {
-                        "sourceContext/v1": "728f4125e375a522"
+                        "sourceContext/v1": "720dd2b6a9aed2f5"
                     }
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5627,7 +5593,7 @@
                                     "startColumn": 9,
                                     "endLine": 238,
                                     "endColumn": 20,
-                                    "charOffset": 10269,
+                                    "charOffset": 10257,
                                     "charLength": 85,
                                     "snippet": {
                                         "text": "context.getSharedPreferences(\"astra_prefs\", Context.MODE_PRIVATE)\n            .edit()"
@@ -5659,7 +5625,7 @@
                                             "deletedRegion": {
                                                 "startLine": 238,
                                                 "startColumn": 14,
-                                                "charOffset": 10348,
+                                                "charOffset": 10336,
                                                 "endLine": 238,
                                                 "endColumn": 19,
                                                 "charLength": 5
@@ -5672,7 +5638,7 @@
                                             "deletedRegion": {
                                                 "startLine": 238,
                                                 "startColumn": 19,
-                                                "charOffset": 10353,
+                                                "charOffset": 10341,
                                                 "endLine": 238,
                                                 "endColumn": 20,
                                                 "charLength": 1
@@ -5685,7 +5651,7 @@
                                             "deletedRegion": {
                                                 "startLine": 239,
                                                 "startColumn": 13,
-                                                "charOffset": 10367,
+                                                "charOffset": 10355,
                                                 "endLine": 239,
                                                 "endColumn": 14,
                                                 "charLength": 1
@@ -5698,7 +5664,7 @@
                                             "deletedRegion": {
                                                 "startLine": 240,
                                                 "startColumn": 13,
-                                                "charOffset": 10415,
+                                                "charOffset": 10403,
                                                 "endLine": 240,
                                                 "endColumn": 21,
                                                 "charLength": 8
@@ -5711,7 +5677,7 @@
                                             "deletedRegion": {
                                                 "startLine": 239,
                                                 "startColumn": 1,
-                                                "charOffset": 10355
+                                                "charOffset": 10343
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -5728,7 +5694,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function String.toColorInt instead?",
                         "markdown": "Use the KTX extension function `String.toColorInt` instead?"
@@ -5797,7 +5763,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -5866,7 +5832,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -5935,7 +5901,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -6004,7 +5970,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6112,7 +6078,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6220,7 +6186,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6328,7 +6294,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6486,7 +6452,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6634,7 +6600,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6782,7 +6748,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 14,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6890,7 +6856,7 @@
                 },
                 {
                     "ruleId": "UseTomlInstead",
-                    "ruleIndex": 15,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use version catalog instead"
                     },
@@ -6902,19 +6868,19 @@
                                     "uri": "app/build.gradle.kts"
                                 },
                                 "region": {
-                                    "startLine": 90,
+                                    "startLine": 131,
                                     "startColumn": 24,
-                                    "endLine": 90,
+                                    "endLine": 131,
                                     "endColumn": 48,
-                                    "charOffset": 2628,
+                                    "charOffset": 4163,
                                     "charLength": 24,
                                     "snippet": {
                                         "text": "\"org.json:json:20240303\""
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 88,
-                                    "endLine": 93,
+                                    "startLine": 129,
+                                    "endLine": 134,
                                     "snippet": {
                                         "text": "    testImplementation(libs.junit)\n    testImplementation(libs.kotlinx.coroutines.test)\n    testImplementation(\"org.json:json:20240303\")\n    androidTestImplementation(libs.androidx.room.testing)\n    androidTestImplementation(libs.androidx.junit)\n"
                                     }
@@ -6964,10 +6930,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 90,
+                                                "startLine": 131,
                                                 "startColumn": 24,
-                                                "charOffset": 2628,
-                                                "endLine": 90,
+                                                "charOffset": 4163,
+                                                "endLine": 131,
                                                 "endColumn": 48,
                                                 "charLength": 24
                                             },
@@ -6986,7 +6952,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"ASTRA Today\", should use @string resource",
                         "markdown": "Hardcoded string \"ASTRA Today\", should use `@string` resource"
@@ -7025,7 +6991,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Open\", should use @string resource",
                         "markdown": "Hardcoded string \"Open\", should use `@string` resource"
@@ -7064,7 +7030,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Calories: 0 kcal\", should use @string resource",
                         "markdown": "Hardcoded string \"Calories: 0 kcal\", should use `@string` resource"
@@ -7103,7 +7069,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Water: 0 ml\", should use @string resource",
                         "markdown": "Hardcoded string \"Water: 0 ml\", should use `@string` resource"
@@ -7142,7 +7108,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+100ml\", should use @string resource",
                         "markdown": "Hardcoded string \"+100ml\", should use `@string` resource"
@@ -7181,7 +7147,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+250ml\", should use @string resource",
                         "markdown": "Hardcoded string \"+250ml\", should use `@string` resource"
@@ -7220,7 +7186,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+500ml\", should use @string resource",
                         "markdown": "Hardcoded string \"+500ml\", should use `@string` resource"
@@ -7259,7 +7225,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Task List\", should use @string resource",
                         "markdown": "Hardcoded string \"Task List\", should use `@string` resource"
@@ -7298,7 +7264,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"<\", should use @string resource",
                         "markdown": "Hardcoded string \"<\", should use `@string` resource"
@@ -7337,7 +7303,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \">\", should use @string resource",
                         "markdown": "Hardcoded string \">\", should use `@string` resource"
@@ -7376,7 +7342,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+\", should use @string resource",
                         "markdown": "Hardcoded string \"+\", should use `@string` resource"
@@ -7415,7 +7381,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"S\", should use @string resource",
                         "markdown": "Hardcoded string \"S\", should use `@string` resource"
@@ -7454,7 +7420,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"M\", should use @string resource",
                         "markdown": "Hardcoded string \"M\", should use `@string` resource"
@@ -7493,7 +7459,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"T\", should use @string resource",
                         "markdown": "Hardcoded string \"T\", should use `@string` resource"
@@ -7532,7 +7498,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"W\", should use @string resource",
                         "markdown": "Hardcoded string \"W\", should use `@string` resource"
@@ -7571,7 +7537,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"T\", should use @string resource",
                         "markdown": "Hardcoded string \"T\", should use `@string` resource"
@@ -7610,7 +7576,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"F\", should use @string resource",
                         "markdown": "Hardcoded string \"F\", should use `@string` resource"
@@ -7649,7 +7615,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"S\", should use @string resource",
                         "markdown": "Hardcoded string \"S\", should use `@string` resource"
@@ -7688,7 +7654,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -7727,7 +7693,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"No pending tasks\", should use @string resource",
                         "markdown": "Hardcoded string \"No pending tasks\", should use `@string` resource"
@@ -7766,7 +7732,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -7805,7 +7771,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -7844,7 +7810,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -7883,7 +7849,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"0 pending · 0 done\", should use @string resource",
                         "markdown": "Hardcoded string \"0 pending · 0 done\", should use `@string` resource"
@@ -7922,7 +7888,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"<\", should use @string resource",
                         "markdown": "Hardcoded string \"<\", should use `@string` resource"
@@ -7961,7 +7927,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"DEC 2026\", should use @string resource",
                         "markdown": "Hardcoded string \"DEC 2026\", should use `@string` resource"
@@ -8000,7 +7966,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \">\", should use @string resource",
                         "markdown": "Hardcoded string \">\", should use `@string` resource"
@@ -8039,7 +8005,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+\", should use @string resource",
                         "markdown": "Hardcoded string \"+\", should use `@string` resource"
@@ -8078,7 +8044,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Sun\", should use @string resource",
                         "markdown": "Hardcoded string \"Sun\", should use `@string` resource"
@@ -8117,7 +8083,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Mon\", should use @string resource",
                         "markdown": "Hardcoded string \"Mon\", should use `@string` resource"
@@ -8156,7 +8122,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Tue\", should use @string resource",
                         "markdown": "Hardcoded string \"Tue\", should use `@string` resource"
@@ -8195,7 +8161,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Wed\", should use @string resource",
                         "markdown": "Hardcoded string \"Wed\", should use `@string` resource"
@@ -8234,7 +8200,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Thu\", should use @string resource",
                         "markdown": "Hardcoded string \"Thu\", should use `@string` resource"
@@ -8273,7 +8239,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Fri\", should use @string resource",
                         "markdown": "Hardcoded string \"Fri\", should use `@string` resource"
@@ -8312,7 +8278,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Sat\", should use @string resource",
                         "markdown": "Hardcoded string \"Sat\", should use `@string` resource"
@@ -8351,7 +8317,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"0 tasks this month\", should use @string resource",
                         "markdown": "Hardcoded string \"0 tasks this month\", should use `@string` resource"
@@ -8390,7 +8356,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Today\", should use @string resource",
                         "markdown": "Hardcoded string \"Today\", should use `@string` resource"
@@ -8429,7 +8395,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"All Tasks\", should use @string resource",
                         "markdown": "Hardcoded string \"All Tasks\", should use `@string` resource"
@@ -8468,7 +8434,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"<\", should use @string resource",
                         "markdown": "Hardcoded string \"<\", should use `@string` resource"
@@ -8507,7 +8473,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \">\", should use @string resource",
                         "markdown": "Hardcoded string \">\", should use `@string` resource"
@@ -8546,7 +8512,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+\", should use @string resource",
                         "markdown": "Hardcoded string \"+\", should use `@string` resource"
@@ -8585,7 +8551,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -8624,7 +8590,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"No pending tasks\", should use @string resource",
                         "markdown": "Hardcoded string \"No pending tasks\", should use `@string` resource"
@@ -8663,7 +8629,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -8702,7 +8668,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -8741,7 +8707,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"0 pending · 0 done\", should use @string resource",
                         "markdown": "Hardcoded string \"0 pending · 0 done\", should use `@string` resource"
@@ -8780,7 +8746,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"<\", should use @string resource",
                         "markdown": "Hardcoded string \"<\", should use `@string` resource"
@@ -8819,7 +8785,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Schedule\", should use @string resource",
                         "markdown": "Hardcoded string \"Schedule\", should use `@string` resource"
@@ -8858,7 +8824,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \">\", should use @string resource",
                         "markdown": "Hardcoded string \">\", should use `@string` resource"
@@ -8897,7 +8863,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"+\", should use @string resource",
                         "markdown": "Hardcoded string \"+\", should use `@string` resource"
@@ -8936,7 +8902,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"S\", should use @string resource",
                         "markdown": "Hardcoded string \"S\", should use `@string` resource"
@@ -8975,7 +8941,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"M\", should use @string resource",
                         "markdown": "Hardcoded string \"M\", should use `@string` resource"
@@ -9014,7 +8980,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"T\", should use @string resource",
                         "markdown": "Hardcoded string \"T\", should use `@string` resource"
@@ -9053,7 +9019,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"W\", should use @string resource",
                         "markdown": "Hardcoded string \"W\", should use `@string` resource"
@@ -9092,7 +9058,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"T\", should use @string resource",
                         "markdown": "Hardcoded string \"T\", should use `@string` resource"
@@ -9131,7 +9097,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"F\", should use @string resource",
                         "markdown": "Hardcoded string \"F\", should use `@string` resource"
@@ -9170,7 +9136,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"S\", should use @string resource",
                         "markdown": "Hardcoded string \"S\", should use `@string` resource"
@@ -9209,7 +9175,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"Selected Day\", should use @string resource",
                         "markdown": "Hardcoded string \"Selected Day\", should use `@string` resource"
@@ -9248,7 +9214,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -9287,7 +9253,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"No scheduled tasks\", should use @string resource",
                         "markdown": "Hardcoded string \"No scheduled tasks\", should use `@string` resource"
@@ -9326,7 +9292,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"
@@ -9365,7 +9331,7 @@
                 },
                 {
                     "ruleId": "HardcodedText",
-                    "ruleIndex": 6,
+                    "ruleIndex": 5,
                     "message": {
                         "text": "Hardcoded string \"○\", should use @string resource",
                         "markdown": "Hardcoded string \"○\", should use `@string` resource"

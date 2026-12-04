@@ -121,17 +121,17 @@ class MainActivity : ComponentActivity() {
             ThemeMode.LIGHT -> false
         }
         window.setBackgroundDrawable(
-            ColorDrawable(if (initialDark) 0xFF10141C.toInt() else 0xFFEFF3F6.toInt())
+            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())
         )
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = if (initialDark) {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                SystemBarStyle.dark(android.graphics.Color.BLACK)
             } else {
                 SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
             },
             navigationBarStyle = if (initialDark) {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                SystemBarStyle.dark(android.graphics.Color.BLACK)
             } else {
                 SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
             }
@@ -321,8 +321,6 @@ private fun AstraRoot(
                     )
                 }
             } else {
-                val showAiFab = (secondaryScreen == null && currentTab != AstraTab.PLAN && currentTab != AstraTab.NUTRITION) ||
-                    secondaryScreen == SecondaryScreen.PROFILE
                 val activeMiniExerciseName = remember(
                     state.activeSession,
                     state.activeSessionExercises,
@@ -335,25 +333,13 @@ private fun AstraRoot(
                         ?: state.activeSessionSets.lastOrNull()?.exerciseName
                         ?: state.activeSession?.title.orEmpty()
                 }
+                val showMediaMiniBar = state.miniPlayerEnabled && (
+                    nowPlaying.isPlaying ||
+                        (secondaryScreen == null && currentTab == AstraTab.WORKOUTS)
+                    )
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
-                    floatingActionButton = {
-                        if (showAiFab) {
-                            FloatingActionButton(
-                                onClick = { secondaryScreen = SecondaryScreen.AI_COACH },
-                                shape = CircleShape,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "Open AI Coach"
-                                )
-                            }
-                        }
-                    },
                     bottomBar = {
                         Column {
                             val activeSession = state.activeSession
@@ -369,7 +355,7 @@ private fun AstraRoot(
                                     }
                                 )
                             }
-                            if (state.miniPlayerEnabled) {
+                            if (showMediaMiniBar) {
                                 NowPlayingMiniBar(
                                     nowPlaying = nowPlaying,
                                     onTogglePlayPause = { MediaPlaybackController.togglePlayPause() },
@@ -379,7 +365,7 @@ private fun AstraRoot(
                                     onOpenMusicSheet = { showWorkoutMusicSheet = true }
                                 )
                             }
-                            HorizontalDivider(color = AstraTheme.colors.divider, thickness = 0.5.dp)
+                            HorizontalDivider(color = AstraTheme.colors.navDivider, thickness = 0.5.dp)
                             NavigationBar(
                                 containerColor = AstraTheme.colors.navBarBackground,
                                 tonalElevation = 0.dp
@@ -394,7 +380,11 @@ private fun AstraRoot(
                                         colors = NavigationBarItemDefaults.colors(
                                             selectedIconColor = MaterialTheme.colorScheme.primary,
                                             selectedTextColor = MaterialTheme.colorScheme.primary,
-                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            indicatorColor = if (AstraTheme.colors.isDark) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                            } else {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            },
                                             unselectedIconColor = AstraTheme.colors.navInactive,
                                             unselectedTextColor = AstraTheme.colors.navInactive
                                         ),
@@ -620,11 +610,11 @@ private fun AstraRoot(
                                 onOpenNewRoutineEditor = viewModel::openNewRoutineEditor,
                                 onOpenEditRoutineEditor = viewModel::openEditRoutineEditor,
                                 onDeleteWorkoutPlan = viewModel::deleteWorkoutPlan,
-                                onRepairUnlinkedExercise = viewModel::repairUnlinkedRoutineExercise,
                                 onCreateCustomExercise = viewModel::createCustomExercise,
                                 onDeleteSession = viewModel::deleteWorkoutSession,
                                 onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
                                 onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
+                                onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier
                             )
