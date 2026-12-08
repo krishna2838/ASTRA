@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.model.MealType
+import com.astra.app.ui.electric.ElectricStepper
 import com.astra.app.ui.theme.AstraTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -517,6 +518,21 @@ fun EditFoodLogDialog(
                         )
                     }
                 }
+                ElectricStepper(
+                    valueLabel = "${String.format("%.2f", newServings)}x",
+                    canDecrement = newServings > 0.25,
+                    decrementDescription = "Decrease servings",
+                    incrementDescription = "Increase servings",
+                    onDecrement = {
+                        val next = ((newServings - 0.25).coerceAtLeast(0.25) * 100.0).roundToInt() / 100.0
+                        servingsText = next.toString()
+                    },
+                    onIncrement = {
+                        val next = ((newServings + 0.25).coerceAtMost(20.0) * 100.0).roundToInt() / 100.0
+                        servingsText = next.toString()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = servingsText,
                     onValueChange = { servingsText = it },
@@ -650,6 +666,21 @@ fun QuickWaterLogDialog(
                         )
                     }
                 }
+                ElectricStepper(
+                    valueLabel = "${customMl.toIntOrNull() ?: 250} ml",
+                    canDecrement = (customMl.toIntOrNull() ?: 250) > 50,
+                    decrementDescription = "Decrease water 50ml",
+                    incrementDescription = "Increase water 50ml",
+                    onDecrement = {
+                        val next = ((customMl.toIntOrNull() ?: 250) - 50).coerceAtLeast(50)
+                        customMl = next.toString()
+                    },
+                    onIncrement = {
+                        val next = ((customMl.toIntOrNull() ?: 250) + 50).coerceAtMost(3000)
+                        customMl = next.toString()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = customMl,
                     onValueChange = { customMl = it.filter(Char::isDigit) },

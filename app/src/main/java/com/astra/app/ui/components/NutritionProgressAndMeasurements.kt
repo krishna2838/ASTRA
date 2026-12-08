@@ -117,6 +117,8 @@ import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.StepDayStatus
 import com.astra.app.data.model.WeightSummary
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricSlider
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -839,6 +841,22 @@ private fun SharedIntervalPickerBar(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next period")
             }
         }
+        ElectricSegmentedControl(
+            options = ReportRangeOption.entries,
+            selectedOption = rangeOption,
+            optionLabel = {
+                when (it) {
+                    ReportRangeOption.DAY -> "1D"
+                    ReportRangeOption.WEEK -> "1W"
+                    ReportRangeOption.TWO_WEEKS -> "2W"
+                    ReportRangeOption.MONTH -> "1M"
+                }
+            },
+            onSelect = onSelectRangeOption,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+        )
     }
 }
 
@@ -873,20 +891,12 @@ private fun CaloriesDetailContent(
                 .padding(horizontal = 16.dp)
         ) {
             // Segmented Total | Net toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                CaloriesChartMode.entries.forEach { opt ->
-                    val selected = opt == mode
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onSetMode(opt) },
-                        label = { Text(opt.label, fontWeight = FontWeight.SemiBold) },
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                }
-            }
+            ElectricSegmentedControl(
+                options = CaloriesChartMode.entries,
+                selectedOption = mode,
+                optionLabel = { it.label },
+                onSelect = onSetMode
+            )
             Spacer(Modifier.height(10.dp))
 
             val avgVal = if (mode == CaloriesChartMode.NET) report.avgNetKcal else report.avgIntakeKcal
@@ -1399,6 +1409,13 @@ private fun ManageNutritionGoalsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                ElectricSlider(
+                    value = (kcalVal ?: initialGoals.calorieTarget).toFloat().coerceIn(1200f, 4500f),
+                    onValueChange = { kcalText = ((it / 50f).roundToInt() * 50).toString() },
+                    valueRange = 1200f..4500f,
+                    tickSteps = 33,
+                    accessibilityLabel = "Daily Calories Target"
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = carbsPctText,
@@ -1425,6 +1442,23 @@ private fun ManageNutritionGoalsDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                Text("Protein % Target (${pVal}%)", style = MaterialTheme.typography.labelMedium)
+                ElectricSlider(
+                    value = pVal.toFloat().coerceIn(10f, 50f),
+                    onValueChange = { nextP ->
+                        val p = nextP.roundToInt().coerceIn(10, 50)
+                        val remaining = (100 - p).coerceAtLeast(10)
+                        val f = fVal.coerceIn(10, remaining - 10)
+                        val c = (remaining - f).coerceAtLeast(0)
+                        proteinPctText = p.toString()
+                        fatPctText = f.toString()
+                        carbsPctText = c.toString()
+                    },
+                    valueRange = 10f..50f,
+                    tickSteps = 16,
+                    accentColor = AstraTheme.colors.protein,
+                    accessibilityLabel = "Protein Percent Target"
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = fiberText,

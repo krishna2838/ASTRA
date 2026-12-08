@@ -160,6 +160,25 @@ class NutritionApiAndCoachPhase05Test {
     }
 
     @Test
+    fun coachEngine_blankSlateNeverCitesDummyTargetsOrSolidSleep() {
+        val blankState = AstraUiState(isLoading = false)
+        val ctx = SmartCoachEngine.buildCoachContext(blankState)
+        assertTrue(ctx.contains("Profile not configured yet"))
+        assertTrue(ctx.contains("targets not configured yet"))
+        assertTrue(ctx.contains("No sleep logs recorded yet"))
+        assertTrue(!ctx.contains("/2000 kcal"))
+        assertTrue(!ctx.contains("Sleep: Latest 0.0h"))
+
+        val sleepReply = SmartCoachEngine.generateOfflineCoachReply("How is my sleep recovery?", blankState)
+        assertTrue(sleepReply.contains("No sleep logs recorded yet"))
+        assertTrue(!sleepReply.contains("Sleep recovery looks solid", ignoreCase = true))
+
+        val proteinReply = SmartCoachEngine.generateOfflineCoachReply("What should I eat for protein?", blankState)
+        assertTrue(proteinReply.contains("0 kcal"))
+        assertTrue(proteinReply.contains("0.0g protein"))
+    }
+
+    @Test
     fun geminiClient_missingKeyReturnsClearSetupError() = runBlocking {
         val result = GeminiApiClient.generateText(
             apiKey = "   ",

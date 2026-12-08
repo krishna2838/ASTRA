@@ -1,2 +1,2 @@
-12-05 02:09:15.017  9922  9939 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
-12-05 02:09:15.040  9922  9939 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 09:09:31.209 15536 15551 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 09:09:31.245 15536 15551 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)

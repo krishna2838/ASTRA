@@ -122,11 +122,13 @@ import com.astra.app.ui.components.FullFoodDiarySheet
 import com.astra.app.ui.components.MealFoodPickerSheet
 import com.astra.app.ui.components.NutritionDatePickerDialog
 import com.astra.app.ui.components.NutritionProgressSection
+import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.QuickAddSheet
 import com.astra.app.ui.components.QuickExerciseEnergyDialog
 import com.astra.app.ui.components.QuickWaterLogDialog
 import com.astra.app.ui.components.QuickWeightLogDialog
+import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -292,37 +294,15 @@ fun NutritionScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    NutritionSubSection.entries.forEach { tab ->
-                        val active = subSection == tab
-                        Surface(
-                            onClick = { onSelectSubSection(tab) },
-                            shape = RoundedCornerShape(99.dp),
-                            color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = null,
-                                    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+                    ElectricSegmentedControl(
+                        options = NutritionSubSection.entries,
+                        selectedOption = subSection,
+                        optionLabel = { it.label },
+                        onSelect = onSelectSubSection,
+                        modifier = Modifier.weight(1f)
+                    )
                     ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
                 }
             }
@@ -642,6 +622,36 @@ fun NutritionScreen(
                             }
                         }
 
+                        if (state.foodLogs.isEmpty()) {
+                            item {
+                                BentoCard(contentPadding = 16.dp) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "No meals logged for $selectedDateLabel",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "Search our Indian & whole-food catalog, scan a barcode, or log your first meal.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        PrimaryActionButton(
+                                            text = "Log First Meal",
+                                            leadingIcon = Icons.Default.Add,
+                                            onClick = {
+                                                pickerLaunchSpec = Triple(
+                                                    state.selectedEpochDay,
+                                                    defaultMealNow(),
+                                                    FoodPickerTab.ALL
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         items(MealType.entries) { mealType ->
                             val mealLogs = state.foodLogs.filter { it.mealType == mealType }
                             val mealCalories = mealLogs.sumOf { it.calories }
@@ -820,7 +830,7 @@ fun NutritionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(

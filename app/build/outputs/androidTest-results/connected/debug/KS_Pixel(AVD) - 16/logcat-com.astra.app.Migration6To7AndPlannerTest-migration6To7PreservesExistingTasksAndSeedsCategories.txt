@@ -1,4 +1,19 @@
-12-05 02:08:47.775  9922  9939 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
-12-05 02:08:47.785  9922  9945 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-05 02:08:47.861   720   730 I system_server: Background young concurrent mark compact GC freed 25MB AllocSpace bytes, 31(1236KB) LOS objects, 38% free, 38MB/62MB, paused 2.059ms,3.808ms total 118.525ms
-12-05 02:08:47.994  9922  9939 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-08 09:08:51.259 15536 15551 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-08 09:08:51.269 15536 15562 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-08 09:08:51.295   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
+12-08 09:08:51.471 15536 15551 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)

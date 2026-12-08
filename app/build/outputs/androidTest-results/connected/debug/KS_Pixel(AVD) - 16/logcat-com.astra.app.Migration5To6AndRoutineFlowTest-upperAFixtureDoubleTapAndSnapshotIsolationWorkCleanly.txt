@@ -1,4 +1,19 @@
-12-05 02:08:46.587  9922  9939 I TestRunner: started: upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly(com.astra.app.Migration5To6AndRoutineFlowTest)
-12-05 02:08:46.629  9922  9949 I com.astra.app: hiddenapi: Accessing hidden method Landroid/database/sqlite/SQLiteDatabase;->getThreadSession()Landroid/database/sqlite/SQLiteSession; (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/sqlite/db/framework/FrameworkSQLiteDatabase; (domain=app, TargetSdkVersion=36) using reflection: allowed
-12-05 02:08:46.629  9922  9949 I com.astra.app: hiddenapi: Accessing hidden method Landroid/database/sqlite/SQLiteSession;->beginTransaction(ILandroid/database/sqlite/SQLiteTransactionListener;ILandroid/os/CancellationSignal;)V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/sqlite/db/framework/FrameworkSQLiteDatabase; (domain=app, TargetSdkVersion=36) using reflection: allowed
-12-05 02:08:46.761  9922  9939 I TestRunner: finished: upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-08 09:08:49.696 15536 15551 I TestRunner: started: upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-08 09:08:49.716  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
+12-08 09:08:49.725   720   838 I ImeTracker: com.google.android.apps.nexuslauncher:451ad191: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-08 09:08:49.770   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 09:08:49.770   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 09:08:49.777  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
+12-08 09:08:49.777  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
+12-08 09:08:49.778  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
+12-08 09:08:49.780  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, false)
+12-08 09:08:49.780  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
+12-08 09:08:49.785   720  2826 I ImeTracker: system_server:b6736002: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-08 09:08:49.790   720   742 I ImeTracker: system_server:b6736002: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-08 09:08:49.798 15536 15572 I com.astra.app: hiddenapi: Accessing hidden method Landroid/database/sqlite/SQLiteDatabase;->getThreadSession()Landroid/database/sqlite/SQLiteSession; (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/sqlite/db/framework/FrameworkSQLiteDatabase; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-08 09:08:49.800 15536 15572 I com.astra.app: hiddenapi: Accessing hidden method Landroid/database/sqlite/SQLiteSession;->beginTransaction(ILandroid/database/sqlite/SQLiteTransactionListener;ILandroid/os/CancellationSignal;)V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/sqlite/db/framework/FrameworkSQLiteDatabase; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-08 09:08:49.817  1583 15622 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
+12-08 09:08:49.820  1583 15622 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-08 09:08:49.876   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 09:08:49.876   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 09:08:49.942 15536 15551 I TestRunner: finished: upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly(com.astra.app.Migration5To6AndRoutineFlowTest)

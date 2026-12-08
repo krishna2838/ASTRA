@@ -348,6 +348,9 @@ interface WorkoutDao {
     @Delete
     suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity)
 
+    @Query("DELETE FROM workout_plans")
+    suspend fun clearWorkoutPlans()
+
     @Insert
     suspend fun insertRoutineExercise(item: RoutineExerciseEntity): Long
 

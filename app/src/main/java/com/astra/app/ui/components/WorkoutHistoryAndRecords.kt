@@ -1,8 +1,10 @@
 package com.astra.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,34 +23,53 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.WorkoutHistoryCalculator
+import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.theme.AstraTheme
+import kotlinx.coroutines.delay
+import java.io.File
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -195,13 +216,13 @@ fun LazyListScope.workoutHistoryFeedItems(
 }
 
 @Composable
-private fun WorkoutHistoryCard(
+fun WorkoutHistoryCard(
     session: WorkoutSessionEntity,
     sessionSets: List<WorkoutSetEntity>,
     allSets: List<WorkoutSetEntity>,
     completedSessions: List<WorkoutSessionEntity>,
     catalog: List<ExerciseEntity>,
-    onDeleteSession: () -> Unit,
+    onDeleteSession: (() -> Unit)?,
     onOpenExerciseRecord: (ExerciseRecordSummary) -> Unit
 ) {
     val expandedMap = remember { mutableStateMapOf<Long, Boolean>() }
@@ -249,16 +270,18 @@ private fun WorkoutHistoryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(
-                onClick = onDeleteSession,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete session",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+            if (onDeleteSession != null) {
+                IconButton(
+                    onClick = onDeleteSession,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Delete session",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
@@ -401,15 +424,23 @@ private fun WorkoutHistoryCard(
 }
 
 /**
- * Modal sheet showing All-Time Personal Records and chronological progression for an exercise.
+ * Modal sheet showing All-Time Personal Records, 1RM / Volume Trend chart, chronological
+ * session history, and optional exercise form cues & demo download.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseRecordsSheet(
     summary: ExerciseRecordSummary,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    exercise: ExerciseEntity? = null,
+    onDownloadOffline: (() -> Unit)? = null,
+    onAddToWorkout: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var trendMode by rememberSaveable { mutableStateOf("Est. 1RM") }
+    var sheetSection by rememberSaveable(summary.exerciseKey, exercise?.id) { mutableStateOf("History") }
+    val showFormTab = exercise != null
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -465,103 +496,154 @@ fun ExerciseRecordsSheet(
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RecordMetricCard(
-                        label = "Heaviest",
-                        value = fmtWeightVal(summary.heaviestWeightKg),
-                        modifier = Modifier.weight(1f)
-                    )
-                    RecordMetricCard(
-                        label = "Best Set",
-                        value = summary.bestSetLabel,
-                        modifier = Modifier.weight(1f)
-                    )
-                    RecordMetricCard(
-                        label = "Est. 1RM",
-                        value = fmtWeightVal(summary.estimated1RmKg),
-                        modifier = Modifier.weight(1f)
+            if (showFormTab) {
+                item {
+                    ElectricSegmentedControl(
+                        options = listOf("History", "Form & Demo"),
+                        selectedOption = sheetSection,
+                        optionLabel = { it },
+                        onSelect = { sheetSection = it }
                     )
                 }
             }
 
-            item {
-                SectionHeader(title = "Chronological Log (${summary.sessions.size} sessions)")
-            }
+            if (sheetSection == "Form & Demo" && exercise != null) {
+                item {
+                    ExerciseFormAndDemoCard(
+                        exercise = exercise,
+                        onDownloadOffline = onDownloadOffline
+                    )
+                }
+            } else {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RecordMetricCard(
+                            label = "Heaviest",
+                            value = if (summary.totalSets > 0) fmtWeightVal(summary.heaviestWeightKg) else "—",
+                            modifier = Modifier.weight(1f)
+                        )
+                        RecordMetricCard(
+                            label = "Best Set",
+                            value = summary.bestSetLabel,
+                            modifier = Modifier.weight(1f)
+                        )
+                        RecordMetricCard(
+                            label = "Est. 1RM",
+                            value = if (summary.totalSets > 0) fmtWeightVal(summary.estimated1RmKg) else "—",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
 
-            items(summary.sessions, key = { "rec_sess_${it.sessionId}" }) { sess ->
-                val dateText = LocalDate.ofEpochDay(sess.dateEpochDay)
-                    .format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.US))
-                BentoCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 16.dp,
-                    contentPadding = 14.dp
-                ) {
-                    Text(
-                        text = sess.sessionTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                // 1RM / Volume Trend Card
+                item {
+                    ExerciseTrendChartCard(
+                        summary = summary,
+                        trendMode = trendMode,
+                        onSelectTrendMode = { trendMode = it }
                     )
-                    Text(
-                        text = dateText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    sess.sets.forEachIndexed { idx, s ->
-                        if (idx > 0) Spacer(Modifier.height(4.dp))
-                        val epley = if (s.weightKg > 0.0) {
-                            HealthCalculations.estimateOneRepMax(s.weightKg, s.reps)
-                        } else {
-                            0.0
-                        }
-                        Row(
+                }
+
+                item {
+                    SectionHeader(title = "Chronological Log (${summary.sessions.size} sessions)")
+                }
+
+                if (summary.sessions.isEmpty()) {
+                    item {
+                        BentoCard(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            cornerRadius = 16.dp,
+                            contentPadding = 16.dp
                         ) {
                             Text(
-                                text = "Set ${s.setNumber} · ${fmtWeightVal(s.weightKg)} × ${s.reps}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
+                                text = "No completed history yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (epley > 0.0) {
-                                    Text(
-                                        text = "1RM ${fmtWeightVal(epley)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Finish a workout with ${summary.exerciseName} to track set logs, PR trophies, and 1RM / Volume progression.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    items(summary.sessions, key = { "rec_sess_${it.sessionId}" }) { sess ->
+                        val dateText = LocalDate.ofEpochDay(sess.dateEpochDay)
+                            .format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.US))
+                        BentoCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 16.dp,
+                            contentPadding = 14.dp
+                        ) {
+                            Text(
+                                text = sess.sessionTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = dateText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            sess.sets.forEachIndexed { idx, s ->
+                                if (idx > 0) Spacer(Modifier.height(4.dp))
+                                val epley = if (s.weightKg > 0.0) {
+                                    HealthCalculations.estimateOneRepMax(s.weightKg, s.reps)
+                                } else {
+                                    0.0
                                 }
-                                if (s.isPersonalRecord) {
-                                    Surface(
-                                        shape = RoundedCornerShape(99.dp),
-                                        color = AstraTheme.colors.prAccent.copy(alpha = 0.16f)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Set ${s.setNumber} · ${fmtWeightVal(s.weightKg)} × ${s.reps}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.EmojiEvents,
-                                                contentDescription = "PR",
-                                                tint = AstraTheme.colors.prAccent,
-                                                modifier = Modifier.size(12.dp)
+                                        if (epley > 0.0) {
+                                            Text(
+                                                text = "1RM ${fmtWeightVal(epley)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            if (s.prDetail.isNotBlank()) {
-                                                Spacer(Modifier.width(3.dp))
-                                                Text(
-                                                    text = s.prDetail,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = AstraTheme.colors.prAccent
-                                                )
+                                        }
+                                        if (s.isPersonalRecord) {
+                                            Surface(
+                                                shape = RoundedCornerShape(99.dp),
+                                                color = AstraTheme.colors.prAccent.copy(alpha = 0.16f)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.EmojiEvents,
+                                                        contentDescription = "PR",
+                                                        tint = AstraTheme.colors.prAccent,
+                                                        modifier = Modifier.size(12.dp)
+                                                    )
+                                                    if (s.prDetail.isNotBlank()) {
+                                                        Spacer(Modifier.width(3.dp))
+                                                        Text(
+                                                            text = s.prDetail,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = AstraTheme.colors.prAccent
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -571,7 +653,221 @@ fun ExerciseRecordsSheet(
                     }
                 }
             }
+
+            if (onAddToWorkout != null) {
+                item {
+                    Button(
+                        onClick = onAddToWorkout,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Add to Workout")
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun ExerciseTrendChartCard(
+    summary: ExerciseRecordSummary,
+    trendMode: String,
+    onSelectTrendMode: (String) -> Unit
+) {
+    val chronological = remember(summary.sessions) { summary.sessions.reversed() }
+    val points = remember(chronological, trendMode) {
+        chronological.map { sess ->
+            val value = if (trendMode == "Est. 1RM") {
+                sess.sets.maxOfOrNull { s ->
+                    if (s.weightKg <= 0.0) s.reps.toDouble()
+                    else HealthCalculations.estimateOneRepMax(s.weightKg, s.reps)
+                } ?: 0.0
+            } else {
+                sess.sets.sumOf { s -> s.weightKg * s.reps }
+            }
+            val dateLabel = LocalDate.ofEpochDay(sess.dateEpochDay)
+                .format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
+            dateLabel to value
+        }
+    }
+
+    val lineColor = MaterialTheme.colorScheme.primary
+    val prColor = AstraTheme.colors.prAccent
+    val gridColor = AstraTheme.colors.divider.copy(alpha = 0.55f)
+
+    BentoCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        contentPadding = 14.dp
+    ) {
+        Text(
+            text = "1RM / Volume Trend",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(8.dp))
+        ElectricSegmentedControl(
+            options = listOf("Est. 1RM", "Volume"),
+            selectedOption = trendMode,
+            optionLabel = { it },
+            onSelect = onSelectTrendMode
+        )
+        Spacer(Modifier.height(10.dp))
+
+        if (points.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Complete at least 1 session to plot $trendMode progression.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            val minV = points.minOf { it.second }
+            val maxV = points.maxOf { it.second }
+            val span = (maxV - minV).coerceAtLeast(1.0)
+            val latest = points.last()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Latest (${latest.first})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "${latest.second.roundToInt()} kg",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = lineColor
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+            ) {
+                val w = size.width
+                val h = size.height
+                val padX = 12.dp.toPx()
+                val padY = 12.dp.toPx()
+                val plotW = (w - padX * 2f).coerceAtLeast(1f)
+                val plotH = (h - padY * 2f).coerceAtLeast(1f)
+
+                drawLine(gridColor, Offset(padX, padY), Offset(w - padX, padY), strokeWidth = 1f)
+                drawLine(gridColor, Offset(padX, h - padY), Offset(w - padX, h - padY), strokeWidth = 1f)
+
+                val coords = points.mapIndexed { idx, (_, valKg) ->
+                    val x = if (points.size == 1) padX + plotW / 2f
+                    else padX + (plotW * (idx.toFloat() / (points.size - 1).toFloat()))
+                    val norm = ((valKg - minV) / span).toFloat().coerceIn(0f, 1f)
+                    val y = padY + plotH * (1f - norm)
+                    Offset(x, y)
+                }
+
+                if (coords.size > 1) {
+                    val path = Path().apply {
+                        coords.forEachIndexed { idx, pt ->
+                            if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                        }
+                    }
+                    drawPath(
+                        path = path,
+                        color = lineColor,
+                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+
+                coords.forEachIndexed { idx, pt ->
+                    val hasPr = chronological[idx].sets.any { it.isPersonalRecord }
+                    drawCircle(
+                        color = if (hasPr) prColor else lineColor,
+                        radius = if (hasPr) 5.dp.toPx() else 4.dp.toPx(),
+                        center = pt
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseFormAndDemoCard(
+    exercise: ExerciseEntity,
+    onDownloadOffline: (() -> Unit)?
+) {
+    val context = LocalContext.current
+    val gifImageLoader = remember(context) { AstraMediaHelper.getGifImageLoader(context) }
+    var showSecondFrame by remember { mutableStateOf(false) }
+    val localPrimary = exercise.localGifPath.takeIf { it.isNotBlank() && File(it).exists() }
+    val localSecondary = remember(localPrimary) {
+        localPrimary?.let { AstraMediaHelper.resolveSecondaryLocalFrame(it) }
+    }
+    val hasTwoFrames = (localPrimary != null && localSecondary != null) ||
+        (exercise.gifUrl.isNotBlank() && exercise.videoUrl.isNotBlank())
+
+    LaunchedEffect(exercise.id, hasTwoFrames) {
+        if (!hasTwoFrames) return@LaunchedEffect
+        while (true) {
+            delay(950L)
+            showSecondFrame = !showSecondFrame
+        }
+    }
+
+    val mediaModel: Any? = when {
+        localPrimary != null -> if (showSecondFrame && localSecondary != null) localSecondary else File(localPrimary)
+        exercise.gifUrl.isNotBlank() -> if (showSecondFrame && exercise.videoUrl.isNotBlank()) exercise.videoUrl else exercise.gifUrl
+        else -> null
+    }
+
+    BentoCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        contentPadding = 14.dp
+    ) {
+        Text(
+            text = "${exercise.muscleGroup.label} · ${exercise.equipment}",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.height(8.dp))
+        if (mediaModel != null) {
+            AsyncImage(
+                model = mediaModel,
+                imageLoader = gifImageLoader,
+                contentDescription = "${exercise.name} demo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        if (exercise.gifUrl.isNotBlank() && onDownloadOffline != null) {
+            OutlinedButton(
+                onClick = onDownloadOffline,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (localPrimary != null) "Cached for Offline Gym Use ✓" else "Download Demo Offline")
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        val instr = exercise.instructions.ifBlank { exercise.formCue }
+        Text(instr, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

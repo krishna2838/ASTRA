@@ -55,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.mutableStateMapOf
@@ -67,8 +68,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,6 +89,13 @@ import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
+import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricHaptics
+import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricSlideToConfirm
+import com.astra.app.ui.electric.ElectricSoundEngine
+import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.electricSparkBurst
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -143,11 +151,17 @@ fun LogWorkoutScreen(
     val durationText = "${elapsedSec / 60L}m ${(elapsedSec % 60L).toString().padStart(2, '0')}s"
     val totalVolumeKg = state.activeSessionSets.sumOf { it.weightKg * it.reps }.roundToInt()
     val sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
+    val electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }
     var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
+    var prBurstKey by remember(activeSession.id) { mutableIntStateOf(0) }
     LaunchedEffect(sessionPrCount) {
         if (sessionPrCount > previousPrCount) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            prBurstKey += 1
+            soundEngine.playAchievementChime()
+            electricHaptics.prCelebration(view)
         }
         previousPrCount = sessionPrCount
     }
@@ -158,6 +172,7 @@ fun LogWorkoutScreen(
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var restDialogExercise by remember { mutableStateOf<SessionExerciseEntity?>(null) }
     var selectedRecordSummary by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
+    var selectedRecordExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
 
     val lastSetCache = remember(activeSession.id) { mutableStateMapOf<Long, WorkoutSetEntity?>() }
     val noteEditorVisible = remember(activeSession.id) { mutableStateMapOf<Long, Boolean>() }
@@ -349,7 +364,15 @@ fun LogWorkoutScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.electricSparkBurst(
+                    burstKey = prBurstKey,
+                    primaryColor = AstraTheme.colors.prAccent,
+                    secondaryColor = MaterialTheme.colorScheme.primary,
+                    sparkCount = 12
+                )
+            ) {
                 Text(
                     text = "Records",
                     style = MaterialTheme.typography.labelMedium,
@@ -481,12 +504,17 @@ fun LogWorkoutScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable {
-                                            WorkoutHistoryCalculator.buildExerciseRecords(
+                                            selectedRecordExercise = catalog
+                                            selectedRecordSummary = WorkoutHistoryCalculator.buildExerciseRecords(
                                                 exerciseId = sessEx.exerciseId ?: 0L,
                                                 exerciseName = sessEx.nameSnapshot,
                                                 allSets = state.allSets,
                                                 sessions = state.workoutSessions
-                                            )?.let { selectedRecordSummary = it }
+                                            ) ?: WorkoutHistoryCalculator.emptySummary(
+                                                exerciseId = sessEx.exerciseId ?: 0L,
+                                                exerciseName = sessEx.nameSnapshot,
+                                                muscleGroup = sessEx.muscleGroup
+                                            )
                                         }
                                 )
                                 Box {
@@ -797,63 +825,77 @@ fun LogWorkoutScreen(
                                     )
 
                                     var lastToggleTapMs by remember(setRow.id) { mutableLongStateOf(0L) }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                val now = android.os.SystemClock.elapsedRealtime()
-                                                if (now - lastToggleTapMs >= 400L) {
-                                                    lastToggleTapMs = now
-                                                    onToggleSessionSetCompletion(setRow.id, !setRow.isCompleted)
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (setRow.isCompleted) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(34.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primary),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = "Set completed",
-                                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
+                                    ElectricCheckButton(
+                                        checked = setRow.isCompleted,
+                                        ready = readyToCheck,
+                                        isCircle = true,
+                                        buttonSize = 34.dp,
+                                        sparkColor = if (linkedActual?.isPersonalRecord == true) {
+                                            AstraTheme.colors.prAccent
                                         } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(34.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                                    .border(
-                                                        1.dp,
-                                                        if (readyToCheck) {
-                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                                        } else {
-                                                            AstraTheme.colors.divider
-                                                        },
-                                                        CircleShape
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = "Complete set",
-                                                    tint = if (readyToCheck) {
-                                                        MaterialTheme.colorScheme.primary
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        contentDescription = if (setRow.isCompleted) "Set completed" else "Complete set",
+                                        onCheckedChange = { nextChecked ->
+                                            val now = android.os.SystemClock.elapsedRealtime()
+                                            if (now - lastToggleTapMs >= 400L) {
+                                                lastToggleTapMs = now
+                                                onToggleSessionSetCompletion(setRow.id, nextChecked)
                                             }
                                         }
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = kgFocused || repsFocused,
+                                    enter = fadeIn() + expandVertically()
+                                ) {
+                                    val curKg = kgLocal.toDoubleOrNull() ?: 0.0
+                                    val curReps = repsLocal.toIntOrNull() ?: 0
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 44.dp, top = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (!sessEx.isBodyweight) {
+                                            ElectricStepper(
+                                                valueLabel = "${formatWeightInput(curKg)} kg",
+                                                canDecrement = curKg >= 2.5,
+                                                decrementDescription = "Decrease weight 2.5 kg",
+                                                incrementDescription = "Increase weight 2.5 kg",
+                                                buttonSize = 28.dp,
+                                                modifier = Modifier.weight(1f),
+                                                onDecrement = {
+                                                    val next = formatWeightInput((curKg - 2.5).coerceAtLeast(0.0))
+                                                    kgLocal = next
+                                                    onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                },
+                                                onIncrement = {
+                                                    val next = formatWeightInput(curKg + 2.5)
+                                                    kgLocal = next
+                                                    onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                }
+                                            )
+                                        }
+                                        ElectricStepper(
+                                            valueLabel = "$curReps reps",
+                                            canDecrement = curReps > 1,
+                                            decrementDescription = "Decrease reps",
+                                            incrementDescription = "Increase reps",
+                                            buttonSize = 28.dp,
+                                            modifier = Modifier.weight(1f),
+                                            onDecrement = {
+                                                val next = (curReps - 1).coerceAtLeast(1).toString()
+                                                repsLocal = next
+                                                onUpdateSessionSetDraft(setRow.id, kgLocal, next)
+                                            },
+                                            onIncrement = {
+                                                val next = (curReps + 1).toString()
+                                                repsLocal = next
+                                                onUpdateSessionSetDraft(setRow.id, kgLocal, next)
+                                            }
+                                        )
                                     }
                                 }
 
@@ -918,13 +960,17 @@ fun LogWorkoutScreen(
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     PrimaryActionButton(
                         text = "Add Exercise",
                         onClick = { showExercisePicker = true },
                         leadingIcon = Icons.Default.Add,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    ElectricSlideToConfirm(
+                        label = "Slide to Finish Workout",
+                        onConfirmed = { showFinishDialog = true }
                     )
                     TextButton(
                         onClick = { showDiscardDialog = true },
@@ -956,9 +1002,17 @@ fun LogWorkoutScreen(
     }
 
     if (selectedRecordSummary != null) {
+        val liveRecEx = selectedRecordExercise?.let { ex ->
+            state.exercises.firstOrNull { it.id == ex.id } ?: ex
+        }
         ExerciseRecordsSheet(
             summary = selectedRecordSummary!!,
-            onDismiss = { selectedRecordSummary = null }
+            onDismiss = {
+                selectedRecordSummary = null
+                selectedRecordExercise = null
+            },
+            exercise = liveRecEx,
+            onDownloadOffline = liveRecEx?.let { ex -> { onDownloadExerciseDemo(ex) } }
         )
     }
 
@@ -974,23 +1028,19 @@ fun LogWorkoutScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (state.restTimerRunning) {
                         val rem = state.restTimerRemainingSec
-                        Text(
-                            text = "Running: ${formatRestLabel(rem)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                        ElectricStepper(
+                            valueLabel = "Rest: ${formatRestLabel(rem)}",
+                            canDecrement = rem >= 15,
+                            decrementDescription = "Decrease rest 15s",
+                            incrementDescription = "Increase rest 15s",
+                            onDecrement = { onAdjustRestTimer(-15) },
+                            onIncrement = { onAdjustRestTimer(15) },
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { onAdjustRestTimer(-15) },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("-15s") }
-                            OutlinedButton(
-                                onClick = { onAdjustRestTimer(15) },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("+15s") }
-                            TextButton(onClick = { onStopRestTimer() }) { Text("Skip") }
-                        }
+                        TextButton(
+                            onClick = { onStopRestTimer() },
+                            modifier = Modifier.align(Alignment.End)
+                        ) { Text("Skip Timer") }
                     }
                     Text(
                         text = "Auto-rest after completing a set:",
@@ -1087,21 +1137,19 @@ fun LogWorkoutScreen(
             onDismissRequest = { showDiscardDialog = false },
             title = { Text("Discard workout?") },
             text = {
-                Text("This will delete \"${activeSession.title}\" and any sets logged in this session.")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Hold below to permanently delete \"${activeSession.title}\" and any sets logged in this session.")
+                    ElectricHoldButton(
+                        label = "Hold to Discard Workout",
+                        onConfirmed = {
+                            showDiscardDialog = false
+                            onDiscardWorkout()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        showDiscardDialog = false
-                        onDiscardWorkout()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) { Text("Discard") }
-            },
-            dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Going") }
             }
         )

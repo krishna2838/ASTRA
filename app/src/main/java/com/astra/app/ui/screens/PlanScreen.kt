@@ -122,6 +122,7 @@ import com.astra.app.ui.components.WidgetGalleryScreen
 import com.astra.app.ui.components.launchFeedbackComposer
 import com.astra.app.ui.components.launchTasksPrintJob
 import com.astra.app.ui.components.parseCategoryColor
+import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.worker.TaskReminderScheduler
@@ -480,45 +481,17 @@ fun PlanScreen(
                     )
                 }
 
-                // Equal-weight full-width segmented pill selector
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE).forEach { target ->
-                            val selected = section == target
-                            Surface(
-                                shape = RoundedCornerShape(9.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 38.dp)
-                                    .clickable { sectionName = target.name }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = target.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                // Equal-weight full-width Electric segmented pill selector (Tasks / Calendar / Insights)
+                ElectricSegmentedControl(
+                    options = listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE),
+                    selectedOption = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
+                        section
+                    } else {
+                        PlanSection.TASKS
+                    },
+                    optionLabel = { it.label },
+                    onSelect = { sectionName = it.name }
+                )
             }
 
             when (section) {

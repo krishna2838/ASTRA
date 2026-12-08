@@ -162,6 +162,7 @@ data class AstraUiState(
     val hasUsdaKey: Boolean = false,
     val usdaApiKeyMasked: String = "",
     val miniPlayerEnabled: Boolean = true,
+    val musicPromptDismissed: Boolean = false,
     val preferredMusicPackage: String? = null,
     val rememberMusicChoice: Boolean = false,
     val onlineFoodResults: List<FoodItemEntity> = emptyList(),
@@ -278,6 +279,7 @@ private data class AiSlice(
     val apiKey: String,
     val usdaKey: String,
     val miniPlayerEnabled: Boolean,
+    val musicPromptDismissed: Boolean,
     val preferredMusicPackage: String?,
     val rememberMusicChoice: Boolean,
     val parsedMeal: ParsedMealResult?,
@@ -335,6 +337,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val geminiApiKeyFlow = MutableStateFlow(aiPrefs.getApiKey())
     private val usdaApiKeyFlow = MutableStateFlow(aiPrefs.getUsdaApiKey())
     private val miniPlayerEnabledFlow = MutableStateFlow(aiPrefs.isMiniPlayerEnabled())
+    private val musicPromptDismissedFlow = MutableStateFlow(aiPrefs.isMusicPromptDismissed())
     private val preferredMusicPackageFlow = MutableStateFlow(aiPrefs.getPreferredMusicPackage())
     private val rememberMusicChoiceFlow = MutableStateFlow(aiPrefs.isRememberMusicProvider())
     private val taskSortOptionFlow = MutableStateFlow(aiPrefs.getTaskSortOption())
@@ -583,6 +586,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         geminiApiKeyFlow,
         usdaApiKeyFlow,
         miniPlayerEnabledFlow,
+        musicPromptDismissedFlow,
         preferredMusicPackageFlow,
         rememberMusicChoiceFlow,
         parsedMealFlow,
@@ -596,11 +600,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             apiKey = values[2] as String,
             usdaKey = values[3] as String,
             miniPlayerEnabled = values[4] as Boolean,
-            preferredMusicPackage = values[5] as String?,
-            rememberMusicChoice = values[6] as Boolean,
-            parsedMeal = values[7] as ParsedMealResult?,
-            photoEstimate = values[8] as PhotoFoodEstimate?,
-            weeklyInsights = values[9] as List<String>
+            musicPromptDismissed = values[5] as Boolean,
+            preferredMusicPackage = values[6] as String?,
+            rememberMusicChoice = values[7] as Boolean,
+            parsedMeal = values[8] as ParsedMealResult?,
+            photoEstimate = values[9] as PhotoFoodEstimate?,
+            weeklyInsights = values[10] as List<String>
         )
     }
 
@@ -812,6 +817,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             hasUsdaKey = ai.usdaKey.isNotBlank(),
             usdaApiKeyMasked = if (ai.usdaKey.length >= 6) "••••${ai.usdaKey.takeLast(4)}" else "",
             miniPlayerEnabled = ai.miniPlayerEnabled,
+            musicPromptDismissed = ai.musicPromptDismissed,
             preferredMusicPackage = ai.preferredMusicPackage,
             rememberMusicChoice = ai.rememberMusicChoice,
             onlineFoodResults = nutSearch.onlineResults,
@@ -1418,10 +1424,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             exercises = sortedExercises.mapIndexed { idx, exWithSets ->
                 val ex = exWithSets.exercise
                 val catalog = ex.exerciseId?.let { catalogById[it] }
+                    ?: com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(ex.nameSnapshot, uiState.value.exercises)
                 val sets = exWithSets.sets.sortedBy { it.position }
                 RoutineExerciseDraft(
                     clientId = ex.id.takeIf { it > 0L } ?: (System.nanoTime() + idx),
-                    exerciseId = ex.exerciseId,
+                    exerciseId = catalog?.id ?: ex.exerciseId,
                     nameSnapshot = ex.nameSnapshot,
                     muscleGroup = catalog?.muscleGroup ?: MuscleGroup.CHEST,
                     equipmentSnapshot = catalog?.equipment.orEmpty(),
@@ -2096,6 +2103,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         miniPlayerEnabledFlow.value = enabled
     }
 
+    fun dismissMusicPrompt() {
+        aiPrefs.setMusicPromptDismissed(true)
+        musicPromptDismissedFlow.value = true
+    }
+
     fun selectMusicProvider(provider: MusicProvider) {
         preferredMusicPackageFlow.value = provider.packageName
         if (rememberMusicChoiceFlow.value) {
@@ -2379,6 +2391,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val app = getApplication<AstraApplication>()
             uiState.value.tasks.forEach { TaskReminderScheduler.cancelForTask(app, it.id) }
             miniPlayerEnabledFlow.value = true
+            musicPromptDismissedFlow.value = false
             preferredMusicPackageFlow.value = null
             rememberMusicChoiceFlow.value = false
             taskSortOptionFlow.value = TaskSortOption.DUE_DATE

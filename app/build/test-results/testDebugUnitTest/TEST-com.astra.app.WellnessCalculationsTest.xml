@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.WellnessCalculationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:39:27.643Z" hostname="Mac.bwrouter" time="0.004">
+<testsuite name="com.astra.app.WellnessCalculationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T03:38:08.694Z" hostname="Mac.bwrouter" time="0.001">
   <properties/>
-  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.003"/>
+  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
   <testcase name="seed habits and journal prompts are populated" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
-  <testcase name="sleep debt calculates hours owed against target" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="sleep debt calculates hours owed against target" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="forgiving habit streak preserves streak across a single missed day" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="forgiving habit streak resets after two consecutive missed days" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

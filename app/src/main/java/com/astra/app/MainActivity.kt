@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +70,7 @@ import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
 import com.astra.app.ui.screens.ChangelogScreen
 import com.astra.app.ui.screens.DashboardScreen
+import com.astra.app.ui.screens.ElectricExperienceScreen
 import com.astra.app.ui.screens.GamificationScreen
 import com.astra.app.ui.screens.LogWorkoutScreen
 import com.astra.app.ui.screens.NutritionScreen
@@ -101,7 +100,8 @@ private enum class SecondaryScreen(val title: String) {
     BODY_METRICS("Body & Targets"),
     WEEKLY_REPORT("Weekly Report"),
     BADGES("Milestones & Badges"),
-    CHANGELOG("What's New")
+    CHANGELOG("What's New"),
+    ELECTRIC_EXPERIENCE("Electric Experience")
 }
 
 class MainActivity : ComponentActivity() {
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
             ThemeMode.LIGHT -> false
         }
         window.setBackgroundDrawable(
-            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())
+            ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())
         )
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -205,7 +205,8 @@ private fun AstraRoot(
             secondaryScreen == SecondaryScreen.BODY_METRICS ||
                 secondaryScreen == SecondaryScreen.WEEKLY_REPORT ||
                 secondaryScreen == SecondaryScreen.BADGES ||
-                secondaryScreen == SecondaryScreen.CHANGELOG -> {
+                secondaryScreen == SecondaryScreen.CHANGELOG ||
+                secondaryScreen == SecondaryScreen.ELECTRIC_EXPERIENCE -> {
                 secondaryScreen = if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
                 if (secondaryReturnToRoot) secondaryReturnToRoot = false
             }
@@ -333,10 +334,13 @@ private fun AstraRoot(
                         ?: state.activeSessionSets.lastOrNull()?.exerciseName
                         ?: state.activeSession?.title.orEmpty()
                 }
-                val showMediaMiniBar = state.miniPlayerEnabled && (
-                    nowPlaying.isPlaying ||
-                        (secondaryScreen == null && currentTab == AstraTab.WORKOUTS)
-                    )
+                val showMediaMiniBar = state.miniPlayerEnabled &&
+                    nowPlaying.hasPermission &&
+                    nowPlaying.hasActiveSession &&
+                    (
+                        nowPlaying.isPlaying ||
+                            (secondaryScreen == null && currentTab == AstraTab.WORKOUTS)
+                        )
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -419,6 +423,14 @@ private fun AstraRoot(
                                 secondaryReturnToRoot = false
                                 secondaryScreen = SecondaryScreen.CHANGELOG
                             },
+                            onOpenElectricExperience = {
+                                secondaryReturnToRoot = false
+                                secondaryScreen = SecondaryScreen.ELECTRIC_EXPERIENCE
+                            },
+                            onOpenWorkouts = {
+                                secondaryScreen = null
+                                currentTab = AstraTab.WORKOUTS
+                            },
                             onThemeModeChange = viewModel::setThemeMode,
                             onToggleHydrationReminders = viewModel::toggleHydrationReminders,
                             onToggleWindDownReminders = { enabled ->
@@ -456,7 +468,8 @@ private fun AstraRoot(
                                             SecondaryScreen.BODY_METRICS,
                                             SecondaryScreen.WEEKLY_REPORT,
                                             SecondaryScreen.BADGES,
-                                            SecondaryScreen.CHANGELOG -> if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
+                                            SecondaryScreen.CHANGELOG,
+                                            SecondaryScreen.ELECTRIC_EXPERIENCE -> if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
                                             else -> null
                                         }
                                         if (secondaryScreen == null) secondaryReturnToRoot = false
@@ -498,6 +511,7 @@ private fun AstraRoot(
                                 )
                                 SecondaryScreen.BADGES -> GamificationScreen(state = state)
                                 SecondaryScreen.CHANGELOG -> ChangelogScreen()
+                                SecondaryScreen.ELECTRIC_EXPERIENCE -> ElectricExperienceScreen()
                                 SecondaryScreen.PROFILE -> Unit
                             }
                         }
@@ -522,6 +536,7 @@ private fun AstraRoot(
                                         currentTab = AstraTab.WORKOUTS
                                     }
                                 },
+                                onCreateRoutine = viewModel::openNewRoutineEditor,
                                 onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
                                 onNavigateToWellness = { currentTab = AstraTab.WELLNESS },
                                 onNavigateToPlan = { currentTab = AstraTab.PLAN },
@@ -614,6 +629,9 @@ private fun AstraRoot(
                                 onDeleteSession = viewModel::deleteWorkoutSession,
                                 onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
                                 onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
+                                musicNotificationAccessGranted = nowPlaying.hasPermission,
+                                onConnectMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                                onDismissMusicPrompt = viewModel::dismissMusicPrompt,
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier

@@ -100,6 +100,7 @@ sealed interface ToggleSessionSetResult {
 class AstraRepository(private val db: AstraDatabase) {
 
     private val seedMutex = Mutex()
+    private var inMemoryInitialSeedDone = false
     private val workoutStartMutex = Mutex()
     private val setToggleMutex = Mutex()
     private val cacheLock = Any()
@@ -178,6 +179,14 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     private suspend fun ensureSeededInternal(context: Context? = null) {
+        val dbName = db.openHelper.databaseName
+        val alreadySeeded = if (dbName == null) {
+            inMemoryInitialSeedDone
+        } else {
+            context?.let { hasCompletedInitialSeed(it, dbName) } ?: inMemoryInitialSeedDone
+        }
+
+        // Read-only offline food lookup catalog (food_logs starts at 0 items)
         val existingFoods = nutritionDao.getAllFoodItemsOnce()
         val existingFoodNames = existingFoods.map { it.name.lowercase() }.toSet()
         val missingFoods = SeedData.initialFoodItems().filter { it.name.lowercase() !in existingFoodNames }
@@ -185,8 +194,8 @@ class AstraRepository(private val db: AstraDatabase) {
             nutritionDao.insertFoodItems(missingFoods)
         }
 
+        // Read-only offline exercise catalog (assets/exercises.json; workout_plans starts at 0 items)
         val currentExercises = workoutDao.getAllExercisesOnce()
-        // Deduplicate identical seeded names if earlier migrations/seeds created duplicates
         val dupExerciseIds = mutableListOf<Long>()
         val canonicalByName = mutableMapOf<String, Long>()
         currentExercises.groupBy { it.name.trim().lowercase() }.forEach { (normName, list) ->
@@ -257,14 +266,8 @@ class AstraRepository(private val db: AstraDatabase) {
             }
         }
 
-        if (workoutDao.countWorkoutPlans() == 0) {
-            SeedData.initialWorkoutPlans().forEach { seedPlan ->
-                db.withTransaction {
-                    val planId = workoutDao.insertWorkoutPlan(seedPlan)
-                    backfillPlanChildren(planId, seedPlan.exerciseNamesCsv)
-                }
-            }
-        } else {
+        // Migrate any existing user/legacy workout plans missing normalized child rows (never auto-seed sample plans)
+        if (workoutDao.countWorkoutPlans() > 0) {
             val allPlans = workoutDao.getAllWorkoutPlansOnce()
             db.withTransaction {
                 for (plan in allPlans) {
@@ -273,14 +276,11 @@ class AstraRepository(private val db: AstraDatabase) {
                     }
                 }
             }
-        }
-        normalizeUnlinkedRoutineExercises()
-
-        if (wellnessDao.countHabits() == 0) {
-            wellnessDao.insertHabits(SeedData.initialHabits())
+            normalizeUnlinkedRoutineExercises()
         }
 
-        if (productivityDao.countTaskCategories() == 0) {
+        // System task categories are seeded once on first launch; deleted categories, habits, and routines NEVER resurrect.
+        if (!alreadySeeded && productivityDao.countTaskCategories() == 0) {
             listOf(
                 TaskCategoryEntity(name = "Work", colorHex = "#006AB9", position = 0, isSystemSeed = true),
                 TaskCategoryEntity(name = "Personal", colorHex = "#0D9488", position = 1, isSystemSeed = true),
@@ -289,6 +289,11 @@ class AstraRepository(private val db: AstraDatabase) {
             ).forEach { cat ->
                 productivityDao.insertTaskCategory(cat)
             }
+        }
+
+        inMemoryInitialSeedDone = true
+        if (dbName != null) {
+            context?.let { markInitialSeedCompleted(it, dbName) }
         }
     }
 
@@ -1438,17 +1443,14 @@ class AstraRepository(private val db: AstraDatabase) {
             }
 
             val catalogId = exRow.exerciseId ?: 0L
-            val priorSets = (
-                (if (catalogId > 0L) workoutDao.getSetsForExercise(catalogId) else emptyList<WorkoutSetEntity>()) +
-                    workoutDao.getSetsForExerciseName(exRow.nameSnapshot)
-                )
-                .distinctBy { it.id }
-                .filter { it.sessionSetId != setRow.id }
-            val prEval = com.astra.app.data.model.PersonalRecordEngine.evaluateSet(
+            val prEval = evaluatePrAgainstHistory(
+                sessionId = exRow.sessionId,
+                exerciseId = catalogId,
+                exerciseName = exRow.nameSnapshot,
+                isBodyweight = exRow.isBodyweight,
                 weightKg = parsedKg,
                 reps = parsedReps,
-                isBodyweight = exRow.isBodyweight,
-                priorSets = priorSets
+                excludeSessionSetId = setRow.id
             )
 
             val insertedId = workoutDao.insertSetIfAbsent(
@@ -1502,12 +1504,15 @@ class AstraRepository(private val db: AstraDatabase) {
         weightKg: Double,
         rpe: Double
     ): Boolean {
-        val priorSets = workoutDao.getSetsForExercise(exercise.id)
-        val prEval = com.astra.app.data.model.PersonalRecordEngine.evaluateSet(
-            weightKg = weightKg.coerceAtLeast(0.0),
-            reps = reps.coerceAtLeast(1),
+        val safeWeight = weightKg.coerceAtLeast(0.0)
+        val safeReps = reps.coerceAtLeast(1)
+        val prEval = evaluatePrAgainstHistory(
+            sessionId = sessionId,
+            exerciseId = exercise.id,
+            exerciseName = exercise.name,
             isBodyweight = exercise.isBodyweight,
-            priorSets = priorSets
+            weightKg = safeWeight,
+            reps = safeReps
         )
 
         workoutDao.insertSet(
@@ -1525,6 +1530,43 @@ class AstraRepository(private val db: AstraDatabase) {
             )
         )
         return prEval.isPersonalRecord
+    }
+
+    private suspend fun evaluatePrAgainstHistory(
+        sessionId: Long,
+        exerciseId: Long,
+        exerciseName: String,
+        isBodyweight: Boolean,
+        weightKg: Double,
+        reps: Int,
+        excludeSessionSetId: Long? = null
+    ): com.astra.app.data.model.PersonalRecordEvaluation {
+        val completedOtherSessionIds = workoutDao.getAllSessionsOnce()
+            .asSequence()
+            .filter { it.completedAt != null && it.id != sessionId }
+            .map { it.id }
+            .toSet()
+
+        val candidateSets = (
+            (if (exerciseId > 0L) workoutDao.getSetsForExercise(exerciseId) else emptyList<WorkoutSetEntity>()) +
+                workoutDao.getSetsForExerciseName(exerciseName)
+            )
+            .distinctBy { it.id }
+            .filter { excludeSessionSetId == null || it.sessionSetId != excludeSessionSetId }
+
+        val historicalCompletedSets = candidateSets.filter { it.sessionId in completedOtherSessionIds }
+        val baselineSets = if (historicalCompletedSets.isEmpty()) {
+            emptyList()
+        } else {
+            candidateSets.filter { it.sessionId in completedOtherSessionIds || it.sessionId == sessionId }
+        }
+
+        return com.astra.app.data.model.PersonalRecordEngine.evaluateSet(
+            weightKg = weightKg,
+            reps = reps,
+            isBodyweight = isBodyweight,
+            priorSets = baselineSets
+        )
     }
 
     suspend fun getLastSetForExercise(exerciseId: Long): WorkoutSetEntity? {
@@ -2370,6 +2412,9 @@ class AstraRepository(private val db: AstraDatabase) {
         wellnessDao.clearSleepLogs()
         wellnessDao.clearJournalEntries()
         wellnessDao.clearMoodLogs()
+        workoutDao.clearRoutineSets()
+        workoutDao.clearRoutineExercises()
+        workoutDao.clearWorkoutPlans()
         workoutDao.clearSessionSets()
         workoutDao.clearSessionExercises()
         workoutDao.clearSets()
@@ -2386,5 +2431,31 @@ class AstraRepository(private val db: AstraDatabase) {
         hydrationDao.clearAll()
         weightDao.clearAll()
         profileDao.clearAll()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "astra_prefs"
+        private const val DEFAULT_DB_NAME = "astra_local.db"
+        private const val KEY_HAS_COMPLETED_INITIAL_SEED = "has_completed_initial_seed"
+
+        private fun seedPrefKey(dbName: String?): String =
+            if (dbName.isNullOrBlank() || dbName == DEFAULT_DB_NAME) {
+                KEY_HAS_COMPLETED_INITIAL_SEED
+            } else {
+                "${KEY_HAS_COMPLETED_INITIAL_SEED}_$dbName"
+            }
+
+        fun hasCompletedInitialSeed(context: Context, dbName: String? = DEFAULT_DB_NAME): Boolean =
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(seedPrefKey(dbName), false)
+
+        fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(seedPrefKey(dbName), true)
+                .apply()
+        }
     }
 }

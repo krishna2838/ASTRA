@@ -8,8 +8,12 @@ import com.astra.app.data.model.MuscleGroup
 import com.astra.app.data.model.RoutineTime
 
 /**
- * Pre-populated offline catalog prioritizing Indian home/restaurant foods (PDF Module 2)
- * alongside core whole foods, starter exercises, and pre-built workout templates (Module 1).
+ * Read-only offline food lookup catalog (Indian home/restaurant foods + whole foods),
+ * fallback exercise catalog (used only if assets/exercises.json fails to parse),
+ * journal prompts, and opt-in template definitions.
+ *
+ * Blank Slate Real Mode (Phase 1): habits, routines, tasks, and logs start at 0 items and are
+ * NEVER automatically seeded on startup or database reopen.
  */
 object SeedData {
 

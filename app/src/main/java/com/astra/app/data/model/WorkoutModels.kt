@@ -302,6 +302,24 @@ object WorkoutHistoryCalculator {
         )
     }
 
+    fun emptySummary(
+        exerciseId: Long,
+        exerciseName: String,
+        muscleGroup: MuscleGroup = MuscleGroup.CHEST
+    ): ExerciseRecordSummary = ExerciseRecordSummary(
+        exerciseKey = if (exerciseId > 0L) "id:$exerciseId" else "name:${exerciseName.lowercase(Locale.US)}",
+        exerciseId = exerciseId,
+        exerciseName = exerciseName,
+        muscleGroup = muscleGroup,
+        heaviestWeightKg = 0.0,
+        bestSetVolumeKg = 0.0,
+        bestSetLabel = "—",
+        estimated1RmKg = 0.0,
+        totalSets = 0,
+        totalPrs = 0,
+        sessions = emptyList()
+    )
+
     fun buildAllExerciseSummaries(
         allSets: List<WorkoutSetEntity>,
         sessions: List<WorkoutSessionEntity>

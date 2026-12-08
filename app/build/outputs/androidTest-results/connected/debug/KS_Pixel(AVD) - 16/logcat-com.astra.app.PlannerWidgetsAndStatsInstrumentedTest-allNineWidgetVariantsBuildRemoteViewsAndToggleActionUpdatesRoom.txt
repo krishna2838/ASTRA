@@ -1,84 +1,23 @@
-12-05 02:08:48.437  9922  9939 I TestRunner: started: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
-12-05 02:08:48.691   720   822 I RoleService: Granting default roles...
-12-05 02:08:48.693  1388  4460 I PermissionControllerServiceImpl: Updating user sensitive for uid 10285
-12-05 02:08:48.698   720  2823 W ParceledListSlice: Element #29 is 21560 bytes.
-12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #30 is 21740 bytes.
-12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #31 is 21952 bytes.
-12-05 02:08:48.700   720  2856 W ParceledListSlice: Element #32 is 21188 bytes.
-12-05 02:08:48.701  1754  9808 I AiAiEcho: AppIndexer Package:[com.astra.app] UserProfile:[0] Enabled:[true].
-12-05 02:08:48.701  1754  9808 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.astra.app], userId:[0], reason:[package is updated.].
-12-05 02:08:48.701   720  2856 W ParceledListSlice: Element #33 is 21464 bytes.
-12-05 02:08:48.701   720  2856 W ParceledListSlice: Overly large reply size: 86368
-12-05 02:08:48.703   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
-12-05 02:08:48.703   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
-12-05 02:08:48.708   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0, mMetaData=[]}
-12-05 02:08:48.708   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
-12-05 02:08:48.708   720  5289 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
-12-05 02:08:48.717   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.717   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.718   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.718   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.718   720  5289 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_DEPENDENCY_INSTALLER due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.content.pm.action.INSTALL_DEPENDENCY', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_DEPENDENCY_INSTALLER', mQueryFlags=0, mMetaData=[]}
-12-05 02:08:48.718   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_DEPENDENCY_INSTALLER, user: 0
-12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.719   720   720 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-05 02:08:48.731   720  5289 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
-12-05 02:08:48.732   720  5289 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
-12-05 02:08:48.758  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
-12-05 02:08:48.758  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
-12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
-12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
-12-05 02:08:48.759  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
-12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
-12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
-12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
-12-05 02:08:48.760  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
-12-05 02:08:48.761  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
-12-05 02:08:48.762  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
-12-05 02:08:48.762  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google Play Store sectionName: G
-12-05 02:08:48.764  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
-12-05 02:08:48.764  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
-12-05 02:08:48.765  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
-12-05 02:08:48.766  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
-12-05 02:08:48.767  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
-12-05 02:08:48.768  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
-12-05 02:08:48.829  1166  1212 D AlphabeticIndexCompat: computeSectionName: cs: ASTRA sectionName: A
-12-05 02:08:48.830  1166  1166 D AllAppsStore: setApps: apps.length=22
-12-05 02:08:48.830  1166  1166 D AllAppsStore: notifyUpdate: notifying listeners
-12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: onAppsUpdated; number of apps: 22
-12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: force: false
-12-05 02:08:48.830  1166  1166 D ActivityAllAppsContainerView: rebindAdapters: Not needed.
-12-05 02:08:48.830  1166  1166 D StatsLog: LAUNCHER_ALLAPPS_COUNT
-12-05 02:08:48.830  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
-12-05 02:08:48.830  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Clearing FastScrollerSections.
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding apps with sections. HasPrivateApps: false
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: ASTRA
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: C with appInfoTitle: Calendar
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: D with appInfoTitle: Drive
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: G with appInfoTitle: Gmail
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: K with appInfoTitle: Krishi Sahayak
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: M with appInfoTitle: Maps
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: P with appInfoTitle: Phone
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: S with appInfoTitle: Safety
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: T with appInfoTitle: TMoble
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: V with appInfoTitle: Voice Access
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: Y with appInfoTitle: YouTube
-12-05 02:08:48.831  1166  1166 D AlphabeticalAppsList: Adding FastScrollSection duplicate to scroll to the bottom.
-12-05 02:08:48.835  1166  1166 D b/387844520: getOutlineOffsetX: measured width = 173, mNormalizedIconSize = 159, last updated width = 173
-12-05 02:08:49.010  9922  9939 I TestRunner: finished: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-08 09:09:06.174 15536 15551 I TestRunner: started: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)
+12-08 09:09:06.191 15637 15637 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-08 09:09:06.195 15637 15637 D ViewRootImpl: Skipping stats log for color mode
+12-08 09:09:06.226   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 09:09:06.308   982  5474 I HWUI    : Davey! duration=964ms; Flags=0, FrameTimelineVsyncId=262086, IntendedVsync=5868019082941, Vsync=5868402416259, InputEventId=0, HandleInputStart=5868417916504, AnimationStart=5868417917254, PerformTraversalsStart=5868417917379, DrawStart=5868417947629, FrameDeadline=5868669082915, FrameStartTime=5868412428671, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=5868420201879, SyncStart=5868548755171, IssueDrawCommandsStart=5868549282963, SwapBuffers=5869071754588, FrameCompleted=5869111796421, DequeueBufferDuration=2167, QueueBufferDuration=294167, GpuCompleted=5869111796421, SwapBuffersCompleted=5869108170963, DisplayPresentTime=0, CommandSubmissionCompleted=5869071754588,
+12-08 09:09:06.314  1166  2019 I HWUI    : Davey! duration=748ms; Flags=0, FrameTimelineVsyncId=262094, IntendedVsync=5868169082935, Vsync=5868169082935, InputEventId=0, HandleInputStart=5868172235713, AnimationStart=5868172236296, PerformTraversalsStart=5868172499213, DrawStart=5868172536796, FrameDeadline=5868569082919, FrameStartTime=5868172233171, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=5868172808129, SyncStart=5868366923879, IssueDrawCommandsStart=5868367453463, SwapBuffers=5868546896046, FrameCompleted=5869111795463, DequeueBufferDuration=67209, QueueBufferDuration=218917, GpuCompleted=5869111795463, SwapBuffersCompleted=5868665939463, DisplayPresentTime=0, CommandSubmissionCompleted=5868546896046,
+12-08 09:09:06.314  1166  2019 I HWUI    : Davey! duration=751ms; Flags=0, FrameTimelineVsyncId=262101, IntendedVsync=5868185749601, Vsync=5868352416261, InputEventId=0, HandleInputStart=5868369886504, AnimationStart=5868369887046, PerformTraversalsStart=5868370909504, DrawStart=5868370966254, FrameDeadline=5869135749563, FrameStartTime=5868367574546, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=5868371054963, SyncStart=5868665963213, IssueDrawCommandsStart=5868666089379, SwapBuffers=5868885678255, FrameCompleted=5869232425671, DequeueBufferDuration=221631959, QueueBufferDuration=148750, GpuCompleted=5869219199213, SwapBuffersCompleted=5869232425671, DisplayPresentTime=0, CommandSubmissionCompleted=5868885678255,
+12-08 09:09:06.318  1166  1166 I ImeTracker: com.google.android.apps.nexuslauncher:a66bdc6: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-08 09:09:06.318  1166  1166 D RecentsView: onTaskRemoved: 562, not handling task stack changes
+12-08 09:09:06.318  1166  1166 D RecentsView: onTaskRemoved: 562, not handling task stack changes
+12-08 09:09:06.318  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 09:09:06.319  1166  1166 D RecentsView: onTaskRemoved: 563, not handling task stack changes
+12-08 09:09:06.319  1166  1166 D RecentsView: onTaskRemoved: 563, not handling task stack changes
+12-08 09:09:06.319  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 09:09:06.543   603 11158 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:09:06.543   603 11158 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:09:06.543   603 11158 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:09:06.573   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 09:09:06.673 15747 15747 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: package
+12-08 09:09:06.683  1166  1174 W System  : A resource failed to call release.
+12-08 09:09:06.683  1166  1174 W System  : A resource failed to call release.
+12-08 09:09:06.683  1166  1174 W System  : A resource failed to call release.
+12-08 09:09:06.736 15536 15551 I TestRunner: finished: allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom(com.astra.app.PlannerWidgetsAndStatsInstrumentedTest)

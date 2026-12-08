@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,27 +17,35 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,16 +53,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.electric.ElectricHaptics
+import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricPreferences
+import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricSlider
+import com.astra.app.ui.electric.ElectricSoundEngine
+import com.astra.app.ui.electric.ElectricSoundProfile
+import com.astra.app.ui.electric.HapticStrength
+import com.astra.app.ui.electric.electricPress
+import com.astra.app.ui.electric.electricSparkBurst
+import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -242,6 +267,11 @@ fun SettingsScreen(
             }
         }
 
+        // Electric Experience & Feedback Section
+        item {
+            ElectricExperienceCard()
+        }
+
         // Data Ownership: Export & Delete Everything (PDF Privacy & Data Notes)
         item {
             Card(
@@ -366,17 +396,20 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showWipeConfirm = false },
             title = { Text("Delete All Data?") },
-            text = { Text("This permanently deletes your profile, weight history, food logs, custom recipes, water logs, and workout history from this device.") },
-            confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    onClick = {
-                        onWipeAllData()
-                        showWipeConfirm = false
-                    }
-                ) { Text("Delete Everything") }
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("This permanently deletes your profile, weight history, food logs, custom recipes, water logs, and workout history from this device.")
+                    ElectricHoldButton(
+                        label = "Hold to Delete Everything",
+                        onConfirmed = {
+                            onWipeAllData()
+                            showWipeConfirm = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
-            dismissButton = {
+            confirmButton = {
                 TextButton(onClick = { showWipeConfirm = false }) { Text("Cancel") }
             }
         )
@@ -440,4 +473,336 @@ fun UsdaKeyDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@Composable
+fun ElectricExperienceScreen(
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            ElectricExperienceCard()
+        }
+    }
+}
+
+@Composable
+fun ElectricExperienceCard(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val prefs = remember(context) { ElectricPreferences.getInstance(context) }
+    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val config by prefs.config.collectAsStateWithLifecycle()
+    var testBurstCount by remember { mutableIntStateOf(0) }
+
+    BentoCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+        contentPadding = 16.dp
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bolt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Electric Experience",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Tactile spring physics, sparks, haptics & crisp UI sound",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = config.masterEnabled,
+                    onCheckedChange = { enabled ->
+                        prefs.setMasterEnabled(enabled)
+                        if (enabled) {
+                            soundEngine.playSnap()
+                            haptics.confirm(view)
+                        }
+                    }
+                )
+            }
+
+            HorizontalDivider(color = AstraTheme.colors.divider)
+
+            ElectricToggleRow(
+                title = "Sound Effects",
+                subtitle = "Low-latency synthesized ticks, snaps & PR chimes",
+                checked = config.soundEffectsEnabled,
+                enabled = config.masterEnabled,
+                onCheckedChange = { enabled ->
+                    prefs.setSoundEffectsEnabled(enabled)
+                    if (enabled) soundEngine.playSnap()
+                }
+            )
+
+            // Sound Volume ElectricSlider
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Sound Effects Volume",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(
+                        text = "${(config.soundVolume * 100f).roundToInt()}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                ElectricSlider(
+                    value = config.soundVolume,
+                    onValueChange = { prefs.setSoundVolume(it) },
+                    enabled = config.masterEnabled && config.soundEffectsEnabled,
+                    playTickOnStep = true,
+                    accessibilityLabel = "Sound Effects Volume"
+                )
+            }
+
+            // Sound Profile Segmented Control
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Sound Profile",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                ElectricSegmentedControl(
+                    options = ElectricSoundProfile.entries,
+                    selectedOption = config.soundProfile,
+                    optionLabel = { it.label },
+                    enabled = config.masterEnabled && config.soundEffectsEnabled,
+                    playFeedbackOnSelect = false,
+                    onSelect = { profile ->
+                        prefs.setSoundProfile(profile)
+                        soundEngine.playSnap()
+                        haptics.tick(view)
+                    }
+                )
+            }
+
+            HorizontalDivider(color = AstraTheme.colors.divider)
+
+            ElectricToggleRow(
+                title = "Tactile Haptics",
+                subtitle = "Precision vibration feedback on sets, steppers & confirms",
+                checked = config.hapticsEnabled,
+                enabled = config.masterEnabled,
+                onCheckedChange = { enabled ->
+                    prefs.setHapticsEnabled(enabled)
+                    if (enabled) haptics.confirm(view)
+                }
+            )
+
+            // Haptic Strength Segmented Control
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Vibration,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Haptic Strength",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                ElectricSegmentedControl(
+                    options = HapticStrength.entries,
+                    selectedOption = config.hapticIntensity,
+                    optionLabel = { it.label },
+                    enabled = config.masterEnabled && config.hapticsEnabled,
+                    playFeedbackOnSelect = false,
+                    onSelect = { strength ->
+                        prefs.setHapticIntensity(strength)
+                        haptics.confirm(view)
+                        soundEngine.playTick()
+                    }
+                )
+            }
+
+            HorizontalDivider(color = AstraTheme.colors.divider)
+
+            ElectricToggleRow(
+                title = "Electric Spark Particles",
+                subtitle = "Canvas spark bursts on set check, habits & PRs",
+                checked = config.sparkParticlesEnabled,
+                enabled = config.masterEnabled,
+                onCheckedChange = { prefs.setSparkParticlesEnabled(it) }
+            )
+
+            ElectricToggleRow(
+                title = "Spring & Glow Animations",
+                subtitle = "Bouncy scale physics and electric outer glow on press",
+                checked = config.glowAndSpringPhysicsEnabled,
+                enabled = config.masterEnabled,
+                onCheckedChange = { prefs.setGlowAndSpringPhysicsEnabled(it) }
+            )
+
+            ElectricToggleRow(
+                title = "PR Trophy Celebrations",
+                subtitle = "Gold spark burst + achievement chime on new Personal Records",
+                checked = config.prCelebrationEffectsEnabled,
+                enabled = config.masterEnabled,
+                onCheckedChange = { prefs.setPrCelebrationEffectsEnabled(it) }
+            )
+
+            HorizontalDivider(color = AstraTheme.colors.divider)
+
+            // Interactive Preview Button with Spark Burst, Haptic Pulse & Achievement Chime
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .electricSparkBurst(
+                        burstKey = testBurstCount,
+                        primaryColor = AstraTheme.colors.prAccent,
+                        secondaryColor = MaterialTheme.colorScheme.primary,
+                        sparkCount = 12
+                    )
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(1.dp, AstraTheme.colors.prAccent.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .electricPress(
+                            enabled = true,
+                            glowColor = MaterialTheme.colorScheme.primary,
+                            playSoundOnClick = false,
+                            triggerHapticOnClick = false,
+                            onClick = {
+                                testBurstCount += 1
+                                if (config.effectivePrCelebrationsEnabled) {
+                                    haptics.prCelebration(view)
+                                    soundEngine.playAchievementChime()
+                                } else {
+                                    haptics.confirm(view)
+                                    soundEngine.playSnap()
+                                }
+                            }
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bolt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Test Electric Feedback",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = {
+                        prefs.resetToDefaults()
+                        soundEngine.playTick()
+                        haptics.tick(view)
+                    }
+                ) {
+                    Text("Reset Electric Defaults")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ElectricToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange
+        )
+    }
 }

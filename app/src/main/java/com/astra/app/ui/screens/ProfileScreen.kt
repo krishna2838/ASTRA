@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -65,14 +66,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.model.AchievementBadge
+import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
+import com.astra.app.ui.components.WorkoutHistoryCard
+import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -89,7 +96,7 @@ private fun parseBadgeProgressFraction(badge: AchievementBadge): Float {
         val target = (parts[2].toFloatOrNull() ?: 1f).coerceAtLeast(1f)
         return (cur / target).coerceIn(0f, 1f)
     }
-    return 0.08f
+    return 0f
 }
 
 /**
@@ -105,6 +112,8 @@ fun ProfileScreen(
     onOpenWeeklyReport: () -> Unit,
     onOpenBadges: () -> Unit,
     onOpenChangelog: () -> Unit,
+    onOpenElectricExperience: () -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onToggleHydrationReminders: (Boolean) -> Unit,
     onToggleWindDownReminders: (Boolean) -> Unit,
@@ -122,6 +131,8 @@ fun ProfileScreen(
     val gamification = state.gamification
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val electricPrefs = remember(context) { ElectricPreferences.getInstance(context) }
+    val electricConfig by electricPrefs.config.collectAsStateWithLifecycle()
 
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
@@ -130,6 +141,10 @@ fun ProfileScreen(
     var showGeminiDialog by remember { mutableStateOf(false) }
     var showUsdaDialog by remember { mutableStateOf(false) }
     var showWipeConfirm by remember { mutableStateOf(false) }
+    var selectedExerciseRecord by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
+    val completedSessions = remember(state.workoutSessions) {
+        state.workoutSessions.filter { it.completedAt != null }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -261,7 +276,8 @@ fun ProfileScreen(
                     } else {
                         "0 kcal"
                     }
-                    val workoutsStr = "${report?.workoutSessionsCount ?: 0}/5"
+                    val workoutCount = report?.workoutSessionsCount ?: 0
+                    val workoutsStr = "$workoutCount"
                     val sleepStr = if (report != null && report.sleepSummary.loggedNightsLast7Days > 0) {
                         val totalMins = (report.sleepSummary.avgHoursLast7Days * 60.0).roundToInt().coerceAtLeast(0)
                         "${totalMins / 60}h ${totalMins % 60}m"
@@ -277,7 +293,7 @@ fun ProfileScreen(
                     )
                     WeeklyStatMiniCard(
                         value = workoutsStr,
-                        label = "workouts",
+                        label = "workouts (7d)",
                         onClick = onOpenWeeklyReport,
                         modifier = Modifier.weight(1f)
                     )
@@ -287,6 +303,68 @@ fun ProfileScreen(
                         onClick = onOpenWeeklyReport,
                         modifier = Modifier.weight(1f)
                     )
+                }
+                val hasWeeklyLogs = (report?.loggedNutritionDays ?: 0) > 0 ||
+                    (report?.workoutSessionsCount ?: 0) > 0 ||
+                    (report?.sleepSummary?.loggedNightsLast7Days ?: 0) > 0
+                if (!hasWeeklyLogs) {
+                    BentoCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 14.dp,
+                        contentPadding = 12.dp,
+                        onClick = onOpenWeeklyReport
+                    ) {
+                        Text(
+                            text = "No activity logged this week yet — log a meal, workout, or night of sleep to populate your 7-day report.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        // Recent Workouts History Feed
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(
+                    title = "Workout History (${completedSessions.size})",
+                    actionLabel = "All workouts ›",
+                    onActionClick = onOpenWorkouts
+                )
+                if (completedSessions.isEmpty()) {
+                    BentoCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 16.dp,
+                        contentPadding = 16.dp,
+                        onClick = onOpenWorkouts
+                    ) {
+                        Text(
+                            text = "No completed workouts yet",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Complete a workout session to display Date, Duration, Total Volume, PR count, and exercise breakdown here.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        completedSessions.take(3).forEach { session ->
+                            WorkoutHistoryCard(
+                                session = session,
+                                sessionSets = state.allSets.filter { it.sessionId == session.id },
+                                allSets = state.allSets,
+                                completedSessions = completedSessions,
+                                catalog = state.exercises,
+                                onDeleteSession = null,
+                                onOpenExerciseRecord = { selectedExerciseRecord = it }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -397,6 +475,18 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = 0.dp
                 ) {
+                    val electricSubtitle = if (electricConfig.masterEnabled) {
+                        "${electricConfig.soundProfile.label} sound · ${electricConfig.hapticIntensity.label} haptics"
+                    } else {
+                        "Off"
+                    }
+                    SettingsListRow(
+                        icon = Icons.Default.Bolt,
+                        label = "Electric Experience",
+                        subtitle = electricSubtitle,
+                        onClick = onOpenElectricExperience
+                    )
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.Palette,
                         label = "Appearance",
@@ -694,18 +784,32 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showWipeConfirm = false },
             title = { Text("Delete All Data?") },
-            text = { Text("This permanently deletes your profile, weight history, food logs, custom recipes, water logs, workouts, habits, tasks, and keys from this device.") },
-            confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    onClick = {
-                        onWipeAllData()
-                        showWipeConfirm = false
-                    }
-                ) { Text("Delete Everything") }
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("This permanently deletes your profile, weight history, food logs, custom recipes, water logs, workouts, habits, tasks, and keys from this device.")
+                    ElectricHoldButton(
+                        label = "Hold to Delete Everything",
+                        onConfirmed = {
+                            onWipeAllData()
+                            showWipeConfirm = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
-            dismissButton = {
+            confirmButton = {
                 TextButton(onClick = { showWipeConfirm = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    selectedExerciseRecord?.let { summary ->
+        ExerciseRecordsSheet(
+            summary = summary,
+            onDismiss = { selectedExerciseRecord = null },
+            exercise = state.exercises.firstOrNull {
+                (summary.exerciseId > 0L && it.id == summary.exerciseId) ||
+                    it.name.equals(summary.exerciseName, ignoreCase = true)
             }
         )
     }

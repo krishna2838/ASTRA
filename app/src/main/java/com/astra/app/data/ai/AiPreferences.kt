@@ -67,6 +67,12 @@ class AiPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_TASK_REMINDER_BANNER_DISMISSED, dismissed).apply()
     }
 
+    fun isMusicPromptDismissed(): Boolean = prefs.getBoolean(KEY_MUSIC_PROMPT_DISMISSED, false)
+
+    fun setMusicPromptDismissed(dismissed: Boolean) {
+        prefs.edit().putBoolean(KEY_MUSIC_PROMPT_DISMISSED, dismissed).apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -80,5 +86,6 @@ class AiPreferences(context: Context) {
         private const val KEY_TASK_SORT_OPTION = "task_sort_option"
         private const val KEY_TASK_SHOW_SUBTASKS = "task_show_subtasks"
         private const val KEY_TASK_REMINDER_BANNER_DISMISSED = "task_reminder_banner_dismissed"
+        private const val KEY_MUSIC_PROMPT_DISMISSED = "music_prompt_dismissed"
     }
 }

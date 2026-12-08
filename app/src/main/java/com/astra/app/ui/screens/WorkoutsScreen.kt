@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -60,6 +61,7 @@ import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.WorkoutHistoryCalculator
 import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AiCoachHeaderPill
@@ -73,6 +75,9 @@ import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.SecondaryActionButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.workoutHistoryFeedItems
+import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.electricPress
 import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.roundToInt
@@ -103,6 +108,9 @@ fun WorkoutsScreen(
     onDeleteSession: (WorkoutSessionEntity) -> Unit,
     onDownloadExerciseDemo: (ExerciseEntity) -> Unit,
     onOpenWorkoutMusic: () -> Unit,
+    musicNotificationAccessGranted: Boolean = true,
+    onConnectMusicAccess: () -> Unit = {},
+    onDismissMusicPrompt: () -> Unit = {},
     onOpenAiCoach: () -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
@@ -135,12 +143,21 @@ fun WorkoutsScreen(
 
         if (detailExercise != null) {
             val liveExercise = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
-            ExerciseDetailDialog(
+            val historySummary = WorkoutHistoryCalculator.buildExerciseRecords(
+                exerciseId = liveExercise.id,
+                exerciseName = liveExercise.name,
+                allSets = state.allSets,
+                sessions = state.workoutSessions
+            ) ?: WorkoutHistoryCalculator.emptySummary(
+                exerciseId = liveExercise.id,
+                exerciseName = liveExercise.name,
+                muscleGroup = liveExercise.muscleGroup
+            )
+            ExerciseRecordsSheet(
+                summary = historySummary,
+                onDismiss = { detailExercise = null },
                 exercise = liveExercise,
-                hasActiveSession = false,
-                onDownloadOffline = { onDownloadExerciseDemo(liveExercise) },
-                onAddToWorkout = {},
-                onDismiss = { detailExercise = null }
+                onDownloadOffline = { onDownloadExerciseDemo(liveExercise) }
             )
         }
         return
@@ -148,7 +165,7 @@ fun WorkoutsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Screen Header with Coach Pill + Music + Profile Avatar
@@ -184,6 +201,50 @@ fun WorkoutsScreen(
                         )
                     }
                     ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
+                }
+            }
+            if (!musicNotificationAccessGranted && state.miniPlayerEnabled && !state.musicPromptDismissed) {
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clickable(onClick = onConnectMusicAccess)
+                            .padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Connect Spotify / YT Music",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        IconButton(
+                            onClick = onDismissMusicPrompt,
+                            modifier = Modifier.size(22.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Dismiss music prompt",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -235,68 +296,39 @@ fun WorkoutsScreen(
             }
         }
 
-        // Two-Column Primary Hub: Create Routine + Explore Library
+        // Two-Column Primary Hub: + Create Routine (Electric Primary) + Explore Library
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SecondaryActionButton(
+                PrimaryActionButton(
                     text = "Create Routine",
                     leadingIcon = Icons.Default.Add,
                     onClick = onOpenNewRoutineEditor,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .electricPress(cornerRadius = 12.dp)
                 )
                 SecondaryActionButton(
                     text = "Library (${state.exercises.size})",
                     leadingIcon = Icons.Default.Search,
                     onClick = { showExercisePicker = true },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .electricPress(cornerRadius = 12.dp)
                 )
             }
         }
 
         // Segmented Selector: Routines | History & Records
         item {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    WorkoutsSubTab.entries.forEach { tab ->
-                        val selected = selectedTab == tab
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 40.dp)
-                                .clickable { selectedTab = tab }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            ElectricSegmentedControl(
+                options = WorkoutsSubTab.entries,
+                selectedOption = selectedTab,
+                optionLabel = { it.label },
+                onSelect = { selectedTab = it }
+            )
         }
 
         if (selectedTab == WorkoutsSubTab.ROUTINES) {
@@ -311,13 +343,19 @@ fun WorkoutsScreen(
                         cornerRadius = 16.dp,
                         contentPadding = 16.dp
                     ) {
-                        Text("No saved routines yet", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Tap \"Create Routine\" above to build an ordered routine with sets and reps.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("No saved routines yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Build an ordered routine with target sets, weights, and rep ranges to track Progressive Overload & PRs.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            PrimaryActionButton(
+                                text = "Create First Routine",
+                                leadingIcon = Icons.Default.Add,
+                                onClick = onOpenNewRoutineEditor
+                            )
+                        }
                     }
                 }
             } else {
@@ -453,9 +491,16 @@ fun WorkoutsScreen(
     }
 
     if (selectedRecordSummary != null) {
+        val sum = selectedRecordSummary!!
+        val matchedCatalog = state.exercises.firstOrNull {
+            (sum.exerciseId > 0L && it.id == sum.exerciseId) ||
+                it.name.equals(sum.exerciseName, ignoreCase = true)
+        }
         ExerciseRecordsSheet(
-            summary = selectedRecordSummary!!,
-            onDismiss = { selectedRecordSummary = null }
+            summary = sum,
+            onDismiss = { selectedRecordSummary = null },
+            exercise = matchedCatalog,
+            onDownloadOffline = matchedCatalog?.let { ex -> { onDownloadExerciseDemo(ex) } }
         )
     }
 
@@ -500,20 +545,20 @@ fun WorkoutsScreen(
         AlertDialog(
             onDismissRequest = { planToDelete = null },
             title = { Text("Delete routine?") },
-            text = { Text("Remove \"${target.name}\" from My Routines?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDeleteWorkoutPlan(target)
-                        planToDelete = null
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Hold below to permanently remove \"${target.name}\" from My Routines.")
+                    ElectricHoldButton(
+                        label = "Hold to Delete Routine",
+                        onConfirmed = {
+                            onDeleteWorkoutPlan(target)
+                            planToDelete = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
-                ) { Text("Delete") }
+                }
             },
-            dismissButton = {
+            confirmButton = {
                 TextButton(onClick = { planToDelete = null }) { Text("Cancel") }
             }
         )
@@ -521,12 +566,21 @@ fun WorkoutsScreen(
 
     if (detailExercise != null) {
         val liveExercise = state.exercises.firstOrNull { it.id == detailExercise!!.id } ?: detailExercise!!
-        ExerciseDetailDialog(
+        val historySummary = WorkoutHistoryCalculator.buildExerciseRecords(
+            exerciseId = liveExercise.id,
+            exerciseName = liveExercise.name,
+            allSets = state.allSets,
+            sessions = state.workoutSessions
+        ) ?: WorkoutHistoryCalculator.emptySummary(
+            exerciseId = liveExercise.id,
+            exerciseName = liveExercise.name,
+            muscleGroup = liveExercise.muscleGroup
+        )
+        ExerciseRecordsSheet(
+            summary = historySummary,
+            onDismiss = { detailExercise = null },
             exercise = liveExercise,
-            hasActiveSession = false,
-            onDownloadOffline = { onDownloadExerciseDemo(liveExercise) },
-            onAddToWorkout = {},
-            onDismiss = { detailExercise = null }
+            onDownloadOffline = { onDownloadExerciseDemo(liveExercise) }
         )
     }
 }

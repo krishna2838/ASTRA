@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,7 +74,10 @@ import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
-import com.astra.app.ui.components.StatRing
+import com.astra.app.ui.electric.ElectricArcGauge
+import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.electricPress
 import com.astra.app.ui.theme.AstraTheme
 import java.text.NumberFormat
 import java.time.Instant
@@ -95,6 +99,7 @@ fun DashboardScreen(
     onToggleTask: (TaskEntity) -> Unit,
     onNavigateToNutrition: () -> Unit,
     onNavigateToWorkouts: () -> Unit,
+    onCreateRoutine: () -> Unit = onNavigateToWorkouts,
     onOpenWorkoutMusic: () -> Unit,
     onNavigateToWellness: () -> Unit,
     onNavigateToPlan: () -> Unit,
@@ -112,7 +117,26 @@ fun DashboardScreen(
     val isToday = state.selectedEpochDay == LocalDate.now().toEpochDay()
     val firstName = profile.name.trim().split(Regex("\\s+")).firstOrNull().orEmpty().ifEmpty { "there" }
     val dateFmt = remember { DateTimeFormatter.ofPattern("EEE, d MMM") }
-    val dayNumber = max(1, state.rawWeights.size.coerceAtLeast(1))
+    val loggedDaysCount = remember(
+        state.allFoodLogs,
+        state.workoutSessions,
+        state.sleepLogs,
+        state.moodLogs,
+        state.waterLogs
+    ) {
+        buildSet {
+            state.allFoodLogs.forEach { add(it.dateEpochDay) }
+            state.workoutSessions.filter { it.completedAt != null }.forEach { add(it.dateEpochDay) }
+            state.sleepLogs.forEach { add(it.dateEpochDay) }
+            state.moodLogs.forEach { add(it.dateEpochDay) }
+            state.waterLogs.forEach { add(it.dateEpochDay) }
+        }.size
+    }
+    val dayStatusLabel = if (loggedDaysCount > 0) {
+        "$loggedDaysCount logged day${if (loggedDaysCount == 1) "" else "s"}"
+    } else {
+        "Blank slate"
+    }
 
     val numberFmt = remember { NumberFormat.getIntegerInstance() }
     val remainingCals = (targets.calorieTarget - state.totalCalories).coerceAtLeast(0)
@@ -141,9 +165,19 @@ fun DashboardScreen(
         state.workoutPlans.firstOrNull()
     }
 
-    val aiNudgeText = remember(state.totalCalories, state.totalProteinG, targets.proteinTargetG, state.foodCatalog, state.sleepSummary.sleepDebtHours) {
+    val aiNudgeText = remember(
+        state.foodLogs,
+        state.totalCalories,
+        state.totalProteinG,
+        targets.proteinTargetG,
+        state.foodCatalog,
+        state.sleepSummary.loggedNightsLast7Days,
+        state.sleepSummary.sleepDebtHours
+    ) {
         val proteinLeft = targets.proteinTargetG - state.totalProteinG
-        if (proteinLeft >= 25.0) {
+        if (state.foodLogs.isEmpty() && state.totalCalories == 0) {
+            "Ready for today — log your first meal or ask ASTRA Coach"
+        } else if (proteinLeft >= 25.0) {
             val pick = SmartCoachEngine.suggestSmartMeals(
                 remainingCalories = remainingCals,
                 remainingProteinG = proteinLeft,
@@ -154,7 +188,7 @@ fun DashboardScreen(
             } else {
                 "${proteinLeft.roundToInt()}g protein left today — ask ASTRA Coach"
             }
-        } else if (state.sleepSummary.sleepDebtHours >= 3.0) {
+        } else if (state.sleepSummary.loggedNightsLast7Days > 0 && state.sleepSummary.sleepDebtHours >= 3.0) {
             "Sleep debt at ${state.sleepSummary.sleepDebtHours}h — wind down early tonight"
         } else {
             "On track today — ask ASTRA Coach for meal or workout ideas"
@@ -181,7 +215,7 @@ fun DashboardScreen(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "${selectedDate.format(dateFmt)} · Day $dayNumber",
+                            text = "${selectedDate.format(dateFmt)} · $dayStatusLabel",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -283,13 +317,20 @@ fun DashboardScreen(
                             PillChip(text = "C ${remCarbs}g")
                             PillChip(text = "F ${remFat}g")
                         }
+                        if (state.foodLogs.isEmpty()) {
+                            Text(
+                                text = "0 kcal logged yet — tap to log a meal",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
-                    StatRing(
+                    ElectricArcGauge(
                         progress = calProgress,
                         centerText = "$calPercent%",
-                        ringColor = MaterialTheme.colorScheme.primary,
-                        ringSize = 86.dp,
+                        arcColor = MaterialTheme.colorScheme.primary,
+                        gaugeSize = 86.dp,
                         strokeWidth = 9.dp
                     )
                 }
@@ -373,13 +414,17 @@ fun DashboardScreen(
                 }
 
                 // Workout BentoCard
+                val completedWorkoutsCount = remember(state.workoutSessions) {
+                    state.workoutSessions.count { it.completedAt != null }
+                }
                 val workoutTitle = state.activeSession?.title
                     ?: plannedWorkout?.name?.substringBefore(" (")
-                    ?: "Workout"
+                    ?: if (completedWorkoutsCount > 0) "No routines yet" else "No workouts logged yet"
                 val workoutSub = when {
                     state.activeSession != null -> "${state.activeSessionSets.size} sets logged"
                     plannedWorkout != null -> plannedWorkout.subtitle.substringBefore(" •")
-                    else -> "Tap to log sets"
+                    completedWorkoutsCount > 0 -> "$completedWorkoutsCount workout${if (completedWorkoutsCount == 1) "" else "s"} logged"
+                    else -> "Create your first routine"
                 }
 
                 BentoCard(
@@ -388,7 +433,7 @@ fun DashboardScreen(
                         .fillMaxHeight(),
                     cornerRadius = 22.dp,
                     contentPadding = 16.dp,
-                    onClick = onNavigateToWorkouts
+                    onClick = if (state.activeSession != null || plannedWorkout != null) onNavigateToWorkouts else onCreateRoutine
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
@@ -429,8 +474,12 @@ fun DashboardScreen(
                         }
                         Spacer(Modifier.height(12.dp))
                         PrimaryActionButton(
-                            text = if (state.activeSession != null) "Resume" else "Start",
-                            onClick = onNavigateToWorkouts,
+                            text = when {
+                                state.activeSession != null -> "Resume"
+                                plannedWorkout != null -> "Start"
+                                else -> "Create Routine"
+                            },
+                            onClick = if (state.activeSession != null || plannedWorkout != null) onNavigateToWorkouts else onCreateRoutine,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -448,21 +497,23 @@ fun DashboardScreen(
             ) {
                 // Sleep BentoCard
                 val daySleep = state.sleepForSelectedDay
-                val sleepMain = if (daySleep != null) {
-                    val hrs = daySleep.durationHours.toInt()
-                    val mins = ((daySleep.durationHours - hrs) * 60).roundToInt()
-                    if (mins > 0) "${hrs}h ${mins}m" else "${hrs}h"
-                } else {
-                    "Log sleep"
+                val sleepMain = when {
+                    daySleep != null -> {
+                        val hrs = daySleep.durationHours.toInt()
+                        val mins = ((daySleep.durationHours - hrs) * 60).roundToInt()
+                        if (mins > 0) "${hrs}h ${mins}m" else "${hrs}h"
+                    }
+                    state.sleepSummary.loggedNightsLast7Days > 0 -> "Log sleep"
+                    else -> "No sleep logged"
                 }
-                val sleepSub = if (daySleep != null) {
-                    when {
+                val sleepSub = when {
+                    daySleep != null -> when {
                         daySleep.qualityRating >= 4 -> "Good quality"
                         daySleep.qualityRating == 3 -> "Fair quality"
                         else -> "Light / Restless"
                     }
-                } else {
-                    "7d debt ${state.sleepSummary.sleepDebtHours}h"
+                    state.sleepSummary.loggedNightsLast7Days > 0 -> "7d debt ${state.sleepSummary.sleepDebtHours}h"
+                    else -> "Tap to log night"
                 }
 
                 BentoCard(
@@ -585,105 +636,120 @@ fun DashboardScreen(
             }
         }
 
-        // Compact Habits & Top Tasks below the fold
-        if (state.habitStats.isNotEmpty() || topTasks.isNotEmpty()) {
-            item {
-                BentoCard(
+        // Compact Habits & Top Tasks below the fold (shows clean empty-state prompts when 0 items)
+        item {
+            BentoCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 22.dp,
+                contentPadding = 16.dp
+            ) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 22.dp,
-                    contentPadding = 16.dp
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (state.habitStats.isNotEmpty()) {
+                    Text(
+                        text = if (state.habitStats.isNotEmpty()) {
+                            "Today's habits (${state.habitStats.count { it.completedToday }}/${state.habitStats.size})"
+                        } else {
+                            "Today's habits"
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = if (state.habitStats.isNotEmpty()) "Manage ›" else "+ Add habit ›",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clickable(onClick = onNavigateToWellness)
+                            .padding(horizontal = 4.dp, vertical = 10.dp)
+                    )
+                }
+                if (state.habitStats.isEmpty()) {
+                    Text(
+                        text = "No habits yet — add your first daily habit to build a streak.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    state.habitStats.take(3).forEach { hs ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 44.dp)
+                                .clickable { onToggleHabit(hs.habit.id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = "Today's habits (${state.habitStats.count { it.completedToday }}/${state.habitStats.size})",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "Manage ›",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .clickable(onClick = onNavigateToWellness)
-                                    .padding(horizontal = 4.dp, vertical = 10.dp)
-                            )
-                        }
-                        state.habitStats.take(3).forEach { hs ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .clickable { onToggleHabit(hs.habit.id) },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Icon(
-                                        imageVector = if (hs.completedToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = "Toggle ${hs.habit.title}",
-                                        tint = if (hs.completedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(hs.habit.title, style = MaterialTheme.typography.bodyMedium)
-                                }
-                                Text(
-                                    text = "${hs.forgivingStreakDays}d",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                ElectricCheckButton(
+                                    checked = hs.completedToday,
+                                    onCheckedChange = { onToggleHabit(hs.habit.id) },
+                                    contentDescription = "Toggle ${hs.habit.title}",
+                                    isCircle = true,
+                                    buttonSize = 24.dp,
+                                    useSnapSound = true
                                 )
+                                Spacer(Modifier.width(6.dp))
+                                Text(hs.habit.title, style = MaterialTheme.typography.bodyMedium)
                             }
+                            Text(
+                                text = "${hs.forgivingStreakDays}d",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
+                }
 
-                    if (topTasks.isNotEmpty()) {
-                        if (state.habitStats.isNotEmpty()) {
-                            Spacer(Modifier.height(6.dp))
-                            HorizontalDivider(color = AstraTheme.colors.divider)
-                            Spacer(Modifier.height(6.dp))
-                        }
+                Spacer(Modifier.height(6.dp))
+                HorizontalDivider(color = AstraTheme.colors.divider)
+                Spacer(Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Top tasks", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (topTasks.isNotEmpty()) "Plan ›" else "+ Add task ›",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clickable(onClick = onNavigateToPlan)
+                            .padding(horizontal = 4.dp, vertical = 10.dp)
+                    )
+                }
+                if (topTasks.isEmpty()) {
+                    Text(
+                        text = "No pending tasks — capture your top priorities in Plan.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    topTasks.forEach { task ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 44.dp)
+                                .clickable { onToggleTask(task) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Top tasks", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Plan ›",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .clickable(onClick = onNavigateToPlan)
-                                    .padding(horizontal = 4.dp, vertical = 10.dp)
-                            )
-                        }
-                        topTasks.forEach { task ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .clickable { onToggleTask(task) },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Icon(
-                                        imageVector = Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = "Complete ${task.title}",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(task.title, style = MaterialTheme.typography.bodyMedium)
-                                }
-                                PillChip(text = task.priority.label)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Icon(
+                                    imageVector = Icons.Default.RadioButtonUnchecked,
+                                    contentDescription = "Complete ${task.title}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(task.title, style = MaterialTheme.typography.bodyMedium)
                             }
+                            PillChip(text = task.priority.label)
                         }
                     }
                 }
@@ -691,9 +757,10 @@ fun DashboardScreen(
         }
     }
 
-    // Full Hydration Modal (quick-add +500 / +750 / Custom + Water Log list with Delete)
+    // Full Hydration Modal (quick-add +500 / +750 / Stepper + Custom + Water Log list with Delete)
     if (showWaterSheetDialog) {
         val timeFmt = remember { DateTimeFormatter.ofPattern("h:mm a") }
+        var stepMl by remember { mutableIntStateOf(250) }
         AlertDialog(
             onDismissRequest = { showWaterSheetDialog = false },
             title = { Text("Hydration (${state.totalWaterMl} / ${targets.waterTargetMl} ml)") },
@@ -704,6 +771,22 @@ fun DashboardScreen(
                         WaterQuickTile("+250", { onQuickAddWater(250, "Glass") }, Modifier.weight(1f))
                         WaterQuickTile("+500", { onQuickAddWater(500, "Bottle") }, Modifier.weight(1f))
                         WaterQuickTile("+750", { onQuickAddWater(750, "Flask") }, Modifier.weight(1f))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ElectricStepper(
+                            valueLabel = "$stepMl ml",
+                            canDecrement = stepMl > 50,
+                            onDecrement = { stepMl = (stepMl - 50).coerceAtLeast(50) },
+                            onIncrement = { stepMl = (stepMl + 50).coerceAtMost(2000) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(onClick = { onQuickAddWater(stepMl, "Custom Step") }) {
+                            Text("Add")
+                        }
                     }
                     OutlinedButton(
                         onClick = {
@@ -772,7 +855,7 @@ private fun WaterQuickTile(
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
-            .clickable(onClick = onClick),
+            .electricPress(cornerRadius = 10.dp, onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)

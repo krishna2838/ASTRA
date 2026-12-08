@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,58 +46,12 @@ fun NowPlayingMiniBar(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
-    onGrantAccess: () -> Unit,
+    onGrantAccess: () -> Unit = {},
     onOpenMusicSheet: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    if (!nowPlaying.hasPermission) {
-        Surface(
-            tonalElevation = 0.dp,
-            color = AstraTheme.colors.navBarBackground,
-            modifier = modifier.fillMaxWidth()
-        ) {
-            Column {
-                HorizontalDivider(color = AstraTheme.colors.divider, thickness = 0.5.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .then(
-                                if (onOpenMusicSheet != null) Modifier.clickable(onClick = onOpenMusicSheet)
-                                else Modifier
-                            )
-                    ) {
-                        Icon(
-                            Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Connect Spotify / YT Music mini-player",
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    TextButton(onClick = onGrantAccess) {
-                        Text("Enable")
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    if (!nowPlaying.hasActiveSession) return
+    // Unpermitted prompts live as a compact dismissible chip in WorkoutsScreen's header.
+    if (!nowPlaying.hasPermission || !nowPlaying.hasActiveSession) return
 
     Surface(
         tonalElevation = 0.dp,

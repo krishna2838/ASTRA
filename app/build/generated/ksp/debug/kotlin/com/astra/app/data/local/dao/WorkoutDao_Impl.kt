@@ -2300,6 +2300,18 @@ public class WorkoutDao_Impl(
     }
   }
 
+  public override suspend fun clearWorkoutPlans() {
+    val _sql: String = "DELETE FROM workout_plans"
+    return performSuspending(__db, false, true) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        _stmt.step()
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override suspend fun deleteRoutineExercisesForPlan(planId: Long) {
     val _sql: String = "DELETE FROM routine_exercise WHERE planId = ?"
     return performSuspending(__db, false, true) { _connection ->

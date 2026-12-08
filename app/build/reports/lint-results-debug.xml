@@ -15,7 +15,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="943"
+            line="949"
             column="42"/>
     </issue>
 
@@ -33,7 +33,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="960"
+            line="966"
             column="57"/>
     </issue>
 
@@ -51,7 +51,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="1819"
+            line="1826"
             column="49"/>
     </issue>
 
@@ -69,7 +69,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="308"
+            line="349"
             column="30"/>
     </issue>
 
@@ -87,7 +87,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="309"
+            line="350"
             column="31"/>
     </issue>
 
@@ -105,8 +105,26 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1219"
+            line="1267"
             column="9"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        severity="Warning"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        category="Correctness"
+        priority="6"
+        summary="Implied default locale in case conversion"
+        explanation="Calling `String#toLowerCase()` or `#toUpperCase()` **without specifying an explicit locale** is a common source of bugs. The reason for that is that those methods will use the current locale on the user&apos;s device, and even though the code appears to work correctly when you are developing the app, it will fail in some locales. For example, in the Turkish locale, the uppercase replacement for `i` is **not** `I`.&#xA;&#xA;If you want the methods to just perform ASCII replacement, for example to convert an enum name, call `String#toUpperCase(Locale.ROOT)` instead. If you really want to use the current locale, call `String#toUpperCase(Locale.getDefault())` instead."
+        url="https://developer.android.com/reference/java/util/Locale.html#default_locale"
+        urls="https://developer.android.com/reference/java/util/Locale.html#default_locale"
+        errorLine1="                    valueLabel = &quot;${String.format(&quot;%.2f&quot;, newServings)}x&quot;,"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
+            line="522"
+            column="37"/>
     </issue>
 
     <issue
@@ -762,6 +780,22 @@
         errorLine1="    modifier: Modifier = Modifier"
         errorLine2="    ~~~~~~~~">
         <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
+            line="108"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        severity="Warning"
+        message="Modifier parameter should be the first optional parameter"
+        category="Correctness"
+        priority="3"
+        summary="Guidelines for Modifier parameters in a Composable function"
+        explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#xA;- Be named `modifier`&#xA;- Have a type of `Modifier`&#xA;- Either have no default value, or have a default value of `Modifier`&#xA;- If optional, be the first optional parameter in the parameter list"
+        errorLine1="    modifier: Modifier = Modifier"
+        errorLine2="    ~~~~~~~~">
+        <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt"
             line="44"
             column="5"/>
@@ -779,7 +813,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt"
-            line="797"
+            line="865"
             column="5"/>
     </issue>
 
@@ -811,7 +845,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt"
-            line="52"
+            line="51"
             column="5"/>
     </issue>
 
@@ -827,7 +861,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt"
-            line="191"
+            line="193"
             column="5"/>
     </issue>
 
@@ -859,7 +893,23 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt"
-            line="179"
+            line="180"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        severity="Warning"
+        message="Modifier parameter should be the first optional parameter"
+        category="Correctness"
+        priority="3"
+        summary="Guidelines for Modifier parameters in a Composable function"
+        explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#xA;- Be named `modifier`&#xA;- Have a type of `Modifier`&#xA;- Either have no default value, or have a default value of `Modifier`&#xA;- If optional, be the first optional parameter in the parameter list"
+        errorLine1="    modifier: Modifier = Modifier"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/ProfileScreen.kt"
+            line="126"
             column="5"/>
     </issue>
 
@@ -877,6 +927,38 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
             line="112"
             column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        severity="Warning"
+        message="Modifier parameter should be the first optional parameter"
+        category="Correctness"
+        priority="3"
+        summary="Guidelines for Modifier parameters in a Composable function"
+        explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#xA;- Be named `modifier`&#xA;- Have a type of `Modifier`&#xA;- Either have no default value, or have a default value of `Modifier`&#xA;- If optional, be the first optional parameter in the parameter list"
+        errorLine1="    modifier: Modifier = Modifier"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt"
+            line="116"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        severity="Warning"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        category="Performance"
+        priority="6"
+        summary="Obsolete SDK_INT Version Check"
+        explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder."
+        errorLine1="        if (hasVibrator &amp;&amp; vib != null &amp;&amp; Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt"
+            line="57"
+            column="43"/>
     </issue>
 
     <issue
@@ -903,11 +985,27 @@
         priority="3"
         summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
         explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var lastBurstKey by remember { mutableStateOf(burstKey) }"
+        errorLine2="                                   ~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
+            line="142"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Hint"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
         errorLine1="    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }"
         errorLine2="                                                        ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="147"
+            line="158"
             column="57"/>
     </issue>
 
@@ -923,7 +1021,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
-            line="1358"
+            line="1368"
             column="36"/>
     </issue>
 
@@ -939,7 +1037,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
-            line="2121"
+            line="2155"
             column="35"/>
     </issue>
 
@@ -955,7 +1053,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
-            line="2314"
+            line="2348"
             column="35"/>
     </issue>
 
@@ -971,7 +1069,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
-            line="571"
+            line="587"
             column="35"/>
     </issue>
 
@@ -1021,6 +1119,22 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/res/drawable/widget_chip_bg.xml"
             line="2"
             column="1"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        severity="Warning"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        category="Performance"
+        priority="3"
+        summary="Modifier.offset{ } is preferred over Modifier.offset() for `State` backed arguments."
+        explanation="`Modifier.offset()` is recommended to be used with static arguments only to avoid unnecessary recompositions. `Modifier.offset{ }` is preferred in the cases where the arguments are backed by a `State`."
+        errorLine1="                .offset(x = animatedOffset)"
+        errorLine2="                 ~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt"
+            line="138"
+            column="18"/>
     </issue>
 
     <issue
@@ -1325,12 +1439,44 @@
         priority="6"
         summary="Use KTX extension function"
         explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
+        errorLine1="        prefs.edit().putBoolean(KEY_MUSIC_PROMPT_DISMISSED, dismissed).apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt"
+            line="73"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        severity="Warning"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        category="Productivity"
+        priority="6"
+        summary="Use KTX extension function"
+        explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
         errorLine1="        prefs.edit().clear().apply()"
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt"
-            line="71"
+            line="77"
             column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        severity="Warning"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        category="Productivity"
+        priority="6"
+        summary="Use KTX extension function"
+        explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
+        errorLine1="            context.applicationContext"
+        errorLine2="            ^">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/repository/AstraRepository.kt"
+            line="2454"
+            column="13"/>
     </issue>
 
     <issue
@@ -1345,8 +1491,24 @@
         errorLine2="        ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="911"
+            line="917"
             column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        severity="Warning"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        category="Productivity"
+        priority="6"
+        summary="Use KTX extension function"
+        explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
+        errorLine1="            prefs.edit()"
+        errorLine2="            ~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
+            line="155"
+            column="13"/>
     </issue>
 
     <issue
@@ -1357,7 +1519,7 @@
         priority="6"
         summary="Use KTX extension function"
         explanation="The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
-        errorLine1="            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())"
+        errorLine1="            ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt"
@@ -1377,7 +1539,7 @@
         errorLine2="        ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt"
-            line="237"
+            line="238"
             column="9"/>
     </issue>
 

@@ -41,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
@@ -50,10 +51,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -83,6 +80,9 @@ import com.astra.app.data.model.BreathingPattern
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricSlider
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -131,16 +131,12 @@ fun WellnessScreen(
                 )
             }
             Spacer(Modifier.height(10.dp))
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                WellnessSection.entries.forEachIndexed { index, item ->
-                    SegmentedButton(
-                        selected = section == item,
-                        onClick = { section = item },
-                        shape = SegmentedButtonDefaults.itemShape(index, WellnessSection.entries.size),
-                        label = { Text(item.label) }
-                    )
-                }
-            }
+            ElectricSegmentedControl(
+                options = WellnessSection.entries,
+                selectedOption = section,
+                optionLabel = { it.label },
+                onSelect = { section = it }
+            )
         }
 
         when (section) {
@@ -284,12 +280,12 @@ private fun MindTabContent(
                                     )
                                 }
                             }
-                            Slider(
+                            ElectricSlider(
                                 value = stressLevel.toFloat(),
-                                onValueChange = { stressLevel = it.roundToInt() },
+                                onValueChange = { stressLevel = it.roundToInt().coerceIn(1, 5) },
                                 valueRange = 1f..5f,
-                                steps = 3,
-                                modifier = Modifier.fillMaxWidth()
+                                tickSteps = 4,
+                                accessibilityLabel = "Stress Level"
                             )
                         }
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -316,12 +312,12 @@ private fun MindTabContent(
                                     )
                                 }
                             }
-                            Slider(
+                            ElectricSlider(
                                 value = energyLevel.toFloat(),
-                                onValueChange = { energyLevel = it.roundToInt() },
+                                onValueChange = { energyLevel = it.roundToInt().coerceIn(1, 5) },
                                 valueRange = 1f..5f,
-                                steps = 3,
-                                modifier = Modifier.fillMaxWidth()
+                                tickSteps = 4,
+                                accessibilityLabel = "Energy Level"
                             )
                         }
                     }
@@ -485,10 +481,34 @@ private fun MindTabContent(
         }
 
         // Recent Mood Logs
-        if (state.moodLogs.isNotEmpty()) {
+        item {
+            Text("Recent Mood Check-Ins (${state.moodLogs.size})", style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.moodLogs.isEmpty()) {
             item {
-                Text("Recent Mood Check-Ins", style = MaterialTheme.typography.titleMedium)
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("No mood check-ins logged yet", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Save today's check-in to start building your mood, stress, and energy history.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        PrimaryActionButton(
+                            text = "Log Check-In Now",
+                            onClick = {
+                                onLogMood(selectedMood, stressLevel, energyLevel, moodNote)
+                                moodNote = ""
+                            }
+                        )
+                    }
+                }
             }
+        } else {
             items(state.moodLogs.take(7), key = { it.id }) { log ->
                 val dateStr = LocalDate.ofEpochDay(log.dateEpochDay)
                     .format(DateTimeFormatter.ofPattern("EEE, d MMM"))
@@ -620,8 +640,12 @@ private fun SleepTabContent(
                         )
                         SleepStatTile(
                             label = "Sleep Debt (7d)",
-                            value = "${summary.sleepDebtHours}h",
-                            sub = if (summary.sleepDebtHours > 3.0) "Owed vs target" else "Well recovered",
+                            value = if (summary.loggedNightsLast7Days > 0) "${summary.sleepDebtHours}h" else "--",
+                            sub = when {
+                                summary.loggedNightsLast7Days == 0 -> "No nights logged"
+                                summary.sleepDebtHours > 3.0 -> "Owed vs target"
+                                else -> "Well recovered"
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         SleepStatTile(
@@ -675,11 +699,25 @@ private fun SleepTabContent(
 
         if (state.sleepLogs.isEmpty()) {
             item {
-                Text(
-                    text = "No sleep logs yet. Log last night's sleep to track your sleep debt and mood correlations.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("No sleep logs yet", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Log last night's sleep to track your sleep debt and mood correlations.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        PrimaryActionButton(
+                            text = "Log Sleep",
+                            leadingIcon = Icons.Default.Add,
+                            onClick = { showLogSleepDialog = true }
+                        )
+                    }
+                }
             }
         } else {
             items(state.sleepLogs.take(14), key = { it.id }) { log ->
@@ -791,71 +829,125 @@ private fun HabitsTabContent(
             }
         }
 
-        items(filtered, key = { it.habit.id }) { stats ->
-            BentoCard(
-                cornerRadius = 18.dp,
-                contentPadding = 14.dp,
-                onClick = { onToggleHabit(stats.habit.id) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+        if (state.habitStats.isEmpty()) {
+            item {
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (stats.completedToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                            contentDescription = "Toggle habit",
-                            tint = if (stats.completedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(28.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("No daily habits yet", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Create your first daily habit with an optional habit-stack anchor to start building a forgiving streak.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = stats.habit.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                        PrimaryActionButton(
+                            text = "Create First Habit",
+                            leadingIcon = Icons.Default.Add,
+                            onClick = { showAddHabitDialog = true }
+                        )
+                    }
+                }
+            }
+        } else if (filtered.isEmpty()) {
+            item {
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "No ${filterRoutine?.label?.lowercase().orEmpty()} habits",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Add a habit for this window or view all habits.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { filterRoutine = null }) { Text("Show All") }
+                            PrimaryActionButton(
+                                text = "Add Habit",
+                                leadingIcon = Icons.Default.Add,
+                                onClick = { showAddHabitDialog = true }
                             )
-                            val stackText = if (stats.habit.stackAnchor.isNotBlank()) {
-                                "${stats.habit.routineTime.label} • Stack: ${stats.habit.stackAnchor}"
-                            } else {
-                                stats.habit.routineTime.label
-                            }
-                            Text(
-                                text = stackText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.LocalFireDepartment,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "${stats.forgivingStreakDays}d streak • ${stats.resiliencePercent}% resilience",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            if (stats.missedYesterdayPreserved) {
-                                Text(
-                                    text = "1 miss forgiven — complete today to keep your streak!",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.tertiary
-                                )
-                            }
                         }
                     }
-                    IconButton(onClick = { onDeleteHabit(stats.habit) }) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete habit")
+                }
+            }
+        } else {
+            items(filtered, key = { it.habit.id }) { stats ->
+                BentoCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = 14.dp,
+                    onClick = { onToggleHabit(stats.habit.id) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ElectricCheckButton(
+                                checked = stats.completedToday,
+                                onCheckedChange = { onToggleHabit(stats.habit.id) },
+                                contentDescription = "Toggle habit",
+                                isCircle = true,
+                                buttonSize = 28.dp,
+                                useSnapSound = true
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = stats.habit.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                val stackText = if (stats.habit.stackAnchor.isNotBlank()) {
+                                    "${stats.habit.routineTime.label} • Stack: ${stats.habit.stackAnchor}"
+                                } else {
+                                    stats.habit.routineTime.label
+                                }
+                                Text(
+                                    text = stackText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = "${stats.forgivingStreakDays}d streak • ${stats.resiliencePercent}% resilience",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (stats.missedYesterdayPreserved) {
+                                    Text(
+                                        text = "1 miss forgiven — complete today to keep your streak!",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(onClick = { onDeleteHabit(stats.habit) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete habit")
+                        }
                     }
                 }
             }
@@ -1146,11 +1238,12 @@ private fun LogSleepDialog(
                     )
                 }
                 Text("Sleep Quality: $quality / 5", style = MaterialTheme.typography.labelLarge)
-                Slider(
+                ElectricSlider(
                     value = quality.toFloat(),
-                    onValueChange = { quality = it.roundToInt() },
+                    onValueChange = { quality = it.roundToInt().coerceIn(1, 5) },
                     valueRange = 1f..5f,
-                    steps = 3
+                    tickSteps = 4,
+                    accessibilityLabel = "Sleep Quality"
                 )
                 Text("Contributing Factors", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

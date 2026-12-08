@@ -1,21 +1,36 @@
-12-05 02:08:47.179  9922  9939 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
-12-05 02:08:47.412   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
-12-05 02:08:47.459  1287  9826 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
-12-05 02:08:47.459  1287  9826 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
-12-05 02:08:47.459  1287  9826 W ComponentChangedIO: No package name in intent data or package is not a bank app [CONTEXT service_id=469 ]
-12-05 02:08:47.565  9922  9927 W com.astra.app: userfaultfd: MOVE ioctl seems unsupported: Connection timed out
-12-05 02:08:47.656  9922  9938 D WM-SystemJobScheduler: Scheduling work ID 762c78d2-d95f-4800-9d9f-26031e96eee1Job ID 0
-12-05 02:08:47.677  9922  9938 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-05 02:08:47.695  9922  9945 D WM-Processor: Processor cancelling 762c78d2-d95f-4800-9d9f-26031e96eee1
-12-05 02:08:47.695  9922  9945 D WM-Processor: WorkerWrapper could not be found for 762c78d2-d95f-4800-9d9f-26031e96eee1
-12-05 02:08:47.700  9922  9945 D WM-GreedyScheduler: Cancelling work ID 762c78d2-d95f-4800-9d9f-26031e96eee1
-12-05 02:08:47.706  9922  9945 D WM-SystemJobScheduler: Scheduling work ID 6d0e5648-fc81-42a8-8ba8-6824304b6a0fJob ID 1
-12-05 02:08:47.711  9922  9945 D WM-Processor: Processor cancelling 6d0e5648-fc81-42a8-8ba8-6824304b6a0f
-12-05 02:08:47.712  9922  9945 D WM-Processor: WorkerWrapper could not be found for 6d0e5648-fc81-42a8-8ba8-6824304b6a0f
-12-05 02:08:47.717  9922  9945 D WM-GreedyScheduler: Cancelling work ID 6d0e5648-fc81-42a8-8ba8-6824304b6a0f
-12-05 02:08:47.730  9922  9945 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-05 02:08:47.742  9922  9944 D WM-SystemJobScheduler: Scheduling work ID 427bdbba-1376-4b5c-8489-057b1ff978c9Job ID 2
-12-05 02:08:47.755  9922  9938 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-05 02:08:47.769  9922  9945 D WM-Processor: Processor cancelling 427bdbba-1376-4b5c-8489-057b1ff978c9
-12-05 02:08:47.770  9922  9945 D WM-Processor: WorkerWrapper could not be found for 427bdbba-1376-4b5c-8489-057b1ff978c9
-12-05 02:08:47.772  9922  9939 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-08 09:08:50.758 15536 15551 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-08 09:08:50.834   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 09:08:50.834   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 09:08:50.955 15536 15541 W com.astra.app: Suspending all threads took: 14.055ms
+12-08 09:08:50.959   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 09:08:50.959   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 09:08:50.967   982  1804 I HWUI    : Davey! duration=841ms; Flags=0, FrameTimelineVsyncId=257519, IntendedVsync=5852602416891, Vsync=5853202416831, InputEventId=0, HandleInputStart=5853216414122, AnimationStart=5853216415247, PerformTraversalsStart=5853217159455, DrawStart=5853217184830, FrameDeadline=5853535750129, FrameStartTime=5853212749122, FrameInterval=16666665, WorkloadTarget=16666666, SyncQueued=5853217251497, SyncStart=5853568417706, IssueDrawCommandsStart=5853568586497, SwapBuffers=5853570054539, FrameCompleted=5853795183247, DequeueBufferDuration=4125, QueueBufferDuration=191250, GpuCompleted=5853795183247, SwapBuffersCompleted=5853642681747, DisplayPresentTime=0, CommandSubmissionCompleted=5853570054539,
+12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:JANK_APPLICATION, 257475, 557359126, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 257490, 966059521, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 09:08:50.996   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 257490, 966059521, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 257519, 1192766356, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 09:08:50.996   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 257519, 1192766356, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 09:08:51.021   509 13251 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 3501184
+12-08 09:08:51.023   509 13251 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+12-08 09:08:51.073   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 09:08:51.073   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 09:08:51.073   509 15709 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+12-08 09:08:51.074   509 13251 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: stopping PCM stream
+12-08 09:08:51.153 15536 15550 D WM-SystemJobScheduler: Scheduling work ID 145b59ea-544b-4ca9-83f6-3fb47e4affc8Job ID 0
+12-08 09:08:51.183 15536 15550 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-08 09:08:51.191 15536 15562 D WM-Processor: Processor cancelling 145b59ea-544b-4ca9-83f6-3fb47e4affc8
+12-08 09:08:51.191 15536 15562 D WM-Processor: WorkerWrapper could not be found for 145b59ea-544b-4ca9-83f6-3fb47e4affc8
+12-08 09:08:51.197 15536 15562 D WM-GreedyScheduler: Cancelling work ID 145b59ea-544b-4ca9-83f6-3fb47e4affc8
+12-08 09:08:51.207 15536 15562 D WM-SystemJobScheduler: Scheduling work ID 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8Job ID 1
+12-08 09:08:51.210 15536 15562 D WM-Processor: Processor cancelling 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
+12-08 09:08:51.210 15536 15562 D WM-Processor: WorkerWrapper could not be found for 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
+12-08 09:08:51.212 15536 15562 D WM-GreedyScheduler: Cancelling work ID 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
+12-08 09:08:51.230 15536 15562 D WM-SystemJobScheduler: Scheduling work ID d6f902d3-b299-4b45-8771-a4ac01496c18Job ID 2
+12-08 09:08:51.236 15536 15562 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-08 09:08:51.238 15536 15563 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-08 09:08:51.252 15536 15562 D WM-Processor: Processor cancelling d6f902d3-b299-4b45-8771-a4ac01496c18
+12-08 09:08:51.252 15536 15562 D WM-Processor: WorkerWrapper could not be found for d6f902d3-b299-4b45-8771-a4ac01496c18
+12-08 09:08:51.255 15536 15551 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)

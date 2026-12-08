@@ -310,11 +310,6 @@ object SmartCoachEngine {
     fun buildCoachContext(state: AstraUiState): String {
         val p = state.profile
         val t = state.targets
-        val remCal = (t?.calorieTarget ?: 2000) - state.totalCalories
-        val remProt = ((t?.proteinTargetG ?: 120) - state.totalProteinG).roundToInt()
-        val remCarbs = ((t?.carbsTargetG ?: 220) - state.totalCarbsG).roundToInt()
-        val remFat = ((t?.fatTargetG ?: 65) - state.totalFatG).roundToInt()
-        val remWater = (t?.waterTargetMl ?: 2500) - state.totalWaterMl
 
         val recentSessions = state.workoutSessions.filter { it.completedAt != null }.take(5)
         val recentSessionIds = recentSessions.map { it.id }.toSet()
@@ -330,27 +325,59 @@ object SmartCoachEngine {
         val week = state.weeklyReport
 
         return buildString {
-            appendLine("User: ${p?.name ?: "Athlete"}, Goal: ${p?.goal?.label ?: "Maintain"}, Weight: ${p?.currentWeightKg ?: 70}kg -> Target: ${p?.targetWeightKg ?: 70}kg")
-            appendLine(
-                "Today Macros: Calories ${state.totalCalories}/${t?.calorieTarget ?: 2000} kcal ($remCal left), " +
-                    "Protein ${state.totalProteinG}/${t?.proteinTargetG ?: 120}g ($remProt g left), " +
-                    "Carbs ${state.totalCarbsG}/${t?.carbsTargetG ?: 220}g ($remCarbs g left), " +
-                    "Fat ${state.totalFatG}/${t?.fatTargetG ?: 65}g ($remFat g left), " +
-                    "Water ${state.totalWaterMl}/${t?.waterTargetMl ?: 2500}ml ($remWater ml left)"
-            )
+            if (p != null) {
+                appendLine(
+                    "User: ${p.name}, Goal: ${p.goal.label}, Weight: ${p.currentWeightKg}kg -> Target: ${p.targetWeightKg}kg"
+                )
+            } else {
+                appendLine("User: Profile not configured yet")
+            }
+            if (t != null) {
+                val remCal = t.calorieTarget - state.totalCalories
+                val remProt = (t.proteinTargetG - state.totalProteinG).roundToInt()
+                val remCarbs = (t.carbsTargetG - state.totalCarbsG).roundToInt()
+                val remFat = (t.fatTargetG - state.totalFatG).roundToInt()
+                val remWater = t.waterTargetMl - state.totalWaterMl
+                appendLine(
+                    "Today Macros: Calories ${state.totalCalories}/${t.calorieTarget} kcal ($remCal left), " +
+                        "Protein ${state.totalProteinG}/${t.proteinTargetG}g ($remProt g left), " +
+                        "Carbs ${state.totalCarbsG}/${t.carbsTargetG}g ($remCarbs g left), " +
+                        "Fat ${state.totalFatG}/${t.fatTargetG}g ($remFat g left), " +
+                        "Water ${state.totalWaterMl}/${t.waterTargetMl}ml ($remWater ml left)"
+                )
+            } else {
+                appendLine(
+                    "Today Logged: Calories ${state.totalCalories} kcal, Protein ${state.totalProteinG}g, " +
+                        "Carbs ${state.totalCarbsG}g, Fat ${state.totalFatG}g, Water ${state.totalWaterMl}ml " +
+                        "(targets not configured yet)"
+                )
+            }
             appendLine(
                 "Recent Workouts (${recentSessions.size}): $recentWorkoutNames | Total Volume: $recentVolumeKg kg | PRs: $recentPrCount" +
                     if (prExercises.isNotEmpty()) " (${prExercises.joinToString()})" else ""
             )
-            appendLine(
-                "Sleep: Latest ${latestSleep?.durationHours ?: 0.0}h, 7d avg ${state.sleepSummary.avgHoursLast7Days}h, Sleep debt ${state.sleepSummary.sleepDebtHours}h"
-            )
+            if (latestSleep == null && state.sleepSummary.loggedNightsLast7Days == 0) {
+                appendLine("Sleep: No sleep logs recorded yet")
+            } else {
+                val latestHours = latestSleep?.durationHours ?: state.sleepSummary.avgHoursLast7Days
+                appendLine(
+                    "Sleep: Latest ${latestHours}h, 7d avg ${state.sleepSummary.avgHoursLast7Days}h, Sleep debt ${state.sleepSummary.sleepDebtHours}h"
+                )
+            }
             appendLine(
                 "Pending Tasks (${pendingTasks.size}): " +
                     if (pendingTaskSample.isNotBlank()) pendingTaskSample else "All clear"
             )
             if (week != null) {
-                appendLine("Weekly summary: ${week.workoutSessionsCount} workouts, ${week.avgDailyCalories} avg kcal, ${week.avgDailyProteinG}g avg protein, mood ${week.avgMoodScore}/5 (${week.moodTrendLabel}), habit consistency ${week.habitConsistencyPercent}%")
+                val nutritionText = if (week.loggedNutritionDays > 0) {
+                    "${week.avgDailyCalories} avg kcal, ${week.avgDailyProteinG}g avg protein (${week.loggedNutritionDays}d logged)"
+                } else {
+                    "0 nutrition days logged"
+                }
+                appendLine(
+                    "Weekly summary: ${week.workoutSessionsCount} workouts, $nutritionText, " +
+                        "mood ${week.avgMoodScore}/5 (${week.moodTrendLabel}), habit consistency ${week.habitConsistencyPercent}%"
+                )
             }
         }
     }
@@ -358,16 +385,25 @@ object SmartCoachEngine {
     fun generateOfflineCoachReply(query: String, state: AstraUiState): String {
         val lower = query.lowercase()
         val targets = state.targets
-        val remCal = max(0, (targets?.calorieTarget ?: 2000) - state.totalCalories)
-        val remProtein = max(0, ((targets?.proteinTargetG ?: 120) - state.totalProteinG).roundToInt())
+        val remCal = targets?.let { max(0, it.calorieTarget - state.totalCalories) }
+        val remProtein = targets?.let { max(0, (it.proteinTargetG - state.totalProteinG).roundToInt()) }
 
         return when {
             lower.contains("protein") || lower.contains("eat") || lower.contains("meal") || lower.contains("hungry") -> {
-                val picks = suggestSmartMeals(remCal, remProtein.toDouble(), state.foodCatalog)
-                val listText = picks.joinToString("\n") {
-                    "• ${it.name} (${it.servingLabel}): ${it.calories} kcal, ${it.proteinG}g protein"
+                if (targets == null) {
+                    "Logged today: ${state.totalCalories} kcal and ${state.totalProteinG}g protein (no personalized nutrition targets configured yet). Log foods via Search or Create Custom Food to track your intake."
+                } else {
+                    val picks = suggestSmartMeals(remCal!!, remProtein!!.toDouble(), state.foodCatalog)
+                    val suggestionsBlock = if (picks.isNotEmpty()) {
+                        val listText = picks.joinToString("\n") {
+                            "• ${it.name} (${it.servingLabel}): ${it.calories} kcal, ${it.proteinG}g protein"
+                        }
+                        "\n\nTop high-fit options from your saved food catalog:\n$listText"
+                    } else {
+                        "\n\nYour food catalog is empty right now — use Search Online or Create Custom Food in Nutrition to add meals."
+                    }
+                    "You have ~$remCal kcal and ${remProtein}g protein left today (${loggedStatusSuffix(state)}).$suggestionsBlock"
                 }
-                "You have ~$remCal kcal and ${remProtein}g protein left today.\n\nTop high-fit options from your food catalog:\n$listText"
             }
             lower.contains("sore") || lower.contains("leg") || lower.contains("20") || lower.contains("workout") || lower.contains("home") -> {
                 "Here is a 20-minute upper/core recovery session that spares sore legs:\n" +
@@ -378,20 +414,39 @@ object SmartCoachEngine {
                     "5. 10-min easy walk + 4-7-8 breathing to aid recovery."
             }
             lower.contains("sleep") || lower.contains("tired") || lower.contains("mood") -> {
-                val debt = state.sleepSummary.sleepDebtHours
-                "Your 7-day sleep average is ${state.sleepSummary.avgHoursLast7Days}h with ${debt}h sleep debt. " +
-                    if (debt >= 3.0) {
-                        "Aim to start winding down 45 minutes earlier tonight (no screens/caffeine) and add 250–500ml water early in the day."
-                    } else {
-                        "Sleep recovery looks solid! Keep your evening wind-down consistent and log today's mood check-in."
-                    }
+                if (state.sleepLogs.isEmpty() && state.sleepSummary.loggedNightsLast7Days == 0) {
+                    "No sleep logs recorded yet. Log your first night in Wellness → Sleep so ASTRA can track your 7-day average, sleep debt, and recovery."
+                } else {
+                    val debt = state.sleepSummary.sleepDebtHours
+                    "Your 7-day sleep average is ${state.sleepSummary.avgHoursLast7Days}h with ${debt}h sleep debt. " +
+                        if (debt >= 3.0) {
+                            "Aim to start winding down 45 minutes earlier tonight (no screens/caffeine) and add 250–500ml water early in the day."
+                        } else {
+                            "Sleep recovery looks solid! Keep your evening wind-down consistent and log today's mood check-in."
+                        }
+                }
             }
             else -> {
-                "Today's snapshot: $remCal kcal and ${remProtein}g protein remaining, ${state.totalWaterMl} ml water logged, and ${state.habitStats.count { it.completedToday }}/${state.habitStats.size} habits done.\n\n" +
+                val nutritionSummary = if (targets != null) {
+                    "${state.totalCalories} kcal logged ($remCal kcal and ${remProtein}g protein remaining)"
+                } else {
+                    "${state.totalCalories} kcal and ${state.totalProteinG}g protein logged"
+                }
+                val completedWorkouts = state.workoutSessions.count { it.completedAt != null }
+                val habitText = if (state.habitStats.isNotEmpty()) {
+                    ", ${state.habitStats.count { it.completedToday }}/${state.habitStats.size} habits done"
+                } else {
+                    ""
+                }
+                "Today's real snapshot: $nutritionSummary, ${state.totalWaterMl} ml water, $completedWorkouts completed workouts logged$habitText.\n\n" +
                     "Try asking:\n• \"What should I eat to hit my protein goal?\"\n• \"Give me a 20-minute home workout when sore from leg day\""
             }
         }
     }
+
+    private fun loggedStatusSuffix(state: AstraUiState): String =
+        if (state.foodLogs.isEmpty()) "0 food entries logged so far"
+        else "${state.totalCalories} kcal logged across ${state.foodLogs.size} entries"
 
     fun generateOfflineWeeklyInsights(state: AstraUiState): List<String> {
         val insights = mutableListOf<String>()

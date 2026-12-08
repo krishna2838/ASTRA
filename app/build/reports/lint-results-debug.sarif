@@ -167,6 +167,25 @@
                             }
                         },
                         {
+                            "id": "ObsoleteSdkInt",
+                            "shortDescription": {
+                                "text": "Obsolete SDK_INT Version Check"
+                            },
+                            "fullDescription": {
+                                "text": "This check flags version checks that are not necessary, because the minSdkVersion (or surrounding known API level) is already at least as high as the version checked for.\n\nSimilarly, it also looks for resources in -vNN folders, such as values-v14 where the version qualifier is less than or equal to the minSdkVersion, where the contents should be merged into the best folder.",
+                                "markdown": "This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.\n\nSimilarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
                             "id": "OldTargetApi",
                             "shortDescription": {
                                 "text": "Target SDK attribute is not targeting latest version"
@@ -279,6 +298,26 @@
                             }
                         },
                         {
+                            "id": "UseOfNonLambdaOffsetOverload",
+                            "shortDescription": {
+                                "text": "Modifier.offset{ } is preferred over Modifier.offset() for State backed arguments.",
+                                "markdown": "Modifier.offset{ } is preferred over Modifier.offset() for `State` backed arguments."
+                            },
+                            "fullDescription": {
+                                "text": "Modifier.offset() is recommended to be used with static arguments only to avoid unnecessary recompositions. Modifier.offset{ } is preferred in the cases where the arguments are backed by a State.",
+                                "markdown": "`Modifier.offset()` is recommended to be used with static arguments only to avoid unnecessary recompositions. `Modifier.offset{ }` is preferred in the cases where the arguments are backed by a `State`."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
                             "id": "UseTomlInstead",
                             "shortDescription": {
                                 "text": "Use TOML Version Catalog Instead"
@@ -321,19 +360,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 943,
+                                    "startLine": 949,
                                     "startColumn": 42,
-                                    "endLine": 943,
+                                    "endLine": 949,
                                     "endColumn": 73,
-                                    "charOffset": 40888,
+                                    "charOffset": 41220,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 941,
-                                    "endLine": 946,
+                                    "startLine": 947,
+                                    "endLine": 952,
                                     "snippet": {
                                         "text": "            }.orEmpty()\n            repo.logWeight(weightKg, epochDay, note, savedPath)\n            bannerFlow.value = \"Logged ${String.format(\"%.1f\", weightKg)} kg\"\n        }\n    }\n"
                                     }
@@ -360,19 +399,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 960,
+                                    "startLine": 966,
                                     "startColumn": 57,
-                                    "endLine": 960,
+                                    "endLine": 966,
                                     "endColumn": 88,
-                                    "charOffset": 41484,
+                                    "charOffset": 41816,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 958,
-                                    "endLine": 963,
+                                    "startLine": 964,
+                                    "endLine": 969,
                                     "snippet": {
                                         "text": "            }.orEmpty()\n            repo.updateWeight(existing, weightKg, epochDay, note, newPath, clearPhoto)\n            bannerFlow.value = \"Updated weight entry (${String.format(\"%.1f\", weightKg)} kg)\"\n        }\n    }\n"
                                     }
@@ -399,19 +438,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 1819,
+                                    "startLine": 1826,
                                     "startColumn": 49,
-                                    "endLine": 1819,
+                                    "endLine": 1826,
                                     "endColumn": 85,
-                                    "charOffset": 72515,
+                                    "charOffset": 72981,
                                     "charLength": 36,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", durationHours)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1817,
-                                    "endLine": 1822,
+                                    "startLine": 1824,
+                                    "endLine": 1829,
                                     "snippet": {
                                         "text": "                note = note\n            )\n            bannerFlow.value = \"Sleep logged (${String.format(\"%.1f\", durationHours)}h)\"\n        }\n    }\n"
                                     }
@@ -438,19 +477,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 308,
+                                    "startLine": 349,
                                     "startColumn": 30,
-                                    "endLine": 308,
+                                    "endLine": 349,
                                     "endColumn": 80,
-                                    "charOffset": 13928,
+                                    "charOffset": 15555,
                                     "charLength": 50,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", state.totalWaterMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 306,
-                                    "endLine": 311,
+                                    "startLine": 347,
+                                    "endLine": 352,
                                     "snippet": {
                                         "text": "            ) {\n                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n"
                                     }
@@ -477,19 +516,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 309,
+                                    "startLine": 350,
                                     "startColumn": 31,
-                                    "endLine": 309,
+                                    "endLine": 350,
                                     "endColumn": 84,
-                                    "charOffset": 14009,
+                                    "charOffset": 15636,
                                     "charLength": 53,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", targets.waterTargetMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 307,
-                                    "endLine": 312,
+                                    "startLine": 348,
+                                    "endLine": 353,
                                     "snippet": {
                                         "text": "                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n                    (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(0f, 1f)\n"
                                     }
@@ -516,19 +555,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 1219,
+                                    "startLine": 1267,
                                     "startColumn": 9,
-                                    "endLine": 1219,
+                                    "endLine": 1267,
                                     "endColumn": 40,
-                                    "charOffset": 60556,
+                                    "charOffset": 63330,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1217,
-                                    "endLine": 1222,
+                                    "startLine": 1265,
+                                    "endLine": 1270,
                                     "snippet": {
                                         "text": "        weightKg.roundToInt().toString()\n    } else {\n        String.format(\"%.1f\", weightKg)\n    }\n}\n"
                                     }
@@ -541,8 +580,47 @@
                     }
                 },
                 {
+                    "ruleId": "DefaultLocale",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
+                        "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
+                                },
+                                "region": {
+                                    "startLine": 522,
+                                    "startColumn": 37,
+                                    "endLine": 522,
+                                    "endColumn": 71,
+                                    "charOffset": 22033,
+                                    "charLength": 34,
+                                    "snippet": {
+                                        "text": "String.format(\"%.2f\", newServings)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 520,
+                                    "endLine": 525,
+                                    "snippet": {
+                                        "text": "                }\n                ElectricStepper(\n                    valueLabel = \"${String.format(\"%.2f\", newServings)}x\",\n                    canDecrement = newServings > 0.25,\n                    decrementDescription = \"Decrease servings\",\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a91d905590c5d5a1"
+                    }
+                },
+                {
                     "ruleId": "OldTargetApi",
-                    "ruleIndex": 8,
+                    "ruleIndex": 9,
                     "message": {
                         "text": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details.",
                         "markdown": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
@@ -611,7 +689,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -652,7 +730,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -693,7 +771,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -734,7 +812,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -775,7 +853,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -816,7 +894,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -857,7 +935,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -898,7 +976,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -939,7 +1017,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -980,7 +1058,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -1021,7 +1099,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -1062,7 +1140,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellWidth is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
@@ -1103,7 +1181,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute targetCellHeight is only used in API level 31 and higher (current min is 26)",
                         "markdown": "Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
@@ -1144,7 +1222,7 @@
                 },
                 {
                     "ruleId": "UnusedAttribute",
-                    "ruleIndex": 11,
+                    "ruleIndex": 12,
                     "message": {
                         "text": "Attribute widgetFeatures is only used in API level 28 and higher (current min is 26)",
                         "markdown": "Attribute `widgetFeatures` is only used in API level 28 and higher (current min is 26)"
@@ -2923,6 +3001,44 @@
                             "physicalLocation": {
                                 "artifactLocation": {
                                     "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
+                                },
+                                "region": {
+                                    "startLine": 108,
+                                    "startColumn": 5,
+                                    "endLine": 108,
+                                    "endColumn": 13,
+                                    "charOffset": 4863,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "modifier"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 106,
+                                    "endLine": 111,
+                                    "snippet": {
+                                        "text": "    onNavigateToAiCoach: () -> Unit,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ee6c56193dd43a2a"
+                    }
+                },
+                {
+                    "ruleId": "ModifierParameter",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "Modifier parameter should be the first optional parameter"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
                                     "uri": "app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt"
                                 },
                                 "region": {
@@ -2964,19 +3080,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt"
                                 },
                                 "region": {
-                                    "startLine": 797,
+                                    "startLine": 865,
                                     "startColumn": 5,
-                                    "endLine": 797,
+                                    "endLine": 865,
                                     "endColumn": 13,
-                                    "charOffset": 39933,
+                                    "charOffset": 44337,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 795,
-                                    "endLine": 800,
+                                    "startLine": 863,
+                                    "endLine": 868,
                                     "snippet": {
                                         "text": "    enabled: Boolean = true,\n    onClick: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    Surface(\n"
                                     }
@@ -3040,28 +3156,28 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt"
                                 },
                                 "region": {
-                                    "startLine": 52,
+                                    "startLine": 51,
                                     "startColumn": 5,
-                                    "endLine": 52,
+                                    "endLine": 51,
                                     "endColumn": 13,
-                                    "charOffset": 2119,
+                                    "charOffset": 2079,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 50,
-                                    "endLine": 55,
+                                    "startLine": 49,
+                                    "endLine": 54,
                                     "snippet": {
-                                        "text": "    onGrantAccess: () -> Unit,\n    onOpenMusicSheet: (() -> Unit)? = null,\n    modifier: Modifier = Modifier\n) {\n    if (!nowPlaying.hasPermission) {\n"
+                                        "text": "    onGrantAccess: () -> Unit = {},\n    onOpenMusicSheet: (() -> Unit)? = null,\n    modifier: Modifier = Modifier\n) {\n    // Unpermitted prompts live as a compact dismissible chip in WorkoutsScreen's header.\n"
                                     }
                                 }
                             }
                         }
                     ],
                     "partialFingerprints": {
-                        "sourceContext/v1": "b7f9a888a8f54758"
+                        "sourceContext/v1": "51ea91e4347ad4b4"
                     }
                 },
                 {
@@ -3078,19 +3194,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 191,
+                                    "startLine": 193,
                                     "startColumn": 5,
-                                    "endLine": 191,
+                                    "endLine": 193,
                                     "endColumn": 13,
-                                    "charOffset": 9361,
+                                    "charOffset": 9474,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 189,
-                                    "endLine": 194,
+                                    "startLine": 191,
+                                    "endLine": 196,
                                     "snippet": {
                                         "text": "    onExportProgressCsv: () -> String,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
                                     }
@@ -3154,19 +3270,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 179,
+                                    "startLine": 180,
                                     "startColumn": 5,
-                                    "endLine": 179,
+                                    "endLine": 180,
                                     "endColumn": 13,
-                                    "charOffset": 8232,
+                                    "charOffset": 8290,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 177,
-                                    "endLine": 182,
+                                    "startLine": 178,
+                                    "endLine": 183,
                                     "snippet": {
                                         "text": "    onConsumeDeepLink: () -> Unit = {},\n    onShowMessage: (String) -> Unit = {},\n    modifier: Modifier = Modifier\n) {\n    val context = LocalContext.current\n"
                                     }
@@ -3176,6 +3292,44 @@
                     ],
                     "partialFingerprints": {
                         "sourceContext/v1": "6442062d943350fd"
+                    }
+                },
+                {
+                    "ruleId": "ModifierParameter",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "Modifier parameter should be the first optional parameter"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/screens/ProfileScreen.kt"
+                                },
+                                "region": {
+                                    "startLine": 126,
+                                    "startColumn": 5,
+                                    "endLine": 126,
+                                    "endColumn": 13,
+                                    "charOffset": 5486,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "modifier"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 124,
+                                    "endLine": 129,
+                                    "snippet": {
+                                        "text": "    onSaveUsdaKey: (String) -> Unit,\n    onWipeAllData: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ef0b7eca921c1b83"
                     }
                 },
                 {
@@ -3217,8 +3371,87 @@
                     }
                 },
                 {
+                    "ruleId": "ModifierParameter",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "Modifier parameter should be the first optional parameter"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt"
+                                },
+                                "region": {
+                                    "startLine": 116,
+                                    "startColumn": 5,
+                                    "endLine": 116,
+                                    "endColumn": 13,
+                                    "charOffset": 5099,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "modifier"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 114,
+                                    "endLine": 119,
+                                    "snippet": {
+                                        "text": "    onOpenAiCoach: () -> Unit,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "76d1b0a7aab9e785"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 26",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 26"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt"
+                                },
+                                "region": {
+                                    "startLine": 57,
+                                    "startColumn": 43,
+                                    "endLine": 57,
+                                    "endColumn": 89,
+                                    "charOffset": 1977,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 55,
+                                    "endLine": 60,
+                                    "snippet": {
+                                        "text": "        val hasVibrator = runCatching { vib?.hasVibrator() == true }.getOrDefault(false)\n\n        if (hasVibrator && vib != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            val playedCustom = runCatching {\n                val effect = buildVibrationEffect(event, strength)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "950331bfc2722632"
+                    }
+                },
+                {
                     "ruleId": "StaticFieldLeak",
-                    "ruleIndex": 10,
+                    "ruleIndex": 11,
                     "message": {
                         "text": "Do not place Android context classes in static fields; this is a memory leak"
                     },
@@ -3266,24 +3499,93 @@
                             "physicalLocation": {
                                 "artifactLocation": {
                                     "uriBaseId": "%SRCROOT%",
-                                    "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
                                 },
                                 "region": {
-                                    "startLine": 147,
-                                    "startColumn": 57,
-                                    "endLine": 147,
-                                    "endColumn": 71,
-                                    "charOffset": 6708,
+                                    "startLine": 142,
+                                    "startColumn": 36,
+                                    "endLine": 142,
+                                    "endColumn": 50,
+                                    "charOffset": 5300,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 145,
-                                    "endLine": 150,
+                                    "startLine": 140,
+                                    "endLine": 145,
                                     "snippet": {
-                                        "text": "    val sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }\n    val haptic = LocalHapticFeedback.current\n    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }\n    LaunchedEffect(sessionPrCount) {\n        if (sessionPrCount > previousPrCount) {\n"
+                                        "text": "    val count = sparkCount.coerceIn(8, 12)\n    val progress = remember { Animatable(0f) }\n    var lastBurstKey by remember { mutableStateOf(burstKey) }\n    val vectors = remember(count) {\n        List(count) { idx ->\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with mutableIntStateOf"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 142,
+                                                "startColumn": 36,
+                                                "charOffset": 5300,
+                                                "endLine": 142,
+                                                "endColumn": 50,
+                                                "charLength": 14
+                                            },
+                                            "insertedContent": {
+                                                "text": "androidx.compose.runtime.mutableIntStateOf\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "e1c72d6c3b33109f"
+                    }
+                },
+                {
+                    "ruleId": "AutoboxingStateCreation",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Prefer mutableIntStateOf instead of mutableStateOf",
+                        "markdown": "Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
+                                },
+                                "region": {
+                                    "startLine": 158,
+                                    "startColumn": 57,
+                                    "endLine": 158,
+                                    "endColumn": 71,
+                                    "charOffset": 7297,
+                                    "charLength": 14,
+                                    "snippet": {
+                                        "text": "mutableStateOf"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 156,
+                                    "endLine": 161,
+                                    "snippet": {
+                                        "text": "    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }\n    val electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }\n    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }\n    var prBurstKey by remember(activeSession.id) { mutableIntStateOf(0) }\n    LaunchedEffect(sessionPrCount) {\n"
                                     }
                                 }
                             }
@@ -3303,10 +3605,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 147,
+                                                "startLine": 158,
                                                 "startColumn": 57,
-                                                "charOffset": 6708,
-                                                "endLine": 147,
+                                                "charOffset": 7297,
+                                                "endLine": 158,
                                                 "endColumn": 71,
                                                 "charLength": 14
                                             },
@@ -3320,7 +3622,7 @@
                         }
                     ],
                     "partialFingerprints": {
-                        "sourceContext/v1": "7bd701192208ce2b"
+                        "sourceContext/v1": "20522efe415d380d"
                     }
                 },
                 {
@@ -3338,19 +3640,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
                                 },
                                 "region": {
-                                    "startLine": 1358,
+                                    "startLine": 1368,
                                     "startColumn": 36,
-                                    "endLine": 1358,
+                                    "endLine": 1368,
                                     "endColumn": 50,
-                                    "charOffset": 61506,
+                                    "charOffset": 61847,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1356,
-                                    "endLine": 1361,
+                                    "startLine": 1366,
+                                    "endLine": 1371,
                                     "snippet": {
                                         "text": "    ) -> Unit\n) {\n    var effectiveDay by remember { mutableStateOf(initialEffectiveEpochDay) }\n    var showDatePicker by remember { mutableStateOf(false) }\n    var kcalText by remember { mutableStateOf(initialGoals.calorieTarget.toString()) }\n"
                                     }
@@ -3372,10 +3674,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 1358,
+                                                "startLine": 1368,
                                                 "startColumn": 36,
-                                                "charOffset": 61506,
-                                                "endLine": 1358,
+                                                "charOffset": 61847,
+                                                "endLine": 1368,
                                                 "endColumn": 50,
                                                 "charLength": 14
                                             },
@@ -3407,19 +3709,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
                                 },
                                 "region": {
-                                    "startLine": 2121,
+                                    "startLine": 2155,
                                     "startColumn": 35,
-                                    "endLine": 2121,
+                                    "endLine": 2155,
                                     "endColumn": 49,
-                                    "charOffset": 99077,
+                                    "charOffset": 100722,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 2119,
-                                    "endLine": 2124,
+                                    "startLine": 2153,
+                                    "endLine": 2158,
                                     "snippet": {
                                         "text": "    var weightText by remember { mutableStateOf(fmtOneDec(initialWeightKg)) }\n    var noteText by remember { mutableStateOf(initialNote) }\n    var selectedDay by remember { mutableStateOf(initialEpochDay) }\n    var showDatePicker by remember { mutableStateOf(false) }\n    var pendingPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }\n"
                                     }
@@ -3441,10 +3743,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2121,
+                                                "startLine": 2155,
                                                 "startColumn": 35,
-                                                "charOffset": 99077,
-                                                "endLine": 2121,
+                                                "charOffset": 100722,
+                                                "endLine": 2155,
                                                 "endColumn": 49,
                                                 "charLength": 14
                                             },
@@ -3476,19 +3778,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt"
                                 },
                                 "region": {
-                                    "startLine": 2314,
+                                    "startLine": 2348,
                                     "startColumn": 35,
-                                    "endLine": 2314,
+                                    "endLine": 2348,
                                     "endColumn": 49,
-                                    "charOffset": 107175,
+                                    "charOffset": 108820,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 2312,
-                                    "endLine": 2317,
+                                    "startLine": 2346,
+                                    "endLine": 2351,
                                     "snippet": {
                                         "text": "    onSave: (Long, Int) -> Unit\n) {\n    var selectedDay by remember { mutableStateOf(epochDay) }\n    var stepsText by remember { mutableStateOf(initialSteps?.toString() ?: \"\") }\n    var showDatePicker by remember { mutableStateOf(false) }\n"
                                     }
@@ -3510,10 +3812,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2314,
+                                                "startLine": 2348,
                                                 "startColumn": 35,
-                                                "charOffset": 107175,
-                                                "endLine": 2314,
+                                                "charOffset": 108820,
+                                                "endLine": 2348,
                                                 "endColumn": 49,
                                                 "charLength": 14
                                             },
@@ -3545,19 +3847,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
                                 },
                                 "region": {
-                                    "startLine": 571,
+                                    "startLine": 587,
                                     "startColumn": 35,
-                                    "endLine": 571,
+                                    "endLine": 587,
                                     "endColumn": 49,
-                                    "charOffset": 23993,
+                                    "charOffset": 24847,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 569,
-                                    "endLine": 574,
+                                    "startLine": 585,
+                                    "endLine": 590,
                                     "snippet": {
                                         "text": "            .take(12)\n    }\n    var selectedIdx by remember { mutableStateOf(0) }\n\n    AlertDialog(\n"
                                     }
@@ -3579,10 +3881,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 571,
+                                                "startLine": 587,
                                                 "startColumn": 35,
-                                                "charOffset": 23993,
-                                                "endLine": 571,
+                                                "charOffset": 24847,
+                                                "endLine": 587,
                                                 "endColumn": 49,
                                                 "charLength": 14
                                             },
@@ -3739,7 +4041,7 @@
                 },
                 {
                     "ruleId": "UnusedResources",
-                    "ruleIndex": 12,
+                    "ruleIndex": 13,
                     "message": {
                         "text": "The resource R.drawable.widget_chip_bg appears to be unused",
                         "markdown": "The resource `R.drawable.widget_chip_bg` appears to be unused"
@@ -3776,6 +4078,44 @@
                     ],
                     "partialFingerprints": {
                         "sourceContext/v1": "98aa77275d86e35e"
+                    }
+                },
+                {
+                    "ruleId": "UseOfNonLambdaOffsetOverload",
+                    "ruleIndex": 15,
+                    "message": {
+                        "text": "State backed values should use the lambda overload of Modifier.offset"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt"
+                                },
+                                "region": {
+                                    "startLine": 138,
+                                    "startColumn": 18,
+                                    "endLine": 138,
+                                    "endColumn": 24,
+                                    "charOffset": 6171,
+                                    "charLength": 6,
+                                    "snippet": {
+                                        "text": "offset"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 136,
+                                    "endLine": 141,
+                                    "snippet": {
+                                        "text": "        Surface(\n            modifier = Modifier\n                .offset(x = animatedOffset)\n                .width(segmentWidth)\n                .fillMaxHeight()\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "5ffc168c5f923547"
                     }
                 },
                 {
@@ -4068,7 +4408,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4107,7 +4447,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4146,7 +4486,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4185,7 +4525,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4224,7 +4564,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4263,7 +4603,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4302,7 +4642,7 @@
                 },
                 {
                     "ruleId": "SmallSp",
-                    "ruleIndex": 9,
+                    "ruleIndex": 10,
                     "message": {
                         "text": "Avoid using sizes smaller than 11sp: 10sp",
                         "markdown": "Avoid using sizes smaller than `11sp`: `10sp`"
@@ -4341,7 +4681,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4449,7 +4789,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4557,7 +4897,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4665,7 +5005,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4849,7 +5189,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -4957,7 +5297,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5065,7 +5405,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5173,7 +5513,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5281,7 +5621,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5294,19 +5634,127 @@
                                     "uri": "app/src/main/java/com/astra/app/data/ai/AiPreferences.kt"
                                 },
                                 "region": {
-                                    "startLine": 71,
+                                    "startLine": 73,
                                     "startColumn": 9,
-                                    "endLine": 71,
+                                    "endLine": 73,
                                     "endColumn": 21,
-                                    "charOffset": 2422,
+                                    "charOffset": 2555,
                                     "charLength": 12,
                                     "snippet": {
                                         "text": "prefs.edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 69,
-                                    "endLine": 74,
+                                    "startLine": 71,
+                                    "endLine": 76,
+                                    "snippet": {
+                                        "text": "\n    fun setMusicPromptDismissed(dismissed: Boolean) {\n        prefs.edit().putBoolean(KEY_MUSIC_PROMPT_DISMISSED, dismissed).apply()\n    }\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the edit extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/com/astra/app/data/ai/AiPreferences.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 73,
+                                                "startColumn": 15,
+                                                "charOffset": 2561,
+                                                "endLine": 73,
+                                                "endColumn": 20,
+                                                "charLength": 5
+                                            },
+                                            "insertedContent": {
+                                                "text": "edit\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 73,
+                                                "startColumn": 20,
+                                                "charOffset": 2566,
+                                                "endLine": 73,
+                                                "endColumn": 21,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": " {\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 73,
+                                                "startColumn": 21,
+                                                "charOffset": 2567,
+                                                "endLine": 73,
+                                                "endColumn": 22,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": "\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 73,
+                                                "startColumn": 71,
+                                                "charOffset": 2617,
+                                                "endLine": 73,
+                                                "endColumn": 79,
+                                                "charLength": 8
+                                            },
+                                            "insertedContent": {
+                                                "text": "}\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "88b0d82053bad15b"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function SharedPreferences.edit instead?",
+                        "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/data/ai/AiPreferences.kt"
+                                },
+                                "region": {
+                                    "startLine": 77,
+                                    "startColumn": 9,
+                                    "endLine": 77,
+                                    "endColumn": 21,
+                                    "charOffset": 2659,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "prefs.edit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 75,
+                                    "endLine": 80,
                                     "snippet": {
                                         "text": "\n    fun clear() {\n        prefs.edit().clear().apply()\n    }\n\n"
                                     }
@@ -5328,10 +5776,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 71,
+                                                "startLine": 77,
                                                 "startColumn": 15,
-                                                "charOffset": 2428,
-                                                "endLine": 71,
+                                                "charOffset": 2665,
+                                                "endLine": 77,
                                                 "endColumn": 20,
                                                 "charLength": 5
                                             },
@@ -5341,10 +5789,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 71,
+                                                "startLine": 77,
                                                 "startColumn": 20,
-                                                "charOffset": 2433,
-                                                "endLine": 71,
+                                                "charOffset": 2670,
+                                                "endLine": 77,
                                                 "endColumn": 21,
                                                 "charLength": 1
                                             },
@@ -5354,10 +5802,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 71,
+                                                "startLine": 77,
                                                 "startColumn": 21,
-                                                "charOffset": 2434,
-                                                "endLine": 71,
+                                                "charOffset": 2671,
+                                                "endLine": 77,
                                                 "endColumn": 22,
                                                 "charLength": 1
                                             },
@@ -5367,10 +5815,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 71,
+                                                "startLine": 77,
                                                 "startColumn": 29,
-                                                "charOffset": 2442,
-                                                "endLine": 71,
+                                                "charOffset": 2679,
+                                                "endLine": 77,
                                                 "endColumn": 37,
                                                 "charLength": 8
                                             },
@@ -5389,7 +5837,125 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function SharedPreferences.edit instead?",
+                        "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/data/repository/AstraRepository.kt"
+                                },
+                                "region": {
+                                    "startLine": 2454,
+                                    "startColumn": 13,
+                                    "endLine": 2456,
+                                    "endColumn": 24,
+                                    "charOffset": 100976,
+                                    "charLength": 122,
+                                    "snippet": {
+                                        "text": "context.applicationContext\n                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)\n                .edit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 2452,
+                                    "endLine": 2459,
+                                    "snippet": {
+                                        "text": "\n        fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {\n            context.applicationContext\n                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)\n                .edit()\n                .putBoolean(seedPrefKey(dbName), true)\n                .apply()\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the edit extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/com/astra/app/data/repository/AstraRepository.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2456,
+                                                "startColumn": 18,
+                                                "charOffset": 101092,
+                                                "endLine": 2456,
+                                                "endColumn": 23,
+                                                "charLength": 5
+                                            },
+                                            "insertedContent": {
+                                                "text": "edit\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2456,
+                                                "startColumn": 23,
+                                                "charOffset": 101097,
+                                                "endLine": 2456,
+                                                "endColumn": 24,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": " {\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2457,
+                                                "startColumn": 17,
+                                                "charOffset": 101115,
+                                                "endLine": 2457,
+                                                "endColumn": 18,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": "\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2458,
+                                                "startColumn": 17,
+                                                "charOffset": 101170,
+                                                "endLine": 2458,
+                                                "endColumn": 25,
+                                                "charLength": 8
+                                            },
+                                            "insertedContent": {
+                                                "text": "}\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2457,
+                                                "startColumn": 1,
+                                                "charOffset": 101099
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "139b3b5896961bff"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5402,19 +5968,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 911,
+                                    "startLine": 917,
                                     "startColumn": 9,
-                                    "endLine": 913,
+                                    "endLine": 919,
                                     "endColumn": 20,
-                                    "charOffset": 39685,
+                                    "charOffset": 40017,
                                     "charLength": 141,
                                     "snippet": {
                                         "text": "getApplication<AstraApplication>()\n            .getSharedPreferences(\"astra_prefs\", android.content.Context.MODE_PRIVATE)\n            .edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 909,
-                                    "endLine": 916,
+                                    "startLine": 915,
+                                    "endLine": 922,
                                     "snippet": {
                                         "text": "\n    private fun persistThemePref(mode: ThemeMode) {\n        getApplication<AstraApplication>()\n            .getSharedPreferences(\"astra_prefs\", android.content.Context.MODE_PRIVATE)\n            .edit()\n            .putString(\"theme_mode\", mode.name)\n            .apply()\n"
                                     }
@@ -5436,10 +6002,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 913,
+                                                "startLine": 919,
                                                 "startColumn": 14,
-                                                "charOffset": 39820,
-                                                "endLine": 913,
+                                                "charOffset": 40152,
+                                                "endLine": 919,
                                                 "endColumn": 19,
                                                 "charLength": 5
                                             },
@@ -5449,10 +6015,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 913,
+                                                "startLine": 919,
                                                 "startColumn": 19,
-                                                "charOffset": 39825,
-                                                "endLine": 913,
+                                                "charOffset": 40157,
+                                                "endLine": 919,
                                                 "endColumn": 20,
                                                 "charLength": 1
                                             },
@@ -5462,10 +6028,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 914,
+                                                "startLine": 920,
                                                 "startColumn": 13,
-                                                "charOffset": 39839,
-                                                "endLine": 914,
+                                                "charOffset": 40171,
+                                                "endLine": 920,
                                                 "endColumn": 14,
                                                 "charLength": 1
                                             },
@@ -5475,10 +6041,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 915,
+                                                "startLine": 921,
                                                 "startColumn": 13,
-                                                "charOffset": 39887,
-                                                "endLine": 915,
+                                                "charOffset": 40219,
+                                                "endLine": 921,
                                                 "endColumn": 21,
                                                 "charLength": 8
                                             },
@@ -5488,9 +6054,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 914,
+                                                "startLine": 920,
                                                 "startColumn": 1,
-                                                "charOffset": 39827
+                                                "charOffset": 40159
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -5507,7 +6073,205 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function SharedPreferences.edit instead?",
+                        "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
+                                },
+                                "region": {
+                                    "startLine": 155,
+                                    "startColumn": 13,
+                                    "endLine": 155,
+                                    "endColumn": 25,
+                                    "charOffset": 6232,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "prefs.edit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 153,
+                                    "endLine": 158,
+                                    "snippet": {
+                                        "text": "        private fun persist(prefs: SharedPreferences?, config: ElectricConfig) {\n            prefs ?: return\n            prefs.edit()\n                .putBoolean(KEY_MASTER, config.masterEnabled)\n                .putBoolean(KEY_SOUND_ENABLED, config.soundEffectsEnabled)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the edit extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 155,
+                                                "startColumn": 19,
+                                                "charOffset": 6238,
+                                                "endLine": 155,
+                                                "endColumn": 24,
+                                                "charLength": 5
+                                            },
+                                            "insertedContent": {
+                                                "text": "edit\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 155,
+                                                "startColumn": 24,
+                                                "charOffset": 6243,
+                                                "endLine": 155,
+                                                "endColumn": 25,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": " {\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 156,
+                                                "startColumn": 17,
+                                                "charOffset": 6261,
+                                                "endLine": 156,
+                                                "endColumn": 18,
+                                                "charLength": 1
+                                            },
+                                            "insertedContent": {
+                                                "text": "\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 165,
+                                                "startColumn": 17,
+                                                "charOffset": 6939,
+                                                "endLine": 165,
+                                                "endColumn": 25,
+                                                "charLength": 8
+                                            },
+                                            "insertedContent": {
+                                                "text": "}\n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 156,
+                                                "startColumn": 1,
+                                                "charOffset": 6245
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 157,
+                                                "startColumn": 1,
+                                                "charOffset": 6307
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 158,
+                                                "startColumn": 1,
+                                                "charOffset": 6382
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 159,
+                                                "startColumn": 1,
+                                                "charOffset": 6446
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 160,
+                                                "startColumn": 1,
+                                                "charOffset": 6518
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 161,
+                                                "startColumn": 1,
+                                                "charOffset": 6590
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 162,
+                                                "startColumn": 1,
+                                                "charOffset": 6668
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 163,
+                                                "startColumn": 1,
+                                                "charOffset": 6746
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 164,
+                                                "startColumn": 1,
+                                                "charOffset": 6831
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "f05eccb19bbb9d67"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function Int.toDrawable instead?",
                         "markdown": "Use the KTX extension function `Int.toDrawable` instead?"
@@ -5524,17 +6288,17 @@
                                     "startColumn": 13,
                                     "endLine": 124,
                                     "endColumn": 87,
-                                    "charOffset": 5547,
+                                    "charOffset": 5534,
                                     "charLength": 74,
                                     "snippet": {
-                                        "text": "ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())"
+                                        "text": "ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())"
                                     }
                                 },
                                 "contextRegion": {
                                     "startLine": 122,
                                     "endLine": 127,
                                     "snippet": {
-                                        "text": "        }\n        window.setBackgroundDrawable(\n            ColorDrawable(if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt())\n        )\n        super.onCreate(savedInstanceState)\n"
+                                        "text": "        }\n        window.setBackgroundDrawable(\n            ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())\n        )\n        super.onCreate(savedInstanceState)\n"
                                     }
                                 }
                             }
@@ -5556,13 +6320,13 @@
                                             "deletedRegion": {
                                                 "startLine": 124,
                                                 "startColumn": 13,
-                                                "charOffset": 5547,
+                                                "charOffset": 5534,
                                                 "endLine": 124,
                                                 "endColumn": 87,
                                                 "charLength": 74
                                             },
                                             "insertedContent": {
-                                                "text": "if (initialDark) 0xFF000000.toInt() else 0xFFEFF3F6.toInt().toDrawable()\n"
+                                                "text": "if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt().toDrawable()\n"
                                             }
                                         }
                                     ]
@@ -5571,12 +6335,12 @@
                         }
                     ],
                     "partialFingerprints": {
-                        "sourceContext/v1": "720dd2b6a9aed2f5"
+                        "sourceContext/v1": "4a502f1790e6f88a"
                     }
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -5589,19 +6353,19 @@
                                     "uri": "app/src/main/java/com/astra/app/MainActivity.kt"
                                 },
                                 "region": {
-                                    "startLine": 237,
+                                    "startLine": 238,
                                     "startColumn": 9,
-                                    "endLine": 238,
+                                    "endLine": 239,
                                     "endColumn": 20,
-                                    "charOffset": 10257,
+                                    "charOffset": 10318,
                                     "charLength": 85,
                                     "snippet": {
                                         "text": "context.getSharedPreferences(\"astra_prefs\", Context.MODE_PRIVATE)\n            .edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 235,
-                                    "endLine": 241,
+                                    "startLine": 236,
+                                    "endLine": 242,
                                     "snippet": {
                                         "text": "    LaunchedEffect(state.profile?.themeMode) {\n        val mode = state.profile?.themeMode ?: return@LaunchedEffect\n        context.getSharedPreferences(\"astra_prefs\", Context.MODE_PRIVATE)\n            .edit()\n            .putString(\"theme_mode\", mode.name)\n            .apply()\n"
                                     }
@@ -5623,10 +6387,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 238,
+                                                "startLine": 239,
                                                 "startColumn": 14,
-                                                "charOffset": 10336,
-                                                "endLine": 238,
+                                                "charOffset": 10397,
+                                                "endLine": 239,
                                                 "endColumn": 19,
                                                 "charLength": 5
                                             },
@@ -5636,10 +6400,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 238,
+                                                "startLine": 239,
                                                 "startColumn": 19,
-                                                "charOffset": 10341,
-                                                "endLine": 238,
+                                                "charOffset": 10402,
+                                                "endLine": 239,
                                                 "endColumn": 20,
                                                 "charLength": 1
                                             },
@@ -5649,10 +6413,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 239,
+                                                "startLine": 240,
                                                 "startColumn": 13,
-                                                "charOffset": 10355,
-                                                "endLine": 239,
+                                                "charOffset": 10416,
+                                                "endLine": 240,
                                                 "endColumn": 14,
                                                 "charLength": 1
                                             },
@@ -5662,10 +6426,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 240,
+                                                "startLine": 241,
                                                 "startColumn": 13,
-                                                "charOffset": 10403,
-                                                "endLine": 240,
+                                                "charOffset": 10464,
+                                                "endLine": 241,
                                                 "endColumn": 21,
                                                 "charLength": 8
                                             },
@@ -5675,9 +6439,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 239,
+                                                "startLine": 240,
                                                 "startColumn": 1,
-                                                "charOffset": 10343
+                                                "charOffset": 10404
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -5694,7 +6458,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function String.toColorInt instead?",
                         "markdown": "Use the KTX extension function `String.toColorInt` instead?"
@@ -5763,7 +6527,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -5832,7 +6596,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -5901,7 +6665,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function String.toUri instead?",
                         "markdown": "Use the KTX extension function `String.toUri` instead?"
@@ -5970,7 +6734,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6078,7 +6842,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6186,7 +6950,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6294,7 +7058,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6452,7 +7216,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6600,7 +7364,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6748,7 +7512,7 @@
                 },
                 {
                     "ruleId": "UseKtx",
-                    "ruleIndex": 13,
+                    "ruleIndex": 14,
                     "message": {
                         "text": "Use the KTX extension function SharedPreferences.edit instead?",
                         "markdown": "Use the KTX extension function `SharedPreferences.edit` instead?"
@@ -6856,7 +7620,7 @@
                 },
                 {
                     "ruleId": "UseTomlInstead",
-                    "ruleIndex": 14,
+                    "ruleIndex": 16,
                     "message": {
                         "text": "Use version catalog instead"
                     },
@@ -6891,7 +7655,7 @@
                     "fixes": [
                         {
                             "description": {
-                                "text": "Replace with new library catalog declaration for json"
+                                "text": "Replace with new library catalog declaration for json-json"
                             },
                             "artifactChanges": [
                                 {
@@ -6907,7 +7671,7 @@
                                                 "charOffset": 25
                                             },
                                             "insertedContent": {
-                                                "text": "json = \"20240303\"\n\n"
+                                                "text": "jsonVersion = \"20240303\"\n\n"
                                             }
                                         },
                                         {
@@ -6917,7 +7681,7 @@
                                                 "charOffset": 2507
                                             },
                                             "insertedContent": {
-                                                "text": "json = { module = \"org.json:json\", version.ref = \"json\" }\n\n"
+                                                "text": "json-json = { module = \"org.json:json\", version.ref = \"jsonVersion\" }\n\n"
                                             }
                                         }
                                     ]
@@ -6938,7 +7702,7 @@
                                                 "charLength": 24
                                             },
                                             "insertedContent": {
-                                                "text": "libs.json\n"
+                                                "text": "libs.json.json\n"
                                             }
                                         }
                                     ]
