@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.effects.rememberElectricPressState
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
@@ -115,8 +116,9 @@ fun Modifier.electricKeycap(
     accentGlow: Color? = null
 ): Modifier = composed {
     val shape = RoundedCornerShape(cornerRadius)
-    val top = AstraTheme.colors.keycapTop
-    val bottom = AstraTheme.colors.keycapBottom
+    val isDark = AstraTheme.colors.isDark
+    val top = if (isDark) ElectricTokens.KeycapTop else AstraTheme.colors.keycapTop
+    val bottom = if (isDark) ElectricTokens.KeycapBottom else AstraTheme.colors.keycapBottom
     val specular = AstraTheme.colors.keycapSpecular
     val borderColor = accentGlow ?: AstraTheme.colors.cardBorder
 
@@ -146,9 +148,14 @@ fun ElectricButton(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val press = rememberElectricPressState(enabled = enabled)
+    var burstKey by remember { mutableIntStateOf(0) }
+    val isDark = AstraTheme.colors.isDark
+    val primaryBgTop = if (isDark) ElectricTokens.BlueBright else Color(0xFF3B82F6)
+    val primaryBgBottom = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val primaryBorder = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
+    val activeGlow = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
 
     val containerModifier = if (primaryAccent) {
         modifier
@@ -157,23 +164,28 @@ fun ElectricButton(
                 scaleX = press.scale
                 scaleY = press.scale
             }
+            .electricLightningBurst(
+                triggerKey = burstKey,
+                enabled = enabled,
+                cornerRadius = 14.dp
+            )
             .electricGlow(
                 enabled = enabled,
                 animated = animatedGlow,
-                color = ElectricTokens.Blue,
-                glowColor = ElectricTokens.BlueBright,
+                color = activeGlow,
+                glowColor = primaryBgTop,
                 cornerRadius = 14.dp
             )
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        ElectricTokens.BlueBright.copy(alpha = if (enabled) 0.95f else 0.45f),
-                        ElectricTokens.Blue.copy(alpha = if (enabled) 1f else 0.45f)
+                        primaryBgTop.copy(alpha = if (enabled) 0.95f else 0.45f),
+                        primaryBgBottom.copy(alpha = if (enabled) 1f else 0.45f)
                     )
                 )
             )
-            .border(1.dp, ElectricTokens.IceGlow.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+            .border(1.dp, primaryBorder.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
     } else {
         modifier
             .defaultMinSize(minHeight = 46.dp)
@@ -181,6 +193,11 @@ fun ElectricButton(
                 scaleX = press.scale
                 scaleY = press.scale
             }
+            .electricLightningBurst(
+                triggerKey = burstKey,
+                enabled = enabled,
+                cornerRadius = 14.dp
+            )
             .electricKeycap(cornerRadius = 14.dp)
     }
 
@@ -190,7 +207,7 @@ fun ElectricButton(
             interactionSource = press.interactionSource,
             indication = null
         ) {
-            soundEngine.playSnap()
+            burstKey += 1
             haptics.confirm(view)
             onClick()
         },
@@ -205,7 +222,7 @@ fun ElectricButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (primaryAccent) ElectricTokens.TextPrimary else AstraTheme.colors.electricIceBlue,
+                    tint = if (primaryAccent) Color.White else AstraTheme.colors.electricIceBlue,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -213,7 +230,7 @@ fun ElectricButton(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.tabular(),
                 fontWeight = FontWeight.SemiBold,
-                color = if (primaryAccent) ElectricTokens.TextPrimary else MaterialTheme.colorScheme.onSurface,
+                color = if (primaryAccent) Color.White else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -232,7 +249,6 @@ fun ElectricSplitButton(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -247,7 +263,6 @@ fun ElectricSplitButton(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .clickable(enabled = enabled) {
-                        soundEngine.playSnap()
                         haptics.confirm(view)
                         onClick()
                     }
@@ -272,7 +287,7 @@ fun ElectricSplitButton(
             Box(
                 modifier = Modifier
                     .clickable(enabled = enabled) {
-                        soundEngine.playTick()
+                        haptics.tick(view)
                         menuExpanded = true
                     }
                     .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -296,7 +311,7 @@ fun ElectricSplitButton(
                     text = { Text(item) },
                     onClick = {
                         menuExpanded = false
-                        soundEngine.playTick()
+                        haptics.tick(view)
                         onSelectDropdownItem(item)
                     }
                 )
@@ -316,9 +331,11 @@ fun ElectricToggle(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
+    val isDark = AstraTheme.colors.isDark
+    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeGlow = if (isDark) ElectricTokens.BlueBright else Color(0xFF2563EB)
 
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 24.dp else 0.dp,
@@ -334,17 +351,21 @@ fun ElectricToggle(
         modifier = modifier
             .size(width = 56.dp, height = 32.dp)
             .semantics { contentDescription = accessibilityLabel }
+            .electricLightningBurst(
+                triggerKey = checked,
+                enabled = enabled,
+                cornerRadius = 11.dp
+            )
             .electricGlow(
                 enabled = checked && config.effectiveGlowEnabled,
                 animated = false,
-                color = ElectricTokens.Blue,
-                glowColor = ElectricTokens.BlueBright,
+                color = activeAccent,
+                glowColor = activeGlow,
                 cornerRadius = 11.dp,
                 blurRadius = 10.dp
             )
             .electricWell(cornerRadius = 11.dp)
             .clickable(enabled = enabled) {
-                soundEngine.playTick()
                 haptics.tick(view)
                 onCheckedChange(!checked)
             }
@@ -357,11 +378,11 @@ fun ElectricToggle(
                 .size(26.dp)
                 .electricKeycap(
                     cornerRadius = 8.dp,
-                    accentGlow = if (checked) ElectricTokens.IceGlow.copy(alpha = 0.75f) else null
+                    accentGlow = if (checked) (if (isDark) ElectricTokens.IceGlow.copy(alpha = 0.75f) else Color(0xFF2563EB)) else null
                 ),
             contentAlignment = Alignment.Center
         ) {
-            val ringColor = if (checked) ElectricTokens.IceGlow else AstraTheme.colors.textTertiary
+            val ringColor = if (checked) (if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)) else AstraTheme.colors.textTertiary
             Canvas(modifier = Modifier.size(10.dp)) {
                 drawCircle(
                     color = ringColor,
@@ -382,9 +403,11 @@ fun ElectricVerticalPullSwitch(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val handleY by animateDpAsState(targetValue = if (checked) 24.dp else 0.dp, label = "pullSwitchY")
+    val isDark = AstraTheme.colors.isDark
+    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeDot = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
 
     Column(
         modifier = modifier,
@@ -397,7 +420,6 @@ fun ElectricVerticalPullSwitch(
                 .height(64.dp)
                 .electricWell(cornerRadius = 12.dp)
                 .clickable(enabled = enabled) {
-                    soundEngine.playSnap()
                     haptics.confirm(view)
                     onCheckedChange(!checked)
                 }
@@ -411,7 +433,7 @@ fun ElectricVerticalPullSwitch(
                     .height(30.dp)
                     .electricKeycap(
                         cornerRadius = 8.dp,
-                        accentGlow = if (checked) ElectricTokens.Blue else null
+                        accentGlow = if (checked) activeAccent else null
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -419,14 +441,14 @@ fun ElectricVerticalPullSwitch(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(if (checked) ElectricTokens.IceGlow else AstraTheme.colors.textTertiary)
+                        .background(if (checked) activeDot else AstraTheme.colors.textTertiary)
                 )
             }
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (checked) ElectricTokens.IceGlow else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (checked) activeDot else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -442,9 +464,11 @@ fun ElectricChip(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val press = rememberElectricPressState(enabled = enabled)
+    val isDark = AstraTheme.colors.isDark
+    val activeAccent = if (isDark) accentColor else Color(0xFF2563EB)
+    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
 
     Box(
         modifier = modifier
@@ -452,24 +476,28 @@ fun ElectricChip(
                 scaleX = press.scale
                 scaleY = press.scale
             }
+            .electricLightningBurst(
+                triggerKey = selected,
+                enabled = enabled,
+                cornerRadius = 12.dp
+            )
             .electricGlow(
                 enabled = selected,
                 animated = false,
-                color = ElectricTokens.Blue,
-                glowColor = accentColor,
+                color = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB),
+                glowColor = activeAccent,
                 cornerRadius = 12.dp,
                 blurRadius = 8.dp
             )
             .electricKeycap(
                 cornerRadius = 12.dp,
-                accentGlow = if (selected) accentColor.copy(alpha = 0.7f) else null
+                accentGlow = if (selected) activeAccent.copy(alpha = if (isDark) 0.7f else 1f) else null
             )
             .clickable(
                 enabled = enabled,
                 interactionSource = press.interactionSource,
                 indication = null
             ) {
-                soundEngine.playSnap()
                 haptics.tick(view)
                 onClick()
             }
@@ -483,7 +511,7 @@ fun ElectricChip(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) ElectricTokens.TextPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) activeText else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -491,7 +519,7 @@ fun ElectricChip(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(if (selected) accentColor else AstraTheme.colors.textTertiary.copy(alpha = 0.45f))
+                    .background(if (selected) activeAccent else AstraTheme.colors.textTertiary.copy(alpha = 0.45f))
             )
         }
     }
@@ -506,8 +534,6 @@ fun ElectricTagInput(
     modifier: Modifier = Modifier,
     placeholder: String = "Add tag"
 ) {
-    val context = LocalContext.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     var draft by remember { mutableStateOf("") }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -555,7 +581,6 @@ fun ElectricTagInput(
                         )
                         IconButton(
                             onClick = {
-                                soundEngine.playTick()
                                 onRemoveTag(tag)
                             },
                             modifier = Modifier.size(20.dp)
@@ -585,14 +610,15 @@ fun ElectricCheckbox(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val active = checked || indeterminate
+    val isDark = AstraTheme.colors.isDark
+    val activeBlue = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeBorder = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
 
     Row(
         modifier = modifier
             .clickable(enabled = enabled) {
-                soundEngine.playTick()
                 haptics.tick(view)
                 onCheckedChange(!checked)
             }
@@ -603,11 +629,17 @@ fun ElectricCheckbox(
         Box(
             modifier = Modifier
                 .size(24.dp)
+                .electricLightningBurst(
+                    triggerKey = active,
+                    enabled = enabled,
+                    cornerRadius = 7.dp,
+                    sparkCount = 10
+                )
                 .electricGlow(
                     enabled = active,
                     animated = false,
-                    color = ElectricTokens.Blue,
-                    glowColor = ElectricTokens.BlueBright,
+                    color = activeBlue,
+                    glowColor = if (isDark) ElectricTokens.BlueBright else activeBlue,
                     cornerRadius = 7.dp,
                     blurRadius = 8.dp
                 )
@@ -615,8 +647,8 @@ fun ElectricCheckbox(
                     if (active) {
                         Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(ElectricTokens.Blue)
-                            .border(1.dp, ElectricTokens.IceGlow, RoundedCornerShape(7.dp))
+                            .background(activeBlue)
+                            .border(1.dp, activeBorder, RoundedCornerShape(7.dp))
                     } else {
                         Modifier.electricKeycap(cornerRadius = 7.dp)
                     }
@@ -627,13 +659,13 @@ fun ElectricCheckbox(
                 indeterminate -> Icon(
                     imageVector = Icons.Default.Remove,
                     contentDescription = "Indeterminate",
-                    tint = ElectricTokens.TextPrimary,
+                    tint = Color.White,
                     modifier = Modifier.size(15.dp)
                 )
                 checked -> Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = "Checked",
-                    tint = ElectricTokens.TextPrimary,
+                    tint = Color.White,
                     modifier = Modifier.size(15.dp)
                 )
             }
@@ -706,8 +738,11 @@ fun ElectricRadioGroup(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val isDark = AstraTheme.colors.isDark
+    val activeBorder = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeDot = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
+    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { idx, label ->
@@ -715,12 +750,15 @@ fun ElectricRadioGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .electricLightningBurst(
+                        triggerKey = selected,
+                        cornerRadius = 12.dp
+                    )
                     .electricKeycap(
                         cornerRadius = 12.dp,
-                        accentGlow = if (selected) ElectricTokens.Blue else null
+                        accentGlow = if (selected) activeBorder else null
                     )
                     .clickable {
-                        soundEngine.playTick()
                         haptics.tick(view)
                         onSelect(idx)
                     }
@@ -735,7 +773,7 @@ fun ElectricRadioGroup(
                         .background(AstraTheme.colors.recessedTrack)
                         .border(
                             width = 1.5.dp,
-                            color = if (selected) ElectricTokens.BlueBright else AstraTheme.colors.cardBorder,
+                            color = if (selected) activeBorder else AstraTheme.colors.cardBorder,
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -745,14 +783,15 @@ fun ElectricRadioGroup(
                             modifier = Modifier
                                 .size(9.dp)
                                 .clip(CircleShape)
-                                .background(ElectricTokens.IceGlow)
+                                .background(activeDot)
                         )
                     }
                 }
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (selected) ElectricTokens.TextPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) activeText else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -768,8 +807,9 @@ fun ElectricDaySelector(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val isDark = AstraTheme.colors.isDark
+    val activeBg = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
 
     val letters = listOf("S", "M", "T", "W", "T", "F", "S")
     val shortNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
@@ -795,11 +835,16 @@ fun ElectricDaySelector(
                     modifier = Modifier
                         .weight(1f)
                         .height(36.dp)
+                        .electricLightningBurst(
+                            triggerKey = active,
+                            cornerRadius = 9.dp,
+                            sparkCount = 10
+                        )
                         .electricGlow(
                             enabled = active,
                             animated = false,
-                            color = ElectricTokens.Blue,
-                            glowColor = ElectricTokens.BlueBright,
+                            color = activeBg,
+                            glowColor = if (isDark) ElectricTokens.BlueBright else activeBg,
                             cornerRadius = 9.dp,
                             blurRadius = 6.dp
                         )
@@ -807,14 +852,13 @@ fun ElectricDaySelector(
                             if (active) {
                                 Modifier
                                     .clip(RoundedCornerShape(9.dp))
-                                    .background(ElectricTokens.Blue)
+                                    .background(activeBg)
                             } else {
                                 Modifier.electricKeycap(cornerRadius = 9.dp)
                             }
                         )
                         .semantics { contentDescription = "Toggle ${shortNames[dayIndex]}" }
                         .clickable {
-                            soundEngine.playTick()
                             haptics.tick(view)
                             onToggleDay(dayIndex)
                         },
@@ -824,7 +868,7 @@ fun ElectricDaySelector(
                         text = letter,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) ElectricTokens.TextPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -848,7 +892,6 @@ fun ElectricKeypad(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
 
     val rows = listOf(
@@ -877,7 +920,6 @@ fun ElectricKeypad(
                             .height(48.dp)
                             .electricKeycap(cornerRadius = 12.dp)
                             .clickable {
-                                soundEngine.playTick()
                                 haptics.tick(view)
                                 when (key) {
                                     "DEL" -> onBackspace()
@@ -953,7 +995,7 @@ fun ElectricCodeInput(
                         else -> ch.toString()
                     },
                     style = MaterialTheme.typography.headlineMedium.tabular(),
-                    color = if (filled) ElectricTokens.TextPrimary else AstraTheme.colors.textTertiary
+                    color = if (filled) MaterialTheme.colorScheme.onSurface else AstraTheme.colors.textTertiary
                 )
             }
         }
@@ -969,7 +1011,6 @@ fun ElectricRangeSlider(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f)
     val startFrac = ((values.start - valueRange.start) / span).coerceIn(0f, 1f)
@@ -982,7 +1023,7 @@ fun ElectricRangeSlider(
             Text(
                 text = "${values.start.roundToInt()} – ${values.endInclusive.roundToInt()}",
                 style = MaterialTheme.typography.labelLarge.tabular(),
-                color = ElectricTokens.IceGlow
+                color = AstraTheme.colors.electricIceBlue
             )
         }
         BoxWithConstraints(
@@ -1005,7 +1046,6 @@ fun ElectricRangeSlider(
                                 values.start..mapped.coerceAtLeast(values.start)
                             }
                             if (abs(updated.start - values.start) >= 1f || abs(updated.endInclusive - values.endInclusive) >= 1f) {
-                                soundEngine.playTick()
                                 haptics.tick(view)
                             }
                             onValuesChange(updated)
@@ -1064,7 +1104,7 @@ fun ElectricBalanceSlider(
             Text(
                 text = signText,
                 style = MaterialTheme.typography.labelLarge.tabular(),
-                color = ElectricTokens.IceGlow
+                color = AstraTheme.colors.electricIceBlue
             )
         }
         BoxWithConstraints(
@@ -1123,7 +1163,6 @@ fun ElectricVerticalDimmer(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val clamped = value.coerceIn(0f, 1f)
     var lastBucket by remember { mutableIntStateOf((clamped * 10f).roundToInt()) }
@@ -1136,7 +1175,7 @@ fun ElectricVerticalDimmer(
         Text(
             text = "${(clamped * 100f).roundToInt()}%",
             style = MaterialTheme.typography.labelMedium.tabular(),
-            color = ElectricTokens.IceGlow
+            color = AstraTheme.colors.electricIceBlue
         )
         BoxWithConstraints(
             modifier = Modifier
@@ -1146,7 +1185,6 @@ fun ElectricVerticalDimmer(
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         val next = (1f - offset.y / size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        soundEngine.playTick()
                         haptics.tick(view)
                         onValueChange(next)
                     }
@@ -1157,7 +1195,6 @@ fun ElectricVerticalDimmer(
                         val bucket = (next * 10f).roundToInt()
                         if (bucket != lastBucket) {
                             lastBucket = bucket
-                            soundEngine.playTick()
                             haptics.tick(view)
                         }
                         onValueChange(next)
@@ -1236,7 +1273,6 @@ fun ElectricXYPad(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val x = xValue.coerceIn(0f, 1f)
     val y = yValue.coerceIn(0f, 1f)
@@ -1263,7 +1299,6 @@ fun ElectricXYPad(
                     detectTapGestures { pos ->
                         val nx = (pos.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
                         val ny = (1f - pos.y / size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        soundEngine.playTick()
                         haptics.tick(view)
                         onValueChange(nx, ny)
                     }
@@ -1317,7 +1352,6 @@ fun ElectricScrubNumber(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     var dragAccum by remember { mutableFloatStateOf(0f) }
 
@@ -1335,7 +1369,6 @@ fun ElectricScrubNumber(
                         dragAccum -= steps * threshold
                         val next = (value + steps * step).coerceIn(valueRange.start, valueRange.endInclusive)
                         if (next != value) {
-                            soundEngine.playTick()
                             haptics.tick(view)
                             onValueChange(next)
                         }
@@ -1376,7 +1409,6 @@ fun ElectricTimerPill(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
 
     Column(
@@ -1400,7 +1432,6 @@ fun ElectricTimerPill(
         ) {
             IconButton(
                 onClick = {
-                    soundEngine.playSnap()
                     haptics.tick(view)
                     onTogglePlayPause()
                 },
@@ -1411,7 +1442,7 @@ fun ElectricTimerPill(
                 Icon(
                     imageVector = if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (isRunning) "Pause timer" else "Start timer",
-                    tint = ElectricTokens.IceGlow,
+                    tint = AstraTheme.colors.electricIceBlue,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1424,7 +1455,6 @@ fun ElectricTimerPill(
             )
             IconButton(
                 onClick = {
-                    soundEngine.playTick()
                     haptics.tick(view)
                     onReset()
                 },
@@ -1467,9 +1497,6 @@ fun ElectricMediaPlayerCard(
     modifier: Modifier = Modifier,
     progress: Float = 0.4f
 ) {
-    val context = LocalContext.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1516,7 +1543,6 @@ fun ElectricMediaPlayerCard(
                     .size(44.dp)
                     .electricKeycap(cornerRadius = 12.dp)
                     .clickable {
-                        soundEngine.playTick()
                         onPrevious()
                     },
                 contentAlignment = Alignment.Center
@@ -1527,9 +1553,8 @@ fun ElectricMediaPlayerCard(
                 modifier = Modifier
                     .size(52.dp)
                     .electricGlow(enabled = isPlaying, animated = isPlaying, cornerRadius = 14.dp)
-                    .electricKeycap(cornerRadius = 14.dp, accentGlow = if (isPlaying) ElectricTokens.IceGlow else null)
+                    .electricKeycap(cornerRadius = 14.dp, accentGlow = if (isPlaying) AstraTheme.colors.electricBlue else null)
                     .clickable {
-                        soundEngine.playSnap()
                         onTogglePlayPause()
                     },
                 contentAlignment = Alignment.Center
@@ -1537,7 +1562,7 @@ fun ElectricMediaPlayerCard(
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = ElectricTokens.IceGlow
+                    tint = AstraTheme.colors.electricIceBlue
                 )
             }
             Box(
@@ -1545,7 +1570,6 @@ fun ElectricMediaPlayerCard(
                     .size(44.dp)
                     .electricKeycap(cornerRadius = 12.dp)
                     .clickable {
-                        soundEngine.playTick()
                         onNext()
                     },
                 contentAlignment = Alignment.Center

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.NutritionAndExerciseDatasetTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:42:45.646Z" hostname="Mac.bwrouter" time="0.124">
+<testsuite name="com.astra.app.NutritionAndExerciseDatasetTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T05:58:08.246Z" hostname="Mac.bwrouter" time="0.055">
   <properties/>
-  <testcase name="open food facts mapper scales serving macros and preserves image and barcode" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.002"/>
-  <testcase name="bundled exercises json asset parses 800 plus exercises with demo urls" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.118"/>
-  <testcase name="usda mapper extracts standard nutrient ids into food item" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.003"/>
-  <testcase name="expanded indian food catalog contains 30 plus indian entries" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.001"/>
+  <testcase name="open food facts mapper scales serving macros and preserves image and barcode" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.003"/>
+  <testcase name="bundled exercises json asset parses 800 plus exercises with demo urls" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.05"/>
+  <testcase name="usda mapper extracts standard nutrient ids into food item" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.002"/>
+  <testcase name="expanded indian food catalog contains 30 plus indian entries" classname="com.astra.app.NutritionAndExerciseDatasetTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -177,9 +177,9 @@ document.getElementById(id).style.display = 'none';
 <div class="mdl-layout mdl-js-layout mdl-layout--fixed-header">
   <header class="mdl-layout__header">
     <div class="mdl-layout__header-row">
-      <span class="mdl-layout-title">Lint Report: 164 warnings and 8 hints</span>
+      <span class="mdl-layout-title">Lint Report: 164 warnings and 7 hints</span>
       <div class="mdl-layout-spacer"></div>
-      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Tue Dec 08 10:17:14 IST 2026 by AGP (9.3.1)</nav>
+      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Tue Dec 08 11:31:21 IST 2026 by AGP (9.3.1)</nav>
     </div>
   </header>
   <div class="mdl-layout__drawer">
@@ -187,15 +187,15 @@ document.getElementById(id).style.display = 'none';
     <nav class="mdl-navigation">
       <a class="mdl-navigation__link" href="#overview"><i class="material-icons">dashboard</i>Overview</a>
       <a class="mdl-navigation__link" href="#DefaultLocale"><i class="material-icons warning-icon">warning</i>Implied default locale in case conversion (8)</a>
+      <a class="mdl-navigation__link" href="#InlinedApi"><i class="material-icons warning-icon">warning</i>Using inlined constants on older versions (1)</a>
       <a class="mdl-navigation__link" href="#OldTargetApi"><i class="material-icons warning-icon">warning</i>Target SDK attribute is not targeting latest version (1)</a>
       <a class="mdl-navigation__link" href="#UnusedAttribute"><i class="material-icons warning-icon">warning</i>Attribute unused on older versions (14)</a>
       <a class="mdl-navigation__link" href="#AndroidGradlePluginVersion"><i class="material-icons warning-icon">warning</i>Obsolete Android Gradle Plugin Version (2)</a>
       <a class="mdl-navigation__link" href="#GradleDependency"><i class="material-icons warning-icon">warning</i>Obsolete Gradle Dependency (14)</a>
       <a class="mdl-navigation__link" href="#NewerVersionAvailable"><i class="material-icons warning-icon">warning</i>Newer Library Versions Available (9)</a>
       <a class="mdl-navigation__link" href="#ModifierParameter"><i class="material-icons warning-icon">warning</i>Guidelines for Modifier parameters in a Composable function (11)</a>
-      <a class="mdl-navigation__link" href="#ObsoleteSdkInt"><i class="material-icons warning-icon">warning</i>Obsolete SDK_INT Version Check (1)</a>
       <a class="mdl-navigation__link" href="#StaticFieldLeak"><i class="material-icons warning-icon">warning</i>Static Field Leaks (1)</a>
-      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (8)</a>
+      <a class="mdl-navigation__link" href="#AutoboxingStateCreation"><i class="material-icons warning-icon">warning</i><code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead. (7)</a>
       <a class="mdl-navigation__link" href="#UnusedResources"><i class="material-icons warning-icon">warning</i>Unused resources (1)</a>
       <a class="mdl-navigation__link" href="#UseOfNonLambdaOffsetOverload"><i class="material-icons warning-icon">warning</i>Modifier.offset{ } is preferred over Modifier.offset() for <code>State</code> backed arguments. (3)</a>
       <a class="mdl-navigation__link" href="#ButtonStyle"><i class="material-icons warning-icon">warning</i>Button should be borderless (3)</a>
@@ -222,6 +222,9 @@ document.getElementById(id).style.display = 'none';
 <a href="#DefaultLocale">DefaultLocale</a>: Implied default locale in case conversion</td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<a href="#InlinedApi">InlinedApi</a>: Using inlined constants on older versions</td></tr>
+<tr>
+<td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#OldTargetApi">OldTargetApi</a>: Target SDK attribute is not targeting latest version</td></tr>
 <tr>
 <td class="countColumn">14</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
@@ -242,12 +245,9 @@ document.getElementById(id).style.display = 'none';
 </td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
-<a href="#ObsoleteSdkInt">ObsoleteSdkInt</a>: Obsolete SDK_INT Version Check</td></tr>
-<tr>
-<td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#StaticFieldLeak">StaticFieldLeak</a>: Static Field Leaks</td></tr>
 <tr>
-<td class="countColumn">8</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<td class="countColumn">7</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#AutoboxingStateCreation">AutoboxingStateCreation</a>: <code>State&lt;T></code> will autobox values assigned to this state. Use a specialized state type instead.</td></tr>
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
@@ -324,42 +324,42 @@ Dismiss</button>            </div>
 <span class="lineno"> 1835 </span>    }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:354</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno">  351 </span>      horizontalArrangement = Arrangement.spacedBy(<span class="number">14.d</span>p)
-<span class="lineno">  352 </span>  ) {
-<span class="lineno">  353 </span>      <span class="comment">// Water BentoCard</span>
-<span class="caretline"><span class="lineno">  354 </span>      <span class="keyword">val</span> waterL = <span class="warning">String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  355 </span>      <span class="keyword">val</span> targetL = String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)
-<span class="lineno">  356 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
-<span class="lineno">  357 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
-</pre>
-
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:355</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno">  352 </span>  ) {
-<span class="lineno">  353 </span>      <span class="comment">// Water BentoCard</span>
-<span class="lineno">  354 </span>      <span class="keyword">val</span> waterL = String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)
-<span class="caretline"><span class="lineno">  355 </span>      <span class="keyword">val</span> targetL = <span class="warning">String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  356 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
-<span class="lineno">  357 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
-<span class="lineno">  358 </span>      } <span class="keyword">else</span> <span class="number">0f</span></pre>
-
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:1324</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 1321 </span>  <span class="keyword">val</span> haptics = remember(context) { ElectricHaptics.getInstance(context) }
-<span class="lineno"> 1322 </span>  <span class="keyword">var</span> dragAccum by remember { mutableFloatStateOf(<span class="number">0f</span>) }
-<span class="lineno"> 1323 </span>
-<span class="caretline"><span class="lineno"> 1324 </span>  <span class="keyword">val</span> formatted = <span class="keyword">if</span> (value % <span class="number">1f</span> == <span class="number">0f</span>) value.roundToInt().toString() <span class="keyword">else</span> <span class="warning">String.format(<span class="string">"%.1f"</span>, value)</span></span>
-<span class="lineno"> 1325 </span>
-<span class="lineno"> 1326 </span>  Row(
-<span class="lineno"> 1327 </span>      modifier = modifier
+<span class="lineno">  352 </span>      horizontalArrangement = Arrangement.spacedBy(<span class="number">14.d</span>p)
+<span class="lineno">  353 </span>  ) {
+<span class="lineno">  354 </span>      <span class="comment">// Water BentoCard</span>
+<span class="caretline"><span class="lineno">  355 </span>      <span class="keyword">val</span> waterL = <span class="warning">String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  356 </span>      <span class="keyword">val</span> targetL = String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)
+<span class="lineno">  357 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
+<span class="lineno">  358 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:1358</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
-<span class="lineno"> 1355 </span>    <span class="keyword">return</span> <span class="keyword">if</span> (weightKg % <span class="number">1.0</span> == <span class="number">0.0</span>) {
-<span class="lineno"> 1356 </span>        weightKg.roundToInt().toString()
-<span class="lineno"> 1357 </span>    } <span class="keyword">else</span> {
-<span class="caretline"><span class="lineno"> 1358 </span>        <span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1359 </span>    }
-<span class="lineno"> 1360 </span>}
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:356</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno">  353 </span>  ) {
+<span class="lineno">  354 </span>      <span class="comment">// Water BentoCard</span>
+<span class="lineno">  355 </span>      <span class="keyword">val</span> waterL = String.format(<span class="string">"%.1f"</span>, state.totalWaterMl / <span class="number">1000.0</span>)
+<span class="caretline"><span class="lineno">  356 </span>      <span class="keyword">val</span> targetL = <span class="warning">String.format(<span class="string">"%.1f"</span>, targets.waterTargetMl / <span class="number">1000.0</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  357 </span>      <span class="keyword">val</span> waterProgress = <span class="keyword">if</span> (targets.waterTargetMl > <span class="number">0</span>) {
+<span class="lineno">  358 </span>          (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(<span class="number">0f</span>, <span class="number">1f</span>)
+<span class="lineno">  359 </span>      } <span class="keyword">else</span> <span class="number">0f</span></pre>
+
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:1358</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 1355 </span>  <span class="keyword">val</span> haptics = remember(context) { ElectricHaptics.getInstance(context) }
+<span class="lineno"> 1356 </span>  <span class="keyword">var</span> dragAccum by remember { mutableFloatStateOf(<span class="number">0f</span>) }
+<span class="lineno"> 1357 </span>
+<span class="caretline"><span class="lineno"> 1358 </span>  <span class="keyword">val</span> formatted = <span class="keyword">if</span> (value % <span class="number">1f</span> == <span class="number">0f</span>) value.roundToInt().toString() <span class="keyword">else</span> <span class="warning">String.format(<span class="string">"%.1f"</span>, value)</span></span>
+<span class="lineno"> 1359 </span>
+<span class="lineno"> 1360 </span>  Row(
+<span class="lineno"> 1361 </span>      modifier = modifier
+</pre>
+
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:1373</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
+<span class="lineno"> 1370 </span>    <span class="keyword">return</span> <span class="keyword">if</span> (weightKg % <span class="number">1.0</span> == <span class="number">0.0</span>) {
+<span class="lineno"> 1371 </span>        weightKg.roundToInt().toString()
+<span class="lineno"> 1372 </span>    } <span class="keyword">else</span> {
+<span class="caretline"><span class="lineno"> 1373 </span>        <span class="warning">String.format(<span class="string">"%.1f"</span>, weightKg)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1374 </span>    }
+<span class="lineno"> 1375 </span>}
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt">../../src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt</a>:522</span>: <span class="message">Implicitly using the default locale is a common source of bugs: Use <code>String.format(Locale, ...)</code> instead</span><br /><pre class="errorlines">
@@ -400,6 +400,56 @@ To suppress this error, use the issue id "DefaultLocale" as explained in the <a 
               <div class="mdl-card__actions mdl-card--border">
 <button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationDefaultLocaleLink" onclick="reveal('explanationDefaultLocale');">
 Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="DefaultLocaleCardLink" onclick="hideid('DefaultLocaleCard');">
+Dismiss</button>            </div>
+            </div>
+          </section><a name="InlinedApi"></a>
+<section class="section--center mdl-grid mdl-grid--no-spacing mdl-shadow--2dp" id="InlinedApiCard" style="display: block;">
+            <div class="mdl-card mdl-cell mdl-cell--12-col">
+  <div class="mdl-card__title">
+    <h2 class="mdl-card__title-text">Using inlined constants on older versions</h2>
+  </div>
+              <div class="mdl-card__supporting-text">
+<div class="issue">
+<div class="warningslist">
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt">../../src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt</a>:77</span>: <span class="message">Field requires API level 27 (current min is 26): <code>android.view.HapticFeedbackConstants#TEXT_HANDLE_MOVE</code></span><br /><pre class="errorlines">
+<span class="lineno"> 74 </span>        }
+<span class="lineno"> 75 </span>
+<span class="lineno"> 76 </span>        internal <span class="keyword">fun</span> viewConstantFor(event: ElectricHapticEvent): Int = <span class="keyword">when</span> (event) {
+<span class="caretline"><span class="lineno"> 77 </span>            ElectricHapticEvent.TICK -> <span class="warning">HapticFeedbackConstants.TEXT_HANDLE_MOVE</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 78 </span>            ElectricHapticEvent.CONFIRM,
+<span class="lineno"> 79 </span>            ElectricHapticEvent.HEAVY_IMPACT,
+<span class="lineno"> 80 </span>            ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackConstants.LONG_PRESS
+</pre>
+
+</div>
+<div class="metadata"><div class="explanation" id="explanationInlinedApi" style="display: none;">
+This check scans through all the Android API field references in the application and flags certain constants, such as static final integers and Strings, which were introduced in later versions. These will actually be copied into the class files rather than being referenced, which means that the value is available even when running on older devices. In some cases that's fine, and in other cases it can result in a runtime crash or incorrect behavior. It depends on the context, so consider the code carefully and decide whether it's safe and can be suppressed or whether the code needs to be guarded.<br/>
+<br/>
+If you really want to use this API and don't need to support older devices just set the <code>minSdkVersion</code> in your <code>build.gradle</code> or <code>AndroidManifest.xml</code> files.<br/>
+<br/>
+If your code is <b>deliberately</b> accessing newer APIs, and you have ensured (e.g. with conditional execution) that this code will only ever be called on a supported platform, then you can annotate your class or method with the <code>@TargetApi</code> annotation specifying the local minimum SDK to apply, such as <code>@TargetApi(11)</code>, such that this check considers 11 rather than your manifest file's minimum SDK as the required API level.<br/>Note: This issue has an associated quickfix operation in Android Studio and IntelliJ IDEA.<br>
+To suppress this error, use the issue id "InlinedApi" as explained in the <a href="#SuppressInfo">Suppressing Warnings and Errors</a> section.<br/>
+<br/></div>
+</div>
+</div>
+<div class="chips">
+<span class="mdl-chip">
+    <span class="mdl-chip__text">InlinedApi</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Correctness</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Warning</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Priority 6/10</span>
+</span>
+</div>
+              </div>
+              <div class="mdl-card__actions mdl-card--border">
+<button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationInlinedApiLink" onclick="reveal('explanationInlinedApi');">
+Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="InlinedApiCardLink" onclick="hideid('InlinedApiCard');">
 Dismiss</button>            </div>
             </div>
           </section><a name="OldTargetApi"></a>
@@ -986,14 +1036,14 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:113</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
-<span class="lineno">  110 </span>    onNavigateToPlan: () -> Unit,
-<span class="lineno">  111 </span>    onNavigateToAiCoach: () -> Unit,
-<span class="lineno">  112 </span>    onOpenProfile: () -> Unit,
-<span class="caretline"><span class="lineno">  113 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  114 </span>) {
-<span class="lineno">  115 </span>    <span class="keyword">val</span> profile = state.profile ?: <span class="keyword">return</span>
-<span class="lineno">  116 </span>    <span class="keyword">val</span> targets = state.targets ?: <span class="keyword">return</span></pre>
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt">../../src/main/java/com/astra/app/ui/screens/DashboardScreen.kt</a>:114</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  111 </span>    onNavigateToPlan: () -> Unit,
+<span class="lineno">  112 </span>    onNavigateToAiCoach: () -> Unit,
+<span class="lineno">  113 </span>    onOpenProfile: () -> Unit,
+<span class="caretline"><span class="lineno">  114 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  115 </span>) {
+<span class="lineno">  116 </span>    <span class="keyword">val</span> profile = state.profile ?: <span class="keyword">return</span>
+<span class="lineno">  117 </span>    <span class="keyword">val</span> targets = state.targets ?: <span class="keyword">return</span></pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/FoodVisuals.kt">../../src/main/java/com/astra/app/ui/components/FoodVisuals.kt</a>:44</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
 <span class="lineno"> 41 </span>    imageUrl: String,
@@ -1036,14 +1086,14 @@ Dismiss</button>            </div>
 
 <button class="mdl-button mdl-js-button mdl-button--primary" id="ModifierParameterDivLink" onclick="reveal('ModifierParameterDiv');" />+ 6 More Occurrences...</button>
 <div id="ModifierParameterDiv" style="display: none">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/NutritionScreen.kt">../../src/main/java/com/astra/app/ui/screens/NutritionScreen.kt</a>:198</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
-<span class="lineno">  195 </span>    onSaveNutritionGoalForDay: (Long, Int, Int, Int, Int, Double?, Double?, Int?, Double?, Double?) -> Unit,
-<span class="lineno">  196 </span>    onExportProgressCsv: () -> String,
-<span class="lineno">  197 </span>    onOpenProfile: () -> Unit,
-<span class="caretline"><span class="lineno">  198 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  199 </span>) {
-<span class="lineno">  200 </span>    <span class="keyword">val</span> profile = state.profile ?: <span class="keyword">return</span>
-<span class="lineno">  201 </span>    <span class="keyword">val</span> targets = state.targets ?: <span class="keyword">return</span></pre>
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/NutritionScreen.kt">../../src/main/java/com/astra/app/ui/screens/NutritionScreen.kt</a>:199</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  196 </span>    onSaveNutritionGoalForDay: (Long, Int, Int, Int, Int, Double?, Double?, Int?, Double?, Double?) -> Unit,
+<span class="lineno">  197 </span>    onExportProgressCsv: () -> String,
+<span class="lineno">  198 </span>    onOpenProfile: () -> Unit,
+<span class="caretline"><span class="lineno">  199 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  200 </span>) {
+<span class="lineno">  201 </span>    <span class="keyword">val</span> profile = state.profile ?: <span class="keyword">return</span>
+<span class="lineno">  202 </span>    <span class="keyword">val</span> targets = state.targets ?: <span class="keyword">return</span></pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt">../../src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt</a>:55</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
 <span class="lineno">  52 </span>        activityLevel: ActivityLevel,
@@ -1055,14 +1105,14 @@ Dismiss</button>            </div>
 <span class="lineno">  58 </span>    <span class="keyword">var</span> ageText by remember(existingProfile) { mutableStateOf((existingProfile?.age ?: <span class="number">24</span>).toString()) }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/PlanScreen.kt">../../src/main/java/com/astra/app/ui/screens/PlanScreen.kt</a>:182</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
-<span class="lineno">  179 </span>    deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = <span class="keyword">null</span>,
-<span class="lineno">  180 </span>    onConsumeDeepLink: () -> Unit = {},
-<span class="lineno">  181 </span>    onShowMessage: (String) -> Unit = {},
-<span class="caretline"><span class="lineno">  182 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  183 </span>) {
-<span class="lineno">  184 </span>    <span class="keyword">val</span> context = LocalContext.current
-<span class="lineno">  185 </span>    <span class="keyword">val</span> lifecycleOwner = LocalLifecycleOwner.current
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/PlanScreen.kt">../../src/main/java/com/astra/app/ui/screens/PlanScreen.kt</a>:180</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  177 </span>    deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = <span class="keyword">null</span>,
+<span class="lineno">  178 </span>    onConsumeDeepLink: () -> Unit = {},
+<span class="lineno">  179 </span>    onShowMessage: (String) -> Unit = {},
+<span class="caretline"><span class="lineno">  180 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  181 </span>) {
+<span class="lineno">  182 </span>    <span class="keyword">val</span> context = LocalContext.current
+<span class="lineno">  183 </span>    <span class="keyword">val</span> lifecycleOwner = LocalLifecycleOwner.current
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/ProfileScreen.kt">../../src/main/java/com/astra/app/ui/screens/ProfileScreen.kt</a>:126</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
@@ -1075,13 +1125,13 @@ Dismiss</button>            </div>
 <span class="lineno"> 129 </span>    <span class="keyword">val</span> targets = state.targets
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt">../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt</a>:116</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
-<span class="lineno">  113 </span>    onDeleteHabit: (HabitEntity) -> Unit,
-<span class="lineno">  114 </span>    onToggleHabit: (Long) -> Unit,
-<span class="lineno">  115 </span>    onOpenProfile: () -> Unit = {},
-<span class="caretline"><span class="lineno">  116 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  117 </span>) {
-<span class="lineno">  118 </span>    <span class="keyword">var</span> section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt">../../src/main/java/com/astra/app/ui/screens/WellnessScreen.kt</a>:115</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
+<span class="lineno">  112 </span>    onDeleteHabit: (HabitEntity) -> Unit,
+<span class="lineno">  113 </span>    onToggleHabit: (Long) -> Unit,
+<span class="lineno">  114 </span>    onOpenProfile: () -> Unit = {},
+<span class="caretline"><span class="lineno">  115 </span>    <span class="warning">modifier</span>: Modifier = Modifier&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  116 </span>) {
+<span class="lineno">  117 </span>    <span class="keyword">var</span> section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt">../../src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt</a>:119</span>: <span class="message">Modifier parameter should be the first optional parameter</span><br /><pre class="errorlines">
@@ -1132,55 +1182,7 @@ Dismiss</button>            </div>
             </div>
           </section>
 <a name="Performance"></a>
-<a name="ObsoleteSdkInt"></a>
-<section class="section--center mdl-grid mdl-grid--no-spacing mdl-shadow--2dp" id="ObsoleteSdkIntCard" style="display: block;">
-            <div class="mdl-card mdl-cell mdl-cell--12-col">
-  <div class="mdl-card__title">
-    <h2 class="mdl-card__title-text">Obsolete SDK_INT Version Check</h2>
-  </div>
-              <div class="mdl-card__supporting-text">
-<div class="issue">
-<div class="warningslist">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt">../../src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt</a>:57</span>: <span class="message">Unnecessary; <code>SDK_INT</code> is always >= 26</span><br /><pre class="errorlines">
-<span class="lineno">  54 </span>       <span class="keyword">val</span> vib = vibrator
-<span class="lineno">  55 </span>       <span class="keyword">val</span> hasVibrator = runCatching { vib?.hasVibrator() == <span class="keyword">true</span> }.getOrDefault(<span class="keyword">false</span>)
-<span class="lineno">  56 </span>
-<span class="caretline"><span class="lineno">  57 </span>       <span class="keyword">if</span> (hasVibrator &amp;&amp; vib != <span class="keyword">null</span> &amp;&amp; <span class="warning">Build.VERSION.SDK_INT >= Build.VERSION_CODES.O</span>) {&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  58 </span>           <span class="keyword">val</span> playedCustom = runCatching {
-<span class="lineno">  59 </span>               <span class="keyword">val</span> effect = buildVibrationEffect(event, strength)
-<span class="lineno">  60 </span>               vib.vibrate(effect)
-</pre>
-
-</div>
-<div class="metadata"><div class="explanation" id="explanationObsoleteSdkInt" style="display: none;">
-This check flags version checks that are not necessary, because the <code>minSdkVersion</code> (or surrounding known API level) is already at least as high as the version checked for.<br/>
-<br/>
-Similarly, it also looks for resources in <code>-vNN</code> folders, such as <code>values-v14</code> where the version qualifier is less than or equal to the <code>minSdkVersion</code>, where the contents should be merged into the best folder.<br/>Note: This issue has an associated quickfix operation in Android Studio and IntelliJ IDEA.<br>
-To suppress this error, use the issue id "ObsoleteSdkInt" as explained in the <a href="#SuppressInfo">Suppressing Warnings and Errors</a> section.<br/>
-<br/></div>
-</div>
-</div>
-<div class="chips">
-<span class="mdl-chip">
-    <span class="mdl-chip__text">ObsoleteSdkInt</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Performance</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Warning</span>
-</span>
-<span class="mdl-chip">
-    <span class="mdl-chip__text">Priority 6/10</span>
-</span>
-</div>
-              </div>
-              <div class="mdl-card__actions mdl-card--border">
-<button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationObsoleteSdkIntLink" onclick="reveal('explanationObsoleteSdkInt');">
-Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="ObsoleteSdkIntCardLink" onclick="hideid('ObsoleteSdkIntCard');">
-Dismiss</button>            </div>
-            </div>
-          </section><a name="StaticFieldLeak"></a>
+<a name="StaticFieldLeak"></a>
 <section class="section--center mdl-grid mdl-grid--no-spacing mdl-shadow--2dp" id="StaticFieldLeakCard" style="display: block;">
             <div class="mdl-card mdl-cell mdl-cell--12-col">
   <div class="mdl-card__title">
@@ -1239,23 +1241,14 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt">../../src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt</a>:143</span>: <span class="message">Prefer <code>mutableIntStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
-<span class="lineno"> 140 </span>
-<span class="lineno"> 141 </span>    <span class="keyword">val</span> count = sparkCount.coerceIn(<span class="number">8</span>, <span class="number">12</span>)
-<span class="lineno"> 142 </span>    <span class="keyword">val</span> progress = remember { Animatable(<span class="number">0f</span>) }
-<span class="caretline"><span class="lineno"> 143 </span>    <span class="keyword">var</span> lastBurstKey by remember { <span class="warning">mutableStateOf</span>(burstKey) }&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 144 </span>    <span class="keyword">val</span> vectors = remember(count) {
-<span class="lineno"> 145 </span>        List(count) { idx ->
-<span class="lineno"> 146 </span>            <span class="keyword">val</span> angle = ((<span class="number">2.0</span> * PI * idx) / count) + <span class="keyword">if</span> (idx % <span class="number">2</span> == <span class="number">0</span>) <span class="number">0.14</span> <span class="keyword">else</span> -<span class="number">0.11</span></pre>
-
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:164</span>: <span class="message">Prefer <code>mutableIntStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
-<span class="lineno">  161 </span>    <span class="keyword">val</span> view = LocalView.current
-<span class="lineno">  162 </span>    <span class="keyword">val</span> soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
-<span class="lineno">  163 </span>    <span class="keyword">val</span> electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }
-<span class="caretline"><span class="lineno">  164 </span>    <span class="keyword">var</span> previousPrCount by remember(activeSession.id) { <span class="warning">mutableStateOf</span>(sessionPrCount) }&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  165 </span>    <span class="keyword">var</span> prBurstKey by remember(activeSession.id) { mutableIntStateOf(<span class="number">0</span>) }
-<span class="lineno">  166 </span>    LaunchedEffect(sessionPrCount) {
-<span class="lineno">  167 </span>        <span class="keyword">if</span> (sessionPrCount > previousPrCount) {
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt">../../src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt</a>:162</span>: <span class="message">Prefer <code>mutableIntStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
+<span class="lineno">  159 </span>    <span class="keyword">val</span> context = LocalContext.current
+<span class="lineno">  160 </span>    <span class="keyword">val</span> view = LocalView.current
+<span class="lineno">  161 </span>    <span class="keyword">val</span> electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }
+<span class="caretline"><span class="lineno">  162 </span>    <span class="keyword">var</span> previousPrCount by remember(activeSession.id) { <span class="warning">mutableStateOf</span>(sessionPrCount) }&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  163 </span>    <span class="keyword">var</span> prBurstKey by remember(activeSession.id) { mutableIntStateOf(<span class="number">0</span>) }
+<span class="lineno">  164 </span>    LaunchedEffect(sessionPrCount) {
+<span class="lineno">  165 </span>        <span class="keyword">if</span> (sessionPrCount > previousPrCount) {
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt">../../src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt</a>:1368</span>: <span class="message">Prefer <code>mutableLongStateOf</code> instead of <code>mutableStateOf</code></span><br /><pre class="errorlines">
@@ -1425,34 +1418,34 @@ Dismiss</button>            </div>
               <div class="mdl-card__supporting-text">
 <div class="issue">
 <div class="warningslist">
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricControls.kt">../../src/main/java/com/astra/app/ui/electric/ElectricControls.kt</a>:139</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
-<span class="lineno"> 136 </span>
-<span class="lineno"> 137 </span>        Surface(
-<span class="lineno"> 138 </span>            modifier = Modifier
-<span class="caretline"><span class="lineno"> 139 </span>                .<span class="warning">offset</span>(x = animatedOffset)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 140 </span>                .width(segmentWidth)
-<span class="lineno"> 141 </span>                .fillMaxHeight()
-<span class="lineno"> 142 </span>                .drawBehind {
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricControls.kt">../../src/main/java/com/astra/app/ui/electric/ElectricControls.kt</a>:148</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
+<span class="lineno">  145 </span>
+<span class="lineno">  146 </span>        Surface(
+<span class="lineno">  147 </span>            modifier = Modifier
+<span class="caretline"><span class="lineno">  148 </span>                .<span class="warning">offset</span>(x = animatedOffset)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  149 </span>                .width(segmentWidth)
+<span class="lineno">  150 </span>                .fillMaxHeight()
+<span class="lineno">  151 </span>                .drawBehind {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:356</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
-<span class="lineno">  353 </span>    ) {
-<span class="lineno">  354 </span>        Box(
-<span class="lineno">  355 </span>            modifier = Modifier
-<span class="caretline"><span class="lineno">  356 </span>                .<span class="warning">offset</span>(x = thumbOffset)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  357 </span>                .size(<span class="number">26.d</span>p)
-<span class="lineno">  358 </span>                .electricKeycap(
-<span class="lineno">  359 </span>                    cornerRadius = <span class="number">8.d</span>p,
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:377</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
+<span class="lineno">  374 </span>    ) {
+<span class="lineno">  375 </span>        Box(
+<span class="lineno">  376 </span>            modifier = Modifier
+<span class="caretline"><span class="lineno">  377 </span>                .<span class="warning">offset</span>(x = thumbOffset)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  378 </span>                .size(<span class="number">26.d</span>p)
+<span class="lineno">  379 </span>                .electricKeycap(
+<span class="lineno">  380 </span>                    cornerRadius = <span class="number">8.d</span>p,
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:409</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
-<span class="lineno">  406 </span>        ) {
-<span class="lineno">  407 </span>            Box(
-<span class="lineno">  408 </span>                modifier = Modifier
-<span class="caretline"><span class="lineno">  409 </span>                    .<span class="warning">offset</span>(y = handleY)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  410 </span>                    .fillMaxWidth()
-<span class="lineno">  411 </span>                    .height(<span class="number">30.d</span>p)
-<span class="lineno">  412 </span>                    .electricKeycap(
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt">../../src/main/java/com/astra/app/ui/electric/ElectricKit.kt</a>:431</span>: <span class="message">State backed values should use the lambda overload of Modifier.offset</span><br /><pre class="errorlines">
+<span class="lineno">  428 </span>        ) {
+<span class="lineno">  429 </span>            Box(
+<span class="lineno">  430 </span>                modifier = Modifier
+<span class="caretline"><span class="lineno">  431 </span>                    .<span class="warning">offset</span>(y = handleY)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  432 </span>                    .fillMaxWidth()
+<span class="lineno">  433 </span>                    .height(<span class="number">30.d</span>p)
+<span class="lineno">  434 </span>                    .electricKeycap(
 </pre>
 
 </div>
@@ -1782,14 +1775,14 @@ Dismiss</button>            </div>
 <span class="lineno">  926 </span>            .putString(<span class="string">"theme_mode"</span>, mode.name)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt">../../src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt</a>:198</span>: <span class="message">Use the KTX extension function <code>SharedPreferences.edit</code> instead?</span><br /><pre class="errorlines">
-<span class="lineno"> 195 </span>
-<span class="lineno"> 196 </span>        private <span class="keyword">fun</span> persist(prefs: SharedPreferences?, config: ElectricConfig) {
-<span class="lineno"> 197 </span>            prefs ?: <span class="keyword">return</span>
-<span class="caretline"><span class="lineno"> 198 </span>            <span class="warning">prefs.edit()</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 199 </span>                .putBoolean(KEY_MASTER, config.masterEnabled)
-<span class="lineno"> 200 </span>                .putBoolean(KEY_SOUND_ENABLED, config.soundEffectsEnabled)
-<span class="lineno"> 201 </span>                .putFloat(KEY_SOUND_VOLUME, config.soundVolume)
+<span class="location"><a href="../../src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt">../../src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt</a>:202</span>: <span class="message">Use the KTX extension function <code>SharedPreferences.edit</code> instead?</span><br /><pre class="errorlines">
+<span class="lineno"> 199 </span>
+<span class="lineno"> 200 </span>        private <span class="keyword">fun</span> persist(prefs: SharedPreferences?, config: ElectricConfig) {
+<span class="lineno"> 201 </span>            prefs ?: <span class="keyword">return</span>
+<span class="caretline"><span class="lineno"> 202 </span>            <span class="warning">prefs.edit()</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 203 </span>                .putBoolean(KEY_MASTER, config.masterEnabled)
+<span class="lineno"> 204 </span>                .putBoolean(KEY_SOUND_ENABLED, config.soundEffectsEnabled)
+<span class="lineno"> 205 </span>                .putFloat(KEY_SOUND_VOLUME, config.soundVolume)
 </pre>
 
 <span class="location"><a href="../../src/main/java/com/astra/app/MainActivity.kt">../../src/main/java/com/astra/app/MainActivity.kt</a>:121</span>: <span class="message">Use the KTX extension function <code>Int.toDrawable</code> instead?</span><br /><pre class="errorlines">

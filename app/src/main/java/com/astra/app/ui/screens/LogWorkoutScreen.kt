@@ -42,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +89,8 @@ import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.effects.ElectricTokens
-import com.astra.app.ui.effects.electricBorder
+import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricCodeInput
@@ -98,7 +98,6 @@ import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricKeypad
 import com.astra.app.ui.electric.ElectricSlideToConfirm
-import com.astra.app.ui.electric.ElectricSoundEngine
 import com.astra.app.ui.electric.ElectricStepper
 import com.astra.app.ui.electric.ElectricTimerPill
 import com.astra.app.ui.electric.electricSparkBurst
@@ -159,14 +158,12 @@ fun LogWorkoutScreen(
     val sessionPrCount = state.activeSessionSets.count { it.isPersonalRecord }
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }
     var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
     var prBurstKey by remember(activeSession.id) { mutableIntStateOf(0) }
     LaunchedEffect(sessionPrCount) {
         if (sessionPrCount > previousPrCount) {
             prBurstKey += 1
-            soundEngine.playAchievementChime()
             electricHaptics.prCelebration(view)
         }
         previousPrCount = sessionPrCount
@@ -862,71 +859,81 @@ fun LogWorkoutScreen(
                                 ) {
                                     val curKg = kgLocal.toDoubleOrNull() ?: 0.0
                                     val curReps = repsLocal.toIntOrNull() ?: 0
-                                    Row(
+                                    Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(start = 44.dp, top = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            .padding(start = 44.dp, top = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        if (!sessEx.isBodyweight) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (!sessEx.isBodyweight) {
+                                                ElectricStepper(
+                                                    valueLabel = "${formatWeightInput(curKg)} kg",
+                                                    canDecrement = curKg >= 2.5,
+                                                    decrementDescription = "Decrease weight 2.5 kg",
+                                                    incrementDescription = "Increase weight 2.5 kg",
+                                                    buttonSize = 28.dp,
+                                                    modifier = Modifier.weight(1f),
+                                                    onDecrement = {
+                                                        val next = formatWeightInput((curKg - 2.5).coerceAtLeast(0.0))
+                                                        kgLocal = next
+                                                        onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                    },
+                                                    onIncrement = {
+                                                        val next = formatWeightInput(curKg + 2.5)
+                                                        kgLocal = next
+                                                        onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                    }
+                                                )
+                                            }
                                             ElectricStepper(
-                                                valueLabel = "${formatWeightInput(curKg)} kg",
-                                                canDecrement = curKg >= 2.5,
-                                                decrementDescription = "Decrease weight 2.5 kg",
-                                                incrementDescription = "Increase weight 2.5 kg",
+                                                valueLabel = "$curReps reps",
+                                                canDecrement = curReps > 1,
+                                                decrementDescription = "Decrease reps",
+                                                incrementDescription = "Increase reps",
                                                 buttonSize = 28.dp,
                                                 modifier = Modifier.weight(1f),
                                                 onDecrement = {
-                                                    val next = formatWeightInput((curKg - 2.5).coerceAtLeast(0.0))
-                                                    kgLocal = next
-                                                    onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                    val next = (curReps - 1).coerceAtLeast(1).toString()
+                                                    repsLocal = next
+                                                    onUpdateSessionSetDraft(setRow.id, kgLocal, next)
                                                 },
                                                 onIncrement = {
-                                                    val next = formatWeightInput(curKg + 2.5)
-                                                    kgLocal = next
-                                                    onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                    val next = (curReps + 1).toString()
+                                                    repsLocal = next
+                                                    onUpdateSessionSetDraft(setRow.id, kgLocal, next)
                                                 }
                                             )
                                         }
-                                        ElectricStepper(
-                                            valueLabel = "$curReps reps",
-                                            canDecrement = curReps > 1,
-                                            decrementDescription = "Decrease reps",
-                                            incrementDescription = "Increase reps",
-                                            buttonSize = 28.dp,
-                                            modifier = Modifier.weight(1f),
-                                            onDecrement = {
-                                                val next = (curReps - 1).coerceAtLeast(1).toString()
-                                                repsLocal = next
-                                                onUpdateSessionSetDraft(setRow.id, kgLocal, next)
-                                            },
-                                            onIncrement = {
-                                                val next = (curReps + 1).toString()
-                                                repsLocal = next
-                                                onUpdateSessionSetDraft(setRow.id, kgLocal, next)
-                                            }
-                                        )
-                                        ElectricChip(
-                                            label = "Pad",
-                                            selected = false,
-                                            onClick = {
-                                                val targetIsKg = !sessEx.isBodyweight && kgFocused
-                                                keypadApplyTarget = { entered ->
-                                                    if (targetIsKg) {
-                                                        kgLocal = entered
-                                                        onUpdateSessionSetDraft(setRow.id, entered, repsLocal)
-                                                    } else {
-                                                        repsLocal = entered
-                                                        onUpdateSessionSetDraft(setRow.id, kgLocal, entered)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End
+                                        ) {
+                                            ElectricChip(
+                                                label = "Pad",
+                                                selected = false,
+                                                onClick = {
+                                                    val targetIsKg = !sessEx.isBodyweight && kgFocused
+                                                    keypadApplyTarget = { entered ->
+                                                        if (targetIsKg) {
+                                                            kgLocal = entered
+                                                            onUpdateSessionSetDraft(setRow.id, entered, repsLocal)
+                                                        } else {
+                                                            repsLocal = entered
+                                                            onUpdateSessionSetDraft(setRow.id, kgLocal, entered)
+                                                        }
                                                     }
+                                                    keypadTarget = Triple(
+                                                        setRow.id,
+                                                        targetIsKg,
+                                                        if (targetIsKg) kgLocal else repsLocal
+                                                    )
                                                 }
-                                                keypadTarget = Triple(
-                                                    setRow.id,
-                                                    targetIsKg,
-                                                    if (targetIsKg) kgLocal else repsLocal
-                                                )
-                                            }
-                                        )
+                                            )
+                                        }
                                     }
                                 }
 
@@ -938,18 +945,16 @@ fun LogWorkoutScreen(
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = AstraTheme.colors.prAccent.copy(alpha = 0.14f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, AstraTheme.colors.prAccent),
                                         modifier = Modifier
                                             .padding(start = 44.dp, top = 4.dp, bottom = 2.dp)
-                                            .electricBorder(
+                                            .electricGlow(
                                                 enabled = true,
-                                                animated = true,
-                                                colors = listOf(
-                                                    AstraTheme.colors.prAccent,
-                                                    ElectricTokens.IceGlow,
-                                                    AstraTheme.colors.prAccent
-                                                ),
-                                                borderWidth = 1.dp,
-                                                cornerRadius = 8.dp
+                                                animated = false,
+                                                color = AstraTheme.colors.prAccent,
+                                                glowColor = AstraTheme.colors.prAccent,
+                                                cornerRadius = 8.dp,
+                                                blurRadius = 8.dp
                                             )
                                     ) {
                                         Row(
@@ -1143,7 +1148,8 @@ fun LogWorkoutScreen(
                     ) {
                         listOf<Int?>(null, 30, 60, 90, 120, 180).forEach { sec ->
                             val label = sec?.let { formatRestLabel(it) } ?: "OFF"
-                            FilterChip(
+                            ElectricChip(
+                                label = label,
                                 selected = selectedRest == sec,
                                 onClick = {
                                     onUpdateSessionExerciseRest(ex.id, sec)
@@ -1151,8 +1157,7 @@ fun LogWorkoutScreen(
                                     if (sec == null && timerActiveHere) {
                                         onStopRestTimer()
                                     }
-                                },
-                                label = { Text(label) }
+                                }
                             )
                         }
                     }
@@ -1161,14 +1166,20 @@ fun LogWorkoutScreen(
             confirmButton = {
                 val activeDur = selectedRest
                 if (activeDur != null && activeDur > 0) {
-                    Button(onClick = {
-                        onStartRestTimer(activeDur, ex.id)
-                        restDialogExercise = null
-                    }) {
-                        Text(if (state.restTimerRunning) "Restart Timer" else "Start Now")
-                    }
+                    ElectricButton(
+                        text = if (state.restTimerRunning) "Restart Timer" else "Start Now",
+                        onClick = {
+                            onStartRestTimer(activeDur, ex.id)
+                            restDialogExercise = null
+                        },
+                        primaryAccent = true
+                    )
                 } else {
-                    Button(onClick = { restDialogExercise = null }) { Text("Done") }
+                    ElectricButton(
+                        text = "Done",
+                        onClick = { restDialogExercise = null },
+                        primaryAccent = true
+                    )
                 }
             },
             dismissButton = {
@@ -1212,10 +1223,14 @@ fun LogWorkoutScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    onFinishWorkout(notes)
-                    showFinishDialog = false
-                }) { Text("Complete Session") }
+                ElectricButton(
+                    text = "Complete Session",
+                    onClick = {
+                        onFinishWorkout(notes)
+                        showFinishDialog = false
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showFinishDialog = false }) { Text("Keep Going") }

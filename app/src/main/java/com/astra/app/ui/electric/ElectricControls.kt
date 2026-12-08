@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,21 +100,29 @@ fun <T> ElectricSegmentedControl(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
 
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
+    val isDark = AstraTheme.colors.isDark
     val trackColor = AstraTheme.colors.recessedTrack
     val trackBorder = AstraTheme.colors.recessedBorder
-    val thumbColor = AstraTheme.colors.keycapBottom
-    val thumbBorder = AstraTheme.colors.keycapSpecular
-    val topHighlightColor = if (AstraTheme.colors.isDark) AstraTheme.colors.keycapSpecular.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.7f)
+    val thumbColor = if (isDark) Color(0xFF242429) else AstraTheme.colors.keycapTop
+    val thumbBorder = if (isDark) AstraTheme.colors.keycapSpecular else Color(0xFF2563EB)
+    val topHighlightColor = if (isDark) AstraTheme.colors.keycapSpecular.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f)
+    val activeTextColor = if (isDark) Color(0xFF7AC9FF) else Color(0xFF1D4ED8)
+    val inactiveTextColor = AstraTheme.colors.navInactive
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
+            .electricLightningBurst(
+                triggerKey = selectedOption as Any,
+                enabled = enabled,
+                cornerRadius = 12.dp,
+                sparkCount = 12
+            )
             .clip(RoundedCornerShape(12.dp))
             .background(trackColor)
             .border(1.dp, trackBorder, RoundedCornerShape(12.dp))
@@ -169,7 +178,6 @@ fun <T> ElectricSegmentedControl(
                         ) {
                             if (option != selectedOption) {
                                 if (playFeedbackOnSelect) {
-                                    soundEngine.playTick()
                                     haptics.tick(view)
                                 }
                                 onSelect(option)
@@ -182,9 +190,9 @@ fun <T> ElectricSegmentedControl(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = when {
-                            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            !enabled -> inactiveTextColor.copy(alpha = 0.5f)
+                            isSelected -> activeTextColor
+                            else -> inactiveTextColor
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -214,7 +222,6 @@ fun ElectricStepper(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
 
@@ -229,7 +236,14 @@ fun ElectricStepper(
     val borderCol = AstraTheme.colors.cardBorder
 
     Surface(
-        modifier = modifier.height(buttonSize + 8.dp),
+        modifier = modifier
+            .height(buttonSize + 8.dp)
+            .electricLightningBurst(
+                triggerKey = incrementBurstCount,
+                enabled = canIncrement || canDecrement,
+                cornerRadius = 12.dp,
+                sparkCount = 10
+            ),
         shape = RoundedCornerShape(12.dp),
         color = trackBg,
         border = BorderStroke(1.dp, borderCol)
@@ -249,7 +263,7 @@ fun ElectricStepper(
                 physicsEnabled = config.effectivePhysicsEnabled,
                 onStep = {
                     if (currentCanDecrement) {
-                        soundEngine.playTick()
+                        incrementBurstCount += 1
                         haptics.tick(view)
                         currentOnDecrement()
                     }
@@ -289,7 +303,6 @@ fun ElectricStepper(
                 onStep = {
                     if (currentCanIncrement) {
                         incrementBurstCount += 1
-                        soundEngine.playTick()
                         haptics.tick(view)
                         currentOnIncrement()
                     }
@@ -392,7 +405,6 @@ fun ElectricCheckButton(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
 
@@ -439,10 +451,8 @@ fun ElectricCheckButton(
                 val next = !checked
                 if (next) {
                     burstCount += 1
-                    if (useSnapSound) soundEngine.playSnap() else soundEngine.playTick()
                     haptics.confirm(view)
                 } else {
-                    soundEngine.playTick()
                     haptics.tick(view)
                 }
                 onCheckedChange(next)
@@ -502,7 +512,6 @@ fun ElectricSlideToConfirm(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
 
@@ -576,7 +585,6 @@ fun ElectricSlideToConfirm(
                     detectHorizontalDragGestures(
                         onDragStart = {
                             if (!triggered) {
-                                soundEngine.playTick()
                                 haptics.tick(view)
                             }
                         },
@@ -592,7 +600,6 @@ fun ElectricSlideToConfirm(
                             if (currentFrac >= 0.80f) {
                                 triggered = true
                                 burstKey += 1
-                                soundEngine.playElectricCharge()
                                 haptics.confirm(view)
                                 scope.launch {
                                     dragOffset.animateTo(maxDragPx, tween(90))
@@ -652,7 +659,6 @@ fun ElectricHoldButton(
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
 
     val progress = remember { Animatable(0f) }
@@ -685,7 +691,6 @@ fun ElectricHoldButton(
                 detectTapGestures(
                     onPress = {
                         isHolding = true
-                        soundEngine.playElectricCharge()
                         haptics.tick(view)
                         var completed = false
                         val chargeJob = scope.launch {
@@ -703,7 +708,6 @@ fun ElectricHoldButton(
                                     completed = true
                                     burstKey += 1
                                     haptics.heavyImpact(view)
-                                    soundEngine.playSnap()
                                     currentOnConfirmed()
                                     break
                                 }
@@ -857,7 +861,6 @@ fun ElectricSlider(
     val context = LocalContext.current
     val view = LocalView.current
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
 
@@ -877,16 +880,19 @@ fun ElectricSlider(
         if (bucket != lastNotifiedBucket) {
             lastNotifiedBucket = bucket
             if (playTickOnStep) {
-                soundEngine.playTick()
                 haptics.tick(view)
             }
         }
         currentOnValueChange(nextVal)
     }
 
-    val trackBg = if (AstraTheme.colors.isDark) Color(0xFF111114) else MaterialTheme.colorScheme.surfaceVariant
-    val trackBorder = AstraTheme.colors.cardBorder
-    val thumbFill = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    val trackBg = AstraTheme.colors.recessedTrack
+    val trackBorder = AstraTheme.colors.recessedBorder
+    val thumbFill = if (enabled) {
+        if (AstraTheme.colors.isDark) Color.White else Color(0xFF2563EB)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val activeFill = if (enabled) accentColor else accentColor.copy(alpha = 0.45f)
     val glowEnabled = config.effectivePhysicsEnabled && enabled
 
@@ -894,6 +900,13 @@ fun ElectricSlider(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 36.dp)
+            .electricLightningBurst(
+                triggerKey = lastNotifiedBucket,
+                enabled = enabled,
+                cornerRadius = 12.dp,
+                sparkCount = 10,
+                playZapSound = false
+            )
             .semantics { contentDescription = accessibilityLabel }
             .pointerInput(enabled, valueRange) {
                 if (!enabled) return@pointerInput

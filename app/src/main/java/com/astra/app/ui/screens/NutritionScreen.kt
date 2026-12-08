@@ -58,11 +58,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -129,12 +127,15 @@ import com.astra.app.ui.components.QuickAddSheet
 import com.astra.app.ui.components.QuickExerciseEnergyDialog
 import com.astra.app.ui.components.QuickWaterLogDialog
 import com.astra.app.ui.components.QuickWeightLogDialog
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSpinner
 import com.astra.app.ui.electric.ElectricStepper
 import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.tabular
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.LocalTime
@@ -609,17 +610,28 @@ fun NutritionScreen(
 
                         item {
                             BentoCard(contentPadding = 14.dp) {
-                                Row(
+                                Column(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Hydration", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Hydration",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                         Text(
                                             text = "${state.totalWaterMl} / ${targets.waterTargetMl} ml",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            style = MaterialTheme.typography.labelLarge.tabular(),
+                                            color = AstraTheme.colors.electricIceBlue,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                     ElectricStepper(
@@ -627,6 +639,7 @@ fun NutritionScreen(
                                         canDecrement = state.totalWaterMl >= 250,
                                         decrementDescription = "Remove 250 ml water",
                                         incrementDescription = "Add 250 ml water",
+                                        modifier = Modifier.fillMaxWidth(),
                                         onDecrement = {
                                             onLogWater(-250, "Adjust -250 ml", state.selectedEpochDay)
                                             electricToastMsg = "Adjusted -250 ml water"
@@ -774,15 +787,13 @@ fun NutritionScreen(
                                             }
                                         }
                                         Spacer(Modifier.width(4.dp))
-                                        Button(
+                                        ElectricButton(
+                                            text = "Log",
                                             onClick = {
                                                 pickerLaunchSpec = Triple(state.selectedEpochDay, mealType, FoodPickerTab.ALL)
                                             },
-                                            shape = RoundedCornerShape(99.dp),
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-                                        ) {
-                                            Text("Log", fontWeight = FontWeight.SemiBold)
-                                        }
+                                            primaryAccent = true
+                                        )
                                     }
                                 }
 
@@ -1103,9 +1114,12 @@ fun NutritionScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         MealType.entries.forEach { m ->
-                            FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
+                            ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
                         }
                     }
                     OutlinedTextField(
@@ -1119,12 +1133,14 @@ fun NutritionScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    onLogFoodItem(scanned, meal, servings, destDay)
-                    onClearScannedFood()
-                }) {
-                    Text("Log (${(scanned.calories * servings).roundToInt()} kcal)")
-                }
+                ElectricButton(
+                    text = "Log (${(scanned.calories * servings).roundToInt()} kcal)",
+                    onClick = {
+                        onLogFoodItem(scanned, meal, servings, destDay)
+                        onClearScannedFood()
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = onClearScannedFood) { Text("Cancel") }
@@ -1146,12 +1162,14 @@ fun NutritionScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    onClearScannedFood()
-                    manualBarcodeFallbackItem = missingCode to (destDay to destMeal)
-                }) {
-                    Text("Manual Entry")
-                }
+                ElectricButton(
+                    text = "Manual Entry",
+                    onClick = {
+                        onClearScannedFood()
+                        manualBarcodeFallbackItem = missingCode to (destDay to destMeal)
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 Row {
@@ -1195,7 +1213,8 @@ fun NutritionScreen(
                 }
             },
             confirmButton = {
-                Button(
+                ElectricButton(
+                    text = "Log",
                     onClick = {
                         onLogQuickFood(
                             name.trim(),
@@ -1208,8 +1227,9 @@ fun NutritionScreen(
                         )
                         manualBarcodeFallbackItem = null
                     },
-                    enabled = name.isNotBlank() && kcal > 0
-                ) { Text("Log") }
+                    enabled = name.isNotBlank() && kcal > 0,
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { manualBarcodeFallbackItem = null }) { Text("Cancel") }
@@ -1248,9 +1268,12 @@ fun NutritionScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         MealType.entries.forEach { m ->
-                            FilterChip(selected = selectedMeal == m, onClick = { selectedMeal = m }, label = { Text(m.label) })
+                            ElectricChip(label = m.label, selected = selectedMeal == m, onClick = { selectedMeal = m })
                         }
                     }
                     if (editableItems.isEmpty()) {
@@ -1298,12 +1321,12 @@ fun NutritionScreen(
                 }
             },
             confirmButton = {
-                Button(
+                ElectricButton(
+                    text = "Log (${editableItems.filter { it.calories > 0 }.sumOf { it.calories }} kcal)",
                     onClick = { onConfirmParsedMeal(selectedMeal, editableItems.toList()) },
-                    enabled = hasValidItem
-                ) {
-                    Text("Log (${editableItems.filter { it.calories > 0 }.sumOf { it.calories }} kcal)")
-                }
+                    enabled = hasValidItem,
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = onDismissParsedMeal) { Text("Cancel") }
@@ -1350,18 +1373,19 @@ fun NutritionScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (hasCamPerm) {
-                        showPhotoSourceDialog = false
-                        mealCameraLauncher.launch(null)
-                    } else {
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                }) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (hasCamPerm) "Camera" else "Grant Camera")
-                }
+                ElectricButton(
+                    text = if (hasCamPerm) "Camera" else "Grant Camera",
+                    icon = Icons.Default.CameraAlt,
+                    onClick = {
+                        if (hasCamPerm) {
+                            showPhotoSourceDialog = false
+                            mealCameraLauncher.launch(null)
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 Row {
@@ -1405,9 +1429,12 @@ fun NutritionScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = if (est.isManualFallback) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         MealType.entries.forEach { m ->
-                            FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
+                            ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
                         }
                     }
                     OutlinedTextField(
@@ -1433,7 +1460,8 @@ fun NutritionScreen(
                 }
             },
             confirmButton = {
-                Button(
+                ElectricButton(
+                    text = "Log Meal",
                     onClick = {
                         onConfirmPhotoEstimate(
                             name.trim(),
@@ -1444,10 +1472,9 @@ fun NutritionScreen(
                             fText.toDoubleOrNull() ?: 0.0
                         )
                     },
-                    enabled = name.isNotBlank() && kcal > 0
-                ) {
-                    Text("Log Meal")
-                }
+                    enabled = name.isNotBlank() && kcal > 0,
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = onDismissPhotoEstimate) { Text("Cancel") }
@@ -1653,12 +1680,12 @@ private fun VoiceOrTextMealDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Parse Meal",
                 onClick = { if (input.isNotBlank()) onParse(input) },
-                enabled = input.isNotBlank()
-            ) {
-                Text("Parse Meal")
-            }
+                enabled = input.isNotBlank(),
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

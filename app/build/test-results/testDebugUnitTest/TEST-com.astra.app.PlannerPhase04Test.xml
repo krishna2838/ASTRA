@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.PlannerPhase04Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:42:45.971Z" hostname="Mac.bwrouter" time="0.023">
+<testsuite name="com.astra.app.PlannerPhase04Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T05:58:08.404Z" hostname="Mac.bwrouter" time="0.015">
   <properties/>
-  <testcase name="filterSortAndPrintableHtmlReflectActiveSettings" classname="com.astra.app.PlannerPhase04Test" time="0.013"/>
-  <testcase name="reminderCalculationRespectsZoneAndOffset" classname="com.astra.app.PlannerPhase04Test" time="0.001"/>
-  <testcase name="naturalDateParserRecognizesFixturesAndManualDates" classname="com.astra.app.PlannerPhase04Test" time="0.008"/>
-  <testcase name="calendarMonthGridAndEdgeClampingAreValid" classname="com.astra.app.PlannerPhase04Test" time="0.001"/>
+  <testcase name="filterSortAndPrintableHtmlReflectActiveSettings" classname="com.astra.app.PlannerPhase04Test" time="0.009"/>
+  <testcase name="reminderCalculationRespectsZoneAndOffset" classname="com.astra.app.PlannerPhase04Test" time="0.0"/>
+  <testcase name="naturalDateParserRecognizesFixturesAndManualDates" classname="com.astra.app.PlannerPhase04Test" time="0.005"/>
+  <testcase name="calendarMonthGridAndEdgeClampingAreValid" classname="com.astra.app.PlannerPhase04Test" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

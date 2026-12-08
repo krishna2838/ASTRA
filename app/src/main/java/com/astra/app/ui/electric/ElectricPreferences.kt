@@ -8,27 +8,27 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 enum class ElectricSoundProfile(val label: String) {
-    CRISP_MECHANICAL("Mechanical"),
-    SYNTH_PULSE("Synth"),
-    MINIMAL_SOFT("Soft")
+    LUBRICATED_THOCK("Lubricated Thock"),
+    CRYSTAL_GLASS("Crystal Glass"),
+    SILENT("Silent")
 }
 
 enum class ElectricSoundTheme(val label: String) {
-    MECHANICAL("Mechanical"),
-    CYBER_SYNTH("Cyber Synth"),
-    SOFT_CLICK("Soft Click");
+    MECHANICAL("Lubricated Thock"),
+    CRYSTAL_GLASS("Crystal Glass"),
+    SILENT("Silent");
 
     fun toProfile(): ElectricSoundProfile = when (this) {
-        MECHANICAL -> ElectricSoundProfile.CRISP_MECHANICAL
-        CYBER_SYNTH -> ElectricSoundProfile.SYNTH_PULSE
-        SOFT_CLICK -> ElectricSoundProfile.MINIMAL_SOFT
+        MECHANICAL -> ElectricSoundProfile.LUBRICATED_THOCK
+        CRYSTAL_GLASS -> ElectricSoundProfile.CRYSTAL_GLASS
+        SILENT -> ElectricSoundProfile.SILENT
     }
 
     companion object {
         fun fromProfile(profile: ElectricSoundProfile): ElectricSoundTheme = when (profile) {
-            ElectricSoundProfile.CRISP_MECHANICAL -> MECHANICAL
-            ElectricSoundProfile.SYNTH_PULSE -> CYBER_SYNTH
-            ElectricSoundProfile.MINIMAL_SOFT -> SOFT_CLICK
+            ElectricSoundProfile.LUBRICATED_THOCK -> MECHANICAL
+            ElectricSoundProfile.CRYSTAL_GLASS -> CRYSTAL_GLASS
+            ElectricSoundProfile.SILENT -> SILENT
         }
     }
 }
@@ -43,7 +43,7 @@ data class ElectricConfig(
     val masterEnabled: Boolean = true,
     val soundEffectsEnabled: Boolean = true,
     val soundVolume: Float = 0.75f,
-    val soundProfile: ElectricSoundProfile = ElectricSoundProfile.CRISP_MECHANICAL,
+    val soundProfile: ElectricSoundProfile = ElectricSoundProfile.LUBRICATED_THOCK,
     val hapticsEnabled: Boolean = true,
     val hapticIntensity: HapticStrength = HapticStrength.MEDIUM,
     val sparkParticlesEnabled: Boolean = true,
@@ -51,7 +51,7 @@ data class ElectricConfig(
     val prCelebrationEffectsEnabled: Boolean = true
 ) {
     val effectiveSoundEnabled: Boolean
-        get() = masterEnabled && soundEffectsEnabled && soundVolume > 0.001f
+        get() = masterEnabled && soundEffectsEnabled && soundVolume > 0.001f && soundProfile != ElectricSoundProfile.SILENT
 
     val effectiveHapticsEnabled: Boolean
         get() = masterEnabled && hapticsEnabled
@@ -172,17 +172,21 @@ class ElectricPreferences private constructor(
             }
         }
 
+        private fun decodeProfile(raw: String?): ElectricSoundProfile = when (raw) {
+            ElectricSoundProfile.CRYSTAL_GLASS.name, "SYNTH_PULSE", "CYBER_SYNTH" -> ElectricSoundProfile.CRYSTAL_GLASS
+            ElectricSoundProfile.SILENT.name, "MINIMAL_SOFT", "SOFT_CLICK" -> ElectricSoundProfile.SILENT
+            else -> ElectricSoundProfile.LUBRICATED_THOCK
+        }
+
         private fun loadInitial(prefs: SharedPreferences?): ElectricConfig {
             if (prefs == null) return ElectricConfig()
-            val profileName = prefs.getString(KEY_SOUND_PROFILE, ElectricSoundProfile.CRISP_MECHANICAL.name)
+            val profileName = prefs.getString(KEY_SOUND_PROFILE, ElectricSoundProfile.LUBRICATED_THOCK.name)
             val strengthName = prefs.getString(KEY_HAPTIC_INTENSITY, HapticStrength.MEDIUM.name)
             return ElectricConfig(
                 masterEnabled = prefs.getBoolean(KEY_MASTER, true),
                 soundEffectsEnabled = prefs.getBoolean(KEY_SOUND_ENABLED, true),
                 soundVolume = prefs.getFloat(KEY_SOUND_VOLUME, 0.75f).coerceIn(0.0f, 1.0f),
-                soundProfile = runCatching {
-                    ElectricSoundProfile.valueOf(profileName ?: ElectricSoundProfile.CRISP_MECHANICAL.name)
-                }.getOrDefault(ElectricSoundProfile.CRISP_MECHANICAL),
+                soundProfile = decodeProfile(profileName),
                 hapticsEnabled = prefs.getBoolean(KEY_HAPTICS_ENABLED, true),
                 hapticIntensity = runCatching {
                     HapticStrength.valueOf(strengthName ?: HapticStrength.MEDIUM.name)

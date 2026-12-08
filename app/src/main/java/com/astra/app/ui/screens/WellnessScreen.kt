@@ -38,12 +38,9 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,12 +76,15 @@ import com.astra.app.data.model.BreathingPattern
 import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricCheckbox
 import com.astra.app.ui.electric.ElectricChecklistGroup
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricEqualizer
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSlider
+import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.ElectricXYPad
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
@@ -314,13 +313,15 @@ private fun MindTabContent(
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        ElectricButton(
+                            text = "Save Check-In",
                             onClick = {
                                 onLogMood(selectedMood, stressLevel, energyLevel, moodNote)
                                 moodNote = ""
                             },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Save Check-In") }
+                            modifier = Modifier.weight(1f),
+                            primaryAccent = true
+                        )
 
                         if (stressLevel >= 4) {
                             OutlinedButton(onClick = { showGroundingDialog = true }) {
@@ -388,10 +389,12 @@ private fun MindTabContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
+                        ElectricButton(
+                            text = "Guided Breathing",
                             onClick = { showBreathingSheet = true },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Guided Breathing") }
+                            modifier = Modifier.weight(1f),
+                            primaryAccent = true
+                        )
                         OutlinedButton(onClick = { showGroundingDialog = true }) {
                             Text("5-4-3-2-1 Grounding")
                         }
@@ -450,10 +453,12 @@ private fun MindTabContent(
                             Spacer(Modifier.width(8.dp))
                             Text("Journal & Gratitude", style = MaterialTheme.typography.titleLarge)
                         }
-                        Button(onClick = { showJournalDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Text(" Write")
-                        }
+                        ElectricButton(
+                            text = "Write",
+                            icon = Icons.Default.Add,
+                            onClick = { showJournalDialog = true },
+                            primaryAccent = true
+                        )
                     }
 
                     if (state.journalEntries.isEmpty()) {
@@ -648,10 +653,12 @@ private fun SleepTabContent(
                             Spacer(Modifier.width(8.dp))
                             Text("Sleep & Recovery", style = MaterialTheme.typography.titleLarge)
                         }
-                        Button(onClick = { showLogSleepDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Text(" Log Sleep")
-                        }
+                        ElectricButton(
+                            text = "Log Sleep",
+                            icon = Icons.Default.Add,
+                            onClick = { showLogSleepDialog = true },
+                            primaryAccent = true
+                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -682,12 +689,15 @@ private fun SleepTabContent(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
 
                     Text("Target Sleep Hours", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf(7.0, 7.5, 8.0, 8.5).forEach { target ->
-                            FilterChip(
+                            ElectricChip(
+                                label = "${target}h",
                                 selected = profile.sleepTargetHours == target,
-                                onClick = { onUpdateSleepSettings(target, profile.windDownRemindersEnabled) },
-                                label = { Text("${target}h") }
+                                onClick = { onUpdateSleepSettings(target, profile.windDownRemindersEnabled) }
                             )
                         }
                     }
@@ -705,11 +715,12 @@ private fun SleepTabContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        ElectricToggle(
                             checked = profile.windDownRemindersEnabled,
                             onCheckedChange = { enabled ->
                                 onUpdateSleepSettings(profile.sleepTargetHours, enabled)
-                            }
+                            },
+                            accessibilityLabel = "Evening Wind-Down Reminder"
                         )
                     }
                 }
@@ -830,10 +841,12 @@ private fun HabitsTabContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(onClick = { showAddHabitDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Text(" Habit")
-                }
+                ElectricButton(
+                    text = "Habit",
+                    icon = Icons.Default.Add,
+                    onClick = { showAddHabitDialog = true },
+                    primaryAccent = true
+                )
             }
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1071,15 +1084,18 @@ private fun GuidedBreathingDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     BreathingPattern.entries.forEach { p ->
-                        FilterChip(
+                        ElectricChip(
+                            label = p.title.substringBefore(" ("),
                             selected = pattern == p,
                             onClick = {
                                 pattern = p
                                 cyclesDone = 0
-                            },
-                            label = { Text(p.title.substringBefore(" (")) }
+                            }
                         )
                     }
                 }
@@ -1113,9 +1129,11 @@ private fun GuidedBreathingDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = { running = !running }) {
-                Text(if (running) "Pause" else "Resume")
-            }
+            ElectricButton(
+                text = if (running) "Pause" else "Resume",
+                onClick = { running = !running },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Done") }
@@ -1139,7 +1157,11 @@ private fun GroundingDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("I Feel Steadier") }
+            ElectricButton(
+                text = "I Feel Steadier",
+                onClick = onDismiss,
+                primaryAccent = true
+            )
         }
     )
 }
@@ -1165,12 +1187,15 @@ private fun JournalEntryDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     JournalType.entries.forEach { t ->
-                        FilterChip(
+                        ElectricChip(
+                            label = t.label,
                             selected = entryType == t,
-                            onClick = { entryType = t },
-                            label = { Text(t.label) }
+                            onClick = { entryType = t }
                         )
                     }
                 }
@@ -1180,14 +1205,14 @@ private fun JournalEntryDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Guided prompt", style = MaterialTheme.typography.labelLarge)
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = {
                             usePrompt = true
                             promptIdx += 1
                         }) {
                             Icon(Icons.Default.Shuffle, contentDescription = "Next prompt")
                         }
-                        Checkbox(checked = usePrompt, onCheckedChange = { usePrompt = it })
+                        ElectricCheckbox(checked = usePrompt, onCheckedChange = { usePrompt = it })
                     }
                 }
                 if (usePrompt) {
@@ -1207,9 +1232,13 @@ private fun JournalEntryDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                if (content.isNotBlank()) onSave(entryType, activePrompt, content)
-            }) { Text("Save") }
+            ElectricButton(
+                text = "Save",
+                onClick = {
+                    if (content.isNotBlank()) onSave(entryType, activePrompt, content)
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1281,15 +1310,18 @@ private fun LogSleepDialog(
                     accessibilityLabel = "Sleep Quality"
                 )
                 Text("Contributing Factors", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     factorOptions.forEach { factor ->
                         val active = selectedFactors.contains(factor)
-                        FilterChip(
+                        ElectricChip(
+                            label = factor,
                             selected = active,
                             onClick = {
                                 if (active) selectedFactors.remove(factor) else selectedFactors.add(factor)
-                            },
-                            label = { Text(factor) }
+                            }
                         )
                     }
                 }
@@ -1303,12 +1335,16 @@ private fun LogSleepDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val hrs = hoursText.toDoubleOrNull()
-                if (hrs != null && hrs in 0.5..18.0) {
-                    onSave(hrs, quality, bedtime, wakeTime, selectedFactors.toList(), note)
-                }
-            }) { Text("Save Sleep") }
+            ElectricButton(
+                text = "Save Sleep",
+                onClick = {
+                    val hrs = hoursText.toDoubleOrNull()
+                    if (hrs != null && hrs in 0.5..18.0) {
+                        onSave(hrs, quality, bedtime, wakeTime, selectedFactors.toList(), note)
+                    }
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1345,12 +1381,15 @@ private fun AddHabitDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Routine Window", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     RoutineTime.entries.forEach { r ->
-                        FilterChip(
+                        ElectricChip(
+                            label = r.label,
                             selected = routine == r,
-                            onClick = { routine = r },
-                            label = { Text(r.label) }
+                            onClick = { routine = r }
                         )
                     }
                 }
@@ -1362,21 +1401,28 @@ private fun AddHabitDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     suggestions.forEach { s ->
-                        FilterChip(
+                        ElectricChip(
+                            label = s,
                             selected = stackAnchor == s,
-                            onClick = { stackAnchor = s },
-                            label = { Text(s) }
+                            onClick = { stackAnchor = s }
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = {
-                if (title.isNotBlank()) onAdd(title, routine, stackAnchor)
-            }) { Text("Add Habit") }
+            ElectricButton(
+                text = "Add Habit",
+                onClick = {
+                    if (title.isNotBlank()) onAdd(title, routine, stackAnchor)
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

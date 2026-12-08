@@ -30,12 +30,12 @@
                     <map id="android.settings.APP_NOTIFICATION_SETTINGS (used to start an activity)">
                         <location id="0"
                             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/PlanScreen.kt"
-                            line="2132"
+                            line="2173"
                             column="18"
-                            startOffset="96367"
-                            endLine="2132"
+                            startOffset="97512"
+                            endLine="2173"
                             endColumn="67"
-                            endOffset="96416"/>
+                            endOffset="97561"/>
                     </map>
             </map>
     </map>

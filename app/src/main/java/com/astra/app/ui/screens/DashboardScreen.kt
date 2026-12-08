@@ -75,6 +75,7 @@ import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.electric.ElectricArcGauge
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
 import com.astra.app.ui.electric.ElectricCountdownFlip
 import com.astra.app.ui.electric.ElectricStatCard
@@ -202,7 +203,7 @@ fun DashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header: Greeting + Date on left, Coach Pill + Profile Avatar on right
@@ -851,21 +852,23 @@ fun DashboardScreen(
                         WaterQuickTile("+500", { onQuickAddWater(500, "Bottle") }, Modifier.weight(1f))
                         WaterQuickTile("+750", { onQuickAddWater(750, "Flask") }, Modifier.weight(1f))
                     }
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ElectricStepper(
                             valueLabel = "$stepMl ml",
                             canDecrement = stepMl > 50,
                             onDecrement = { stepMl = (stepMl - 50).coerceAtLeast(50) },
                             onIncrement = { stepMl = (stepMl + 50).coerceAtMost(2000) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Button(onClick = { onQuickAddWater(stepMl, "Custom Step") }) {
-                            Text("Add")
-                        }
+                        ElectricButton(
+                            text = "Add",
+                            onClick = { onQuickAddWater(stepMl, "Custom Step") },
+                            modifier = Modifier.fillMaxWidth(),
+                            primaryAccent = true
+                        )
                     }
                     OutlinedButton(
                         onClick = {
@@ -1000,12 +1003,14 @@ fun CustomWaterDialog(
             )
         },
         confirmButton = {
-            Button(onClick = {
-                val ml = mlText.toIntOrNull()
-                if (ml != null && ml > 0) onConfirm(ml)
-            }) {
-                Text("Add")
-            }
+            ElectricButton(
+                text = "Add",
+                onClick = {
+                    val ml = mlText.toIntOrNull()
+                    if (ml != null && ml > 0) onConfirm(ml)
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1045,12 +1050,14 @@ fun QuickWeightDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val w = weightText.toDoubleOrNull()
-                if (w != null && w in 25.0..300.0) onConfirm(w, noteText)
-            }) {
-                Text("Save")
-            }
+            ElectricButton(
+                text = "Save",
+                onClick = {
+                    val w = weightText.toDoubleOrNull()
+                    if (w != null && w in 25.0..300.0) onConfirm(w, noteText)
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

@@ -7,16 +7,16 @@
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1833: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:354: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:355: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val waterL = String.format("%.1f", state.totalWaterMl / 1000.0)
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:355: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:356: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val targetL = String.format("%.1f", targets.waterTargetMl / 1000.0)
                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:1324: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:1358: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
     val formatted = if (value % 1f == 0f) value.roundToInt().toString() else String.format("%.1f", value)
                                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1358: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1373: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
         String.format("%.1f", weightKg)
         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:522: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
@@ -37,6 +37,32 @@
    String#toUpperCase(Locale.getDefault()) instead.
 
    https://developer.android.com/reference/java/util/Locale.html#default_locale
+
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt:77: Warning: Field requires API level 27 (current min is 26): android.view.HapticFeedbackConstants#TEXT_HANDLE_MOVE [InlinedApi]
+            ElectricHapticEvent.TICK -> HapticFeedbackConstants.TEXT_HANDLE_MOVE
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "InlinedApi":
+   This check scans through all the Android API field references in the
+   application and flags certain constants, such as static final integers and
+   Strings, which were introduced in later versions. These will actually be
+   copied into the class files rather than being referenced, which means that
+   the value is available even when running on older devices. In some cases
+   that's fine, and in other cases it can result in a runtime crash or
+   incorrect behavior. It depends on the context, so consider the code
+   carefully and decide whether it's safe and can be suppressed or whether the
+   code needs to be guarded.
+
+   If you really want to use this API and don't need to support older devices
+   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
+   files.
+
+   If your code is deliberately accessing newer APIs, and you have ensured
+   (e.g. with conditional execution) that this code will only ever be called
+   on a supported platform, then you can annotate your class or method with
+   the @TargetApi annotation specifying the local minimum SDK to apply, such
+   as @TargetApi(11), such that this check considers 11 rather than your
+   manifest file's minimum SDK as the required API level.
 
 /Users/krishnaghodke/ASTRA/app/build.gradle.kts:37: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
         targetSdk = 36
@@ -220,7 +246,7 @@ serialization = "1.9.0"
    MavenCentral dependency, and connects to the library every time, which
    makes it more flexible but also much slower.
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:113: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:114: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt:44: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
@@ -235,19 +261,19 @@ serialization = "1.9.0"
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt:51: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt:198: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt:199: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt:55: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:182: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:180: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/ProfileScreen.kt:126: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:116: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:115: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt:119: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
@@ -265,19 +291,6 @@ serialization = "1.9.0"
    Vendor: Jetpack Compose
    Identifier: androidx.compose.ui
    Feedback: https://issuetracker.google.com/issues/new?component=612128
-
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt:57: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
-        if (hasVibrator && vib != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "ObsoleteSdkInt":
-   This check flags version checks that are not necessary, because the
-   minSdkVersion (or surrounding known API level) is already at least as high
-   as the version checked for.
-
-   Similarly, it also looks for resources in -vNN folders, such as values-v14
-   where the version qualifier is less than or equal to the minSdkVersion,
-   where the contents should be merged into the best folder.
 
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1088: Warning: Do not place Android context classes in static fields; this is a memory leak [StaticFieldLeak]
 private var retainedPrintWebView: WebView? = null
@@ -297,10 +310,7 @@ private var retainedPrintWebView: WebView? = null
 
    ViewModel classes should never point to Views or non-application Contexts.
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt:143: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
-    var lastBurstKey by remember { mutableStateOf(burstKey) }
-                                   ~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:164: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:162: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
                                                         ~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:1368: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
@@ -373,13 +383,13 @@ private var retainedPrintWebView: WebView? = null
    </lint>
    ```
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt:139: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt:148: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                 .offset(x = animatedOffset)
                  ~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:356: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:377: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                 .offset(x = thumbOffset)
                  ~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:409: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:431: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                     .offset(y = handleY)
                      ~~~~~~
 
@@ -470,7 +480,7 @@ private var retainedPrintWebView: WebView? = null
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:923: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         getApplication<AstraApplication>()
         ^
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt:198: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt:202: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
             prefs.edit()
             ~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:121: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
@@ -780,4 +790,4 @@ private var retainedPrintWebView: WebView? = null
    There are quickfixes to automatically extract this hardcoded string into a
    resource lookup.
 
-0 errors, 164 warnings, 8 hints
+0 errors, 164 warnings, 7 hints

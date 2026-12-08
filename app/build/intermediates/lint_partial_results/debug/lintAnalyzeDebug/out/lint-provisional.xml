@@ -2,6 +2,36 @@
 <incidents format="6" by="lint 9.3.1" type="conditional_incidents">
 
     <incident
+        id="InlinedApi"
+        severity="warning"
+        message="">
+        <fix-data minSdk="26-∞" requiresApi="27-∞"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricHaptics.kt"
+            line="77"
+            column="41"
+            startOffset="2847"
+            endLine="77"
+            endColumn="81"
+            endOffset="2887"/>
+        <map>
+            <entry
+                name="message"
+                string="Field requires API level 27 (current min is %1$s): `android.view.HapticFeedbackConstants#TEXT_HANDLE_MOVE`"/>
+            <api-levels id="minSdk"
+                value="26-∞"/>
+            <entry
+                name="name"
+                string="TEXT_HANDLE_MOVE"/>
+            <entry
+                name="owner"
+                string="android.view.HapticFeedbackConstants"/>
+            <api-levels id="requiresApi"
+                value="27-∞"/>
+        </map>
+    </incident>
+
+    <incident
         id="NotificationPermission"
         severity="error"
         message="When targeting Android 13 or higher, posting a permission requires holding the `POST_NOTIFICATIONS` permission">

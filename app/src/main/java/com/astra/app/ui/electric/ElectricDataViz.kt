@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.launch
@@ -102,8 +103,6 @@ fun ElectricRadialDial(
     dialSize: Dp = 132.dp,
     onValueChange: ((Float) -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val fraction = (value / maxValue.coerceAtLeast(1f)).coerceIn(0f, 1f)
     val animatedFraction by animateFloatAsState(
         targetValue = fraction,
@@ -119,7 +118,6 @@ fun ElectricRadialDial(
                 var deg = Math.toDegrees(atan2((change.position.y - cy).toDouble(), (change.position.x - cx).toDouble())) + 90.0
                 if (deg < 0) deg += 360.0
                 val mapped = ((deg / 360.0).toFloat() * maxValue).coerceIn(0f, maxValue)
-                soundEngine.playTick()
                 onValueChange(mapped)
             }
         }
@@ -351,7 +349,7 @@ fun ElectricCountdownFlip(
                         text = num.toString().padStart(2, '0'),
                         style = MaterialTheme.typography.titleLarge.tabular(),
                         fontWeight = FontWeight.Bold,
-                        color = ElectricTokens.IceGlow
+                        color = AstraTheme.colors.electricIceBlue
                     )
                     Text(
                         text = unit,
@@ -422,7 +420,6 @@ fun ElectricSwipeRow(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
@@ -439,8 +436,8 @@ fun ElectricSwipeRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = ElectricTokens.IceGlow, modifier = Modifier.size(16.dp))
-            Text(actionLabel, style = MaterialTheme.typography.labelMedium, color = ElectricTokens.IceGlow)
+            Icon(Icons.Default.Check, contentDescription = null, tint = AstraTheme.colors.electricIceBlue, modifier = Modifier.size(16.dp))
+            Text(actionLabel, style = MaterialTheme.typography.labelMedium, color = AstraTheme.colors.electricIceBlue)
         }
         Box(
             modifier = Modifier
@@ -457,7 +454,6 @@ fun ElectricSwipeRow(
                         onDragEnd = {
                             scope.launch {
                                 if (offsetX.value <= -100f) {
-                                    soundEngine.playSnap()
                                     haptics.confirm(view)
                                     onSwipeComplete()
                                 }
@@ -483,8 +479,6 @@ fun ElectricAccordion(
     initiallyExpanded: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     val chevronRot by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "accordionRot")
 
@@ -499,7 +493,6 @@ fun ElectricAccordion(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable {
-                    soundEngine.playSnap()
                     expanded = !expanded
                 },
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -536,7 +529,6 @@ fun <T> ElectricReorderList(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -563,7 +555,6 @@ fun <T> ElectricReorderList(
                         IconButton(
                             onClick = {
                                 if (index > 0) {
-                                    soundEngine.playTick()
                                     haptics.tick(view)
                                     onMove(index, index - 1)
                                 }
@@ -576,7 +567,6 @@ fun <T> ElectricReorderList(
                         IconButton(
                             onClick = {
                                 if (index < items.lastIndex) {
-                                    soundEngine.playTick()
                                     haptics.tick(view)
                                     onMove(index, index + 1)
                                 }
@@ -625,7 +615,7 @@ fun <T> ElectricIndexList(
                     Text(
                         text = letter.toString(),
                         style = MaterialTheme.typography.labelLarge,
-                        color = ElectricTokens.IceGlow,
+                        color = AstraTheme.colors.electricIceBlue,
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
@@ -665,8 +655,6 @@ fun ElectricCalendarGrid(
     onSelectDate: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val firstDay = month.atDay(1)
     val startOffset = firstDay.dayOfWeek.value % 7
     val daysInMonth = month.lengthOfMonth()
@@ -707,7 +695,6 @@ fun ElectricCalendarGrid(
                                     else Modifier
                                 )
                                 .clickable {
-                                    soundEngine.playTick()
                                     onSelectDate(date)
                                 }
                                 .padding(vertical = 6.dp),
@@ -717,13 +704,13 @@ fun ElectricCalendarGrid(
                             Text(
                                 text = cell.toString(),
                                 style = MaterialTheme.typography.labelMedium.tabular(),
-                                color = if (isSelected) ElectricTokens.IceGlow else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) AstraTheme.colors.electricIceBlue else MaterialTheme.colorScheme.onSurface
                             )
                             Box(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .clip(CircleShape)
-                                    .background(if (hasDot) ElectricTokens.IceGlow else Color.Transparent)
+                                    .background(if (hasDot) AstraTheme.colors.electricBlue else Color.Transparent)
                             )
                         }
                     } else {
@@ -763,10 +750,10 @@ fun ElectricBanner(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(ElectricTokens.IceGlow)
+                    .background(AstraTheme.colors.electricBlue)
             )
             Column {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = ElectricTokens.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle.isNotBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -776,7 +763,7 @@ fun ElectricBanner(
             Text(
                 text = actionLabel,
                 style = MaterialTheme.typography.labelLarge,
-                color = ElectricTokens.IceGlow,
+                color = AstraTheme.colors.electricIceBlue,
                 modifier = Modifier
                     .clickable(onClick = onAction)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -792,16 +779,21 @@ fun ElectricToast(
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        val isDark = AstraTheme.colors.isDark
         Row(
             modifier = Modifier
                 .electricGlow(enabled = true, animated = false, cornerRadius = 999.dp, blurRadius = 8.dp)
-                .electricKeycap(cornerRadius = 999.dp, accentGlow = ElectricTokens.Blue)
+                .electricKeycap(cornerRadius = 999.dp, accentGlow = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(ElectricTokens.IceGlow))
-            Text(message, style = MaterialTheme.typography.labelMedium, color = ElectricTokens.TextPrimary)
+            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (isDark) ElectricTokens.IceGlow else Color(0xFF2563EB)))
+            Text(
+                message,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+            )
         }
     }
 }
@@ -815,12 +807,15 @@ fun ElectricStatusBadge(
     onDismiss: (() -> Unit)? = null,
     dismissDescription: String = "Dismiss $label"
 ) {
+    val isDark = AstraTheme.colors.isDark
+    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
     val base = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
     Row(
         modifier = base
             .electricKeycap(
                 cornerRadius = 999.dp,
-                accentGlow = if (active) ElectricTokens.Blue.copy(alpha = 0.55f) else null
+                accentGlow = if (active) activeAccent.copy(alpha = if (isDark) 0.55f else 1f) else null
             )
             .padding(start = 10.dp, end = if (onDismiss != null) 4.dp else 10.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -830,12 +825,12 @@ fun ElectricStatusBadge(
             modifier = Modifier
                 .size(6.dp)
                 .clip(CircleShape)
-                .background(if (active) ElectricTokens.IceGlow else AstraTheme.colors.textTertiary)
+                .background(if (active) activeAccent else AstraTheme.colors.textTertiary)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (active) ElectricTokens.TextPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (active) activeText else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -860,16 +855,22 @@ fun ElectricFloatingDock(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val isDark = AstraTheme.colors.isDark
+    val dockWellBg = if (isDark) AstraTheme.colors.navBarBackground else AstraTheme.colors.recessedTrack
+    val dockWellBorder = if (isDark) AstraTheme.colors.cardBorder else AstraTheme.colors.recessedBorder
+    val activeBorder = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeIconColor = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
+    val activeTextColor = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+    val inactiveColor = AstraTheme.colors.navInactive
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp),
         shape = RoundedCornerShape(24.dp),
-        color = AstraTheme.colors.navBarBackground,
-        border = androidx.compose.foundation.BorderStroke(1.dp, AstraTheme.colors.cardBorder)
+        color = dockWellBg,
+        border = androidx.compose.foundation.BorderStroke(1.dp, dockWellBorder)
     ) {
         Row(
             modifier = Modifier
@@ -882,22 +883,28 @@ fun ElectricFloatingDock(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .electricLightningBurst(
+                            triggerKey = selected,
+                            cornerRadius = 16.dp,
+                            sparkCount = 10
+                        )
                         .then(
                             if (selected) {
                                 Modifier
                                     .electricGlow(
                                         enabled = true,
                                         animated = false,
+                                        color = activeBorder,
+                                        glowColor = activeBorder,
                                         cornerRadius = 16.dp,
                                         blurRadius = 8.dp
                                     )
-                                    .electricKeycap(cornerRadius = 16.dp, accentGlow = ElectricTokens.Blue)
+                                    .electricKeycap(cornerRadius = 16.dp, accentGlow = activeBorder)
                             } else {
                                 Modifier
                             }
                         )
                         .clickable {
-                            soundEngine.playTick()
                             haptics.tick(view)
                             onSelect(index)
                         }
@@ -908,13 +915,14 @@ fun ElectricFloatingDock(
                     Icon(
                         imageVector = icon,
                         contentDescription = label,
-                        tint = if (selected) ElectricTokens.IceGlow else AstraTheme.colors.navInactive,
+                        tint = if (selected) activeIconColor else inactiveColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) ElectricTokens.TextPrimary else AstraTheme.colors.navInactive,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) activeTextColor else inactiveColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

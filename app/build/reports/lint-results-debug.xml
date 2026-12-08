@@ -69,7 +69,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="354"
+            line="355"
             column="30"/>
     </issue>
 
@@ -87,7 +87,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="355"
+            line="356"
             column="31"/>
     </issue>
 
@@ -105,7 +105,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
-            line="1324"
+            line="1358"
             column="78"/>
     </issue>
 
@@ -123,7 +123,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1358"
+            line="1373"
             column="9"/>
     </issue>
 
@@ -143,6 +143,22 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt"
             line="522"
             column="37"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        severity="Warning"
+        message="Field requires API level 27 (current min is 26): `android.view.HapticFeedbackConstants#TEXT_HANDLE_MOVE`"
+        category="Correctness"
+        priority="6"
+        summary="Using inlined constants on older versions"
+        explanation="This check scans through all the Android API field references in the application and flags certain constants, such as static final integers and Strings, which were introduced in later versions. These will actually be copied into the class files rather than being referenced, which means that the value is available even when running on older devices. In some cases that&apos;s fine, and in other cases it can result in a runtime crash or incorrect behavior. It depends on the context, so consider the code carefully and decide whether it&apos;s safe and can be suppressed or whether the code needs to be guarded.&#xA;&#xA;If you really want to use this API and don&apos;t need to support older devices just set the `minSdkVersion` in your `build.gradle` or `AndroidManifest.xml` files.&#xA;&#xA;If your code is **deliberately** accessing newer APIs, and you have ensured (e.g. with conditional execution) that this code will only ever be called on a supported platform, then you can annotate your class or method with the `@TargetApi` annotation specifying the local minimum SDK to apply, such as `@TargetApi(11)`, such that this check considers 11 rather than your manifest file&apos;s minimum SDK as the required API level."
+        errorLine1="            ElectricHapticEvent.TICK -> HapticFeedbackConstants.TEXT_HANDLE_MOVE"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt"
+            line="77"
+            column="41"/>
     </issue>
 
     <issue
@@ -799,7 +815,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="113"
+            line="114"
             column="5"/>
     </issue>
 
@@ -879,7 +895,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt"
-            line="198"
+            line="199"
             column="5"/>
     </issue>
 
@@ -911,7 +927,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt"
-            line="182"
+            line="180"
             column="5"/>
     </issue>
 
@@ -943,7 +959,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
-            line="116"
+            line="115"
             column="5"/>
     </issue>
 
@@ -961,22 +977,6 @@
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt"
             line="119"
             column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        severity="Warning"
-        message="Unnecessary; `SDK_INT` is always >= 26"
-        category="Performance"
-        priority="6"
-        summary="Obsolete SDK_INT Version Check"
-        explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder."
-        errorLine1="        if (hasVibrator &amp;&amp; vib != null &amp;&amp; Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricHaptics.kt"
-            line="57"
-            column="43"/>
     </issue>
 
     <issue
@@ -1003,27 +1003,11 @@
         priority="3"
         summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
         explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
-        errorLine1="    var lastBurstKey by remember { mutableStateOf(burstKey) }"
-        errorLine2="                                   ~~~~~~~~~~~~~~">
-        <location
-            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
-            line="143"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        severity="Hint"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        category="Performance"
-        priority="3"
-        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
-        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
         errorLine1="    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }"
         errorLine2="                                                        ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="164"
+            line="162"
             column="57"/>
     </issue>
 
@@ -1151,7 +1135,7 @@
         errorLine2="                 ~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt"
-            line="139"
+            line="148"
             column="18"/>
     </issue>
 
@@ -1167,7 +1151,7 @@
         errorLine2="                 ~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
-            line="356"
+            line="377"
             column="18"/>
     </issue>
 
@@ -1183,7 +1167,7 @@
         errorLine2="                     ~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
-            line="409"
+            line="431"
             column="22"/>
     </issue>
 
@@ -1557,7 +1541,7 @@
         errorLine2="            ~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
-            line="198"
+            line="202"
             column="13"/>
     </issue>
 

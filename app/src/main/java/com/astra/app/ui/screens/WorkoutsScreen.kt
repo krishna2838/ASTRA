@@ -490,11 +490,13 @@ fun WorkoutsScreen(
                 )
             },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ElectricButton(
+                        text = "Resume Current",
                         onClick = { onResolveStartConflict(WorkoutReplaceMode.NONE) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Resume Current") }
+                        modifier = Modifier.fillMaxWidth(),
+                        primaryAccent = true
+                    )
                     OutlinedButton(
                         onClick = { onResolveStartConflict(WorkoutReplaceMode.FINISH_EXISTING) },
                         modifier = Modifier.fillMaxWidth()
@@ -639,9 +641,9 @@ internal fun ExerciseDetailDialog(
         },
         confirmButton = {
             if (hasActiveSession) {
-                Button(onClick = onAddToWorkout) { Text("Add to Workout") }
+                ElectricButton(text = "Add to Workout", onClick = onAddToWorkout, primaryAccent = true)
             } else {
-                Button(onClick = onDismiss) { Text("Close") }
+                ElectricButton(text = "Close", onClick = onDismiss, primaryAccent = true)
             }
         },
         dismissButton = {

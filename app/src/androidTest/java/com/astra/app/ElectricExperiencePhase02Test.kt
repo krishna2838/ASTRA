@@ -3,7 +3,15 @@ package com.astra.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,9 +32,14 @@ import com.astra.app.ui.components.AiCoachHeaderPill
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricBorder
 import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.effects.rememberElectricPressState
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricFloatingDock
 import com.astra.app.ui.electric.ElectricPreferences
-import com.astra.app.ui.electric.ElectricSoundProfile
+import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.HapticStrength
 import com.astra.app.ui.screens.SettingsScreen
 import com.astra.app.ui.theme.AstraTheme
@@ -83,32 +96,121 @@ class ElectricExperiencePhase02Test {
             }
 
             composeRule.onNodeWithText("Electric Experience").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithText("Sound Effects Volume").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithText("Synth").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            assertEquals(ElectricSoundProfile.SYNTH_PULSE, prefs.config.value.soundProfile)
+            composeRule.onNodeWithText("Tactile Haptics").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("Sound Effects Volume").assertDoesNotExist()
+            composeRule.onNodeWithText("Sound Profile").assertDoesNotExist()
 
             composeRule.onNodeWithText("Strong").performScrollTo().performClick()
             composeRule.waitForIdle()
             assertEquals(HapticStrength.STRONG, prefs.config.value.hapticIntensity)
 
-            composeRule.onNodeWithText("Electric Spark Particles").performScrollTo().performClick()
+            composeRule.onNodeWithText("Visual Electric Lightning & Spark Particles").performScrollTo().performClick()
             composeRule.onNodeWithText("Test Electric Feedback").performScrollTo().performClick()
             composeRule.waitForIdle()
 
             // Verify preference still reads persisted value properly
             assertTrue(prefs.config.value.masterEnabled)
-            assertEquals(ElectricSoundProfile.SYNTH_PULSE, prefs.config.value.soundProfile)
+            assertFalse(prefs.config.value.sparkParticlesEnabled)
             assertEquals(HapticStrength.STRONG, prefs.config.value.hapticIntensity)
 
             composeRule.onNodeWithText("Reset Electric Defaults").performScrollTo().performClick()
             composeRule.waitForIdle()
-            assertEquals(ElectricSoundProfile.CRISP_MECHANICAL, prefs.config.value.soundProfile)
+            assertTrue(prefs.config.value.sparkParticlesEnabled)
             assertEquals(HapticStrength.MEDIUM, prefs.config.value.hapticIntensity)
-            assertFalse(prefs.config.value.soundVolume < 0.7f)
         } finally {
             prefs.resetToDefaults()
         }
+    }
+
+    @Test
+    fun electricKitAndFloatingDock_renderCleanlyInLightMode() {
+        var selectedTab by mutableIntStateOf(1)
+        var segment by mutableStateOf("Today")
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.LIGHT) {
+                Column {
+                    AiCoachHeaderPill(onClick = {})
+                    ElectricSegmentedControl(
+                        options = listOf("Today", "Progress", "More"),
+                        selectedOption = segment,
+                        optionLabel = { it },
+                        onSelect = { segment = it }
+                    )
+                    ElectricChip(label = "High Protein", selected = true, onClick = {})
+                    ElectricFloatingDock(
+                        items = listOf(
+                            Triple("Dashboard", Icons.Default.Home, selectedTab == 0),
+                            Triple("Nutrition", Icons.Default.Restaurant, selectedTab == 1)
+                        ),
+                        onSelect = { selectedTab = it }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Coach").assertIsDisplayed()
+        composeRule.onNodeWithText("Progress").performClick()
+        composeRule.onNodeWithText("High Protein").assertIsDisplayed()
+        composeRule.onNodeWithText("Nutrition").assertIsDisplayed()
+        composeRule.onNodeWithText("Dashboard").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, selectedTab)
+        assertEquals("Progress", segment)
+    }
+
+    @Test
+    fun electricLightningBurst_triggersCleanlyAcrossElectricKitControls() {
+        var buttonClicks = 0
+        var toggleState = false
+        var chipSelected = false
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                var burstCount by remember { mutableIntStateOf(0) }
+                var checked by remember { mutableStateOf(false) }
+                var selected by remember { mutableStateOf(false) }
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .size(140.dp, 40.dp)
+                            .electricLightningBurst(triggerKey = burstCount)
+                    )
+                    ElectricButton(
+                        text = "Trigger Burst",
+                        onClick = {
+                            burstCount += 1
+                            buttonClicks += 1
+                        },
+                        primaryAccent = true
+                    )
+                    ElectricToggle(
+                        checked = checked,
+                        onCheckedChange = {
+                            checked = it
+                            toggleState = it
+                        },
+                        accessibilityLabel = "Burst Toggle"
+                    )
+                    ElectricChip(
+                        label = "Burst Chip",
+                        selected = selected,
+                        onClick = {
+                            selected = !selected
+                            chipSelected = selected
+                        }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Trigger Burst").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Burst Toggle").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Burst Chip").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(1, buttonClicks)
+        assertTrue(toggleState)
+        assertTrue(chipSelected)
     }
 
     @Test

@@ -1,15 +1,2 @@
-12-08 10:17:06.126 23671 23688 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
-12-08 10:17:06.129  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:06.129  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:06.129  1166  1166 D RecentsView: onTaskRemoved: 879, not handling task stack changes
-12-08 10:17:06.129  1166  1166 D RecentsView: onTaskRemoved: 879, not handling task stack changes
-12-08 10:17:06.130  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
-12-08 10:17:06.130   720   838 I ImeTracker: com.google.android.apps.nexuslauncher:63146d1e: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-12-08 10:17:06.137  1166  1166 I ImeTracker: com.google.android.apps.nexuslauncher:63146d1e: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-08 10:17:06.151  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
-12-08 10:17:06.151  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
-12-08 10:17:06.152  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
-12-08 10:17:06.152  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, false)
-12-08 10:17:06.152  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
-12-08 10:17:06.155   720  1915 I ImeTracker: system_server:d33fca5d: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
-12-08 10:17:06.156 23671 23688 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 11:29:36.757 27770 27786 I TestRunner: started: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 11:29:36.768 27770 27786 I TestRunner: finished: scopedQueriesAndRevokedAccessClearStaleMetadata(com.astra.app.WorkoutMusicInstrumentedTest)

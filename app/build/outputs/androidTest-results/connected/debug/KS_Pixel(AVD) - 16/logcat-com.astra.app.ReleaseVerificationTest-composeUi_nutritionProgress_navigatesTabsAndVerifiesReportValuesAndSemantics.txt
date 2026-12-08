@@ -1,157 +1,190 @@
-12-08 10:16:58.311 23671 23688 I TestRunner: started: composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics(com.astra.app.ReleaseVerificationTest)
-12-08 10:16:58.321 23671 23688 D IdlingRegistry: Registering idling resources: [androidx.compose.ui.test.EspressoLink@fa5a9b]
-12-08 10:16:58.323 23671 23688 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-08 10:16:58.324   720  2057 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@ed5d284c does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-12-08 10:16:58.434  1166  1166 D RecentsView: onTaskRemoved: 871, not handling task stack changes
-12-08 10:16:58.435  1166  1166 D RecentsView: onTaskRemoved: 871, not handling task stack changes
-12-08 10:16:58.435  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
-12-08 10:16:58.435  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
-12-08 10:16:58.441  1166  1166 W SplitSelectStateCtor: Missing session instanceIds
-12-08 10:16:58.441  1166  1166 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
-12-08 10:16:58.471 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: PRE_ON_CREATE
-12-08 10:16:58.472 23671 23671 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-12-08 10:16:58.474 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: CREATED
-12-08 10:16:58.474 23671 23671 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@f762c6f
-12-08 10:16:58.474 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: STARTED
-12-08 10:16:58.474 23671 23671 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@f762c6f
-12-08 10:16:58.475 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: RESUMED
-12-08 10:16:58.475 23671 23671 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@f762c6f
-12-08 10:16:58.507 23671 23671 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@555ebfe
-12-08 10:16:58.508 23671 23671 D VRI[ComponentActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
-12-08 10:16:58.508  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:58.508  1166  1166 D RecentsView: onTaskDisplayChanged: 873, new displayId = 0
-12-08 10:16:58.508  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:58.508  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:58.653  1166  1166 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
-12-08 10:16:58.656  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:58.664   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
-12-08 10:16:58.670  1166  1166 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
-12-08 10:16:58.676 23766 23766 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-08 10:16:58.743   720   739 I ActivityTaskManager: Displayed com.astra.app/androidx.activity.ComponentActivity for user 0: +399ms
-12-08 10:16:58.813   982  1086 E WindowManager: Couldn't add view: android.widget.FrameLayout{b7cdb14 V.E...... ......I. 0,0-0,0}
-12-08 10:16:58.813   982  1086 E WindowManager: android.view.WindowManager$BadTokenException: Unable to add window -- window android.view.ViewRootImpl$W@b497167 has already been added
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.view.ViewRootImpl.setView(ViewRootImpl.java:1699)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.view.WindowManagerGlobal.addView(WindowManagerGlobal.java:491)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at com.android.wm.shell.startingsurface.SplashscreenWindowCreator.addWindow(go/retraceme d7434036f30927423ce8aca1e3c453e1261a0e8c346035197b57fdd4a4917e53:38)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at com.android.wm.shell.startingsurface.StartingWindowController$$ExternalSyntheticLambda4.run(go/retraceme d7434036f30927423ce8aca1e3c453e1261a0e8c346035197b57fdd4a4917e53:1302)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.Handler.handleCallback(Handler.java:1070)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.Handler.dispatchMessage(Handler.java:125)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.Looper.dispatchMessage(Looper.java:333)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.Looper.loopOnce(Looper.java:263)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.Looper.loop(Looper.java:367)
-12-08 10:16:58.813   982  1086 E WindowManager: 	at android.os.HandlerThread.run(HandlerThread.java:139)
-12-08 10:16:58.822   603 13100 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-08 10:16:58.841  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:58.841 23766 23766 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
-12-08 10:16:58.842 23766 23766 D ViewRootImpl: Skipping stats log for color mode
-12-08 10:16:58.844   720   838 I ImeTracker: com.astra.app:1e155778: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-12-08 10:16:58.844 23671 23671 I ImeTracker: com.astra.app:1e155778: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-08 10:16:58.849  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
-12-08 10:16:58.849  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
-12-08 10:16:58.854  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
-12-08 10:16:58.854  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.astra.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=0}}, false)
-12-08 10:16:58.854  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
-12-08 10:16:58.855  1583 23148 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
-12-08 10:16:58.855  1583 23148 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
-12-08 10:16:58.859   720   796 I ImeTracker: system_server:ffd1fa58: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
-12-08 10:16:58.860   720   742 I ImeTracker: system_server:ffd1fa58: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-08 10:16:58.876  1166  1166 D RecentsView: onTaskRemoved: 872, not handling task stack changes
-12-08 10:16:58.876  1166  1166 D RecentsView: onTaskRemoved: 872, not handling task stack changes
-12-08 10:16:58.876  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:16:59.083  1166  1166 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-08 10:16:59.083   982  1558 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
-12-08 10:16:59.103  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
-12-08 10:16:59.119  1166  1166 D BaseActivity: Launcher flags updated: [] -[state_started]
-12-08 10:16:59.119  1166  1166 D BaseDepthController: setSurface:
-12-08 10:16:59.119  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
-12-08 10:16:59.119  1166  1166 D BaseDepthController: 	mBaseSurface: null
-12-08 10:16:59.119  1166  1166 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
-12-08 10:16:59.120  1166  1166 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
-12-08 10:16:59.120  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:6)
-12-08 10:16:59.120  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:2)
-12-08 10:16:59.120  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:32)
-12-08 10:16:59.120  1166  1166 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
-12-08 10:16:59.120  1166  1166 D ActivityContext: hideKeyboard
-12-08 10:16:59.120  1166  1166 D ActivityContext: isImeShown: false
-12-08 10:16:59.120  1166  1166 D StatsLog: LAUNCHER_ONSTOP
-12-08 10:16:59.120  1166  2263 D GmsPlayProvider: Shutdown the binder channel gracefully.
-12-08 10:16:59.120  1166  2263 D GmsPlayProvider: Binder channel is terminated gracefully.
-12-08 10:16:59.121  1166  1166 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
-12-08 10:16:59.142  1166  1174 W System  : A resource failed to call release.
-12-08 10:16:59.143  1166  1174 W System  : A resource failed to call release.
-12-08 10:16:59.143  1166  1174 W System  : A resource failed to call release.
-12-08 10:16:59.295   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
-12-08 10:17:00.169   720   796 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@ef1200eb does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-12-08 10:17:00.178  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.178  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.178 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: PAUSED
-12-08 10:17:00.178 23671 23671 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@f762c6f
-12-08 10:17:00.179  1166  1166 D RecentsView: onTaskDisplayChanged: 874, new displayId = 0
-12-08 10:17:00.180   603 13100 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-08 10:17:00.183 23766 23781 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
-12-08 10:17:00.183 23766 23781 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
-12-08 10:17:00.206 23766 23781 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
-12-08 10:17:00.207 23766 23781 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
-12-08 10:17:00.292  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.296  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.300 23766 23766 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@8f727e6
-12-08 10:17:00.300 23766 23766 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
-12-08 10:17:00.303  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.380  1166  1166 D ViewRootImpl: Skipping stats log for color mode
-12-08 10:17:00.381  1166  1166 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
-12-08 10:17:00.381  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
-12-08 10:17:00.382  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
-12-08 10:17:00.382  1166  1166 D StatsLog: LAUNCHER_ONRESUME
-12-08 10:17:00.394  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
-12-08 10:17:00.394  1166  1212 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
-12-08 10:17:00.396  1754  1898 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
-12-08 10:17:00.396  1754  1898 I AiAiEcho: EchoTargets:
-12-08 10:17:00.396  1754  1898 I AiAiEcho: Filtered by AiAi flag check:
-12-08 10:17:00.396  1754  1898 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
-12-08 10:17:00.396  1754  1898 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
-12-08 10:17:00.396  1754  1898 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
-12-08 10:17:00.399   982  1558 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
-12-08 10:17:00.400  1166  1166 D BaseDepthController: setSurface:
-12-08 10:17:00.400  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
-12-08 10:17:00.400  1166  1166 D BaseDepthController: 	mBaseSurface: Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#8807)/@0x936f058
-12-08 10:17:00.400  1166  1166 V BaseDepthController: Applying blur: 0 to Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#8807)/@0x936f058 applyImmediately: false
-12-08 10:17:00.402  1166  1166 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{5af55b1 V.ED..... .......D 0,0-1080,2400 #7f0a049d app:id/workspace}, com.android.launcher3.Hotseat{fa99a96 V.ED..... .......D 0,1905-1080,2400 #7f0a01ee app:id/hotseat}]
-12-08 10:17:00.529  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 10:17:00.534  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
-12-08 10:17:00.534  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
-12-08 10:17:00.534  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
-12-08 10:17:00.534  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
-12-08 10:17:00.534  1166  1166 I SsBaseTemplateCard: Secondary card pane is null
-12-08 10:17:00.632  1166  1166 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
-12-08 10:17:00.632  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:18)
-12-08 10:17:00.632  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:646)
-12-08 10:17:00.632  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:96)
-12-08 10:17:00.633  1166  1166 D LauncherStateManager: StateManager.createAtomicAnimation: fromState: Normal, toState: Normal, partial trace:
-12-08 10:17:00.633  1166  1166 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:20)
-12-08 10:17:00.633  1166  1166 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:11)
-12-08 10:17:00.633  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:683)
-12-08 10:17:00.633  1166  1166 D AllAppsTransitionController: shouldProtectHeader: false skipScrim: true state: Normal stateManager.getState(): Normal
-12-08 10:17:00.633  1166  1166 D KeyboardInsetsHandler: removePendingImeController: pendingImeController=null
-12-08 10:17:00.633  1166  1166 D b/311077782: LauncherAnimationRunner.setAnimation
-12-08 10:17:00.637 23671 23671 D VRI[ComponentActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-08 10:17:00.646  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
-12-08 10:17:00.649   720   838 I ImeTracker: com.google.android.apps.nexuslauncher:62a2fbfd: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-12-08 10:17:00.652  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
-12-08 10:17:00.654  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
-12-08 10:17:00.654  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
-12-08 10:17:00.655  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, false)
-12-08 10:17:00.656  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
-12-08 10:17:00.656   720  2060 I ImeTracker: system_server:e37fc6ea: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
-12-08 10:17:00.661   720   742 I ImeTracker: system_server:e37fc6ea: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-08 10:17:00.674  1583 23111 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
-12-08 10:17:00.683  1583 23111 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
-12-08 10:17:00.698 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: STOPPED
-12-08 10:17:00.698 23671 23671 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@f762c6f
-12-08 10:17:00.704 23671 23671 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
-12-08 10:17:00.705 23671 23671 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f762c6f in: DESTROYED
-12-08 10:17:00.736 23671 23671 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-12-08 10:17:00.745 23671 23688 D IdlingRegistry: Unregistering idling resources: [androidx.compose.ui.test.EspressoLink@fa5a9b]
-12-08 10:17:00.745 23671 23748 D HWUI    : endAllActiveAnimators on 0xb4000076f581a8c0 (UnprojectedRipple) with handle 0xb400007725879680
-12-08 10:17:00.766  1166  1166 I ImeTracker: com.google.android.apps.nexuslauncher:62a2fbfd: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-08 10:17:00.774 23671 23671 D ViewRootImpl: Skipping stats log for color mode
-12-08 10:17:00.788 23671 23688 I TestRunner: finished: composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics(com.astra.app.ReleaseVerificationTest)
+12-08 11:29:24.707 27770 27786 I TestRunner: started: composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics(com.astra.app.ReleaseVerificationTest)
+12-08 11:29:24.720 27770 27786 D IdlingRegistry: Registering idling resources: [androidx.compose.ui.test.EspressoLink@73b4b02]
+12-08 11:29:24.735 27770 27786 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-08 11:29:24.747   720  1262 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@f79a3c06 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-08 11:29:24.869  1166  1166 D RecentsView: onTaskRemoved: 1010, not handling task stack changes
+12-08 11:29:24.869  1166  1166 D RecentsView: onTaskRemoved: 1010, not handling task stack changes
+12-08 11:29:24.869  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:24.870  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-08 11:29:24.870  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-08 11:29:24.870  1166  1166 W SplitSelectStateCtor: Missing session instanceIds
+12-08 11:29:24.870  1166  1166 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-08 11:29:24.877  1166  1166 D RecentsView: onTaskDisplayChanged: 1012, new displayId = 0
+12-08 11:29:24.879  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:24.879  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:24.886  1166  1166 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
+12-08 11:29:24.898 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: PRE_ON_CREATE
+12-08 11:29:24.898 27770 27770 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-08 11:29:24.911 27819 27819 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-08 11:29:24.915 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: CREATED
+12-08 11:29:24.916 27770 27770 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@b7c8026
+12-08 11:29:24.926 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: STARTED
+12-08 11:29:24.927 27770 27770 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@b7c8026
+12-08 11:29:24.928 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: RESUMED
+12-08 11:29:24.928 27770 27770 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@b7c8026
+12-08 11:29:25.060 27770 27770 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@debe2f1
+12-08 11:29:25.061 27770 27770 D VRI[ComponentActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
+12-08 11:29:25.099   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-08 11:29:25.146  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:25.148  1166  1166 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-08 11:29:25.197   603 13100 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 11:29:25.295   720   739 I ActivityTaskManager: Displayed com.astra.app/androidx.activity.ComponentActivity for user 0: +534ms
+12-08 11:29:25.324 27819 27819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-08 11:29:25.328 27819 27819 D ViewRootImpl: Skipping stats log for color mode
+12-08 11:29:25.410  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:25.411  1166  1166 D RecentsView: onTaskRemoved: 1011, not handling task stack changes
+12-08 11:29:25.411  1166  1166 D RecentsView: onTaskRemoved: 1011, not handling task stack changes
+12-08 11:29:25.411  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:25.412   982  1086 E WindowManager: Couldn't add view: android.widget.FrameLayout{ef59773 V.E...... ......I. 0,0-0,0}
+12-08 11:29:25.412   982  1086 E WindowManager: android.view.WindowManager$BadTokenException: Unable to add window -- window android.view.ViewRootImpl$W@17df7e2 has already been added
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.view.ViewRootImpl.setView(ViewRootImpl.java:1699)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.view.WindowManagerGlobal.addView(WindowManagerGlobal.java:491)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at com.android.wm.shell.startingsurface.SplashscreenWindowCreator.addWindow(go/retraceme d7434036f30927423ce8aca1e3c453e1261a0e8c346035197b57fdd4a4917e53:38)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at com.android.wm.shell.startingsurface.StartingWindowController$$ExternalSyntheticLambda4.run(go/retraceme d7434036f30927423ce8aca1e3c453e1261a0e8c346035197b57fdd4a4917e53:1302)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.Handler.handleCallback(Handler.java:1070)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.Handler.dispatchMessage(Handler.java:125)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.Looper.dispatchMessage(Looper.java:333)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.Looper.loopOnce(Looper.java:263)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.Looper.loop(Looper.java:367)
+12-08 11:29:25.412   982  1086 E WindowManager: 	at android.os.HandlerThread.run(HandlerThread.java:139)
+12-08 11:29:25.415   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 724598, 418191345, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 11:29:25.415   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 724598, 418191345, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 11:29:25.415   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 724620, 799892340, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 11:29:25.415   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 724620, 799892340, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-08 11:29:25.422   603 13100 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 11:29:25.435   720   838 I ImeTracker: com.astra.app:e3bc6abb: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-08 11:29:25.437 27770 27770 I ImeTracker: com.astra.app:e3bc6abb: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-08 11:29:25.455  1583  1583 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64
+12-08 11:29:25.456  1583  1583 I SubtypeOperator: SubtypeOperator$1.onBindInput():53
+12-08 11:29:25.456  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477
+12-08 11:29:25.457  1583  1583 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.astra.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=0}}, false)
+12-08 11:29:25.457  1583  1583 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
+12-08 11:29:25.465   720  2267 I ImeTracker: system_server:a2702711: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-08 11:29:25.465  1583 27847 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
+12-08 11:29:25.473  1583 27847 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-08 11:29:25.474   720   742 I ImeTracker: system_server:a2702711: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-08 11:29:25.672   982  1558 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
+12-08 11:29:25.677  1166  1166 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-08 11:29:25.699  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-08 11:29:25.735   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 11:29:25.798  1166  1166 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-08 11:29:25.799  1166  1166 D BaseDepthController: setSurface:
+12-08 11:29:25.799  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-08 11:29:25.799  1166  1166 D BaseDepthController: 	mBaseSurface: null
+12-08 11:29:25.799  1166  1166 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-08 11:29:25.800  1166  1166 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-08 11:29:25.800  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:6)
+12-08 11:29:25.800  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:2)
+12-08 11:29:25.800  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:32)
+12-08 11:29:25.800  1166  1166 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-08 11:29:25.800  1166  1166 D ActivityContext: hideKeyboard
+12-08 11:29:25.800  1166  1166 D ActivityContext: isImeShown: false
+12-08 11:29:25.800  1166  1166 D StatsLog: LAUNCHER_ONSTOP
+12-08 11:29:25.801  1166  2263 D GmsPlayProvider: Shutdown the binder channel gracefully.
+12-08 11:29:25.801  1166  1166 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-08 11:29:25.801  1166  2263 D GmsPlayProvider: Binder channel is terminated gracefully.
+12-08 11:29:25.804  1166  1174 W System  : A resource failed to call release.
+12-08 11:29:25.804  1166  1174 W System  : A resource failed to call release.
+12-08 11:29:25.805  1166  1174 W System  : A resource failed to call release.
+12-08 11:29:26.065   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 11:29:26.776 27965 27965 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: package
+12-08 11:29:26.981 11107 11109 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/base.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-08 11:29:26.987 11107 12048 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_AdsDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:26.990 11107 11109 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_CronetDynamite_installtime.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-08 11:29:26.992 11107 12048 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteLoader_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:26.994 11107 11109 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteModulesA_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:26.998 11107 11108 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_DynamiteModulesC_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:27.003 11107 11108 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_GoogleCertificates_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:27.013 11107 11109 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_MapsDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:27.020 11107 11109 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_MeasurementDynamite_installtime.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:27.037 11107 11108 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~CLyEr6un1g4WX4LEoNfiWg==/com.google.android.gms-AEQJmIoTbTS2fDhCEa1NJQ==/oat/arm64/split_all_locale_splits.odex) is kOatUpToDate with filter 'speed' executable 'false'
+12-08 11:29:27.043 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000011/dl-Appsearch.optional_263737100400.apk has no usable artifacts
+12-08 11:29:27.044 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk has no usable artifacts
+12-08 11:29:27.045 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.apk has no usable artifacts
+12-08 11:29:27.048 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000013/dl-TfliteDynamiteDynamite.integ_264010405100400.apk has no usable artifacts
+12-08 11:29:27.048  1115  1270 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-08 11:29:27.048 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.apk has no usable artifacts
+12-08 11:29:27.051   720   734 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 11:29:27.052 11107 11109 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000e/dl-MlkitOcrCommon.optional_263737100400.apk has no usable artifacts
+12-08 11:29:27.056 11107 11109 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000001b/dl-Actionlearner.optional_263737100400.apk has no usable artifacts
+12-08 11:29:27.059  1115  1270 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-08 11:29:27.061 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000009/dl-TfliteDynamiteDynamite.integ_262730502100400.apk has no usable artifacts
+12-08 11:29:27.064 11107 11109 I artd    : GetBestInfo: vdex next to the dex file (/data/user/0/com.google.android.gms/app_dg_cache/6A92237061178548AFBE58EEE2E20B8F52A34F6A/oat/arm64/the.vdex) is kOatUpToDate with filter 'verify' executable 'false'
+12-08 11:29:27.066 11107 11108 I artd    : GetBestInfo: /data/user/0/com.google.android.gms/app_dg_cache/8348DD80A734238B4413C219FE27351BE6B49361/the.apk has no usable artifacts
+12-08 11:29:27.069 11107 11109 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000012/dl-IdentityCredentialsPlatform.optional_263737100400.apk has no usable artifacts
+12-08 11:29:27.076 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000b/dl-VisionOcr.optional_263737100000.apk has no usable artifacts
+12-08 11:29:27.078 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000d/dl-MlkitBarcodeUi.optional_263737100400.apk has no usable artifacts
+12-08 11:29:27.090 11107 11108 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000001d/dl-PlayCloudSearch.optional_263737100000.apk has no usable artifacts
+12-08 11:29:27.090 11107 11108 W artd    : Could not get dex checksums for location /data/app/~~Z3k9p0kiPvH-GshA7SDApg==/com.android.vending-IQKm5aBC47p5K8nRmIWjRQ==/base.apk, fd=-1
+12-08 11:29:27.940   720  2823 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@f94f14a5 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-08 11:29:27.962  1166  1166 D RecentsView: onTaskDisplayChanged: 1013, new displayId = 0
+12-08 11:29:27.981  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:27.986  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:27.986 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: PAUSED
+12-08 11:29:27.986 27770 27770 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@b7c8026
+12-08 11:29:28.101 27819 27834 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-08 11:29:28.103 27819 27834 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-08 11:29:28.129  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:28.171 27819 27834 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-08 11:29:28.172 27819 27834 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-08 11:29:28.181   720   875 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-08 11:29:28.338  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:28.347 27819 27819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@ef55cc9
+12-08 11:29:28.348 27819 27819 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] mandatorySystemGestures:[0,63,0,0]
+12-08 11:29:28.624   720   739 I ActivityTaskManager: Displayed com.astra.app.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +677ms
+12-08 11:29:28.635  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:28.682  1166  1166 D ViewRootImpl: Skipping stats log for color mode
+12-08 11:29:28.682  1166  1166 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-08 11:29:28.683  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+12-08 11:29:28.686  1166  1166 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-08 11:29:28.751  1166  1166 D BaseDepthController: setSurface:
+12-08 11:29:28.751  1166  1166 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-08 11:29:28.751  1166  1166 D BaseDepthController: 	mBaseSurface: Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#11179)/@0x936f058
+12-08 11:29:28.755   982  1558 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@8d36800
+12-08 11:29:28.755  1166  1166 V BaseDepthController: Applying blur: 0 to Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#11179)/@0x936f058 applyImmediately: false
+12-08 11:29:28.755  1166  1166 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{5af55b1 V.ED..... .......D 0,0-1080,2400 #7f0a049d app:id/workspace}, com.android.launcher3.Hotseat{fa99a96 V.ED..... .......D 0,1905-1080,2400 #7f0a01ee app:id/hotseat}]
+12-08 11:29:28.785 27770 27770 D VRI[ComponentActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-08 11:29:28.888  1166  1166 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+12-08 11:29:28.889  1166  1166 D StatsLog: LAUNCHER_ONRESUME
+12-08 11:29:28.890  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 11:29:28.893  1166  1212 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-08 11:29:28.904 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: STOPPED
+12-08 11:29:28.905 27770 27770 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@b7c8026
+12-08 11:29:28.906  1754  1898 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-08 11:29:28.906  1754  1898 I AiAiEcho: EchoTargets:
+12-08 11:29:28.906  1754  1898 I AiAiEcho: Filtered by AiAi flag check:
+12-08 11:29:28.906  1754  1898 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-08 11:29:28.906  1754  1898 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-08 11:29:28.907  1754  1898 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-08 11:29:28.927 27770 27770 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-08 11:29:28.928 27770 27770 D LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@b7c8026 in: DESTROYED
+12-08 11:29:28.928 27770 27770 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-08 11:29:28.931 27770 27786 D IdlingRegistry: Unregistering idling resources: [androidx.compose.ui.test.EspressoLink@73b4b02]
+12-08 11:29:28.935  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
+12-08 11:29:28.935  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
+12-08 11:29:28.935  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
+12-08 11:29:28.935  1166  1166 D SsBaseTemplateCard: Passed-in item info is null
+12-08 11:29:28.935  1166  1166 I SsBaseTemplateCard: Secondary card pane is null
+12-08 11:29:28.940  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.940  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.941  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.941  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.941  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.941  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.941  1754  1758 W ogle.android.as: Missing inline cache for void lki.a(java.lang.String, java.util.List)
+12-08 11:29:28.947 27770 27770 D ViewRootImpl: Skipping stats log for color mode
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:18)
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:646)
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:96)
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: StateManager.createAtomicAnimation: fromState: Normal, toState: Normal, partial trace:
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:20)
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:11)
+12-08 11:29:28.984  1166  1166 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme f3a19d912c87c27267cfbc05ba0bc7b202ab72a6648bd76225f5f7e128d94583:683)
+12-08 11:29:28.984  1166  1166 D AllAppsTransitionController: shouldProtectHeader: false skipScrim: true state: Normal stateManager.getState(): Normal
+12-08 11:29:28.984  1166  1166 D KeyboardInsetsHandler: removePendingImeController: pendingImeController=null
+12-08 11:29:28.985  1166  1166 D b/311077782: LauncherAnimationRunner.setAnimation
+12-08 11:29:29.019   970   970 I wpa_supplicant: wlan0: CTRL-EVENT-BEACON-LOSS
+12-08 11:29:29.092   720  2060 I ImeTracker: system_server:25c68911: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-08 11:29:29.104   720   742 I ImeTracker: system_server:25c68911: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-08 11:29:29.115 27770 27786 I TestRunner: finished: composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics(com.astra.app.ReleaseVerificationTest)

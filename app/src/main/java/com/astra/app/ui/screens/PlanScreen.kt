@@ -55,15 +55,11 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,7 +71,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -122,9 +117,12 @@ import com.astra.app.ui.components.WidgetGalleryScreen
 import com.astra.app.ui.components.launchFeedbackComposer
 import com.astra.app.ui.components.launchTasksPrintJob
 import com.astra.app.ui.components.parseCategoryColor
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricCheckbox
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSwipeRow
+import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.worker.TaskReminderScheduler
@@ -383,9 +381,10 @@ fun PlanScreen(
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
-                            Switch(
+                            ElectricToggle(
                                 checked = state.showTaskSubtasks,
-                                onCheckedChange = { onSetShowTaskSubtasks(it) }
+                                onCheckedChange = { onSetShowTaskSubtasks(it) },
+                                accessibilityLabel = "Show Subtasks"
                             )
                         }
                     },
@@ -861,10 +860,14 @@ fun PlanScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    showReminderExplainDialog = false
-                    openAppNotificationSettings(context)
-                }) { Text("Open Notification Settings") }
+                ElectricButton(
+                    text = "Open Notification Settings",
+                    onClick = {
+                        showReminderExplainDialog = false
+                        openAppNotificationSettings(context)
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showReminderExplainDialog = false }) { Text("Close") }
@@ -887,7 +890,11 @@ fun PlanScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = { showFeaturesDialog = false }) { Text("Got it") }
+                ElectricButton(
+                    text = "Got it",
+                    onClick = { showFeaturesDialog = false },
+                    primaryAccent = true
+                )
             }
         )
     }
@@ -1227,7 +1234,7 @@ private fun PlannerTaskRowCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selectionMode) {
-                Checkbox(
+                ElectricCheckbox(
                     checked = isSelected,
                     onCheckedChange = { onToggleSelect() }
                 )
@@ -1389,12 +1396,16 @@ private fun ManageCategoriesDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = {
-                        if (newName.isNotBlank()) {
-                            onCreateCategory(newName.trim(), "#006AB9")
-                            newName = ""
-                        }
-                    }) { Text("Add") }
+                    ElectricButton(
+                        text = "Add",
+                        onClick = {
+                            if (newName.isNotBlank()) {
+                                onCreateCategory(newName.trim(), "#006AB9")
+                                newName = ""
+                            }
+                        },
+                        primaryAccent = true
+                    )
                 }
 
                 HorizontalDivider(color = AstraTheme.colors.divider)
@@ -1429,7 +1440,11 @@ private fun ManageCategoriesDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Done") }
+            ElectricButton(
+                text = "Done",
+                onClick = onDismiss,
+                primaryAccent = true
+            )
         }
     )
 
@@ -1446,12 +1461,16 @@ private fun ManageCategoriesDialog(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    if (renameText.isNotBlank()) {
-                        onRenameCategory(renamingCat!!, renameText.trim())
-                    }
-                    renamingCat = null
-                }) { Text("Save") }
+                ElectricButton(
+                    text = "Save",
+                    onClick = {
+                        if (renameText.isNotBlank()) {
+                            onRenameCategory(renamingCat!!, renameText.trim())
+                        }
+                        renamingCat = null
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { renamingCat = null }) { Text("Cancel") }
@@ -1491,16 +1510,14 @@ private fun ManageCategoriesDialog(
                 }
             },
             confirmButton = {
-                Button(
+                ElectricButton(
+                    text = "Delete & Reassign",
                     onClick = {
                         onDeleteCategory(target.id, reassignTargetId)
                         deletingCat = null
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) { Text("Delete & Reassign") }
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { deletingCat = null }) { Text("Cancel") }
@@ -1569,7 +1586,11 @@ private fun TodayReviewDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Close") }
+            ElectricButton(
+                text = "Close",
+                onClick = onDismiss,
+                primaryAccent = true
+            )
         }
     )
 }
@@ -1651,10 +1672,12 @@ private fun FocusTimerContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
+                            ElectricButton(
+                                text = "25m",
                                 onClick = { onStartFocus(25, focusLabel, false) },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("25m") }
+                                modifier = Modifier.weight(1f),
+                                primaryAccent = true
+                            )
                             FilledTonalButton(
                                 onClick = { onStartFocus(45, focusLabel, false) },
                                 modifier = Modifier.weight(1f)
@@ -1737,10 +1760,12 @@ private fun GoalsContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(onClick = { showAddGoalDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Text(" Goal")
-                }
+                ElectricButton(
+                    text = "Goal",
+                    icon = Icons.Default.Add,
+                    onClick = { showAddGoalDialog = true },
+                    primaryAccent = true
+                )
             }
         }
 
@@ -1874,12 +1899,16 @@ private fun GoalsContent(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    if (subTitle.isNotBlank()) {
-                        onAddGoalSubTask(goalId, subTitle)
-                        addSubTaskForGoalId = null
-                    }
-                }) { Text("Add") }
+                ElectricButton(
+                    text = "Add",
+                    onClick = {
+                        if (subTitle.isNotBlank()) {
+                            onAddGoalSubTask(goalId, subTitle)
+                            addSubTaskForGoalId = null
+                        }
+                    },
+                    primaryAccent = true
+                )
             },
             dismissButton = {
                 TextButton(onClick = { addSubTaskForGoalId = null }) { Text("Cancel") }
@@ -2001,15 +2030,17 @@ private fun BrainDumpContent(
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Button(
+                    ElectricButton(
+                        text = "Save Note",
                         onClick = {
                             if (draft.isNotBlank()) {
                                 onAddQuickNote(draft)
                                 draft = ""
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Save Note") }
+                        modifier = Modifier.fillMaxWidth(),
+                        primaryAccent = true
+                    )
                 }
             }
         }
@@ -2083,21 +2114,27 @@ private fun AddGoalDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Category", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     GoalCategory.entries.forEach { c ->
-                        FilterChip(
+                        ElectricChip(
+                            label = c.label,
                             selected = category == c,
-                            onClick = { category = c },
-                            label = { Text(c.label) }
+                            onClick = { category = c }
                         )
                     }
                 }
                 Text("Target Window", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = targetOffsetDays == 7L, onClick = { targetOffsetDays = 7L }, label = { Text("1 Week") })
-                    FilterChip(selected = targetOffsetDays == 14L, onClick = { targetOffsetDays = 14L }, label = { Text("2 Weeks") })
-                    FilterChip(selected = targetOffsetDays == 30L, onClick = { targetOffsetDays = 30L }, label = { Text("30 Days") })
-                    FilterChip(selected = targetOffsetDays == null, onClick = { targetOffsetDays = null }, label = { Text("Open") })
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ElectricChip(label = "1 Week", selected = targetOffsetDays == 7L, onClick = { targetOffsetDays = 7L })
+                    ElectricChip(label = "2 Weeks", selected = targetOffsetDays == 14L, onClick = { targetOffsetDays = 14L })
+                    ElectricChip(label = "30 Days", selected = targetOffsetDays == 30L, onClick = { targetOffsetDays = 30L })
+                    ElectricChip(label = "Open", selected = targetOffsetDays == null, onClick = { targetOffsetDays = null })
                 }
                 OutlinedTextField(
                     value = subTasksText,
@@ -2115,12 +2152,16 @@ private fun AddGoalDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                if (title.isNotBlank()) {
-                    val subs = subTasksText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    onAdd(title, category, targetOffsetDays?.let { today + it }, notes, subs)
-                }
-            }) { Text("Create Goal") }
+            ElectricButton(
+                text = "Create Goal",
+                onClick = {
+                    if (title.isNotBlank()) {
+                        val subs = subTasksText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        onAdd(title, category, targetOffsetDays?.let { today + it }, notes, subs)
+                    }
+                },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

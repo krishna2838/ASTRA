@@ -40,7 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.astra.app.ui.effects.electricBorder
+import com.astra.app.ui.effects.ElectricTokens
+import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.min
 
@@ -434,15 +435,22 @@ fun AiCoachHeaderPill(
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 40.dp)
-            .electricBorder(
+            .electricGlow(
                 enabled = true,
-                animated = true,
+                animated = false,
+                color = AstraTheme.colors.electricBlue,
+                glowColor = AstraTheme.colors.electricIceBlue,
                 cornerRadius = 20.dp,
-                borderWidth = 1.5.dp
+                blurRadius = 10.dp,
+                borderWidth = 1.dp
             )
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = AstraTheme.colors.aiNudgeBackground
+        color = AstraTheme.colors.aiNudgeBackground,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = if (AstraTheme.colors.isDark) ElectricTokens.Violet.copy(alpha = 0.75f) else AstraTheme.colors.electricBlue.copy(alpha = 0.75f)
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
