@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -27,12 +28,8 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,10 +59,10 @@ import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
 import com.astra.app.worker.TaskReminderWorker
 import com.astra.app.ui.AstraViewModel
-import com.astra.app.ui.components.ActiveWorkoutMiniBar
-import com.astra.app.ui.components.NowPlayingMiniBar
 import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.WorkoutMusicSheet
+import com.astra.app.ui.electric.ElectricBanner
+import com.astra.app.ui.electric.ElectricFloatingDock
 import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
 import com.astra.app.ui.screens.ChangelogScreen
@@ -334,69 +331,44 @@ private fun AstraRoot(
                         ?: state.activeSessionSets.lastOrNull()?.exerciseName
                         ?: state.activeSession?.title.orEmpty()
                 }
-                val showMediaMiniBar = state.miniPlayerEnabled &&
-                    nowPlaying.hasPermission &&
-                    nowPlaying.hasActiveSession &&
-                    (
-                        nowPlaying.isPlaying ||
-                            (secondaryScreen == null && currentTab == AstraTab.WORKOUTS)
-                        )
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                        ) {
                             val activeSession = state.activeSession
                             if (activeSession != null) {
-                                ActiveWorkoutMiniBar(
-                                    session = activeSession,
-                                    currentExerciseName = activeMiniExerciseName,
-                                    setsCount = state.activeSessionSets.size,
-                                    onExpand = { isWorkoutLoggerExpanded = true },
-                                    onDiscard = {
-                                        viewModel.discardActiveWorkout()
-                                        isWorkoutLoggerExpanded = false
-                                    }
+                                ElectricBanner(
+                                    title = "Active: ${activeSession.title}",
+                                    subtitle = if (activeMiniExerciseName.isNotBlank()) {
+                                        "$activeMiniExerciseName · ${state.activeSessionSets.size} sets"
+                                    } else {
+                                        "${state.activeSessionSets.size} sets logged"
+                                    },
+                                    actionLabel = "Resume",
+                                    onAction = { isWorkoutLoggerExpanded = true },
+                                    onClick = { isWorkoutLoggerExpanded = true },
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
-                            if (showMediaMiniBar) {
-                                NowPlayingMiniBar(
-                                    nowPlaying = nowPlaying,
-                                    onTogglePlayPause = { MediaPlaybackController.togglePlayPause() },
-                                    onNext = { MediaPlaybackController.skipNext() },
-                                    onPrevious = { MediaPlaybackController.skipPrevious() },
-                                    onGrantAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
-                                    onOpenMusicSheet = { showWorkoutMusicSheet = true }
-                                )
-                            }
-                            HorizontalDivider(color = AstraTheme.colors.navDivider, thickness = 0.5.dp)
-                            NavigationBar(
-                                containerColor = AstraTheme.colors.navBarBackground,
-                                tonalElevation = 0.dp
-                            ) {
-                                AstraTab.entries.forEach { tab ->
-                                    NavigationBarItem(
-                                        selected = secondaryScreen == null && currentTab == tab,
-                                        onClick = {
-                                            secondaryScreen = null
-                                            currentTab = tab
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                                            indicatorColor = if (AstraTheme.colors.isDark) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                            } else {
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            },
-                                            unselectedIconColor = AstraTheme.colors.navInactive,
-                                            unselectedTextColor = AstraTheme.colors.navInactive
-                                        ),
-                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                        label = { Text(tab.label) }
+                            ElectricFloatingDock(
+                                items = AstraTab.entries.map { tab ->
+                                    Triple(
+                                        tab.label,
+                                        tab.icon,
+                                        secondaryScreen == null && currentTab == tab
                                     )
+                                },
+                                onSelect = { index ->
+                                    val chosen = AstraTab.entries[index]
+                                    secondaryScreen = null
+                                    currentTab = chosen
                                 }
-                            }
+                            )
                         }
                     }
                 ) { padding ->

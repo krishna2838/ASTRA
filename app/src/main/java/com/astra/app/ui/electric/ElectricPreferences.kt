@@ -13,6 +13,26 @@ enum class ElectricSoundProfile(val label: String) {
     MINIMAL_SOFT("Soft")
 }
 
+enum class ElectricSoundTheme(val label: String) {
+    MECHANICAL("Mechanical"),
+    CYBER_SYNTH("Cyber Synth"),
+    SOFT_CLICK("Soft Click");
+
+    fun toProfile(): ElectricSoundProfile = when (this) {
+        MECHANICAL -> ElectricSoundProfile.CRISP_MECHANICAL
+        CYBER_SYNTH -> ElectricSoundProfile.SYNTH_PULSE
+        SOFT_CLICK -> ElectricSoundProfile.MINIMAL_SOFT
+    }
+
+    companion object {
+        fun fromProfile(profile: ElectricSoundProfile): ElectricSoundTheme = when (profile) {
+            ElectricSoundProfile.CRISP_MECHANICAL -> MECHANICAL
+            ElectricSoundProfile.SYNTH_PULSE -> CYBER_SYNTH
+            ElectricSoundProfile.MINIMAL_SOFT -> SOFT_CLICK
+        }
+    }
+}
+
 enum class HapticStrength(val label: String) {
     LIGHT("Light"),
     MEDIUM("Medium"),
@@ -42,8 +62,23 @@ data class ElectricConfig(
     val effectivePhysicsEnabled: Boolean
         get() = masterEnabled && glowAndSpringPhysicsEnabled
 
+    val effectiveGlowEnabled: Boolean
+        get() = masterEnabled && glowAndSpringPhysicsEnabled
+
     val effectivePrCelebrationsEnabled: Boolean
         get() = masterEnabled && prCelebrationEffectsEnabled
+
+    val soundEnabled: Boolean
+        get() = soundEffectsEnabled
+
+    val soundTheme: ElectricSoundTheme
+        get() = ElectricSoundTheme.fromProfile(soundProfile)
+
+    val hapticStrength: HapticStrength
+        get() = hapticIntensity
+
+    val glowEffectsEnabled: Boolean
+        get() = glowAndSpringPhysicsEnabled
 }
 
 /**
@@ -60,6 +95,8 @@ class ElectricPreferences private constructor(
 
     fun setSoundEffectsEnabled(enabled: Boolean) = updateConfig { it.copy(soundEffectsEnabled = enabled) }
 
+    fun setSoundEnabled(enabled: Boolean) = setSoundEffectsEnabled(enabled)
+
     fun setSoundVolume(volume: Float) = updateConfig {
         it.copy(soundVolume = volume.coerceIn(0.0f, 1.0f))
     }
@@ -68,11 +105,15 @@ class ElectricPreferences private constructor(
         it.copy(soundProfile = profile)
     }
 
+    fun setSoundTheme(theme: ElectricSoundTheme) = setSoundProfile(theme.toProfile())
+
     fun setHapticsEnabled(enabled: Boolean) = updateConfig { it.copy(hapticsEnabled = enabled) }
 
     fun setHapticIntensity(strength: HapticStrength) = updateConfig {
         it.copy(hapticIntensity = strength)
     }
+
+    fun setHapticStrength(strength: HapticStrength) = setHapticIntensity(strength)
 
     fun setSparkParticlesEnabled(enabled: Boolean) = updateConfig {
         it.copy(sparkParticlesEnabled = enabled)
@@ -81,6 +122,8 @@ class ElectricPreferences private constructor(
     fun setGlowAndSpringPhysicsEnabled(enabled: Boolean) = updateConfig {
         it.copy(glowAndSpringPhysicsEnabled = enabled)
     }
+
+    fun setGlowEffectsEnabled(enabled: Boolean) = setGlowAndSpringPhysicsEnabled(enabled)
 
     fun setPrCelebrationEffectsEnabled(enabled: Boolean) = updateConfig {
         it.copy(prCelebrationEffectsEnabled = enabled)

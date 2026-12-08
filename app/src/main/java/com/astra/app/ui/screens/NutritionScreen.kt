@@ -75,6 +75,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -128,7 +129,11 @@ import com.astra.app.ui.components.QuickAddSheet
 import com.astra.app.ui.components.QuickExerciseEnergyDialog
 import com.astra.app.ui.components.QuickWaterLogDialog
 import com.astra.app.ui.components.QuickWeightLogDialog
+import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricSpinner
+import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -218,6 +223,13 @@ fun NutritionScreen(
     var showWeightDialogForDay by remember { mutableStateOf<Long?>(null) }
     var showExerciseDialogForDay by remember { mutableStateOf<Long?>(null) }
     var manualBarcodeFallbackItem by remember { mutableStateOf<Pair<String, Pair<Long, MealType>>?>(null) }
+    var electricToastMsg by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(electricToastMsg) {
+        if (electricToastMsg != null) {
+            kotlinx.coroutines.delay(2_000L)
+            electricToastMsg = null
+        }
+    }
 
     val selectedDate = remember(state.selectedEpochDay) { LocalDate.ofEpochDay(state.selectedEpochDay) }
     val todayDate = remember { LocalDate.now() }
@@ -527,24 +539,16 @@ fun NutritionScreen(
                                     )
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                LinearProgressIndicator(
-                                    progress = { calFrac },
-                                    drawStopIndicator = {},
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(99.dp))
+                                ElectricMeterBar(
+                                    label = "Calorie Target",
+                                    valueText = "${dailyTotals.intakeKcal} / $goalKcal kcal",
+                                    progress = calFrac
                                 )
                                 if (state.aiBusy || state.searchingOnlineFoods) {
                                     Spacer(Modifier.height(8.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = if (state.searchingOnlineFoods) "Searching foods / barcode..." else "Processing meal...",
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
+                                    ElectricSpinner(
+                                        label = if (state.searchingOnlineFoods) "Searching foods / barcode..." else "Processing meal..."
+                                    )
                                 }
                             }
                         }
@@ -599,6 +603,39 @@ fun NutritionScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
+                                }
+                            }
+                        }
+
+                        item {
+                            BentoCard(contentPadding = 14.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Hydration", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            text = "${state.totalWaterMl} / ${targets.waterTargetMl} ml",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    ElectricStepper(
+                                        valueLabel = "+250 ml",
+                                        canDecrement = state.totalWaterMl >= 250,
+                                        decrementDescription = "Remove 250 ml water",
+                                        incrementDescription = "Add 250 ml water",
+                                        onDecrement = {
+                                            onLogWater(-250, "Adjust -250 ml", state.selectedEpochDay)
+                                            electricToastMsg = "Adjusted -250 ml water"
+                                        },
+                                        onIncrement = {
+                                            onLogWater(250, "250 ml glass", state.selectedEpochDay)
+                                            electricToastMsg = "Logged +250 ml water"
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -898,6 +935,14 @@ fun NutritionScreen(
                 Icon(Icons.Default.Add, contentDescription = "Quick add nutrition entry")
             }
         }
+
+        ElectricToast(
+            message = electricToastMsg.orEmpty(),
+            visible = electricToastMsg != null,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp)
+        )
     }
 
     if (showQuickAddSheet) {

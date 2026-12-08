@@ -1,10 +1,17 @@
 package com.astra.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.astra.app.data.local.entity.UserProfileEntity
@@ -13,6 +20,11 @@ import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.AiCoachHeaderPill
+import com.astra.app.ui.effects.ElectricTokens
+import com.astra.app.ui.effects.electricBorder
+import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.effects.rememberElectricPressState
 import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSoundProfile
 import com.astra.app.ui.electric.HapticStrength
@@ -97,5 +109,31 @@ class ElectricExperiencePhase02Test {
         } finally {
             prefs.resetToDefaults()
         }
+    }
+
+    @Test
+    fun electricEffects_glowBorderAndPressStateComposeCleanlyOnHeroTrigger() {
+        var coachTapped = false
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                val press = rememberElectricPressState()
+                Column {
+                    AiCoachHeaderPill(onClick = { coachTapped = true })
+                    Box(
+                        modifier = Modifier
+                            .size(120.dp, 40.dp)
+                            .electricGlow(animated = true, color = ElectricTokens.Blue)
+                            .electricBorder(animated = false)
+                    ) {
+                        Text("Press Scale ${press.scale}")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Open AI Coach").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue(coachTapped)
+        composeRule.onNodeWithText("Press Scale", substring = true).assertIsDisplayed()
     }
 }

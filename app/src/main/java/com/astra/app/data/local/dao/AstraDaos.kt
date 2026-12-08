@@ -22,6 +22,7 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
+import com.astra.app.data.local.entity.PersonalRecordEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.RecipeIngredientEntity
 import com.astra.app.data.local.entity.RoutineExerciseEntity
@@ -483,11 +484,30 @@ interface WorkoutDao {
     @Query("DELETE FROM workout_sets WHERE sessionId = :sessionId")
     suspend fun deleteSetsForSession(sessionId: Long)
 
+    @Query("SELECT * FROM personal_records ORDER BY achievedAt DESC")
+    fun observePersonalRecords(): Flow<List<PersonalRecordEntity>>
+
+    @Query("SELECT * FROM personal_records WHERE exerciseId = :exerciseId ORDER BY achievedAt DESC")
+    suspend fun getPersonalRecordsForExerciseOnce(exerciseId: Long): List<PersonalRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPersonalRecord(record: PersonalRecordEntity): Long
+
+    @Query("DELETE FROM personal_records WHERE sessionSetId = :sessionSetId")
+    suspend fun deletePersonalRecordBySessionSetId(sessionSetId: Long)
+
+    @Query("DELETE FROM personal_records WHERE sessionId = :sessionId")
+    suspend fun deletePersonalRecordsForSession(sessionId: Long)
+
     @Transaction
     suspend fun deleteSessionAndSets(session: WorkoutSessionEntity) {
+        deletePersonalRecordsForSession(session.id)
         deleteSetsForSession(session.id)
         deleteSession(session)
     }
+
+    @Query("DELETE FROM personal_records")
+    suspend fun clearPersonalRecords()
 
     @Query("DELETE FROM routine_set")
     suspend fun clearRoutineSets()

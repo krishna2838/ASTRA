@@ -1,19 +1,3 @@
-12-08 09:08:51.259 15536 15551 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
-12-08 09:08:51.269 15536 15562 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-08 09:08:51.295   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.296   982   990 W System  : A resource failed to call release.
-12-08 09:08:51.471 15536 15551 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-08 10:16:46.192 23671 23688 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
+12-08 10:16:46.192 23671 23687 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-08 10:16:46.276 23671 23688 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)

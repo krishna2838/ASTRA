@@ -1,7 +1,7 @@
 
-û
+"û
 ¸
- BlankSlatePersistencePhase01Testcom.astra.appOcomposeUi_blankSlateEmptyStatesRenderAcrossDashboardProfileWellnessAndNutrition2°÷İØ€…İ•:¸÷İØÀ€ •B
+ BlankSlatePersistencePhase01Testcom.astra.appOcomposeUi_blankSlateEmptyStatesRenderAcrossDashboardProfileWellnessAndNutrition2—ŞØÀ¼‡ç:¢—ŞØÀ‹ÿüB
 emulator-5554primary"†
 
 logcatandroidğ
@@ -14,9 +14,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoì
-°
- BlankSlatePersistencePhase01Testcom.astra.appHblankSlate_initialSeedLeavesUserTablesEmptyWhileKeepingReferenceCatalogs2¸÷İØÀşÌ¢:¼÷İØÀªqB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoí
+±
+ BlankSlatePersistencePhase01Testcom.astra.appHblankSlate_initialSeedLeavesUserTablesEmptyWhileKeepingReferenceCatalogs2¢—ŞØÀî½‡:¥—ŞØÀ¼şìB
 emulator-5554primary"ÿ
 
 logcatandroidé
@@ -31,7 +31,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoî
 ±
- BlankSlatePersistencePhase01Testcom.astra.appIcreatingAndDeletingHabitAndRoutine_thenReinitializingDbAndRepo_staysEmpty2¼÷İØÀÎét:¿÷İØ€™¤ŠB
+ BlankSlatePersistencePhase01Testcom.astra.appIcreatingAndDeletingHabitAndRoutine_thenReinitializingDbAndRepo_staysEmpty2¥—ŞØ€Ó¯ï:§—ŞØÀ£ÚbB
 emulator-5554primary"€
 
 logcatandroidê
@@ -44,9 +44,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo½
-™
-ElectricControlsPhase03Testcom.astra.app5electricControls_allInteractiveBehaviorsVerifyCleanly2¿÷İØ€®™µ:Ä÷İØÀ‘ÏB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo¼
+˜
+ElectricControlsPhase03Testcom.astra.app5electricControls_allInteractiveBehaviorsVerifyCleanly2§—ŞØ€¦Äp:ª—ŞØÀ†«áB
 emulator-5554primary"ç
 
 logcatandroidÑ
@@ -61,7 +61,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÉ
 Ÿ
-ElectricExperiencePhase02Testcom.astra.app9electricSettingsSection_interactsAndPersistsToPreferences2Ä÷İØÀšûÏ:É÷İØÀ»âªB
+ElectricExperiencePhase02Testcom.astra.app9electricSettingsSection_interactsAndPersistsToPreferences2ª—ŞØ€’ğ:­—ŞØÀŸ½÷B
 emulator-5554primary"í
 
 logcatandroid×
@@ -74,9 +74,54 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÄ
-œ
-Migration5To6AndRoutineFlowTestcom.astra.app5upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly2É÷İØÀÄÜ«:Ê÷İØÀ†GB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÛ
+¨
+ElectricExperiencePhase02Testcom.astra.appBelectricEffects_glowBorderAndPressStateComposeCleanlyOnHeroTrigger2­—ŞØÀ¨·ø:¯—ŞØ€³öÊB
+emulator-5554primary"ö
+
+logcatandroidà
+İ/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.ElectricExperiencePhase02Test-electricEffects_glowBorderAndPressStateComposeCleanlyOnHeroTrigger.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÁ
+›
+ ElectricKitAndDataVizPhase03Testcom.astra.app2electricDataViz_allWidgetsAndDockRenderAndInteract2¯—ŞØÀµàØ:²—ŞØÀæñ¼B
+emulator-5554primary"é
+
+logcatandroidÓ
+Ğ/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.ElectricKitAndDataVizPhase03Test-electricDataViz_allWidgetsAndDockRenderAndInteract.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo·
+–
+ ElectricKitAndDataVizPhase03Testcom.astra.app-electricKit_interactiveControlsRespondCleanly2²—ŞØ€ë®½:µ—ŞØÀàïêB
+emulator-5554primary"ä
+
+logcatandroidÎ
+Ë/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.ElectricKitAndDataVizPhase03Test-electricKit_interactiveControlsRespondCleanly.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÅ
+
+Migration5To6AndRoutineFlowTestcom.astra.app5upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly2µ—ŞØ€×çÈ:µ—ŞØÀÛ¤ÉB
 emulator-5554primary"ë
 
 logcatandroidÕ
@@ -89,9 +134,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÏ
-¢
-Migration5To6AndRoutineFlowTestcom.astra.app:migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession2Ê÷İØ€İÎ¬:Ê÷İØÀÛ¤ÉB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÎ
+¡
+Migration5To6AndRoutineFlowTestcom.astra.app:migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession2µ—ŞØ€àáÉ:¶—ŞØ€Ã…fB
 emulator-5554primary"ğ
 
 logcatandroidÚ
@@ -106,7 +151,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÚ
 §
-Migration6To7AndPlannerTestcom.astra.appDplannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign2Ë÷İØÀÑá#:Ë÷İØÀµ×ŞB
+Migration6To7AndPlannerTestcom.astra.appDplannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign2¶—ŞØÀÇÂf:¶—ŞØÀÄÊ·B
 emulator-5554primary"ö
 
 logcatandroidà
@@ -121,7 +166,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo½
 ™
-Migration6To7AndPlannerTestcom.astra.app5migration6To7PreservesExistingTasksAndSeedsCategories2Ë÷İØ€º”ß:Ë÷İØÀ§’¼B
+Migration6To7AndPlannerTestcom.astra.app5migration6To7PreservesExistingTasksAndSeedsCategories2¶—ŞØ€É‡¸:¶—ŞØÀÇËàB
 emulator-5554primary"ç
 
 logcatandroidÑ
@@ -136,7 +181,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÕ
 ¥
-Migration7To8AndNutritionTestcom.astra.app?savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly2Ë÷İØ€¬Ï¼:Ë÷İØ€›‰ñB
+Migration7To8AndNutritionTestcom.astra.app?savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly2¶—ŞØ€Ìˆá:¶—ŞØÀ×ìïB
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -151,7 +196,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÉ
 Ÿ
-Migration7To8AndNutritionTestcom.astra.app9migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes2Ë÷İØ€™¶ş:Ë÷İØ€Ÿ¸ĞB
+Migration7To8AndNutritionTestcom.astra.app9migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes2¶—ŞØÀ×ìï:¶—ŞØÀÜÀ‹B
 emulator-5554primary"í
 
 logcatandroid×
@@ -164,9 +209,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo¨
-
-Migration8To9Testcom.astra.app5migrate8To9_addsPrDetailColumnAndPreservesWorkoutSets2Ë÷İØÀ£õĞ:Ì÷İØ€ÅØXB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo©
+
+Migration8To9Testcom.astra.app5migrate8To9_addsPrDetailColumnAndPreservesWorkoutSets2¶—ŞØÀåºŒ:¶—ŞØÀóˆ©B
 emulator-5554primary"İ
 
 logcatandroidÇ
@@ -179,9 +224,24 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoè
-®
-$NavigationAndPickerPolishPhase05Testcom.astra.appBmealFoodPickerSheet_displaysLoadingSkeletonAndOfflineCustomFoodCta2Ì÷İØ€ÎÒY:Ó÷İØÀÈğœB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo©
+
+Migration9To10Testcom.astra.app4migrate9To10_addsScheduleDaysAndPersonalRecordsTable2¶—ŞØÀü‚ª:¶—ŞØ€ˆç¸B
+emulator-5554primary"İ
+
+logcatandroidÇ
+Ä/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.Migration9To10Test-migrate9To10_addsScheduleDaysAndPersonalRecordsTable.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoé
+¯
+$NavigationAndPickerPolishPhase05Testcom.astra.appBmealFoodPickerSheet_displaysLoadingSkeletonAndOfflineCustomFoodCta2¶—ŞØ€‘á¹:º—ŞØÀ´²¢B
 emulator-5554primary"ı
 
 logcatandroidç
@@ -194,9 +254,24 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoŞ
-©
-$NavigationAndPickerPolishPhase05Testcom.astra.app=workoutsScreen_showsDismissibleMusicChipAndPersistsPreference2Ó÷İØ€Ö§:Ö÷İØ€íæAB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoò
+³
+$NavigationAndPickerPolishPhase05Testcom.astra.appGui8ElectricModules_dashboardAndWellnessRenderStatCardsEqualizerAndXyPad2º—ŞØ€¬Ï¼:¼—ŞØÀ˜oB
+emulator-5554primary"‚
+
+logcatandroidì
+é/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.NavigationAndPickerPolishPhase05Test-ui8ElectricModules_dashboardAndWellnessRenderStatCardsEqualizerAndXyPad.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoİ
+¨
+$NavigationAndPickerPolishPhase05Testcom.astra.app=workoutsScreen_showsDismissibleMusicChipAndPersistsPreference2¼—ŞØÀ¡‡p:¾—ŞØ€±‘dB
 emulator-5554primary"ø
 
 logcatandroidâ
@@ -211,7 +286,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoŞ
 ©
-$NavigationAndPickerPolishPhase05Testcom.astra.app=nowPlayingMiniBar_hidesBannerWhenNotificationAccessNotGranted2Ö÷İØÀúC:Ú÷İØ€‘Ø¿B
+$NavigationAndPickerPolishPhase05Testcom.astra.app=nowPlayingMiniBar_hidesBannerWhenNotificationAccessNotGranted2¾—ŞØÀµÎd:¿—ŞØ€éÉÖB
 emulator-5554primary"ø
 
 logcatandroidâ
@@ -226,7 +301,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÍ
 ¡
-&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app2extractDeepLinkParsesComposerCalendarAndTaskExtras2Ú÷İØ€šÒÀ:Ú÷İØÀÁB
+&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app2extractDeepLinkParsesComposerCalendarAndTaskExtras2¿—ŞØ€òÃ×:¿—ŞØÀö€ØB
 emulator-5554primary"ï
 
 logcatandroidÙ
@@ -241,7 +316,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoË
  
-&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app1widgetPrefsPersistAndConsumePendingPinPerWidgetId2Ú÷İØ€£ÌÁ:Ú÷İØÀ§‰ÂB
+&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app1widgetPrefsPersistAndConsumePendingPinPerWidgetId2¿—ŞØ€û½Ø:¿—ŞØÀÿúØB
 emulator-5554primary"î
 
 logcatandroidØ
@@ -254,9 +329,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoç
-®
-&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app?allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom2Ú÷İØ€¬ÆÂ:Ú÷İØ€˜‘ÂB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoæ
+­
+&PlannerWidgetsAndStatsInstrumentedTestcom.astra.app?allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom2¿—ŞØÀÿúØ:À—ŞØ€«B
 emulator-5554primary"ü
 
 logcatandroidæ
@@ -271,7 +346,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoà
 ª
-ReleaseVerificationTestcom.astra.appKprocessDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals2Ú÷İØÀœÎÂ:Ş÷İØ€•õ*B
+ReleaseVerificationTestcom.astra.appKprocessDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals2À—ŞØ€´‰:Á—ŞØÀ‰š–B
 emulator-5554primary"ù
 
 logcatandroidã
@@ -284,9 +359,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÙ
-¦
-ReleaseVerificationTestcom.astra.appHmanifestSecurity_noProhibitedPermissions_backupDisabled_andHttpsEnforced2Ş÷İØÀ™²+:à÷İØ€À„=B
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÛ
+¨
+ReleaseVerificationTestcom.astra.appHmanifestSecurity_noProhibitedPermissions_backupDisabled_andHttpsEnforced2Á—ŞØ€•ş¤:Â—ŞØÀ³„ìB
 emulator-5554primary"ö
 
 logcatandroidà
@@ -299,9 +374,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoá
-ª
-ReleaseVerificationTestcom.astra.appLcomposeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics2à÷İØ€Éş=:æ÷İØÀ³ûqB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoã
+¬
+ReleaseVerificationTestcom.astra.appLcomposeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics2Â—ŞØ€²È”:Ä—ŞØ€‚÷ÚB
 emulator-5554primary"ú
 
 logcatandroidä
@@ -316,7 +391,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo¶
 •
-ReleaseVerificationTestcom.astra.app6launcherAndWidgetDeepLinkIntents_resolveCorrectTargets2æ÷İØÀ¼õr:ì÷İØ€Ü©ğB
+ReleaseVerificationTestcom.astra.app6launcherAndWidgetDeepLinkIntents_resolveCorrectTargets2Ä—ŞØÀ®Ü:Æ—ŞØÀ£ÚbB
 emulator-5554primary"ä
 
 logcatandroidÎ
@@ -329,9 +404,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoß
-ª
-ReleaseVerificationTestcom.astra.appJcomposeUi_workoutLoggerDistinctPlannedPreviousActual_andLargeTextDarkTheme2ì÷İØÀéàñ:ğ÷İØÀ‰¬ŠB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoŞ
+©
+ReleaseVerificationTestcom.astra.appJcomposeUi_workoutLoggerDistinctPlannedPreviousActual_andLargeTextDarkTheme2Æ—ŞØ€¨—c:È—ŞØ€ÅóÆB
 emulator-5554primary"ø
 
 logcatandroidâ
@@ -344,9 +419,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÂ
-›
-ReleaseVerificationTestcom.astra.app<migrationChain_v1ThroughV9_v5WithFixture_andFreshV9_allValid2ñ÷İØ€Ï÷:ó÷İØÀÀ¤ÒB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÃ
+œ
+ReleaseVerificationTestcom.astra.app<migrationChain_v1ThroughV9_v5WithFixture_andFreshV9_allValid2È—ŞØÀÉ°Ç:Ê—ŞØÀ›˜B
 emulator-5554primary"ê
 
 logcatandroidÔ
@@ -361,7 +436,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo³
 ”
-WorkoutMusicInstrumentedTestcom.astra.app/scopedQueriesAndRevokedAccessClearStaleMetadata2ó÷İØÀÒ˜Ô:ó÷İØ€×ÕÔB
+WorkoutMusicInstrumentedTestcom.astra.app/scopedQueriesAndRevokedAccessClearStaleMetadata2Ê—ŞØÀ¤ˆ™:Ê—ŞØ€°ì§B
 emulator-5554primary"â
 
 logcatandroidÌ
@@ -376,7 +451,7 @@ k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 device-info.cpuinfoandroidm
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfo·
 –
-WorkoutMusicInstrumentedTestcom.astra.app1rememberedMusicPreferencePersistsAndClearsCleanly2ó÷İØ€îò:ó÷İØÀòÚòB
+WorkoutMusicInstrumentedTestcom.astra.app1rememberedMusicPreferencePersistsAndClearsCleanly2Ê—ŞØÀ´©¨:Ê—ŞØ€¹æ¨B
 emulator-5554primary"ä
 
 logcatandroidÎ
@@ -389,9 +464,9 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÚ
-§
-WorkoutPrAndHistoryPhase04Testcom.astra.appAprEngine_skipsFirstEverSession_thenDetectsLivePrAndPersistsInRoom2ó÷İØ€€’ô:÷÷İØÀ¸ÆB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÛ
+¨
+WorkoutPrAndHistoryPhase04Testcom.astra.appAprEngine_skipsFirstEverSession_thenDetectsLivePrAndPersistsInRoom2Ê—ŞØ€Âà©:Ë—ŞØ€Šº«B
 emulator-5554primary"ö
 
 logcatandroidà
@@ -404,9 +479,24 @@ r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debu
 k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
 
 device-info.cpuinfoandroidm
-k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÚ
-§
-WorkoutPrAndHistoryPhase04Testcom.astra.appAcomposeUi_workoutsCleanHeaderHistoryExpansionAndRecordsTrendSheet2÷÷İØÀÈç":ü÷İØÀŠÚÀB
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÃ
+œ
+WorkoutPrAndHistoryPhase04Testcom.astra.app5composeUi_routineEditorScheduleDaysAndReorderModeWork2Ë—ŞØ€“´¬:Í—ŞØ€“½¦B
+emulator-5554primary"ê
+
+logcatandroidÔ
+Ñ/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/logcat-com.astra.app.WorkoutPrAndHistoryPhase04Test-composeUi_routineEditorScheduleDaysAndReorderModeWork.txt"
+
+device-infoandroidt
+r/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/device-info.pb"
+
+device-info.meminfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/meminfo"
+
+device-info.cpuinfoandroidm
+k/Users/krishnaghodke/ASTRA/app/build/outputs/androidTest-results/connected/debug/KS_Pixel(AVD) - 16/cpuinfoÛ
+¨
+WorkoutPrAndHistoryPhase04Testcom.astra.appAcomposeUi_workoutsCleanHeaderHistoryExpansionAndRecordsTrendSheet2Í—ŞØÀ—ú¦:Ğ—ŞØÀŒ¤¹B
 emulator-5554primary"ö
 
 logcatandroidà

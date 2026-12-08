@@ -73,6 +73,9 @@ import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDaySelector
+import com.astra.app.ui.electric.ElectricReorderList
 import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.roundToInt
 
@@ -101,6 +104,7 @@ fun RoutineEditorScreen(
     modifier: Modifier = Modifier
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    var reorderMode by rememberSaveable { mutableStateOf(false) }
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var restEditorExClientId by remember { mutableStateOf<Long?>(null) }
     var clientIdCounter by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -225,6 +229,46 @@ fun RoutineEditorScreen(
 
         HorizontalDivider(color = AstraTheme.colors.divider, thickness = 1.dp)
 
+        // Schedule Days Selector + Exercise Reorder Toggle
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Schedule Days",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (draft.exercises.size > 1) {
+                    ElectricChip(
+                        label = if (reorderMode) "Done Reordering" else "Reorder (${draft.exercises.size})",
+                        selected = reorderMode,
+                        onClick = { reorderMode = !reorderMode }
+                    )
+                }
+            }
+            ElectricDaySelector(
+                selectedDays = draft.scheduleDays,
+                onToggleDay = { day ->
+                    val next = if (day in draft.scheduleDays) {
+                        draft.scheduleDays - day
+                    } else {
+                        draft.scheduleDays + day
+                    }
+                    onDraftChange(draft.copy(scheduleDays = next))
+                }
+            )
+        }
+
+        HorizontalDivider(color = AstraTheme.colors.divider, thickness = 1.dp)
+
         if (draft.exercises.isEmpty()) {
             // W01 Empty State
             Box(
@@ -256,6 +300,47 @@ fun RoutineEditorScreen(
                         leadingIcon = Icons.Default.Add,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+        } else if (reorderMode) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Drag or step exercises to reorder your routine",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                ElectricReorderList(
+                    items = draft.exercises,
+                    key = { "reorder_${it.clientId}" },
+                    onMove = { fromIdx, toIdx ->
+                        if (fromIdx in draft.exercises.indices && toIdx in draft.exercises.indices && fromIdx != toIdx) {
+                            val list = draft.exercises.toMutableList()
+                            val moved = list.removeAt(fromIdx)
+                            list.add(toIdx, moved)
+                            onDraftChange(draft.copy(exercises = list))
+                        }
+                    }
+                ) { idx, exDraft ->
+                    Column {
+                        Text(
+                            text = "${idx + 1}. ${exDraft.nameSnapshot}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${exDraft.sets.size} sets · ${exDraft.muscleGroup.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         } else {

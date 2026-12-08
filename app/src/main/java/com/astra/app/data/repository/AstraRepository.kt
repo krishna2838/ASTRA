@@ -23,6 +23,7 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
+import com.astra.app.data.local.entity.PersonalRecordEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.RecipeIngredientEntity
 import com.astra.app.data.local.entity.RoutineExerciseEntity
@@ -142,6 +143,7 @@ class AstraRepository(private val db: AstraDatabase) {
     val workoutSessions: Flow<List<WorkoutSessionEntity>> = workoutDao.observeSessions()
     val activeSession: Flow<WorkoutSessionEntity?> = workoutDao.observeActiveSession()
     val allSets: Flow<List<WorkoutSetEntity>> = workoutDao.observeAllSets()
+    val personalRecords: Flow<List<PersonalRecordEntity>> = workoutDao.observePersonalRecords()
     val allMoodLogs: Flow<List<MoodLogEntity>> = wellnessDao.observeAllMoodLogs()
     val journalEntries: Flow<List<JournalEntryEntity>> = wellnessDao.observeJournalEntries()
     val sleepLogs: Flow<List<SleepLogEntity>> = wellnessDao.observeSleepLogs()
@@ -1417,6 +1419,7 @@ class AstraRepository(private val db: AstraDatabase) {
             val desired = targetCompleted ?: !setRow.isCompleted
             if (!desired) {
                 workoutDao.updateSessionSet(setRow.copy(isCompleted = false))
+                workoutDao.deletePersonalRecordBySessionSetId(setRow.id)
                 workoutDao.deleteSetBySessionSetId(setRow.id)
                 return@withTransaction ToggleSessionSetResult.Unchecked
             }
@@ -1471,6 +1474,21 @@ class AstraRepository(private val db: AstraDatabase) {
             workoutDao.updateSessionSet(setRow.copy(isCompleted = true))
             if (insertedId == -1L) {
                 return@withTransaction ToggleSessionSetResult.AlreadyCompleted
+            }
+            if (prEval.isPersonalRecord) {
+                workoutDao.insertPersonalRecord(
+                    PersonalRecordEntity(
+                        exerciseId = catalogId,
+                        exerciseName = exRow.nameSnapshot,
+                        sessionId = exRow.sessionId,
+                        weightKg = parsedKg,
+                        reps = parsedReps,
+                        estimatedOneRmKg = parsedKg * (1.0 + parsedReps / 30.0),
+                        volumeKg = parsedKg * parsedReps,
+                        prDetail = prEval.detailLabel,
+                        sessionSetId = setRow.id
+                    )
+                )
             }
             ToggleSessionSetResult.Completed(
                 isPersonalRecord = prEval.isPersonalRecord,
@@ -1595,6 +1613,7 @@ class AstraRepository(private val db: AstraDatabase) {
             "${draft.exercises.size} exercises"
         }
 
+        val scheduleCsv = com.astra.app.data.model.formatScheduleDaysCsv(draft.scheduleDays)
         return db.withTransaction {
             val planId = if (draft.editingPlanId != null && draft.editingPlanId > 0L) {
                 workoutDao.updateWorkoutPlan(
@@ -1603,7 +1622,8 @@ class AstraRepository(private val db: AstraDatabase) {
                         name = cleanTitle,
                         subtitle = finalSubtitle,
                         exerciseNamesCsv = namesCsv,
-                        isHomeFriendly = draft.isHomeFriendly
+                        isHomeFriendly = draft.isHomeFriendly,
+                        scheduleDaysCsv = scheduleCsv
                     )
                 )
                 workoutDao.deleteRoutineExercisesForPlan(draft.editingPlanId)
@@ -1614,7 +1634,8 @@ class AstraRepository(private val db: AstraDatabase) {
                         name = cleanTitle,
                         subtitle = finalSubtitle,
                         exerciseNamesCsv = namesCsv,
-                        isHomeFriendly = draft.isHomeFriendly
+                        isHomeFriendly = draft.isHomeFriendly,
+                        scheduleDaysCsv = scheduleCsv
                     )
                 )
             }
@@ -2417,6 +2438,7 @@ class AstraRepository(private val db: AstraDatabase) {
         workoutDao.clearWorkoutPlans()
         workoutDao.clearSessionSets()
         workoutDao.clearSessionExercises()
+        workoutDao.clearPersonalRecords()
         workoutDao.clearSets()
         workoutDao.clearSessions()
         nutritionDao.clearLogs()
@@ -2437,24 +2459,27 @@ class AstraRepository(private val db: AstraDatabase) {
         private const val PREFS_NAME = "astra_prefs"
         private const val DEFAULT_DB_NAME = "astra_local.db"
         private const val KEY_HAS_COMPLETED_INITIAL_SEED = "has_completed_initial_seed"
+        private const val KEY_INITIAL_SETUP_COMPLETED = "initial_setup_completed"
 
-        private fun seedPrefKey(dbName: String?): String =
+        private fun seedPrefKey(dbName: String?, prefix: String = KEY_HAS_COMPLETED_INITIAL_SEED): String =
             if (dbName.isNullOrBlank() || dbName == DEFAULT_DB_NAME) {
-                KEY_HAS_COMPLETED_INITIAL_SEED
+                prefix
             } else {
-                "${KEY_HAS_COMPLETED_INITIAL_SEED}_$dbName"
+                "${prefix}_$dbName"
             }
 
-        fun hasCompletedInitialSeed(context: Context, dbName: String? = DEFAULT_DB_NAME): Boolean =
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(seedPrefKey(dbName), false)
+        fun hasCompletedInitialSeed(context: Context, dbName: String? = DEFAULT_DB_NAME): Boolean {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getBoolean(seedPrefKey(dbName, KEY_INITIAL_SETUP_COMPLETED), false) ||
+                prefs.getBoolean(seedPrefKey(dbName, KEY_HAS_COMPLETED_INITIAL_SEED), false)
+        }
 
         fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {
             context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
-                .putBoolean(seedPrefKey(dbName), true)
+                .putBoolean(seedPrefKey(dbName, KEY_INITIAL_SETUP_COMPLETED), true)
+                .putBoolean(seedPrefKey(dbName, KEY_HAS_COMPLETED_INITIAL_SEED), true)
                 .apply()
         }
     }

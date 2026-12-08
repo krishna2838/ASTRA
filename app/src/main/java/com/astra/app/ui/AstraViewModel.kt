@@ -24,6 +24,7 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
+import com.astra.app.data.local.entity.PersonalRecordEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.RoutineWithExercises
 import com.astra.app.data.local.entity.SavedMealEntity
@@ -125,6 +126,7 @@ data class AstraUiState(
     val activeSessionExercises: List<SessionExerciseWithSets> = emptyList(),
     val activeSessionSets: List<WorkoutSetEntity> = emptyList(),
     val allSets: List<WorkoutSetEntity> = emptyList(),
+    val personalRecords: List<PersonalRecordEntity> = emptyList(),
     val plannedExerciseQueue: List<ExerciseEntity> = emptyList(),
     val restTimerRemainingSec: Int = 0,
     val restTimerTotalSec: Int = 90,
@@ -226,7 +228,8 @@ private data class WorkoutSlice(
     val activeSession: WorkoutSessionEntity?,
     val activeSessionExercises: List<SessionExerciseWithSets>,
     val activeSets: List<WorkoutSetEntity>,
-    val allSets: List<WorkoutSetEntity>
+    val allSets: List<WorkoutSetEntity>,
+    val personalRecords: List<PersonalRecordEntity>
 )
 
 private data class TimerBannerSlice(
@@ -471,7 +474,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         repo.activeSession,
         activeSessionExercises,
         activeSessionSets,
-        repo.allSets
+        repo.allSets,
+        repo.personalRecords
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         WorkoutSlice(
@@ -482,7 +486,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             activeSession = values[4] as WorkoutSessionEntity?,
             activeSessionExercises = values[5] as List<SessionExerciseWithSets>,
             activeSets = values[6] as List<WorkoutSetEntity>,
-            allSets = values[7] as List<WorkoutSetEntity>
+            allSets = values[7] as List<WorkoutSetEntity>,
+            personalRecords = values[8] as List<PersonalRecordEntity>
         )
     }
 
@@ -780,6 +785,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             activeSessionExercises = workout.activeSessionExercises,
             activeSessionSets = workout.activeSets,
             allSets = workout.allSets,
+            personalRecords = workout.personalRecords,
             plannedExerciseQueue = tb.plannedQueue,
             restTimerRemainingSec = tb.remainingSec,
             restTimerTotalSec = tb.totalSec,
@@ -1421,6 +1427,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             title = routine.plan.name,
             subtitle = routine.plan.subtitle,
             isHomeFriendly = routine.plan.isHomeFriendly,
+            scheduleDays = com.astra.app.data.model.parseScheduleDaysCsv(routine.plan.scheduleDaysCsv),
             exercises = sortedExercises.mapIndexed { idx, exWithSets ->
                 val ex = exWithSets.exercise
                 val catalog = ex.exerciseId?.let { catalogById[it] }

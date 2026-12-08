@@ -1,36 +1,30 @@
-12-08 09:08:50.758 15536 15551 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
-12-08 09:08:50.834   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.834   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-08 09:08:50.893   603   603 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
-12-08 09:08:50.955 15536 15541 W com.astra.app: Suspending all threads took: 14.055ms
-12-08 09:08:50.959   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.959   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.967   982  1804 I HWUI    : Davey! duration=841ms; Flags=0, FrameTimelineVsyncId=257519, IntendedVsync=5852602416891, Vsync=5853202416831, InputEventId=0, HandleInputStart=5853216414122, AnimationStart=5853216415247, PerformTraversalsStart=5853217159455, DrawStart=5853217184830, FrameDeadline=5853535750129, FrameStartTime=5853212749122, FrameInterval=16666665, WorkloadTarget=16666666, SyncQueued=5853217251497, SyncStart=5853568417706, IssueDrawCommandsStart=5853568586497, SwapBuffers=5853570054539, FrameCompleted=5853795183247, DequeueBufferDuration=4125, QueueBufferDuration=191250, GpuCompleted=5853795183247, SwapBuffersCompleted=5853642681747, DisplayPresentTime=0, CommandSubmissionCompleted=5853570054539,
-12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:JANK_APPLICATION, 257475, 557359126, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
-12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 257490, 966059521, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
-12-08 09:08:50.996   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 257490, 966059521, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
-12-08 09:08:50.996   982  1086 W FrameTracker: Missed App frame:UNKNOWN: 3, 257519, 1192766356, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
-12-08 09:08:50.996   982  1086 W FrameTracker: Missed SF frame:UNKNOWN: 3, 257519, 1192766356, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
-12-08 09:08:51.021   509 13251 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 3501184
-12-08 09:08:51.023   509 13251 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
-12-08 09:08:51.073   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:51.073   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:51.073   509 15709 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
-12-08 09:08:51.074   509 13251 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: stopping PCM stream
-12-08 09:08:51.153 15536 15550 D WM-SystemJobScheduler: Scheduling work ID 145b59ea-544b-4ca9-83f6-3fb47e4affc8Job ID 0
-12-08 09:08:51.183 15536 15550 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-08 09:08:51.191 15536 15562 D WM-Processor: Processor cancelling 145b59ea-544b-4ca9-83f6-3fb47e4affc8
-12-08 09:08:51.191 15536 15562 D WM-Processor: WorkerWrapper could not be found for 145b59ea-544b-4ca9-83f6-3fb47e4affc8
-12-08 09:08:51.197 15536 15562 D WM-GreedyScheduler: Cancelling work ID 145b59ea-544b-4ca9-83f6-3fb47e4affc8
-12-08 09:08:51.207 15536 15562 D WM-SystemJobScheduler: Scheduling work ID 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8Job ID 1
-12-08 09:08:51.210 15536 15562 D WM-Processor: Processor cancelling 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
-12-08 09:08:51.210 15536 15562 D WM-Processor: WorkerWrapper could not be found for 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
-12-08 09:08:51.212 15536 15562 D WM-GreedyScheduler: Cancelling work ID 07fa1e6f-6caa-4aa9-bb24-ef32bbf5b9a8
-12-08 09:08:51.230 15536 15562 D WM-SystemJobScheduler: Scheduling work ID d6f902d3-b299-4b45-8771-a4ac01496c18Job ID 2
-12-08 09:08:51.236 15536 15562 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
-12-08 09:08:51.238 15536 15563 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
-12-08 09:08:51.252 15536 15562 D WM-Processor: Processor cancelling d6f902d3-b299-4b45-8771-a4ac01496c18
-12-08 09:08:51.252 15536 15562 D WM-Processor: WorkerWrapper could not be found for d6f902d3-b299-4b45-8771-a4ac01496c18
-12-08 09:08:51.255 15536 15551 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-08 10:16:46.007 23671 23688 I TestRunner: started: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)
+12-08 10:16:46.009 23766 23766 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-08 10:16:46.009   720   965 D skia    : Hit end of file reading a buffered stream.
+12-08 10:16:46.009   720   965 D skia    : Failure to fill input buffer.
+12-08 10:16:46.009   720   965 D skia    : libjpeg error 105 <  Ss=0, Se=63, Ah=0, Al=0> from Incomplete image data
+12-08 10:16:46.016 23766 23766 D ViewRootImpl: Skipping stats log for color mode
+12-08 10:16:46.039  1166  1166 D RecentsView: onTaskRemoved: 860, not handling task stack changes
+12-08 10:16:46.039  1166  1166 D RecentsView: onTaskRemoved: 860, not handling task stack changes
+12-08 10:16:46.039  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 10:16:46.078 23671 23676 W com.astra.app: Cleared Reference was only reachable from finalizer (only reported once)
+12-08 10:16:46.081   509 23857 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 10:16:46.082   509 23857 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 10:16:46.160 23671 23689 D WM-SystemJobScheduler: Scheduling work ID b4bea74e-7725-4a12-bd27-c400439f884eJob ID 0
+12-08 10:16:46.164   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 10:16:46.168 23671 23689 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-08 10:16:46.171 23671 23696 D WM-Processor: Processor cancelling b4bea74e-7725-4a12-bd27-c400439f884e
+12-08 10:16:46.171 23671 23696 D WM-Processor: WorkerWrapper could not be found for b4bea74e-7725-4a12-bd27-c400439f884e
+12-08 10:16:46.172 23671 23696 D WM-GreedyScheduler: Cancelling work ID b4bea74e-7725-4a12-bd27-c400439f884e
+12-08 10:16:46.175 23671 23696 D WM-SystemJobScheduler: Scheduling work ID cc126f6d-c7fb-4c52-a941-bb72d861dbb8Job ID 1
+12-08 10:16:46.176 23671 23696 D WM-Processor: Processor cancelling cc126f6d-c7fb-4c52-a941-bb72d861dbb8
+12-08 10:16:46.176 23671 23696 D WM-Processor: WorkerWrapper could not be found for cc126f6d-c7fb-4c52-a941-bb72d861dbb8
+12-08 10:16:46.177 23671 23696 D WM-GreedyScheduler: Cancelling work ID cc126f6d-c7fb-4c52-a941-bb72d861dbb8
+12-08 10:16:46.181 23671 23696 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver disabled
+12-08 10:16:46.184 23671 23696 D WM-SystemJobScheduler: Scheduling work ID 0b502d6a-c347-4b37-a27a-95083a83e748Job ID 2
+12-08 10:16:46.187 23671 23696 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-08 10:16:46.189 23671 23687 D WM-Processor: Processor cancelling 0b502d6a-c347-4b37-a27a-95083a83e748
+12-08 10:16:46.189 23671 23687 D WM-Processor: WorkerWrapper could not be found for 0b502d6a-c347-4b37-a27a-95083a83e748
+12-08 10:16:46.189   509 23857 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 10:16:46.189   509 23857 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 10:16:46.190 23671 23688 I TestRunner: finished: plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign(com.astra.app.Migration6To7AndPlannerTest)

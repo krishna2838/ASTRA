@@ -104,10 +104,11 @@ fun <T> ElectricSegmentedControl(
     val config by prefs.config.collectAsStateWithLifecycle()
 
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
-    val trackColor = if (AstraTheme.colors.isDark) Color(0xFF111114) else MaterialTheme.colorScheme.surfaceVariant
-    val thumbColor = if (AstraTheme.colors.isDark) Color(0xFF222228) else MaterialTheme.colorScheme.surface
-    val thumbBorder = if (AstraTheme.colors.isDark) Color(0xFF34343D) else AstraTheme.colors.divider
-    val topHighlightColor = if (AstraTheme.colors.isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.7f)
+    val trackColor = AstraTheme.colors.recessedTrack
+    val trackBorder = AstraTheme.colors.recessedBorder
+    val thumbColor = AstraTheme.colors.keycapBottom
+    val thumbBorder = AstraTheme.colors.keycapSpecular
+    val topHighlightColor = if (AstraTheme.colors.isDark) AstraTheme.colors.keycapSpecular.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.7f)
 
     BoxWithConstraints(
         modifier = modifier
@@ -115,7 +116,7 @@ fun <T> ElectricSegmentedControl(
             .height(44.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(trackColor)
-            .border(1.dp, AstraTheme.colors.cardBorder, RoundedCornerShape(12.dp))
+            .border(1.dp, trackBorder, RoundedCornerShape(12.dp))
             .padding(3.dp)
     ) {
         val segmentWidth = maxWidth / options.size
@@ -519,7 +520,7 @@ fun ElectricSlideToConfirm(
     val maxDragPx = (widthPx - thumbSizePx - paddingPx * 2f).coerceAtLeast(1f)
     val progress = (dragOffset.value / maxDragPx).coerceIn(0f, 1f)
 
-    val trackColor = if (AstraTheme.colors.isDark) Color(0xFF111114) else MaterialTheme.colorScheme.surfaceVariant
+    val trackColor = AstraTheme.colors.recessedTrack
 
     Box(
         modifier = modifier
@@ -534,7 +535,7 @@ fun ElectricSlideToConfirm(
             .onSizeChanged { widthPx = it.width.toFloat() }
             .clip(RoundedCornerShape(16.dp))
             .background(trackColor)
-            .border(1.dp, AstraTheme.colors.cardBorder, RoundedCornerShape(16.dp)),
+            .border(1.dp, AstraTheme.colors.recessedBorder, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.CenterStart
     ) {
         // Active electric fill bar behind thumb

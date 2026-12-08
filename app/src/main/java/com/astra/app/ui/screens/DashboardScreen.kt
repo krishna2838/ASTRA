@@ -76,9 +76,14 @@ import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.electric.ElectricArcGauge
 import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricCountdownFlip
+import com.astra.app.ui.electric.ElectricStatCard
 import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricSwipeRow
+import com.astra.app.ui.electric.ElectricWeeklyBarChart
 import com.astra.app.ui.electric.electricPress
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.tabular
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -591,6 +596,68 @@ fun DashboardScreen(
             }
         }
 
+        // Real 7-Day Electric Activity & Goal Countdown Strip
+        item {
+            val todayEpoch = selectedDate.toEpochDay()
+            val setsBySessionId = remember(state.allSets) { state.allSets.groupBy { it.sessionId } }
+            val volume7dPoints = remember(state.workoutSessions, setsBySessionId, todayEpoch) {
+                (6 downTo 0).map { offset ->
+                    val d = todayEpoch - offset
+                    val sIds = state.workoutSessions
+                        .filter { it.completedAt != null && it.dateEpochDay == d }
+                        .map { it.id }
+                        .toSet()
+                    sIds.sumOf { sid ->
+                        setsBySessionId[sid].orEmpty().sumOf { it.weightKg * it.reps }
+                    }.toFloat()
+                }
+            }
+            val totalWeekVolKg = volume7dPoints.sum().roundToInt()
+            val dayLabels = remember(selectedDate) {
+                val fmt = DateTimeFormatter.ofPattern("EEEEE")
+                (6 downTo 0).map { offset -> selectedDate.minusDays(offset.toLong()).format(fmt) }
+            }
+            val dailyActivityFrac = remember(state.workoutSessions, state.allFoodLogs, todayEpoch, targets.calorieTarget) {
+                (6 downTo 0).map { offset ->
+                    val d = todayEpoch - offset
+                    val hasWorkout = state.workoutSessions.any { it.completedAt != null && it.dateEpochDay == d }
+                    val cals = state.allFoodLogs.filter { it.dateEpochDay == d }.sumOf { it.calories }
+                    val calFrac = (cals.toFloat() / targets.calorieTarget.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                    if (hasWorkout) max(0.85f, calFrac) else calFrac
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ElectricStatCard(
+                    title = "7-Day Training Volume",
+                    value = if (totalWeekVolKg > 0) "${numberFmt.format(totalWeekVolKg)} kg" else "0 kg",
+                    deltaText = if (totalWeekVolKg > 0) "Real Room logs" else "No workouts yet",
+                    positiveDelta = totalWeekVolKg > 0,
+                    sparklinePoints = volume7dPoints,
+                    onClick = onNavigateToWorkouts
+                )
+                ElectricWeeklyBarChart(
+                    days = dayLabels.zip(dailyActivityFrac)
+                )
+                val nextTargetGoal = remember(state.goals, todayEpoch) {
+                    state.goals
+                        .filter { it.targetEpochDay != null && it.targetEpochDay >= todayEpoch }
+                        .minByOrNull { it.targetEpochDay!! }
+                        ?: state.goals.filter { it.targetEpochDay != null }.maxByOrNull { it.targetEpochDay!! }
+                }
+                if (nextTargetGoal?.targetEpochDay != null) {
+                    val targetMillis = LocalDate.ofEpochDay(nextTargetGoal.targetEpochDay)
+                        .atStartOfDay(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli()
+                    ElectricCountdownFlip(
+                        targetEpochMillis = targetMillis,
+                        label = "Goal Target · ${nextTargetGoal.title}"
+                    )
+                }
+            }
+        }
+
         // Slim AI-Nudge Card
         item {
             BentoCard(
@@ -674,31 +741,37 @@ fun DashboardScreen(
                     )
                 } else {
                     state.habitStats.take(3).forEach { hs ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clickable { onToggleHabit(hs.habit.id) },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        ElectricSwipeRow(
+                            onSwipeComplete = { onToggleHabit(hs.habit.id) },
+                            actionLabel = if (hs.completedToday) "Undo" else "Done"
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                ElectricCheckButton(
-                                    checked = hs.completedToday,
-                                    onCheckedChange = { onToggleHabit(hs.habit.id) },
-                                    contentDescription = "Toggle ${hs.habit.title}",
-                                    isCircle = true,
-                                    buttonSize = 24.dp,
-                                    useSnapSound = true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .clickable { onToggleHabit(hs.habit.id) }
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    ElectricCheckButton(
+                                        checked = hs.completedToday,
+                                        onCheckedChange = { onToggleHabit(hs.habit.id) },
+                                        contentDescription = "Toggle ${hs.habit.title}",
+                                        isCircle = true,
+                                        buttonSize = 24.dp,
+                                        useSnapSound = true
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(hs.habit.title, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                Text(
+                                    text = "${hs.forgivingStreakDays}d",
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
+                                    color = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(hs.habit.title, style = MaterialTheme.typography.bodyMedium)
                             }
-                            Text(
-                                text = "${hs.forgivingStreakDays}d",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
                         }
                     }
                 }
@@ -731,25 +804,31 @@ fun DashboardScreen(
                     )
                 } else {
                     topTasks.forEach { task ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clickable { onToggleTask(task) },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        ElectricSwipeRow(
+                            onSwipeComplete = { onToggleTask(task) },
+                            actionLabel = "Done"
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(
-                                    imageVector = Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = "Complete ${task.title}",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text(task.title, style = MaterialTheme.typography.bodyMedium)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .clickable { onToggleTask(task) }
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Icon(
+                                        imageVector = Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = "Complete ${task.title}",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(task.title, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                PillChip(text = task.priority.label)
                             }
-                            PillChip(text = task.priority.label)
                         }
                     }
                 }

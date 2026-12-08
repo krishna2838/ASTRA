@@ -1,7 +1,7 @@
 EXECUTING: /Users/krishnaghodke/Library/Android/sdk/build-tools/36.0.0/aapt dump badging /Users/krishnaghodke/ASTRA/app/build/outputs/apk/debug/app-debug.apk
 CURRENT_WORKING_DIRECTORY: /Users/krishnaghodke/ASTRA
-START_TIME: 2026-12-08 09:09:41.546
-START_TIME-NANOS: 2026-12-08 09:09:41.546595000
+START_TIME: 2026-12-08 10:17:13.180
+START_TIME-NANOS: 2026-12-08 10:17:13.180355000
 ENVIRONMENT:
 
 *****************************************
@@ -131,7 +131,7 @@ locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de
 densities: '160' '240' '320' '480' '640'
 native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 ===================
-END_TIME: 2026-12-08 09:09:41.605
-END_TIME-NANOS: 2026-12-08 09:09:41.605632000
-DURATION: 59ms
+END_TIME: 2026-12-08 10:17:13.229
+END_TIME-NANOS: 2026-12-08 10:17:13.229006000
+DURATION: 48ms
 EXIT CODE: 0

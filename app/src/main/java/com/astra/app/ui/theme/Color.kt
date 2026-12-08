@@ -23,21 +23,33 @@ val AstraLightMyMeals = Color(0xFF006E69)
 val AstraLightMyRecipes = Color(0xFF7950A0)
 val AstraLightMyFoods = Color(0xFFA63560)
 
-// Pure Obsidian Dark palette tokens
-val BackgroundPrimary = Color(0xFF0A0A0C)
-val SurfaceCard = Color(0xFF141417)
-val SurfaceElevated = Color(0xFF1E1E24)
-val BorderSubtle = Color(0xFF2A2A32)
-val CardBorderDark = Color(0xFF2A2A32)
-val SecondaryButtonContainerDark = Color(0xFF1E1E24)
-val SecondaryButtonBorderDark = Color(0xFF2A2A32)
-val NavDividerDark = Color(0xFF2A2A32)
-val PrimaryAccent = Color(0xFF3B82F6)
-val OnPrimaryAccent = Color(0xFFFFFFFF)
+// UI8 Electric Obsidian Dark palette tokens
+val BackgroundPrimary = Color(0xFF0A0A0B)
+val SurfaceCard = Color(0xFF141416)
+val CardBorderDark = Color(0xFF232327)
+val RecessedTrackDark = Color(0xFF0E0E10)
+val RecessedBorderDark = Color(0xFF1F1F23)
+val KeycapTopDark = Color(0xFF2C2C32)
+val KeycapBottomDark = Color(0xFF222226)
+val KeycapSpecularDark = Color(0xFF45454D)
+val SurfaceElevated = KeycapBottomDark
+val BorderSubtle = CardBorderDark
+val SecondaryButtonContainerDark = KeycapBottomDark
+val SecondaryButtonBorderDark = KeycapSpecularDark
+val NavDividerDark = CardBorderDark
+
+// UI8 Electric Accent & Glow tokens
+val ElectricBlueCore = Color(0xFF3E8EF7)
+val ElectricIceBlue = Color(0xFF6FB2FF)
+val ElectricIceGlow = Color(0xFF7AC9FF)
+val ElectricHeroViolet = Color(0xFFA06CF2)
+val ElectricHeroPink = Color(0xFFF15BB5)
+val PrimaryAccent = ElectricBlueCore
+val OnPrimaryAccent = Color(0xFFF5F5F7)
 val GoldPR = Color(0xFFF59E0B)
-val TextPrimary = Color(0xFFFFFFFF)
-val TextSecondary = Color(0xFF9CA3AF)
-val TextTertiary = Color(0xFF6B7280)
+val TextPrimary = Color(0xFFF5F5F7)
+val TextSecondary = Color(0xFF8E8E98)
+val TextTertiary = Color(0xFF686872)
 
 val AstraDarkBackground = BackgroundPrimary
 val AstraDarkSurface = SurfaceCard
@@ -48,8 +60,8 @@ val AstraDarkOutline = TextTertiary
 val AstraDarkDivider = BorderSubtle
 val AstraDarkPrimary = PrimaryAccent
 val AstraDarkOnPrimary = OnPrimaryAccent
-val AstraDarkPrimaryContainer = Color(0xFF132647)
-val AstraDarkOnPrimaryContainer = Color(0xFF60A5FA)
+val AstraDarkPrimaryContainer = Color(0xFF12233B)
+val AstraDarkOnPrimaryContainer = ElectricIceBlue
 val AstraDarkError = Color(0xFFFF453A)
 val AstraDarkSuccess = Color(0xFF30D158)
 val AstraDarkCarbs = Color(0xFF40D9C8)

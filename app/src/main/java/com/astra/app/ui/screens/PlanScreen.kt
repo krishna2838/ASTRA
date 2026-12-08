@@ -122,7 +122,9 @@ import com.astra.app.ui.components.WidgetGalleryScreen
 import com.astra.app.ui.components.launchFeedbackComposer
 import com.astra.app.ui.components.launchTasksPrintJob
 import com.astra.app.ui.components.parseCategoryColor
+import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricSwipeRow
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.worker.TaskReminderScheduler
@@ -974,25 +976,17 @@ private fun TasksAgendaContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
-                    FilterChip(
+                    ElectricChip(
+                        label = "All",
                         selected = selectedCategoryId == null,
-                        onClick = { onSelectCategoryId(null) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.primary
-                        ),
-                        label = { Text("All") }
+                        onClick = { onSelectCategoryId(null) }
                     )
                 }
                 items(state.taskCategories, key = { "cat_pill_${it.id}" }) { cat ->
-                    FilterChip(
+                    ElectricChip(
+                        label = cat.name,
                         selected = selectedCategoryId == cat.id,
-                        onClick = { onSelectCategoryId(cat.id) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.primary
-                        ),
-                        label = { Text(cat.name) }
+                        onClick = { onSelectCategoryId(cat.id) }
                     )
                 }
             }
@@ -1175,21 +1169,26 @@ private fun TasksAgendaContent(
 
                     if (!isCollapsed) {
                         items(groupItems, key = { "task_row_${it.task.id}" }) { entry ->
-                            PlannerTaskRowCard(
-                                entry = entry,
-                                showSubtasks = state.showTaskSubtasks,
-                                selectionMode = selectionMode,
-                                isSelected = selectedTaskIds[entry.task.id] == true,
-                                onToggleSelect = { onToggleSelection(entry.task.id) },
-                                onToggleTask = { onToggleTask(entry.task) },
-                                onToggleFlag = { onToggleFlag(entry.task) },
-                                onToggleSubTask = onToggleSubTask,
-                                onClickRow = {
-                                    if (selectionMode) onToggleSelection(entry.task.id)
-                                    else onEditTask(entry)
-                                },
-                                onDeleteTask = { onDeleteTask(entry.task) }
-                            )
+                            ElectricSwipeRow(
+                                onSwipeComplete = { onToggleTask(entry.task) },
+                                actionLabel = if (entry.task.isCompleted) "Undo" else "Done"
+                            ) {
+                                PlannerTaskRowCard(
+                                    entry = entry,
+                                    showSubtasks = state.showTaskSubtasks,
+                                    selectionMode = selectionMode,
+                                    isSelected = selectedTaskIds[entry.task.id] == true,
+                                    onToggleSelect = { onToggleSelection(entry.task.id) },
+                                    onToggleTask = { onToggleTask(entry.task) },
+                                    onToggleFlag = { onToggleFlag(entry.task) },
+                                    onToggleSubTask = onToggleSubTask,
+                                    onClickRow = {
+                                        if (selectionMode) onToggleSelection(entry.task.id)
+                                        else onEditTask(entry)
+                                    },
+                                    onDeleteTask = { onDeleteTask(entry.task) }
+                                )
+                            }
                         }
                     }
                 }

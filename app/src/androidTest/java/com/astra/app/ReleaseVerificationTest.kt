@@ -343,7 +343,7 @@ class ReleaseVerificationTest {
         // Previous 12 x 9 is shown separately alongside edited actual 11 and planned target hint
         composeRule.onNodeWithText("12kg × 9").assertIsDisplayed()
         composeRule.onNodeWithText("11").assertIsDisplayed()
-        composeRule.onNodeWithText("Finish").assertIsDisplayed()
+        composeRule.onNodeWithText("Slide to Finish Workout").performScrollTo().assertIsDisplayed()
     }
 
     @Test

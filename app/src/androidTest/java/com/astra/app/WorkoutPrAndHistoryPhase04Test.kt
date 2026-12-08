@@ -28,6 +28,7 @@ import com.astra.app.data.repository.StartWorkoutResult
 import com.astra.app.data.repository.ToggleSessionSetResult
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.WorkoutHistoryCard
+import com.astra.app.ui.screens.RoutineEditorScreen
 import com.astra.app.ui.screens.WorkoutsScreen
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.flow.first
@@ -105,6 +106,11 @@ class WorkoutPrAndHistoryPhase04Test {
             val savedPrSets = db.workoutDao().observeSetsForSession(s2Res.sessionId).first().filter { it.isPersonalRecord }
             assertEquals(1, savedPrSets.size)
             assertEquals("+2.5 kg", savedPrSets.first().prDetail)
+
+            val prRows = db.workoutDao().getPersonalRecordsForExerciseOnce(benchId)
+            assertEquals(1, prRows.size)
+            assertEquals(67.5, prRows.first().weightKg, 0.01)
+            assertEquals("+2.5 kg", prRows.first().prDetail)
         } finally {
             db.close()
         }
@@ -200,5 +206,36 @@ class WorkoutPrAndHistoryPhase04Test {
         composeRule.onNodeWithText("1 sets · Exercise 1").performClick()
         composeRule.onNodeWithText("1RM / Volume Trend").assertIsDisplayed()
         composeRule.onNodeWithText("Chronological Log (1 sessions)").assertIsDisplayed()
+    }
+
+    @Test
+    fun composeUi_routineEditorScheduleDaysAndReorderModeWork() {
+        var draftState = androidx.compose.runtime.mutableStateOf(
+            RoutineEditorDraft(
+                title = "Push Day",
+                scheduleDays = setOf(1, 3, 5),
+                exercises = listOf(
+                    RoutineExerciseDraft(clientId = 1L, exerciseId = 1L, nameSnapshot = "Barbell Bench Press"),
+                    RoutineExerciseDraft(clientId = 2L, exerciseId = 2L, nameSnapshot = "Lateral Raises")
+                )
+            )
+        )
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                RoutineEditorScreen(
+                    state = AstraUiState(isLoading = false),
+                    draft = draftState.value,
+                    onDraftChange = { draftState.value = it },
+                    onCancel = {},
+                    onSave = {},
+                    onCreateCustomExercise = { _, _, _, _, _ -> },
+                    onDownloadExerciseDemo = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Mon · Wed · Fri").assertIsDisplayed()
+        composeRule.onNodeWithText("Reorder (2)").performClick()
+        composeRule.onNodeWithText("Done Reordering").assertIsDisplayed()
+        composeRule.onNodeWithText("1. Barbell Bench Press").assertIsDisplayed()
     }
 }

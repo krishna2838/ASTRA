@@ -1,5 +1,7 @@
 package com.astra.app
 
+import androidx.compose.ui.graphics.Color
+import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.electric.ElectricConfig
 import com.astra.app.ui.electric.ElectricHapticEvent
 import com.astra.app.ui.electric.ElectricHaptics
@@ -7,6 +9,7 @@ import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSoundKind
 import com.astra.app.ui.electric.ElectricSoundProfile
 import com.astra.app.ui.electric.ElectricSoundSynthesizer
+import com.astra.app.ui.electric.ElectricSoundTheme
 import com.astra.app.ui.electric.HapticStrength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,5 +99,30 @@ class ElectricEnginePhase02Test {
             assertTrue(lightDur <= medDur)
             assertTrue(medDur < strongDur)
         }
+    }
+
+    @Test
+    fun `ui8 electric tokens and sound theme aliases match specification`() {
+        assertEquals(Color(0xFF3E8EF7), ElectricTokens.Blue)
+        assertEquals(Color(0xFF6FB2FF), ElectricTokens.BlueBright)
+        assertEquals(Color(0xFF7AC9FF), ElectricTokens.IceGlow)
+        assertEquals(Color(0xFFA06CF2), ElectricTokens.Violet)
+        assertEquals(Color(0xFFF15BB5), ElectricTokens.Pink)
+        assertEquals(Color(0xFFF59E0B), ElectricTokens.Gold)
+
+        val prefs = ElectricPreferences.inMemory()
+        prefs.setSoundTheme(ElectricSoundTheme.CYBER_SYNTH)
+        prefs.setHapticStrength(HapticStrength.STRONG)
+        prefs.setGlowEffectsEnabled(false)
+        prefs.setSoundEnabled(false)
+
+        val cfg = prefs.config.value
+        assertEquals(ElectricSoundTheme.CYBER_SYNTH, cfg.soundTheme)
+        assertEquals(ElectricSoundProfile.SYNTH_PULSE, cfg.soundProfile)
+        assertEquals(HapticStrength.STRONG, cfg.hapticStrength)
+        assertFalse(cfg.glowEffectsEnabled)
+        assertFalse(cfg.effectiveGlowEnabled)
+        assertFalse(cfg.soundEnabled)
+        assertFalse(cfg.effectiveSoundEnabled)
     }
 }

@@ -3,7 +3,6 @@ package com.astra.app.ui.theme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,11 +12,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.astra.app.data.model.ThemeMode
 
@@ -55,7 +50,17 @@ data class AstraExtendedColors(
     val navInactive: Color,
     val aiNudgeBackground: Color,
     val aiNudgeBorder: Color,
-    val aiNudgeContent: Color
+    val aiNudgeContent: Color,
+    val recessedTrack: Color,
+    val recessedBorder: Color,
+    val keycapTop: Color,
+    val keycapBottom: Color,
+    val keycapSpecular: Color,
+    val electricBlue: Color,
+    val electricIceBlue: Color,
+    val electricIceGlow: Color,
+    val heroCoachViolet: Color,
+    val heroCoachPink: Color
 )
 
 private val LightExtendedColors = AstraExtendedColors(
@@ -80,7 +85,17 @@ private val LightExtendedColors = AstraExtendedColors(
     navInactive = AstraLightOnSurfaceVariant,
     aiNudgeBackground = AstraLightPrimaryContainer,
     aiNudgeBorder = Color(0xFF9EC9F0),
-    aiNudgeContent = AstraLightOnPrimaryContainer
+    aiNudgeContent = AstraLightOnPrimaryContainer,
+    recessedTrack = Color(0xFFE3EAF0),
+    recessedBorder = Color(0xFFCFD9E2),
+    keycapTop = Color(0xFFFFFFFF),
+    keycapBottom = Color(0xFFF3F6F9),
+    keycapSpecular = Color(0xFFFFFFFF),
+    electricBlue = AstraLightPrimary,
+    electricIceBlue = Color(0xFF4F9CF9),
+    electricIceGlow = Color(0xFF7AC9FF),
+    heroCoachViolet = Color(0xFF8B5CF6),
+    heroCoachPink = Color(0xFFEC4899)
 )
 
 private val DarkExtendedColors = AstraExtendedColors(
@@ -105,7 +120,17 @@ private val DarkExtendedColors = AstraExtendedColors(
     navInactive = TextSecondary,
     aiNudgeBackground = Color(0xFF0C1D30),
     aiNudgeBorder = Color(0xFF1A3A5C),
-    aiNudgeContent = AstraDarkOnPrimaryContainer
+    aiNudgeContent = AstraDarkOnPrimaryContainer,
+    recessedTrack = RecessedTrackDark,
+    recessedBorder = RecessedBorderDark,
+    keycapTop = KeycapTopDark,
+    keycapBottom = KeycapBottomDark,
+    keycapSpecular = KeycapSpecularDark,
+    electricBlue = ElectricBlueCore,
+    electricIceBlue = ElectricIceBlue,
+    electricIceGlow = ElectricIceGlow,
+    heroCoachViolet = ElectricHeroViolet,
+    heroCoachPink = ElectricHeroPink
 )
 
 val LocalAstraColors = staticCompositionLocalOf { LightExtendedColors }
@@ -162,62 +187,6 @@ private val DarkColors = darkColorScheme(
     onError = Color.White,
     errorContainer = Color(0xFF3A1012),
     onErrorContainer = Color(0xFFFFB4AB)
-)
-
-private val AstraTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 30.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.6).sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 26.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.4).sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 22.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.2).sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.SemiBold
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.SemiBold
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Normal
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Medium
-    )
 )
 
 object AstraTheme {

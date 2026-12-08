@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricIndexList
 import com.astra.app.ui.theme.AstraTheme
 import java.io.File
 
@@ -87,6 +89,7 @@ fun MultiSelectExercisePicker(
     var search by rememberSaveable { mutableStateOf("") }
     var selectedEquipment by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMuscleName by rememberSaveable { mutableStateOf<String?>(null) }
+    var azIndexMode by rememberSaveable { mutableStateOf(false) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
     val selectedIds = remember { mutableStateListOf<Long>() }
@@ -215,20 +218,99 @@ fun MultiSelectExercisePicker(
         }
 
         Spacer(Modifier.height(6.dp))
-        Text(
-            text = if (recentExerciseIds.isNotEmpty() && search.isBlank() && selectedEquipment == null && selectedMuscle == null) {
-                "Recent Exercises"
-            } else {
-                "Exercises (${filtered.size})"
-            },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (recentExerciseIds.isNotEmpty() && search.isBlank() && selectedEquipment == null && selectedMuscle == null && !azIndexMode) {
+                    "Recent Exercises"
+                } else {
+                    "Exercises (${filtered.size})"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            ElectricChip(
+                label = "A–Z Index",
+                selected = azIndexMode,
+                onClick = { azIndexMode = !azIndexMode }
+            )
+        }
 
-        // Results List
-        LazyColumn(
+        if (azIndexMode) {
+            val azSections = remember(filtered) {
+                filtered
+                    .sortedBy { it.name.uppercase() }
+                    .groupBy { ex ->
+                        val ch = ex.name.trim().firstOrNull()?.uppercaseChar() ?: '#'
+                        if (ch in 'A'..'Z') ch else '#'
+                    }
+                    .entries
+                    .sortedBy { it.key }
+                    .map { it.key to it.value }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+            ) {
+                ElectricIndexList(
+                    sections = azSections,
+                    key = { "az_ex_${it.id}" }
+                ) { ex ->
+                    val isSelected = selectedIds.contains(ex.id)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                else Color.Transparent
+                            )
+                            .clickable {
+                                if (!multiSelect) {
+                                    onConfirmSelection(listOf(ex))
+                                } else if (isSelected) {
+                                    selectedIds.remove(ex.id)
+                                } else {
+                                    selectedIds.add(ex.id)
+                                }
+                            }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ExerciseThumbnail(exercise = ex, isSelected = isSelected)
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = ex.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${ex.muscleGroup.label} · ${ex.equipment}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(onClick = { onShowDetail(ex) }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Default.Info, contentDescription = "Exercise details", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        } else {
+            // Results List
+            LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -299,6 +381,7 @@ fun MultiSelectExercisePicker(
                     )
                 }
             }
+        }
         }
 
         // Bottom pinned Add N exercises CTA (W03)

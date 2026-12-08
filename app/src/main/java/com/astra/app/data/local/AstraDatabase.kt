@@ -31,6 +31,7 @@ import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.JournalEntryEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
+import com.astra.app.data.local.entity.PersonalRecordEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.RecipeIngredientEntity
 import com.astra.app.data.local.entity.RoutineExerciseEntity
@@ -73,6 +74,7 @@ import com.astra.app.data.local.entity.WorkoutSetEntity
         SessionExerciseEntity::class,
         SessionSetEntity::class,
         WorkoutSetEntity::class,
+        PersonalRecordEntity::class,
         MoodLogEntity::class,
         JournalEntryEntity::class,
         SleepLogEntity::class,
@@ -87,7 +89,7 @@ import com.astra.app.data.local.entity.WorkoutSetEntity
         QuickNoteEntity::class,
         AiMessageEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -817,6 +819,37 @@ abstract class AstraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE workout_plans ADD COLUMN scheduleDaysCsv TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `personal_records` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `exerciseId` INTEGER NOT NULL,
+                        `exerciseName` TEXT NOT NULL,
+                        `sessionId` INTEGER NOT NULL,
+                        `weightKg` REAL NOT NULL,
+                        `reps` INTEGER NOT NULL,
+                        `estimatedOneRmKg` REAL NOT NULL,
+                        `volumeKg` REAL NOT NULL,
+                        `prDetail` TEXT NOT NULL,
+                        `achievedAt` INTEGER NOT NULL,
+                        `sessionSetId` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_personal_records_exerciseId` ON `personal_records` (`exerciseId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_personal_records_sessionId` ON `personal_records` (`sessionId`)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AstraDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -832,7 +865,8 @@ abstract class AstraDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .build()
                     .also { INSTANCE = it }

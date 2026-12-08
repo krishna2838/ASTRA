@@ -81,8 +81,12 @@ import com.astra.app.data.model.JournalType
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricChecklistGroup
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricEqualizer
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSlider
+import com.astra.app.ui.electric.ElectricXYPad
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -254,71 +258,49 @@ private fun MindTabContent(
                         }
                     }
 
-                    // Full-width vertically stacked Stress & Energy sliders with clear numeric badges
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Stress Level",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = "$stressLevel/5",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-                            ElectricSlider(
-                                value = stressLevel.toFloat(),
-                                onValueChange = { stressLevel = it.roundToInt().coerceIn(1, 5) },
-                                valueRange = 1f..5f,
-                                tickSteps = 4,
-                                accessibilityLabel = "Stress Level"
-                            )
+                    // Interactive 2D Stress x Energy XY Pad + quick readout badges
+                    ElectricXYPad(
+                        xValue = ((stressLevel - 1) / 4f).coerceIn(0f, 1f),
+                        yValue = ((energyLevel - 1) / 4f).coerceIn(0f, 1f),
+                        xLabel = "Stress",
+                        yLabel = "Energy",
+                        onValueChange = { nx, ny ->
+                            stressLevel = (1 + (nx * 4f).roundToInt()).coerceIn(1, 5)
+                            energyLevel = (1 + (ny * 4f).roundToInt()).coerceIn(1, 5)
                         }
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Energy Level",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = "$energyLevel/5",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                Text("Stress Level", style = MaterialTheme.typography.labelMedium)
+                                Text("$stressLevel/5", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
-                            ElectricSlider(
-                                value = energyLevel.toFloat(),
-                                onValueChange = { energyLevel = it.roundToInt().coerceIn(1, 5) },
-                                valueRange = 1f..5f,
-                                tickSteps = 4,
-                                accessibilityLabel = "Energy Level"
-                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Energy Level", style = MaterialTheme.typography.labelMedium)
+                                Text("$energyLevel/5", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
 
@@ -346,6 +328,47 @@ private fun MindTabContent(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Daily Readiness Equalizer synced from real Room logs
+        item {
+            val sleepFrac = if (state.sleepSummary.loggedNightsLast7Days > 0) {
+                (state.sleepSummary.avgHoursLast7Days.toFloat() / 8f).coerceIn(0f, 1f)
+            } else 0f
+            val waterTarget = (state.targets?.waterTargetMl ?: 2500).coerceAtLeast(1)
+            val waterFrac = (state.totalWaterMl.toFloat() / waterTarget.toFloat()).coerceIn(0f, 1f)
+            val calTarget = (state.targets?.calorieTarget ?: 2000).coerceAtLeast(1)
+            val nutritionFrac = if (state.foodLogs.isNotEmpty()) {
+                (state.totalCalories.toFloat() / calTarget.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+            val recoveryFrac = ((energyLevel - 1) / 4f).coerceIn(0f, 1f)
+            val focusMins = state.focusSessions.sumOf { it.durationMinutes }
+            val focusFrac = (focusMins / 60f).coerceIn(0f, 1f)
+
+            var bands by remember(sleepFrac, waterFrac, nutritionFrac, recoveryFrac, focusFrac) {
+                mutableStateOf(
+                    listOf(
+                        "Sleep" to sleepFrac,
+                        "Water" to waterFrac,
+                        "Food" to nutritionFrac,
+                        "Rec" to recoveryFrac,
+                        "Focus" to focusFrac
+                    )
+                )
+            }
+            BentoCard(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Daily Readiness Equalizer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    ElectricEqualizer(
+                        bands = bands,
+                        onBandChange = { idx, nextVal ->
+                            bands = bands.mapIndexed { i, pair ->
+                                if (i == idx) pair.copy(second = nextVal) else pair
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -813,17 +836,17 @@ private fun HabitsTabContent(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ElectricChip(
+                    label = "All (${state.habitStats.size})",
                     selected = filterRoutine == null,
-                    onClick = { filterRoutine = null },
-                    label = { Text("All (${state.habitStats.size})") }
+                    onClick = { filterRoutine = null }
                 )
                 RoutineTime.entries.forEach { routine ->
-                    FilterChip(
+                    ElectricChip(
+                        label = routine.label,
                         selected = filterRoutine == routine,
-                        onClick = { filterRoutine = routine },
-                        label = { Text(routine.label) }
+                        onClick = { filterRoutine = routine }
                     )
                 }
             }
@@ -880,6 +903,18 @@ private fun HabitsTabContent(
                 }
             }
         } else {
+            item(key = "habits_checklist_group") {
+                ElectricChecklistGroup(
+                    title = "Daily Habits Checklist",
+                    items = filtered.map { it.habit.title to it.completedToday },
+                    onToggleItem = { idx ->
+                        filtered.getOrNull(idx)?.let { onToggleHabit(it.habit.id) }
+                    },
+                    onToggleAll = { targetState ->
+                        filtered.filter { it.completedToday != targetState }.forEach { onToggleHabit(it.habit.id) }
+                    }
+                )
+            }
             items(filtered, key = { it.habit.id }) { stats ->
                 BentoCard(
                     cornerRadius = 18.dp,

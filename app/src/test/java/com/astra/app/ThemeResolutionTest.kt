@@ -19,6 +19,22 @@ import com.astra.app.ui.theme.AstraLightOnSurface
 import com.astra.app.ui.theme.AstraLightOnSurfaceVariant
 import com.astra.app.ui.theme.AstraLightPrimary
 import com.astra.app.ui.theme.AstraLightSurface
+import com.astra.app.ui.theme.AstraTypography
+import com.astra.app.ui.theme.CardBorderDark
+import com.astra.app.ui.theme.ElectricBlueCore
+import com.astra.app.ui.theme.ElectricHeroPink
+import com.astra.app.ui.theme.ElectricHeroViolet
+import com.astra.app.ui.theme.ElectricIceBlue
+import com.astra.app.ui.theme.ElectricIceGlow
+import com.astra.app.ui.theme.GoldPR
+import com.astra.app.ui.theme.KeycapBottomDark
+import com.astra.app.ui.theme.KeycapSpecularDark
+import com.astra.app.ui.theme.KeycapTopDark
+import com.astra.app.ui.theme.RecessedBorderDark
+import com.astra.app.ui.theme.RecessedTrackDark
+import com.astra.app.ui.theme.TextPrimary
+import com.astra.app.ui.theme.TextSecondary
+import com.astra.app.ui.theme.tabular
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,8 +75,33 @@ class ThemeResolutionTest {
         assertTrue(contrastRatio(AstraDarkOnSurface, AstraDarkSurface) >= 4.5)
         assertTrue(contrastRatio(AstraDarkOnSurfaceVariant, AstraDarkSurface) >= 4.5)
         assertTrue(contrastRatio(AstraDarkOnSurface, AstraDarkBackground) >= 4.5)
-        // Bold/SemiBold 15sp white CTA text (#FFFFFF) on electric blue (#0A84FF) meets WCAG Large Text >= 3.0
+        // Bold/SemiBold 15sp #F5F5F7 CTA text on UI8 Electric blue (#3E8EF7) meets WCAG Large Text >= 3.0
         assertTrue(contrastRatio(AstraDarkOnPrimary, AstraDarkPrimary) >= 3.0)
         assertTrue(contrastRatio(AstraDarkPrimary, AstraDarkSurface) >= 4.5)
+    }
+
+    @Test
+    fun ui8ElectricTokensAndTabularTypographyMatchSpecification() {
+        assertEquals(Color(0xFF0A0A0B), AstraDarkBackground)
+        assertEquals(Color(0xFF141416), AstraDarkSurface)
+        assertEquals(Color(0xFF232327), CardBorderDark)
+        assertEquals(Color(0xFF0E0E10), RecessedTrackDark)
+        assertEquals(Color(0xFF1F1F23), RecessedBorderDark)
+        assertEquals(Color(0xFF222226), KeycapBottomDark)
+        assertEquals(Color(0xFF2C2C32), KeycapTopDark)
+        assertEquals(Color(0xFF45454D), KeycapSpecularDark)
+        assertEquals(Color(0xFF3E8EF7), ElectricBlueCore)
+        assertEquals(Color(0xFF6FB2FF), ElectricIceBlue)
+        assertEquals(Color(0xFF7AC9FF), ElectricIceGlow)
+        assertEquals(Color(0xFFF59E0B), GoldPR)
+        assertEquals(Color(0xFFF15BB5), ElectricHeroPink)
+        assertEquals(Color(0xFFA06CF2), ElectricHeroViolet)
+        assertEquals(Color(0xFFF5F5F7), TextPrimary)
+        assertEquals(Color(0xFF8E8E98), TextSecondary)
+
+        assertEquals("tnum", AstraTypography.displaySmall.fontFeatureSettings)
+        assertEquals("tnum", AstraTypography.headlineLarge.fontFeatureSettings)
+        assertEquals("tnum", AstraTypography.labelLarge.fontFeatureSettings)
+        assertEquals("tnum", AstraTypography.bodyMedium.tabular().fontFeatureSettings)
     }
 }

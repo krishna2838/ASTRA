@@ -324,7 +324,8 @@ data class WorkoutPlanEntity(
     val name: String,
     val subtitle: String,
     val exerciseNamesCsv: String,
-    val isHomeFriendly: Boolean = false
+    val isHomeFriendly: Boolean = false,
+    val scheduleDaysCsv: String = ""
 )
 
 @Entity(
@@ -475,6 +476,27 @@ data class WorkoutSetEntity(
     val isPersonalRecord: Boolean = false,
     val prDetail: String = "",
     val loggedAt: Long = System.currentTimeMillis(),
+    val sessionSetId: Long? = null
+)
+
+@Entity(
+    tableName = "personal_records",
+    indices = [
+        Index(value = ["exerciseId"]),
+        Index(value = ["sessionId"])
+    ]
+)
+data class PersonalRecordEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val exerciseId: Long,
+    val exerciseName: String,
+    val sessionId: Long,
+    val weightKg: Double,
+    val reps: Int,
+    val estimatedOneRmKg: Double,
+    val volumeKg: Double,
+    val prDetail: String = "",
+    val achievedAt: Long = System.currentTimeMillis(),
     val sessionSetId: Long? = null
 )
 

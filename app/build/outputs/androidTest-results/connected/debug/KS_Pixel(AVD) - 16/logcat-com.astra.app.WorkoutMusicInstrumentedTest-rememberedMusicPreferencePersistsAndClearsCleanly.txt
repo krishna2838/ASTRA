@@ -1,2 +1,3 @@
-12-08 09:09:31.259 15536 15551 I TestRunner: started: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
-12-08 09:09:31.261 15536 15551 I TestRunner: finished: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 10:17:06.157 23671 23688 I TestRunner: started: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
+12-08 10:17:06.159  1583 23111 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-08 10:17:06.160 23671 23688 I TestRunner: finished: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)

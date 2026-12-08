@@ -1,34 +1,18 @@
-12-08 09:08:49.947 15536 15551 I TestRunner: started: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
-12-08 09:08:49.982   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:49.982   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.086   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.086   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.168   982   982 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
-12-08 09:08:50.180  1166  1166 D RecentsView: onTaskRemoved: 556, not handling task stack changes
-12-08 09:08:50.181  1166  1166 D RecentsView: onTaskRemoved: 556, not handling task stack changes
-12-08 09:08:50.182  1166  1166 I ImeTracker: com.google.android.apps.nexuslauncher:451ad191: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-12-08 09:08:50.182  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 09:08:50.184  1166  1166 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
-12-08 09:08:50.194   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.196   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.243 15637 15637 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
-12-08 09:08:50.257   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
-12-08 09:08:50.294   982  1086 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
-12-08 09:08:50.298   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.298   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.402   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.402   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.510   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.510   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.611   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
-12-08 09:08:50.619   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.619   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.652 15637 15637 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
-12-08 09:08:50.654  1166  2653 I HWUI    : Davey! duration=755ms; Flags=0, FrameTimelineVsyncId=257568, IntendedVsync=5852702416887, Vsync=5853085750205, InputEventId=0, HandleInputStart=5853102120372, AnimationStart=5853102121497, PerformTraversalsStart=5853105038497, DrawStart=5853105098455, FrameDeadline=5853369094580, FrameStartTime=5853100579872, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=5853105226872, SyncStart=5853216413789, IssueDrawCommandsStart=5853216580164, SwapBuffers=5853347279372, FrameCompleted=5853569417247, DequeueBufferDuration=218744084, QueueBufferDuration=127000, GpuCompleted=5853568604122, SwapBuffersCompleted=5853569417247, DisplayPresentTime=0, CommandSubmissionCompleted=5853347279372,
-12-08 09:08:50.683 15637 15637 D ViewRootImpl: Skipping stats log for color mode
-12-08 09:08:50.723  1166  1166 D RecentsView: onTaskRemoved: 557, not handling task stack changes
-12-08 09:08:50.724  1166  1166 D RecentsView: onTaskRemoved: 557, not handling task stack changes
-12-08 09:08:50.729  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 09:08:50.730   509 15709 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
-12-08 09:08:50.730   509 15709 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
-12-08 09:08:50.750 15536 15551 I TestRunner: finished: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-08 10:16:45.685 23671 23688 I TestRunner: started: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
+12-08 10:16:45.752   720   882 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-08 10:16:45.753   720   882 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-08 10:16:45.753   720   882 D InetDiagMessage: Destroyed live tcp sockets for uids={10153} in 1ms
+12-08 10:16:45.765   509 23857 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 10:16:45.765   509 23857 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 10:16:45.803  1166  1166 D RecentsView: onTaskRemoved: 859, not handling task stack changes
+12-08 10:16:45.803  1166  1166 D RecentsView: onTaskRemoved: 859, not handling task stack changes
+12-08 10:16:45.803  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
+12-08 10:16:45.818  1166  1166 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
+12-08 10:16:45.873   509 23857 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+12-08 10:16:45.873   509 23857 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+12-08 10:16:45.886 23766 23766 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-08 10:16:45.913   720  1922 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-08 10:16:45.932  1115  1270 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-08 10:16:45.933  1115  1270 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-08 10:16:45.948   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-08 10:16:45.971 23671 23688 I TestRunner: finished: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)

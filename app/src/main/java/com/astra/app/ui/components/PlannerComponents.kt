@@ -109,6 +109,7 @@ import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskNaturalParser
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
+import com.astra.app.ui.electric.ElectricCalendarGrid
 import com.astra.app.ui.theme.AstraTheme
 import java.time.LocalDate
 import java.time.YearMonth
@@ -912,82 +913,18 @@ fun MonthCalendarView(
         }
 
         if (!agendaOnlyMode) {
-            // Sunday-first Month Grid (P03)
-            val cells = remember(displayedMonth) { PlannerDateTime.monthGridDates(displayedMonth) }
-            Column(
+            val highlighted = remember(tasksByEpochDay) {
+                tasksByEpochDay.keys.map { LocalDate.ofEpochDay(it) }.toSet()
+            }
+            ElectricCalendarGrid(
+                month = displayedMonth,
+                selectedDate = selectedDate,
+                highlightedDays = highlighted,
+                onSelectDate = onSelectDate,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEach { header ->
-                        Text(
-                            text = header,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 4.dp)
-                        )
-                    }
-                }
-                cells.chunked(7).forEach { week ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { day ->
-                            val inCurrentMonth = YearMonth.from(day) == displayedMonth
-                            val isSelected = day == selectedDate
-                            val isToday = day == today
-                            val dayCount = tasksByEpochDay[day.toEpochDay()]?.size ?: 0
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onSelectDate(day) }
-                                    .padding(vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                        .then(
-                                            if (isToday && !isSelected) {
-                                                Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                            } else Modifier
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = day.dayOfMonth.toString(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                        color = when {
-                                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                                            isToday -> MaterialTheme.colorScheme.primary
-                                            inCurrentMonth -> MaterialTheme.colorScheme.onSurface
-                                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                        }
-                                    )
-                                }
-                                Spacer(Modifier.height(2.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (dayCount > 0) MaterialTheme.colorScheme.primary
-                                            else Color.Transparent
-                                        )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                    .padding(horizontal = 12.dp)
+            )
             HorizontalDivider(
                 color = AstraTheme.colors.divider,
                 modifier = Modifier.padding(top = 8.dp)

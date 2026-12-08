@@ -105,6 +105,7 @@ import com.astra.app.data.model.RecipeDiscoveryCatalog
 import com.astra.app.data.model.RecipeIngredientDraft
 import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.SavedMealLineDraft
+import com.astra.app.ui.electric.ElectricSpinner
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -1791,11 +1792,7 @@ private fun OnlineFoodSearchSkeleton() {
             .semantics { contentDescription = "Loading online food search results" },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "Searching USDA & Open Food Facts...",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        ElectricSpinner(label = "Searching USDA & Open Food Facts...")
         repeat(3) {
             Surface(
                 shape = RoundedCornerShape(14.dp),

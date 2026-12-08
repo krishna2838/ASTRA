@@ -257,7 +257,11 @@ class ElectricSoundEngine private constructor(
 
     fun playSnap() = play(ElectricSoundKind.SNAP)
 
+    fun playCharge() = playElectricCharge()
+
     fun playElectricCharge() = play(ElectricSoundKind.ELECTRIC_CHARGE)
+
+    fun playChime() = playAchievementChime()
 
     fun playAchievementChime() {
         val cfg = preferences.config.value

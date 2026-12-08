@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.NutritionPhase06Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T03:38:08.662Z" hostname="Mac.bwrouter" time="0.002">
+<testsuite name="com.astra.app.NutritionPhase06Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:42:45.943Z" hostname="Mac.bwrouter" time="0.004">
   <properties/>
   <testcase name="twoServingRecipeDividesIngredientsOnceAndPreservesFlags" classname="com.astra.app.NutritionPhase06Test" time="0.001"/>
-  <testcase name="offlineNlpDoesNotInventNutritionForUnknownFoodAndStreakCountsLocalDays" classname="com.astra.app.NutritionPhase06Test" time="0.001"/>
+  <testcase name="offlineNlpDoesNotInventNutritionForUnknownFoodAndStreakCountsLocalDays" classname="com.astra.app.NutritionPhase06Test" time="0.002"/>
   <testcase name="offAndUsdaMappersMapConsistentPerServingVs100gAndMicronutrients" classname="com.astra.app.NutritionPhase06Test" time="0.0"/>
-  <testcase name="nutritionFixtureMatchesExactKcalNetMacrosAndPercentages" classname="com.astra.app.NutritionPhase06Test" time="0.0"/>
+  <testcase name="nutritionFixtureMatchesExactKcalNetMacrosAndPercentages" classname="com.astra.app.NutritionPhase06Test" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

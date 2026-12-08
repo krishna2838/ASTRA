@@ -15,7 +15,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="949"
+            line="955"
             column="42"/>
     </issue>
 
@@ -33,7 +33,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="966"
+            line="972"
             column="57"/>
     </issue>
 
@@ -51,7 +51,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="1826"
+            line="1833"
             column="49"/>
     </issue>
 
@@ -69,7 +69,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="349"
+            line="354"
             column="30"/>
     </issue>
 
@@ -87,8 +87,26 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="350"
+            line="355"
             column="31"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        severity="Warning"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        category="Correctness"
+        priority="6"
+        summary="Implied default locale in case conversion"
+        explanation="Calling `String#toLowerCase()` or `#toUpperCase()` **without specifying an explicit locale** is a common source of bugs. The reason for that is that those methods will use the current locale on the user&apos;s device, and even though the code appears to work correctly when you are developing the app, it will fail in some locales. For example, in the Turkish locale, the uppercase replacement for `i` is **not** `I`.&#xA;&#xA;If you want the methods to just perform ASCII replacement, for example to convert an enum name, call `String#toUpperCase(Locale.ROOT)` instead. If you really want to use the current locale, call `String#toUpperCase(Locale.getDefault())` instead."
+        url="https://developer.android.com/reference/java/util/Locale.html#default_locale"
+        urls="https://developer.android.com/reference/java/util/Locale.html#default_locale"
+        errorLine1="    val formatted = if (value % 1f == 0f) value.roundToInt().toString() else String.format(&quot;%.1f&quot;, value)"
+        errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+            line="1324"
+            column="78"/>
     </issue>
 
     <issue
@@ -105,7 +123,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1267"
+            line="1358"
             column="9"/>
     </issue>
 
@@ -781,7 +799,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="108"
+            line="113"
             column="5"/>
     </issue>
 
@@ -813,7 +831,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt"
-            line="865"
+            line="866"
             column="5"/>
     </issue>
 
@@ -829,7 +847,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt"
-            line="85"
+            line="87"
             column="5"/>
     </issue>
 
@@ -861,7 +879,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt"
-            line="193"
+            line="198"
             column="5"/>
     </issue>
 
@@ -893,7 +911,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt"
-            line="180"
+            line="182"
             column="5"/>
     </issue>
 
@@ -925,7 +943,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
-            line="112"
+            line="116"
             column="5"/>
     </issue>
 
@@ -941,7 +959,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt"
-            line="116"
+            line="119"
             column="5"/>
     </issue>
 
@@ -973,7 +991,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1151"
+            line="1088"
             column="1"/>
     </issue>
 
@@ -989,7 +1007,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
-            line="142"
+            line="143"
             column="36"/>
     </issue>
 
@@ -1005,7 +1023,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="158"
+            line="164"
             column="57"/>
     </issue>
 
@@ -1133,8 +1151,40 @@
         errorLine2="                 ~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt"
-            line="138"
+            line="139"
             column="18"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        severity="Warning"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        category="Performance"
+        priority="3"
+        summary="Modifier.offset{ } is preferred over Modifier.offset() for `State` backed arguments."
+        explanation="`Modifier.offset()` is recommended to be used with static arguments only to avoid unnecessary recompositions. `Modifier.offset{ }` is preferred in the cases where the arguments are backed by a `State`."
+        errorLine1="                .offset(x = thumbOffset)"
+        errorLine2="                 ~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+            line="356"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        severity="Warning"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        category="Performance"
+        priority="3"
+        summary="Modifier.offset{ } is preferred over Modifier.offset() for `State` backed arguments."
+        explanation="`Modifier.offset()` is recommended to be used with static arguments only to avoid unnecessary recompositions. `Modifier.offset{ }` is preferred in the cases where the arguments are backed by a `State`."
+        errorLine1="                    .offset(y = handleY)"
+        errorLine2="                     ~~~~~~">
+        <location
+            file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+            line="409"
+            column="22"/>
     </issue>
 
     <issue
@@ -1475,7 +1525,7 @@
         errorLine2="            ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/repository/AstraRepository.kt"
-            line="2454"
+            line="2478"
             column="13"/>
     </issue>
 
@@ -1491,7 +1541,7 @@
         errorLine2="        ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
-            line="917"
+            line="923"
             column="9"/>
     </issue>
 
@@ -1507,7 +1557,7 @@
         errorLine2="            ~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
-            line="155"
+            line="198"
             column="13"/>
     </issue>
 
@@ -1523,7 +1573,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt"
-            line="124"
+            line="121"
             column="13"/>
     </issue>
 
@@ -1539,7 +1589,7 @@
         errorLine2="        ^">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt"
-            line="238"
+            line="235"
             column="9"/>
     </issue>
 
@@ -1555,7 +1605,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
-            line="121"
+            line="122"
             column="29"/>
     </issue>
 
@@ -1571,7 +1621,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1204"
+            line="1141"
             column="16"/>
     </issue>
 
@@ -1587,7 +1637,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1204"
+            line="1141"
             column="16"/>
     </issue>
 

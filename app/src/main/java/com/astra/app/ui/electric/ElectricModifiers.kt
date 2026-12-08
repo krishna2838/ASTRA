@@ -30,12 +30,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.astra.app.ui.effects.ElectricTokens
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val DefaultElectricBlue = Color(0xFF3B82F6)
-private val DefaultElectricLightBlue = Color(0xFF60A5FA)
+private val DefaultElectricBlue = ElectricTokens.Blue
+private val DefaultElectricLightBlue = ElectricTokens.BlueBright
 
 /**
  * Applies tactile spring scale bounce (0.96f on press), subtle electric outer glow border,

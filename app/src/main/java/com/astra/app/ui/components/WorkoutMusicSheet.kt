@@ -17,12 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Shop
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -52,6 +48,7 @@ import com.astra.app.media.MusicLaunchOutcome
 import com.astra.app.media.MusicProvider
 import com.astra.app.media.NowPlayingState
 import com.astra.app.media.ProviderLauncher
+import com.astra.app.ui.electric.ElectricMediaPlayerCard
 import com.astra.app.ui.theme.AstraTheme
 
 /**
@@ -323,86 +320,43 @@ fun WorkoutMusicSheet(
                     )
                 }
                 else -> {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    val metaSub = buildString {
+                        if (nowPlaying.artist.isNotBlank()) append(nowPlaying.artist)
+                        if (nowPlaying.providerLabel.isNotBlank() &&
+                            !nowPlaying.artist.equals(nowPlaying.providerLabel, ignoreCase = true)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                            if (isNotEmpty()) append(" · ")
+                            append(nowPlaying.providerLabel)
+                        }
+                    }.ifBlank { nowPlaying.providerLabel.ifBlank { "Connected player" } }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ElectricMediaPlayerCard(
+                            title = nowPlaying.title,
+                            artistAndSource = metaSub,
+                            isPlaying = nowPlaying.isPlaying,
+                            onPrevious = onPrevious,
+                            onTogglePlayPause = onTogglePlayPause,
+                            onNext = onNext
+                        )
+                        if (nowPlaying.competingSessions.size > 1) {
+                            Text(
+                                text = "Active players",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = nowPlaying.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    val metaSub = buildString {
-                                        if (nowPlaying.artist.isNotBlank()) append(nowPlaying.artist)
-                                        if (nowPlaying.providerLabel.isNotBlank() &&
-                                            !nowPlaying.artist.equals(nowPlaying.providerLabel, ignoreCase = true)
-                                        ) {
-                                            if (isNotEmpty()) append(" · ")
-                                            append(nowPlaying.providerLabel)
+                                nowPlaying.competingSessions.forEach { session ->
+                                    FilterChip(
+                                        selected = session.packageName == nowPlaying.packageName,
+                                        onClick = { onSwitchActiveSessionPackage(session.packageName) },
+                                        label = {
+                                            val stateBadge = if (session.isPlaying) "Playing" else "Paused"
+                                            Text("${session.displayName} ($stateBadge)")
                                         }
-                                    }
-                                    if (metaSub.isNotBlank()) {
-                                        Text(
-                                            text = metaSub,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                if (nowPlaying.canSkipPrevious) {
-                                    IconButton(onClick = onPrevious) {
-                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Previous track")
-                                    }
-                                }
-                                if (nowPlaying.canPlayPause) {
-                                    IconButton(onClick = onTogglePlayPause) {
-                                        Icon(
-                                            imageVector = if (nowPlaying.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                            contentDescription = if (nowPlaying.isPlaying) "Pause" else "Play"
-                                        )
-                                    }
-                                }
-                                if (nowPlaying.canSkipNext) {
-                                    IconButton(onClick = onNext) {
-                                        Icon(Icons.Default.SkipNext, contentDescription = "Next track")
-                                    }
-                                }
-                            }
-
-                            if (nowPlaying.competingSessions.size > 1) {
-                                Text(
-                                    text = "Active players",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    nowPlaying.competingSessions.forEach { session ->
-                                        FilterChip(
-                                            selected = session.packageName == nowPlaying.packageName,
-                                            onClick = { onSwitchActiveSessionPackage(session.packageName) },
-                                            label = {
-                                                val stateBadge = if (session.isPlaying) "Playing" else "Paused"
-                                                Text("${session.displayName} ($stateBadge)")
-                                            }
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }

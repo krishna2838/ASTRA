@@ -1,77 +1,96 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="28" failures="0" errors="0" skipped="0" time="78.079" timestamp="2026-12-08T03:39:42" hostname="localhost">
-  <testsuite name="com.astra.app.BlankSlatePersistencePhase01Test" tests="3" failures="0" errors="0" skipped="0" time="14.903" timestamp="2026-12-08T03:39:42" hostname="localhost">
+<testsuites tests="34" failures="0" errors="0" skipped="0" time="51.831" timestamp="2026-12-08T04:47:13" hostname="localhost">
+  <testsuite name="com.astra.app.BlankSlatePersistencePhase01Test" tests="3" failures="0" errors="0" skipped="0" time="9.421" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="composeUi_blankSlateEmptyStatesRenderAcrossDashboardProfileWellnessAndNutrition" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="7.963" />
-    <testcase name="blankSlate_initialSeedLeavesUserTablesEmptyWhileKeepingReferenceCatalogs" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="3.903" />
-    <testcase name="creatingAndDeletingHabitAndRoutine_thenReinitializingDbAndRepo_staysEmpty" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="3.037" />
+    <testcase name="composeUi_blankSlateEmptyStatesRenderAcrossDashboardProfileWellnessAndNutrition" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="5.035" />
+    <testcase name="blankSlate_initialSeedLeavesUserTablesEmptyWhileKeepingReferenceCatalogs" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="2.681" />
+    <testcase name="creatingAndDeletingHabitAndRoutine_thenReinitializingDbAndRepo_staysEmpty" classname="com.astra.app.BlankSlatePersistencePhase01Test" time="1.705" />
   </testsuite>
-  <testsuite name="com.astra.app.ElectricControlsPhase03Test" tests="1" failures="0" errors="0" skipped="0" time="5.592" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.ElectricControlsPhase03Test" tests="1" failures="0" errors="0" skipped="0" time="3.506" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="electricControls_allInteractiveBehaviorsVerifyCleanly" classname="com.astra.app.ElectricControlsPhase03Test" time="5.592" />
+    <testcase name="electricControls_allInteractiveBehaviorsVerifyCleanly" classname="com.astra.app.ElectricControlsPhase03Test" time="3.506" />
   </testsuite>
-  <testsuite name="com.astra.app.ElectricExperiencePhase02Test" tests="1" failures="0" errors="0" skipped="0" time="4.924" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.ElectricExperiencePhase02Test" tests="2" failures="0" errors="0" skipped="0" time="4.921" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="electricSettingsSection_interactsAndPersistsToPreferences" classname="com.astra.app.ElectricExperiencePhase02Test" time="4.924" />
+    <testcase name="electricSettingsSection_interactsAndPersistsToPreferences" classname="com.astra.app.ElectricExperiencePhase02Test" time="2.747" />
+    <testcase name="electricEffects_glowBorderAndPressStateComposeCleanlyOnHeroTrigger" classname="com.astra.app.ElectricExperiencePhase02Test" time="2.174" />
   </testsuite>
-  <testsuite name="com.astra.app.Migration5To6AndRoutineFlowTest" tests="2" failures="0" errors="0" skipped="0" time="0.848" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.ElectricKitAndDataVizPhase03Test" tests="2" failures="0" errors="0" skipped="0" time="6.038" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly" classname="com.astra.app.Migration5To6AndRoutineFlowTest" time="0.252" />
-    <testcase name="migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession" classname="com.astra.app.Migration5To6AndRoutineFlowTest" time="0.596" />
+    <testcase name="electricDataViz_allWidgetsAndDockRenderAndInteract" classname="com.astra.app.ElectricKitAndDataVizPhase03Test" time="3.21" />
+    <testcase name="electricKit_interactiveControlsRespondCleanly" classname="com.astra.app.ElectricKitAndDataVizPhase03Test" time="2.828" />
   </testsuite>
-  <testsuite name="com.astra.app.Migration6To7AndPlannerTest" tests="2" failures="0" errors="0" skipped="0" time="0.588" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.Migration5To6AndRoutineFlowTest" tests="2" failures="0" errors="0" skipped="0" time="0.255" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign" classname="com.astra.app.Migration6To7AndPlannerTest" time="0.392" />
-    <testcase name="migration6To7PreservesExistingTasksAndSeedsCategories" classname="com.astra.app.Migration6To7AndPlannerTest" time="0.196" />
+    <testcase name="upperAFixtureDoubleTapAndSnapshotIsolationWorkCleanly" classname="com.astra.app.Migration5To6AndRoutineFlowTest" time="0.001" />
+    <testcase name="migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession" classname="com.astra.app.Migration5To6AndRoutineFlowTest" time="0.254" />
   </testsuite>
-  <testsuite name="com.astra.app.Migration7To8AndNutritionTest" tests="2" failures="0" errors="0" skipped="0" time="0.282" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.Migration6To7AndPlannerTest" tests="2" failures="0" errors="0" skipped="0" time="0.255" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly" classname="com.astra.app.Migration7To8AndNutritionTest" time="0.11" />
-    <testcase name="migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes" classname="com.astra.app.Migration7To8AndNutritionTest" time="0.172" />
+    <testcase name="plannerLifecycleRemindersRescheduleCompleteReopenAndCategoryReassign" classname="com.astra.app.Migration6To7AndPlannerTest" time="0.17" />
+    <testcase name="migration6To7PreservesExistingTasksAndSeedsCategories" classname="com.astra.app.Migration6To7AndPlannerTest" time="0.085" />
   </testsuite>
-  <testsuite name="com.astra.app.Migration8To9Test" tests="1" failures="0" errors="0" skipped="0" time="0.209" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.Migration7To8AndNutritionTest" tests="2" failures="0" errors="0" skipped="0" time="0.091" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="migrate8To9_addsPrDetailColumnAndPreservesWorkoutSets" classname="com.astra.app.Migration8To9Test" time="0.209" />
+    <testcase name="savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly" classname="com.astra.app.Migration7To8AndNutritionTest" time="0.031" />
+    <testcase name="migration7To8PreservesFoodsLogsAndMapsLegacyCustomRecipes" classname="com.astra.app.Migration7To8AndNutritionTest" time="0.06" />
   </testsuite>
-  <testsuite name="com.astra.app.NavigationAndPickerPolishPhase05Test" tests="3" failures="0" errors="0" skipped="0" time="14.213" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.Migration8To9Test" tests="1" failures="0" errors="0" skipped="0" time="0.061" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="mealFoodPickerSheet_displaysLoadingSkeletonAndOfflineCustomFoodCta" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="7.143" />
-    <testcase name="workoutsScreen_showsDismissibleMusicChipAndPersistsPreference" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="2.808" />
-    <testcase name="nowPlayingMiniBar_hidesBannerWhenNotificationAccessNotGranted" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="4.262" />
+    <testcase name="migrate8To9_addsPrDetailColumnAndPreservesWorkoutSets" classname="com.astra.app.Migration8To9Test" time="0.061" />
   </testsuite>
-  <testsuite name="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" tests="3" failures="0" errors="0" skipped="0" time="0.538" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.Migration9To10Test" tests="1" failures="0" errors="0" skipped="0" time="0.032" timestamp="2026-12-08T04:47:13" hostname="localhost">
+    <properties>
+      <property name="device" value="KS_Pixel(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="migrate9To10_addsScheduleDaysAndPersonalRecordsTable" classname="com.astra.app.Migration9To10Test" time="0.032" />
+  </testsuite>
+  <testsuite name="com.astra.app.NavigationAndPickerPolishPhase05Test" tests="4" failures="0" errors="0" skipped="0" time="8.735" timestamp="2026-12-08T04:47:13" hostname="localhost">
+    <properties>
+      <property name="device" value="KS_Pixel(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="mealFoodPickerSheet_displaysLoadingSkeletonAndOfflineCustomFoodCta" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="3.951" />
+    <testcase name="ui8ElectricModules_dashboardAndWellnessRenderStatCardsEqualizerAndXyPad" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="1.569" />
+    <testcase name="workoutsScreen_showsDismissibleMusicChipAndPersistsPreference" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="1.976" />
+    <testcase name="nowPlayingMiniBar_hidesBannerWhenNotificationAccessNotGranted" classname="com.astra.app.NavigationAndPickerPolishPhase05Test" time="1.239" />
+  </testsuite>
+  <testsuite name="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" tests="3" failures="0" errors="0" skipped="0" time="0.586" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
@@ -79,37 +98,38 @@
     </properties>
     <testcase name="extractDeepLinkParsesComposerCalendarAndTaskExtras" classname="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" time="0.001" />
     <testcase name="widgetPrefsPersistAndConsumePendingPinPerWidgetId" classname="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" time="0.001" />
-    <testcase name="allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom" classname="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" time="0.536" />
+    <testcase name="allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom" classname="com.astra.app.PlannerWidgetsAndStatsInstrumentedTest" time="0.584" />
   </testsuite>
-  <testsuite name="com.astra.app.ReleaseVerificationTest" tests="6" failures="0" errors="0" skipped="0" time="24.281" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.ReleaseVerificationTest" tests="6" failures="0" errors="0" skipped="0" time="10.163" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals" classname="com.astra.app.ReleaseVerificationTest" time="3.145" />
-    <testcase name="manifestSecurity_noProhibitedPermissions_backupDisabled_andHttpsEnforced" classname="com.astra.app.ReleaseVerificationTest" time="2.037" />
-    <testcase name="composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics" classname="com.astra.app.ReleaseVerificationTest" time="6.111" />
-    <testcase name="launcherAndWidgetDeepLinkIntents_resolveCorrectTargets" classname="com.astra.app.ReleaseVerificationTest" time="6.266" />
-    <testcase name="composeUi_workoutLoggerDistinctPlannedPreviousActual_andLargeTextDarkTheme" classname="com.astra.app.ReleaseVerificationTest" time="4.324" />
-    <testcase name="migrationChain_v1ThroughV9_v5WithFixture_andFreshV9_allValid" classname="com.astra.app.ReleaseVerificationTest" time="2.398" />
+    <testcase name="processDeath_fileBackedDatabase_preservesRoutineTaskFoodWeightPhotoAndGoals" classname="com.astra.app.ReleaseVerificationTest" time="1.277" />
+    <testcase name="manifestSecurity_noProhibitedPermissions_backupDisabled_andHttpsEnforced" classname="com.astra.app.ReleaseVerificationTest" time="1.15" />
+    <testcase name="composeUi_nutritionProgress_navigatesTabsAndVerifiesReportValuesAndSemantics" classname="com.astra.app.ReleaseVerificationTest" time="2.418" />
+    <testcase name="launcherAndWidgetDeepLinkIntents_resolveCorrectTargets" classname="com.astra.app.ReleaseVerificationTest" time="1.208" />
+    <testcase name="composeUi_workoutLoggerDistinctPlannedPreviousActual_andLargeTextDarkTheme" classname="com.astra.app.ReleaseVerificationTest" time="2.746" />
+    <testcase name="migrationChain_v1ThroughV9_v5WithFixture_andFreshV9_allValid" classname="com.astra.app.ReleaseVerificationTest" time="1.364" />
   </testsuite>
-  <testsuite name="com.astra.app.WorkoutMusicInstrumentedTest" tests="2" failures="0" errors="0" skipped="0" time="0.003" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.WorkoutMusicInstrumentedTest" tests="2" failures="0" errors="0" skipped="0" time="0.033" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="scopedQueriesAndRevokedAccessClearStaleMetadata" classname="com.astra.app.WorkoutMusicInstrumentedTest" time="0.001" />
-    <testcase name="rememberedMusicPreferencePersistsAndClearsCleanly" classname="com.astra.app.WorkoutMusicInstrumentedTest" time="0.002" />
+    <testcase name="scopedQueriesAndRevokedAccessClearStaleMetadata" classname="com.astra.app.WorkoutMusicInstrumentedTest" time="0.032" />
+    <testcase name="rememberedMusicPreferencePersistsAndClearsCleanly" classname="com.astra.app.WorkoutMusicInstrumentedTest" time="0.001" />
   </testsuite>
-  <testsuite name="com.astra.app.WorkoutPrAndHistoryPhase04Test" tests="2" failures="0" errors="0" skipped="0" time="9.403" timestamp="2026-12-08T03:39:42" hostname="localhost">
+  <testsuite name="com.astra.app.WorkoutPrAndHistoryPhase04Test" tests="3" failures="0" errors="0" skipped="0" time="6.3" timestamp="2026-12-08T04:47:13" hostname="localhost">
     <properties>
       <property name="device" value="KS_Pixel(AVD) - 16" />
       <property name="flavor" value="" />
       <property name="project" value=":app" />
     </properties>
-    <testcase name="prEngine_skipsFirstEverSession_thenDetectsLivePrAndPersistsInRoom" classname="com.astra.app.WorkoutPrAndHistoryPhase04Test" time="3.532" />
-    <testcase name="composeUi_workoutsCleanHeaderHistoryExpansionAndRecordsTrendSheet" classname="com.astra.app.WorkoutPrAndHistoryPhase04Test" time="5.871" />
+    <testcase name="prEngine_skipsFirstEverSession_thenDetectsLivePrAndPersistsInRoom" classname="com.astra.app.WorkoutPrAndHistoryPhase04Test" time="1.273" />
+    <testcase name="composeUi_routineEditorScheduleDaysAndReorderModeWork" classname="com.astra.app.WorkoutPrAndHistoryPhase04Test" time="2.257" />
+    <testcase name="composeUi_workoutsCleanHeaderHistoryExpansionAndRecordsTrendSheet" classname="com.astra.app.WorkoutPrAndHistoryPhase04Test" time="2.77" />
   </testsuite>
 </testsuites>

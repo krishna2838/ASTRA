@@ -19,10 +19,12 @@ import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.MealType
 import com.astra.app.data.model.RoutineEditorDraft
 import com.astra.app.data.model.RoutineExerciseDraft
 import com.astra.app.data.model.RoutineSetDraft
 import com.astra.app.data.model.RoutineTime
+import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.model.WellnessCalculations
 import com.astra.app.data.repository.AstraRepository
@@ -63,6 +65,10 @@ class BlankSlatePersistencePhase01Test {
             repo.ensureSeeded(ctx)
 
             assertTrue(AstraRepository.hasCompletedInitialSeed(ctx, dbName))
+            assertTrue(
+                ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+                    .getBoolean("initial_setup_completed_$dbName", false)
+            )
             // Reference catalogs intact
             assertTrue(db.workoutDao().countExercises() >= 50)
             assertTrue(db.nutritionDao().countFoodItems() >= 30)
@@ -116,10 +122,21 @@ class BlankSlatePersistencePhase01Test {
             assertEquals(1, db1.wellnessDao().countHabits())
             assertEquals(1, db1.workoutDao().countWorkoutPlans())
 
+            val firstFood = db1.nutritionDao().getAllFoodItemsOnce().first()
+            val today = LocalDate.now().toEpochDay()
+            repo1.addTask("Evening prep", TaskPriority.MEDIUM, today)
+            repo1.logFoodItem(firstFood, MealType.LUNCH, 1.0, today)
+            assertEquals(1, db1.productivityDao().getAllTasksOnce().size)
+            assertEquals(1, db1.nutritionDao().getAllFoodLogsOnce().size)
+
             val habit = db1.wellnessDao().getAllHabitsOnce().first()
             val plan = db1.workoutDao().getAllWorkoutPlansOnce().first()
+            val task = db1.productivityDao().getAllTasksOnce().first()
+            val foodLog = db1.nutritionDao().getAllFoodLogsOnce().first()
             repo1.deleteHabit(habit)
             repo1.deleteWorkoutPlan(plan)
+            repo1.deleteTask(task)
+            repo1.deleteFoodLog(foodLog)
 
             // Also delete one system task category to verify it does not resurrect
             val workCat = db1.productivityDao().getAllTaskCategoriesOnce().first { it.name == "Work" }
@@ -127,6 +144,8 @@ class BlankSlatePersistencePhase01Test {
 
             assertEquals(0, db1.wellnessDao().countHabits())
             assertEquals(0, db1.workoutDao().countWorkoutPlans())
+            assertEquals(0, db1.productivityDao().getAllTasksOnce().size)
+            assertEquals(0, db1.nutritionDao().getAllFoodLogsOnce().size)
         } finally {
             db1.close()
         }
@@ -140,9 +159,14 @@ class BlankSlatePersistencePhase01Test {
             repo2.ensureSeeded(ctx)
 
             assertTrue(AstraRepository.hasCompletedInitialSeed(ctx, dbName))
+            assertTrue(
+                ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+                    .getBoolean("initial_setup_completed_$dbName", false)
+            )
             assertTrue(db2.wellnessDao().getAllHabitsOnce().isEmpty())
             assertTrue(db2.workoutDao().getAllWorkoutPlansOnce().isEmpty())
             assertTrue(db2.productivityDao().getAllTasksOnce().isEmpty())
+            assertTrue(db2.nutritionDao().getAllFoodLogsOnce().isEmpty())
             assertFalse(db2.productivityDao().getAllTaskCategoriesOnce().any { it.name == "Work" })
         } finally {
             db2.close()
@@ -299,7 +323,7 @@ class BlankSlatePersistencePhase01Test {
         // Wellness Habits & Sleep empty states
         composeRule.runOnUiThread { screenIdx = 2 }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Sleep").performClick()
+        composeRule.onAllNodesWithText("Sleep")[0].performClick()
         composeRule.onNodeWithText("No nights logged").assertIsDisplayed()
         composeRule.onNodeWithText("No sleep logs yet").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Habits").performClick()

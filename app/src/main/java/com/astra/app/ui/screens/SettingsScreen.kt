@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricPreferences
@@ -536,7 +537,7 @@ fun ElectricExperienceCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Tactile spring physics, sparks, haptics & crisp UI sound",
+                            text = "Electric UI, Sound & Haptics — tactile spring physics & synth audio",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -713,6 +714,11 @@ fun ElectricExperienceCard(
                     border = BorderStroke(1.dp, AstraTheme.colors.prAccent.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .electricGlow(
+                            enabled = config.effectiveGlowEnabled,
+                            animated = true,
+                            cornerRadius = 14.dp
+                        )
                         .electricPress(
                             enabled = true,
                             glowColor = MaterialTheme.colorScheme.primary,
@@ -722,7 +728,7 @@ fun ElectricExperienceCard(
                                 testBurstCount += 1
                                 if (config.effectivePrCelebrationsEnabled) {
                                     haptics.prCelebration(view)
-                                    soundEngine.playAchievementChime()
+                                    soundEngine.playChime()
                                 } else {
                                     haptics.confirm(view)
                                     soundEngine.playSnap()

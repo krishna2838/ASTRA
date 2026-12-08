@@ -43,8 +43,26 @@ data class RoutineEditorDraft(
     val title: String = "",
     val subtitle: String = "",
     val isHomeFriendly: Boolean = false,
+    val scheduleDays: Set<Int> = emptySet(),
     val exercises: List<RoutineExerciseDraft> = emptyList()
 )
+
+fun parseScheduleDaysCsv(csv: String): Set<Int> =
+    csv.split(",").mapNotNull { it.trim().toIntOrNull()?.takeIf { d -> d in 0..6 } }.toSet()
+
+fun formatScheduleDaysCsv(days: Set<Int>): String =
+    days.filter { it in 0..6 }.sorted().joinToString(",")
+
+fun formatScheduleDaysSummary(days: Set<Int>): String {
+    val shortNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    return when {
+        days.isEmpty() -> ""
+        days == setOf(0, 1, 2, 3, 4, 5, 6) -> "Every day"
+        days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
+        days == setOf(0, 6) -> "Weekends"
+        else -> days.sorted().joinToString(" · ") { shortNames.getOrElse(it) { "" } }
+    }
+}
 
 data class PendingWorkoutStartConflict(
     val newTitle: String,

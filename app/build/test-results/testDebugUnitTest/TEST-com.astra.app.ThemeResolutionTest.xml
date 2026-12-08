@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.ThemeResolutionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T03:38:08.689Z" hostname="Mac.bwrouter" time="0.005">
+<testsuite name="com.astra.app.ThemeResolutionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T04:42:46.009Z" hostname="Mac.bwrouter" time="0.009">
   <properties/>
   <testcase name="newUserProfileDefaultsToLightTheme" classname="com.astra.app.ThemeResolutionTest" time="0.0"/>
-  <testcase name="lightAndDarkTokenPairsMeetAccessibilityContrast" classname="com.astra.app.ThemeResolutionTest" time="0.005"/>
+  <testcase name="ui8ElectricTokensAndTabularTypographyMatchSpecification" classname="com.astra.app.ThemeResolutionTest" time="0.008"/>
+  <testcase name="lightAndDarkTokenPairsMeetAccessibilityContrast" classname="com.astra.app.ThemeResolutionTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

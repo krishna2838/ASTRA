@@ -89,12 +89,18 @@ import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
+import com.astra.app.ui.effects.ElectricTokens
+import com.astra.app.ui.effects.electricBorder
 import com.astra.app.ui.electric.ElectricCheckButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricCodeInput
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricKeypad
 import com.astra.app.ui.electric.ElectricSlideToConfirm
 import com.astra.app.ui.electric.ElectricSoundEngine
 import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricTimerPill
 import com.astra.app.ui.electric.electricSparkBurst
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
@@ -173,6 +179,8 @@ fun LogWorkoutScreen(
     var restDialogExercise by remember { mutableStateOf<SessionExerciseEntity?>(null) }
     var selectedRecordSummary by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
     var selectedRecordExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
+    var keypadTarget by remember { mutableStateOf<Triple<Long, Boolean, String>?>(null) }
+    var keypadApplyTarget by remember { mutableStateOf<((String) -> Unit)?>(null) }
 
     val lastSetCache = remember(activeSession.id) { mutableStateMapOf<Long, WorkoutSetEntity?>() }
     val noteEditorVisible = remember(activeSession.id) { mutableStateMapOf<Long, Boolean>() }
@@ -294,23 +302,6 @@ fun LogWorkoutScreen(
                         maxLines = 1
                     )
                 }
-                Button(
-                    onClick = { showFinishDialog = true },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 44.dp)
-                ) {
-                    Text(
-                        text = "Finish",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
             }
         }
 
@@ -398,6 +389,25 @@ fun LogWorkoutScreen(
         }
 
         HorizontalDivider(color = AstraTheme.colors.divider, thickness = 1.dp)
+
+        if (state.restTimerRunning && state.restTimerRemainingSec > 0) {
+            val totalSec = state.restTimerTotalSec.coerceAtLeast(1)
+            val progress = state.restTimerRemainingSec.toFloat() / totalSec.toFloat()
+            ElectricTimerPill(
+                timeText = "Rest · ${formatRestLabel(state.restTimerRemainingSec)}",
+                progress = progress,
+                isRunning = true,
+                onTogglePlayPause = {
+                    val activeEx = orderedGroups.firstOrNull { it.exercise.id == state.restTimerExerciseId }?.exercise
+                        ?: orderedGroups.firstOrNull()?.exercise
+                    if (activeEx != null) restDialogExercise = activeEx
+                },
+                onReset = onStopRestTimer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+            )
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -896,6 +906,27 @@ fun LogWorkoutScreen(
                                                 onUpdateSessionSetDraft(setRow.id, kgLocal, next)
                                             }
                                         )
+                                        ElectricChip(
+                                            label = "Pad",
+                                            selected = false,
+                                            onClick = {
+                                                val targetIsKg = !sessEx.isBodyweight && kgFocused
+                                                keypadApplyTarget = { entered ->
+                                                    if (targetIsKg) {
+                                                        kgLocal = entered
+                                                        onUpdateSessionSetDraft(setRow.id, entered, repsLocal)
+                                                    } else {
+                                                        repsLocal = entered
+                                                        onUpdateSessionSetDraft(setRow.id, kgLocal, entered)
+                                                    }
+                                                }
+                                                keypadTarget = Triple(
+                                                    setRow.id,
+                                                    targetIsKg,
+                                                    if (targetIsKg) kgLocal else repsLocal
+                                                )
+                                            }
+                                        )
                                     }
                                 }
 
@@ -907,8 +938,19 @@ fun LogWorkoutScreen(
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = AstraTheme.colors.prAccent.copy(alpha = 0.14f),
-                                        border = BorderStroke(1.dp, AstraTheme.colors.prAccent.copy(alpha = 0.45f)),
-                                        modifier = Modifier.padding(start = 44.dp, top = 4.dp, bottom = 2.dp)
+                                        modifier = Modifier
+                                            .padding(start = 44.dp, top = 4.dp, bottom = 2.dp)
+                                            .electricBorder(
+                                                enabled = true,
+                                                animated = true,
+                                                colors = listOf(
+                                                    AstraTheme.colors.prAccent,
+                                                    ElectricTokens.IceGlow,
+                                                    AstraTheme.colors.prAccent
+                                                ),
+                                                borderWidth = 1.dp,
+                                                cornerRadius = 8.dp
+                                            )
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1013,6 +1055,55 @@ fun LogWorkoutScreen(
             },
             exercise = liveRecEx,
             onDownloadOffline = liveRecEx?.let { ex -> { onDownloadExerciseDemo(ex) } }
+        )
+    }
+
+    if (keypadTarget != null) {
+        val (_, isKgMode, initialBuffer) = keypadTarget!!
+        var buffer by remember(keypadTarget) { mutableStateOf(initialBuffer) }
+        AlertDialog(
+            onDismissRequest = {
+                keypadTarget = null
+                keypadApplyTarget = null
+            },
+            title = { Text(if (isKgMode) "Enter Weight (kg)" else "Enter Reps") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ElectricCodeInput(
+                        code = buffer.padStart(1, '0'),
+                        length = 4.coerceAtLeast(buffer.length.coerceAtMost(6))
+                    )
+                    ElectricKeypad(
+                        allowDecimal = isKgMode,
+                        submitLabel = "Apply",
+                        onDigit = { ch ->
+                            if (ch == '.' && (!isKgMode || buffer.contains('.'))) return@ElectricKeypad
+                            if (buffer.length < 6) buffer += ch
+                        },
+                        onBackspace = {
+                            if (buffer.isNotEmpty()) buffer = buffer.dropLast(1)
+                        },
+                        onSubmit = {
+                            val clean = buffer.trim().trimEnd('.')
+                            if (clean.isNotEmpty()) {
+                                keypadApplyTarget?.invoke(clean)
+                            }
+                            keypadTarget = null
+                            keypadApplyTarget = null
+                        }
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = {
+                    keypadTarget = null
+                    keypadApplyTarget = null
+                }) { Text("Close") }
+            }
         )
     }
 

@@ -360,19 +360,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 949,
+                                    "startLine": 955,
                                     "startColumn": 42,
-                                    "endLine": 949,
+                                    "endLine": 955,
                                     "endColumn": 73,
-                                    "charOffset": 41220,
+                                    "charOffset": 41556,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 947,
-                                    "endLine": 952,
+                                    "startLine": 953,
+                                    "endLine": 958,
                                     "snippet": {
                                         "text": "            }.orEmpty()\n            repo.logWeight(weightKg, epochDay, note, savedPath)\n            bannerFlow.value = \"Logged ${String.format(\"%.1f\", weightKg)} kg\"\n        }\n    }\n"
                                     }
@@ -399,19 +399,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 966,
+                                    "startLine": 972,
                                     "startColumn": 57,
-                                    "endLine": 966,
+                                    "endLine": 972,
                                     "endColumn": 88,
-                                    "charOffset": 41816,
+                                    "charOffset": 42152,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 964,
-                                    "endLine": 969,
+                                    "startLine": 970,
+                                    "endLine": 975,
                                     "snippet": {
                                         "text": "            }.orEmpty()\n            repo.updateWeight(existing, weightKg, epochDay, note, newPath, clearPhoto)\n            bannerFlow.value = \"Updated weight entry (${String.format(\"%.1f\", weightKg)} kg)\"\n        }\n    }\n"
                                     }
@@ -438,19 +438,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 1826,
+                                    "startLine": 1833,
                                     "startColumn": 49,
-                                    "endLine": 1826,
+                                    "endLine": 1833,
                                     "endColumn": 85,
-                                    "charOffset": 72981,
+                                    "charOffset": 73421,
                                     "charLength": 36,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", durationHours)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1824,
-                                    "endLine": 1829,
+                                    "startLine": 1831,
+                                    "endLine": 1836,
                                     "snippet": {
                                         "text": "                note = note\n            )\n            bannerFlow.value = \"Sleep logged (${String.format(\"%.1f\", durationHours)}h)\"\n        }\n    }\n"
                                     }
@@ -477,19 +477,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 349,
+                                    "startLine": 354,
                                     "startColumn": 30,
-                                    "endLine": 349,
+                                    "endLine": 354,
                                     "endColumn": 80,
-                                    "charOffset": 15555,
+                                    "charOffset": 15804,
                                     "charLength": 50,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", state.totalWaterMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 347,
-                                    "endLine": 352,
+                                    "startLine": 352,
+                                    "endLine": 357,
                                     "snippet": {
                                         "text": "            ) {\n                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n"
                                     }
@@ -516,19 +516,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 350,
+                                    "startLine": 355,
                                     "startColumn": 31,
-                                    "endLine": 350,
+                                    "endLine": 355,
                                     "endColumn": 84,
-                                    "charOffset": 15636,
+                                    "charOffset": 15885,
                                     "charLength": 53,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", targets.waterTargetMl / 1000.0)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 348,
-                                    "endLine": 353,
+                                    "startLine": 353,
+                                    "endLine": 358,
                                     "snippet": {
                                         "text": "                // Water BentoCard\n                val waterL = String.format(\"%.1f\", state.totalWaterMl / 1000.0)\n                val targetL = String.format(\"%.1f\", targets.waterTargetMl / 1000.0)\n                val waterProgress = if (targets.waterTargetMl > 0) {\n                    (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(0f, 1f)\n"
                                     }
@@ -552,22 +552,61 @@
                             "physicalLocation": {
                                 "artifactLocation": {
                                     "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+                                },
+                                "region": {
+                                    "startLine": 1324,
+                                    "startColumn": 78,
+                                    "endLine": 1324,
+                                    "endColumn": 106,
+                                    "charOffset": 50554,
+                                    "charLength": 28,
+                                    "snippet": {
+                                        "text": "String.format(\"%.1f\", value)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1322,
+                                    "endLine": 1327,
+                                    "snippet": {
+                                        "text": "    var dragAccum by remember { mutableFloatStateOf(0f) }\n\n    val formatted = if (value % 1f == 0f) value.roundToInt().toString() else String.format(\"%.1f\", value)\n\n    Row(\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "c9cded5bdb90c6e3"
+                    }
+                },
+                {
+                    "ruleId": "DefaultLocale",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead",
+                        "markdown": "Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 1267,
+                                    "startLine": 1358,
                                     "startColumn": 9,
-                                    "endLine": 1267,
+                                    "endLine": 1358,
                                     "endColumn": 40,
-                                    "charOffset": 63330,
+                                    "charOffset": 68022,
                                     "charLength": 31,
                                     "snippet": {
                                         "text": "String.format(\"%.1f\", weightKg)"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1265,
-                                    "endLine": 1270,
+                                    "startLine": 1356,
+                                    "endLine": 1361,
                                     "snippet": {
                                         "text": "        weightKg.roundToInt().toString()\n    } else {\n        String.format(\"%.1f\", weightKg)\n    }\n}\n"
                                     }
@@ -3004,19 +3043,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 108,
+                                    "startLine": 113,
                                     "startColumn": 5,
-                                    "endLine": 108,
+                                    "endLine": 113,
                                     "endColumn": 13,
-                                    "charOffset": 4863,
+                                    "charOffset": 5112,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 106,
-                                    "endLine": 111,
+                                    "startLine": 111,
+                                    "endLine": 116,
                                     "snippet": {
                                         "text": "    onNavigateToAiCoach: () -> Unit,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
                                     }
@@ -3080,19 +3119,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt"
                                 },
                                 "region": {
-                                    "startLine": 865,
+                                    "startLine": 866,
                                     "startColumn": 5,
-                                    "endLine": 865,
+                                    "endLine": 866,
                                     "endColumn": 13,
-                                    "charOffset": 44337,
+                                    "charOffset": 44386,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 863,
-                                    "endLine": 868,
+                                    "startLine": 864,
+                                    "endLine": 869,
                                     "snippet": {
                                         "text": "    enabled: Boolean = true,\n    onClick: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    Surface(\n"
                                     }
@@ -3118,19 +3157,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt"
                                 },
                                 "region": {
-                                    "startLine": 85,
+                                    "startLine": 87,
                                     "startColumn": 5,
-                                    "endLine": 85,
+                                    "endLine": 87,
                                     "endColumn": 13,
-                                    "charOffset": 3679,
+                                    "charOffset": 3776,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 83,
-                                    "endLine": 88,
+                                    "startLine": 85,
+                                    "endLine": 90,
                                     "snippet": {
                                         "text": "    ) -> Unit,\n    onShowDetail: (ExerciseEntity) -> Unit,\n    modifier: Modifier = Modifier\n) {\n    var search by rememberSaveable { mutableStateOf(\"\") }\n"
                                     }
@@ -3194,19 +3233,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 193,
+                                    "startLine": 198,
                                     "startColumn": 5,
-                                    "endLine": 193,
+                                    "endLine": 198,
                                     "endColumn": 13,
-                                    "charOffset": 9474,
+                                    "charOffset": 9716,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 191,
-                                    "endLine": 196,
+                                    "startLine": 196,
+                                    "endLine": 201,
                                     "snippet": {
                                         "text": "    onExportProgressCsv: () -> String,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
                                     }
@@ -3270,19 +3309,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 180,
+                                    "startLine": 182,
                                     "startColumn": 5,
-                                    "endLine": 180,
+                                    "endLine": 182,
                                     "endColumn": 13,
-                                    "charOffset": 8290,
+                                    "charOffset": 8386,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 178,
-                                    "endLine": 183,
+                                    "startLine": 180,
+                                    "endLine": 185,
                                     "snippet": {
                                         "text": "    onConsumeDeepLink: () -> Unit = {},\n    onShowMessage: (String) -> Unit = {},\n    modifier: Modifier = Modifier\n) {\n    val context = LocalContext.current\n"
                                     }
@@ -3346,19 +3385,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 112,
+                                    "startLine": 116,
                                     "startColumn": 5,
-                                    "endLine": 112,
+                                    "endLine": 116,
                                     "endColumn": 13,
-                                    "charOffset": 5028,
+                                    "charOffset": 5228,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 110,
-                                    "endLine": 115,
+                                    "startLine": 114,
+                                    "endLine": 119,
                                     "snippet": {
                                         "text": "    onToggleHabit: (Long) -> Unit,\n    onOpenProfile: () -> Unit = {},\n    modifier: Modifier = Modifier\n) {\n    var section by rememberSaveable { mutableStateOf(WellnessSection.MIND) }\n"
                                     }
@@ -3384,19 +3423,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 116,
+                                    "startLine": 119,
                                     "startColumn": 5,
-                                    "endLine": 116,
+                                    "endLine": 119,
                                     "endColumn": 13,
-                                    "charOffset": 5099,
+                                    "charOffset": 5254,
                                     "charLength": 8,
                                     "snippet": {
                                         "text": "modifier"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 114,
-                                    "endLine": 119,
+                                    "startLine": 117,
+                                    "endLine": 122,
                                     "snippet": {
                                         "text": "    onOpenAiCoach: () -> Unit,\n    onOpenProfile: () -> Unit,\n    modifier: Modifier = Modifier\n) {\n    val profile = state.profile ?: return\n"
                                     }
@@ -3463,19 +3502,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
                                 },
                                 "region": {
-                                    "startLine": 1151,
+                                    "startLine": 1088,
                                     "startColumn": 1,
-                                    "endLine": 1151,
+                                    "endLine": 1088,
                                     "endColumn": 50,
-                                    "charOffset": 55903,
+                                    "charOffset": 52191,
                                     "charLength": 49,
                                     "snippet": {
                                         "text": "private var retainedPrintWebView: WebView? = null"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1149,
-                                    "endLine": 1154,
+                                    "startLine": 1086,
+                                    "endLine": 1091,
                                     "snippet": {
                                         "text": "}\n\nprivate var retainedPrintWebView: WebView? = null\n\nprivate tailrec fun Context.findActivity(): Activity? = when (this) {\n"
                                     }
@@ -3502,19 +3541,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricModifiers.kt"
                                 },
                                 "region": {
-                                    "startLine": 142,
+                                    "startLine": 143,
                                     "startColumn": 36,
-                                    "endLine": 142,
+                                    "endLine": 143,
                                     "endColumn": 50,
-                                    "charOffset": 5300,
+                                    "charOffset": 5357,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 140,
-                                    "endLine": 145,
+                                    "startLine": 141,
+                                    "endLine": 146,
                                     "snippet": {
                                         "text": "    val count = sparkCount.coerceIn(8, 12)\n    val progress = remember { Animatable(0f) }\n    var lastBurstKey by remember { mutableStateOf(burstKey) }\n    val vectors = remember(count) {\n        List(count) { idx ->\n"
                                     }
@@ -3536,10 +3575,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 142,
+                                                "startLine": 143,
                                                 "startColumn": 36,
-                                                "charOffset": 5300,
-                                                "endLine": 142,
+                                                "charOffset": 5357,
+                                                "endLine": 143,
                                                 "endColumn": 50,
                                                 "charLength": 14
                                             },
@@ -3571,19 +3610,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt"
                                 },
                                 "region": {
-                                    "startLine": 158,
+                                    "startLine": 164,
                                     "startColumn": 57,
-                                    "endLine": 158,
+                                    "endLine": 164,
                                     "endColumn": 71,
-                                    "charOffset": 7297,
+                                    "charOffset": 7587,
                                     "charLength": 14,
                                     "snippet": {
                                         "text": "mutableStateOf"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 156,
-                                    "endLine": 161,
+                                    "startLine": 162,
+                                    "endLine": 167,
                                     "snippet": {
                                         "text": "    val soundEngine = remember(context) { ElectricSoundEngine.getInstance(context) }\n    val electricHaptics = remember(context) { ElectricHaptics.getInstance(context) }\n    var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }\n    var prBurstKey by remember(activeSession.id) { mutableIntStateOf(0) }\n    LaunchedEffect(sessionPrCount) {\n"
                                     }
@@ -3605,10 +3644,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 158,
+                                                "startLine": 164,
                                                 "startColumn": 57,
-                                                "charOffset": 7297,
-                                                "endLine": 158,
+                                                "charOffset": 7587,
+                                                "endLine": 164,
                                                 "endColumn": 71,
                                                 "charLength": 14
                                             },
@@ -4094,19 +4133,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt"
                                 },
                                 "region": {
-                                    "startLine": 138,
+                                    "startLine": 139,
                                     "startColumn": 18,
-                                    "endLine": 138,
+                                    "endLine": 139,
                                     "endColumn": 24,
-                                    "charOffset": 6171,
+                                    "charOffset": 6065,
                                     "charLength": 6,
                                     "snippet": {
                                         "text": "offset"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 136,
-                                    "endLine": 141,
+                                    "startLine": 137,
+                                    "endLine": 142,
                                     "snippet": {
                                         "text": "        Surface(\n            modifier = Modifier\n                .offset(x = animatedOffset)\n                .width(segmentWidth)\n                .fillMaxHeight()\n"
                                     }
@@ -4116,6 +4155,82 @@
                     ],
                     "partialFingerprints": {
                         "sourceContext/v1": "5ffc168c5f923547"
+                    }
+                },
+                {
+                    "ruleId": "UseOfNonLambdaOffsetOverload",
+                    "ruleIndex": 15,
+                    "message": {
+                        "text": "State backed values should use the lambda overload of Modifier.offset"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+                                },
+                                "region": {
+                                    "startLine": 356,
+                                    "startColumn": 18,
+                                    "endLine": 356,
+                                    "endColumn": 24,
+                                    "charOffset": 13682,
+                                    "charLength": 6,
+                                    "snippet": {
+                                        "text": "offset"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 354,
+                                    "endLine": 359,
+                                    "snippet": {
+                                        "text": "        Box(\n            modifier = Modifier\n                .offset(x = thumbOffset)\n                .size(26.dp)\n                .electricKeycap(\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "7b12ddb5d77f6d47"
+                    }
+                },
+                {
+                    "ruleId": "UseOfNonLambdaOffsetOverload",
+                    "ruleIndex": 15,
+                    "message": {
+                        "text": "State backed values should use the lambda overload of Modifier.offset"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt"
+                                },
+                                "region": {
+                                    "startLine": 409,
+                                    "startColumn": 22,
+                                    "endLine": 409,
+                                    "endColumn": 28,
+                                    "charOffset": 15535,
+                                    "charLength": 6,
+                                    "snippet": {
+                                        "text": "offset"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 407,
+                                    "endLine": 412,
+                                    "snippet": {
+                                        "text": "            Box(\n                modifier = Modifier\n                    .offset(y = handleY)\n                    .fillMaxWidth()\n                    .height(30.dp)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "5592af8c469588b5"
                     }
                 },
                 {
@@ -5850,21 +5965,21 @@
                                     "uri": "app/src/main/java/com/astra/app/data/repository/AstraRepository.kt"
                                 },
                                 "region": {
-                                    "startLine": 2454,
+                                    "startLine": 2478,
                                     "startColumn": 13,
-                                    "endLine": 2456,
+                                    "endLine": 2480,
                                     "endColumn": 24,
-                                    "charOffset": 100976,
+                                    "charOffset": 102350,
                                     "charLength": 122,
                                     "snippet": {
                                         "text": "context.applicationContext\n                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)\n                .edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 2452,
-                                    "endLine": 2459,
+                                    "startLine": 2476,
+                                    "endLine": 2483,
                                     "snippet": {
-                                        "text": "\n        fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {\n            context.applicationContext\n                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)\n                .edit()\n                .putBoolean(seedPrefKey(dbName), true)\n                .apply()\n"
+                                        "text": "\n        fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {\n            context.applicationContext\n                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)\n                .edit()\n                .putBoolean(seedPrefKey(dbName, KEY_INITIAL_SETUP_COMPLETED), true)\n                .putBoolean(seedPrefKey(dbName, KEY_HAS_COMPLETED_INITIAL_SEED), true)\n"
                                     }
                                 }
                             }
@@ -5884,10 +5999,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2456,
+                                                "startLine": 2480,
                                                 "startColumn": 18,
-                                                "charOffset": 101092,
-                                                "endLine": 2456,
+                                                "charOffset": 102466,
+                                                "endLine": 2480,
                                                 "endColumn": 23,
                                                 "charLength": 5
                                             },
@@ -5897,10 +6012,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2456,
+                                                "startLine": 2480,
                                                 "startColumn": 23,
-                                                "charOffset": 101097,
-                                                "endLine": 2456,
+                                                "charOffset": 102471,
+                                                "endLine": 2480,
                                                 "endColumn": 24,
                                                 "charLength": 1
                                             },
@@ -5910,10 +6025,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2457,
+                                                "startLine": 2481,
                                                 "startColumn": 17,
-                                                "charOffset": 101115,
-                                                "endLine": 2457,
+                                                "charOffset": 102489,
+                                                "endLine": 2481,
                                                 "endColumn": 18,
                                                 "charLength": 1
                                             },
@@ -5923,10 +6038,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2458,
+                                                "startLine": 2483,
                                                 "startColumn": 17,
-                                                "charOffset": 101170,
-                                                "endLine": 2458,
+                                                "charOffset": 102660,
+                                                "endLine": 2483,
                                                 "endColumn": 25,
                                                 "charLength": 8
                                             },
@@ -5936,9 +6051,19 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 2457,
+                                                "startLine": 2481,
                                                 "startColumn": 1,
-                                                "charOffset": 101099
+                                                "charOffset": 102473
+                                            },
+                                            "insertedContent": {
+                                                "text": "    \n"
+                                            }
+                                        },
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 2482,
+                                                "startColumn": 1,
+                                                "charOffset": 102557
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -5950,7 +6075,7 @@
                         }
                     ],
                     "partialFingerprints": {
-                        "sourceContext/v1": "139b3b5896961bff"
+                        "sourceContext/v1": "307481e92d5c1277"
                     }
                 },
                 {
@@ -5968,19 +6093,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/AstraViewModel.kt"
                                 },
                                 "region": {
-                                    "startLine": 917,
+                                    "startLine": 923,
                                     "startColumn": 9,
-                                    "endLine": 919,
+                                    "endLine": 925,
                                     "endColumn": 20,
-                                    "charOffset": 40017,
+                                    "charOffset": 40353,
                                     "charLength": 141,
                                     "snippet": {
                                         "text": "getApplication<AstraApplication>()\n            .getSharedPreferences(\"astra_prefs\", android.content.Context.MODE_PRIVATE)\n            .edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 915,
-                                    "endLine": 922,
+                                    "startLine": 921,
+                                    "endLine": 928,
                                     "snippet": {
                                         "text": "\n    private fun persistThemePref(mode: ThemeMode) {\n        getApplication<AstraApplication>()\n            .getSharedPreferences(\"astra_prefs\", android.content.Context.MODE_PRIVATE)\n            .edit()\n            .putString(\"theme_mode\", mode.name)\n            .apply()\n"
                                     }
@@ -6002,10 +6127,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 919,
+                                                "startLine": 925,
                                                 "startColumn": 14,
-                                                "charOffset": 40152,
-                                                "endLine": 919,
+                                                "charOffset": 40488,
+                                                "endLine": 925,
                                                 "endColumn": 19,
                                                 "charLength": 5
                                             },
@@ -6015,10 +6140,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 919,
+                                                "startLine": 925,
                                                 "startColumn": 19,
-                                                "charOffset": 40157,
-                                                "endLine": 919,
+                                                "charOffset": 40493,
+                                                "endLine": 925,
                                                 "endColumn": 20,
                                                 "charLength": 1
                                             },
@@ -6028,10 +6153,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 920,
+                                                "startLine": 926,
                                                 "startColumn": 13,
-                                                "charOffset": 40171,
-                                                "endLine": 920,
+                                                "charOffset": 40507,
+                                                "endLine": 926,
                                                 "endColumn": 14,
                                                 "charLength": 1
                                             },
@@ -6041,10 +6166,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 921,
+                                                "startLine": 927,
                                                 "startColumn": 13,
-                                                "charOffset": 40219,
-                                                "endLine": 921,
+                                                "charOffset": 40555,
+                                                "endLine": 927,
                                                 "endColumn": 21,
                                                 "charLength": 8
                                             },
@@ -6054,9 +6179,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 920,
+                                                "startLine": 926,
                                                 "startColumn": 1,
-                                                "charOffset": 40159
+                                                "charOffset": 40495
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6086,19 +6211,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt"
                                 },
                                 "region": {
-                                    "startLine": 155,
+                                    "startLine": 198,
                                     "startColumn": 13,
-                                    "endLine": 155,
+                                    "endLine": 198,
                                     "endColumn": 25,
-                                    "charOffset": 6232,
+                                    "charOffset": 7693,
                                     "charLength": 12,
                                     "snippet": {
                                         "text": "prefs.edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 153,
-                                    "endLine": 158,
+                                    "startLine": 196,
+                                    "endLine": 201,
                                     "snippet": {
                                         "text": "        private fun persist(prefs: SharedPreferences?, config: ElectricConfig) {\n            prefs ?: return\n            prefs.edit()\n                .putBoolean(KEY_MASTER, config.masterEnabled)\n                .putBoolean(KEY_SOUND_ENABLED, config.soundEffectsEnabled)\n"
                                     }
@@ -6120,10 +6245,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 155,
+                                                "startLine": 198,
                                                 "startColumn": 19,
-                                                "charOffset": 6238,
-                                                "endLine": 155,
+                                                "charOffset": 7699,
+                                                "endLine": 198,
                                                 "endColumn": 24,
                                                 "charLength": 5
                                             },
@@ -6133,10 +6258,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 155,
+                                                "startLine": 198,
                                                 "startColumn": 24,
-                                                "charOffset": 6243,
-                                                "endLine": 155,
+                                                "charOffset": 7704,
+                                                "endLine": 198,
                                                 "endColumn": 25,
                                                 "charLength": 1
                                             },
@@ -6146,10 +6271,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 156,
+                                                "startLine": 199,
                                                 "startColumn": 17,
-                                                "charOffset": 6261,
-                                                "endLine": 156,
+                                                "charOffset": 7722,
+                                                "endLine": 199,
                                                 "endColumn": 18,
                                                 "charLength": 1
                                             },
@@ -6159,10 +6284,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 165,
+                                                "startLine": 208,
                                                 "startColumn": 17,
-                                                "charOffset": 6939,
-                                                "endLine": 165,
+                                                "charOffset": 8400,
+                                                "endLine": 208,
                                                 "endColumn": 25,
                                                 "charLength": 8
                                             },
@@ -6172,9 +6297,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 156,
+                                                "startLine": 199,
                                                 "startColumn": 1,
-                                                "charOffset": 6245
+                                                "charOffset": 7706
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6182,9 +6307,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 157,
+                                                "startLine": 200,
                                                 "startColumn": 1,
-                                                "charOffset": 6307
+                                                "charOffset": 7768
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6192,9 +6317,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 158,
+                                                "startLine": 201,
                                                 "startColumn": 1,
-                                                "charOffset": 6382
+                                                "charOffset": 7843
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6202,9 +6327,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 159,
+                                                "startLine": 202,
                                                 "startColumn": 1,
-                                                "charOffset": 6446
+                                                "charOffset": 7907
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6212,9 +6337,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 160,
+                                                "startLine": 203,
                                                 "startColumn": 1,
-                                                "charOffset": 6518
+                                                "charOffset": 7979
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6222,9 +6347,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 161,
+                                                "startLine": 204,
                                                 "startColumn": 1,
-                                                "charOffset": 6590
+                                                "charOffset": 8051
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6232,9 +6357,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 162,
+                                                "startLine": 205,
                                                 "startColumn": 1,
-                                                "charOffset": 6668
+                                                "charOffset": 8129
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6242,9 +6367,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 163,
+                                                "startLine": 206,
                                                 "startColumn": 1,
-                                                "charOffset": 6746
+                                                "charOffset": 8207
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6252,9 +6377,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 164,
+                                                "startLine": 207,
                                                 "startColumn": 1,
-                                                "charOffset": 6831
+                                                "charOffset": 8292
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6284,19 +6409,19 @@
                                     "uri": "app/src/main/java/com/astra/app/MainActivity.kt"
                                 },
                                 "region": {
-                                    "startLine": 124,
+                                    "startLine": 121,
                                     "startColumn": 13,
-                                    "endLine": 124,
+                                    "endLine": 121,
                                     "endColumn": 87,
-                                    "charOffset": 5534,
+                                    "charOffset": 5379,
                                     "charLength": 74,
                                     "snippet": {
                                         "text": "ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 122,
-                                    "endLine": 127,
+                                    "startLine": 119,
+                                    "endLine": 124,
                                     "snippet": {
                                         "text": "        }\n        window.setBackgroundDrawable(\n            ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())\n        )\n        super.onCreate(savedInstanceState)\n"
                                     }
@@ -6318,10 +6443,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 124,
+                                                "startLine": 121,
                                                 "startColumn": 13,
-                                                "charOffset": 5534,
-                                                "endLine": 124,
+                                                "charOffset": 5379,
+                                                "endLine": 121,
                                                 "endColumn": 87,
                                                 "charLength": 74
                                             },
@@ -6353,19 +6478,19 @@
                                     "uri": "app/src/main/java/com/astra/app/MainActivity.kt"
                                 },
                                 "region": {
-                                    "startLine": 238,
+                                    "startLine": 235,
                                     "startColumn": 9,
-                                    "endLine": 239,
+                                    "endLine": 236,
                                     "endColumn": 20,
-                                    "charOffset": 10318,
+                                    "charOffset": 10163,
                                     "charLength": 85,
                                     "snippet": {
                                         "text": "context.getSharedPreferences(\"astra_prefs\", Context.MODE_PRIVATE)\n            .edit()"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 236,
-                                    "endLine": 242,
+                                    "startLine": 233,
+                                    "endLine": 239,
                                     "snippet": {
                                         "text": "    LaunchedEffect(state.profile?.themeMode) {\n        val mode = state.profile?.themeMode ?: return@LaunchedEffect\n        context.getSharedPreferences(\"astra_prefs\", Context.MODE_PRIVATE)\n            .edit()\n            .putString(\"theme_mode\", mode.name)\n            .apply()\n"
                                     }
@@ -6387,10 +6512,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 239,
+                                                "startLine": 236,
                                                 "startColumn": 14,
-                                                "charOffset": 10397,
-                                                "endLine": 239,
+                                                "charOffset": 10242,
+                                                "endLine": 236,
                                                 "endColumn": 19,
                                                 "charLength": 5
                                             },
@@ -6400,10 +6525,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 239,
+                                                "startLine": 236,
                                                 "startColumn": 19,
-                                                "charOffset": 10402,
-                                                "endLine": 239,
+                                                "charOffset": 10247,
+                                                "endLine": 236,
                                                 "endColumn": 20,
                                                 "charLength": 1
                                             },
@@ -6413,10 +6538,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 240,
+                                                "startLine": 237,
                                                 "startColumn": 13,
-                                                "charOffset": 10416,
-                                                "endLine": 240,
+                                                "charOffset": 10261,
+                                                "endLine": 237,
                                                 "endColumn": 14,
                                                 "charLength": 1
                                             },
@@ -6426,10 +6551,10 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 241,
+                                                "startLine": 238,
                                                 "startColumn": 13,
-                                                "charOffset": 10464,
-                                                "endLine": 241,
+                                                "charOffset": 10309,
+                                                "endLine": 238,
                                                 "endColumn": 21,
                                                 "charLength": 8
                                             },
@@ -6439,9 +6564,9 @@
                                         },
                                         {
                                             "deletedRegion": {
-                                                "startLine": 240,
+                                                "startLine": 237,
                                                 "startColumn": 1,
-                                                "charOffset": 10404
+                                                "charOffset": 10249
                                             },
                                             "insertedContent": {
                                                 "text": "    \n"
@@ -6471,19 +6596,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
                                 },
                                 "region": {
-                                    "startLine": 121,
+                                    "startLine": 122,
                                     "startColumn": 29,
-                                    "endLine": 121,
+                                    "endLine": 122,
                                     "endColumn": 73,
-                                    "charOffset": 5787,
+                                    "charOffset": 5841,
                                     "charLength": 44,
                                     "snippet": {
                                         "text": "android.graphics.Color.parseColor(\"#$clean\")"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 119,
-                                    "endLine": 124,
+                                    "startLine": 120,
+                                    "endLine": 125,
                                     "snippet": {
                                         "text": "    val clean = hex.trim().removePrefix(\"#\")\n    return if (clean.length == 6) {\n        runCatching { Color(android.graphics.Color.parseColor(\"#$clean\")) }.getOrDefault(fallback)\n    } else {\n        fallback\n"
                                     }
@@ -6505,10 +6630,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 121,
+                                                "startLine": 122,
                                                 "startColumn": 29,
-                                                "charOffset": 5787,
-                                                "endLine": 121,
+                                                "charOffset": 5841,
+                                                "endLine": 122,
                                                 "endColumn": 73,
                                                 "charLength": 44
                                             },
@@ -6540,19 +6665,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
                                 },
                                 "region": {
-                                    "startLine": 1204,
+                                    "startLine": 1141,
                                     "startColumn": 16,
-                                    "endLine": 1204,
+                                    "endLine": 1141,
                                     "endColumn": 55,
-                                    "charOffset": 57786,
+                                    "charOffset": 54074,
                                     "charLength": 39,
                                     "snippet": {
                                         "text": "Uri.parse(\"mailto:support@astra.local\")"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1202,
-                                    "endLine": 1207,
+                                    "startLine": 1139,
+                                    "endLine": 1144,
                                     "snippet": {
                                         "text": "fun launchFeedbackComposer(context: Context): Boolean {\n    val mailIntent = Intent(Intent.ACTION_SENDTO).apply {\n        data = Uri.parse(\"mailto:support@astra.local\")\n        putExtra(Intent.EXTRA_SUBJECT, \"ASTRA Planner Feedback\")\n        putExtra(Intent.EXTRA_TEXT, \"Feedback on ASTRA Planner:\")\n"
                                     }
@@ -6574,10 +6699,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 1204,
+                                                "startLine": 1141,
                                                 "startColumn": 16,
-                                                "charOffset": 57786,
-                                                "endLine": 1204,
+                                                "charOffset": 54074,
+                                                "endLine": 1141,
                                                 "endColumn": 55,
                                                 "charLength": 39
                                             },
@@ -6609,19 +6734,19 @@
                                     "uri": "app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt"
                                 },
                                 "region": {
-                                    "startLine": 1204,
+                                    "startLine": 1141,
                                     "startColumn": 16,
-                                    "endLine": 1204,
+                                    "endLine": 1141,
                                     "endColumn": 55,
-                                    "charOffset": 57786,
+                                    "charOffset": 54074,
                                     "charLength": 39,
                                     "snippet": {
                                         "text": "Uri.parse(\"mailto:support@astra.local\")"
                                     }
                                 },
                                 "contextRegion": {
-                                    "startLine": 1202,
-                                    "endLine": 1207,
+                                    "startLine": 1139,
+                                    "endLine": 1144,
                                     "snippet": {
                                         "text": "fun launchFeedbackComposer(context: Context): Boolean {\n    val mailIntent = Intent(Intent.ACTION_SENDTO).apply {\n        data = Uri.parse(\"mailto:support@astra.local\")\n        putExtra(Intent.EXTRA_SUBJECT, \"ASTRA Planner Feedback\")\n        putExtra(Intent.EXTRA_TEXT, \"Feedback on ASTRA Planner:\")\n"
                                     }
@@ -6643,10 +6768,10 @@
                                     "replacements": [
                                         {
                                             "deletedRegion": {
-                                                "startLine": 1204,
+                                                "startLine": 1141,
                                                 "startColumn": 16,
-                                                "charOffset": 57786,
-                                                "endLine": 1204,
+                                                "charOffset": 54074,
+                                                "endLine": 1141,
                                                 "endColumn": 55,
                                                 "charLength": 39
                                             },
@@ -7655,7 +7780,7 @@
                     "fixes": [
                         {
                             "description": {
-                                "text": "Replace with new library catalog declaration for json-json"
+                                "text": "Replace with new library catalog declaration for json"
                             },
                             "artifactChanges": [
                                 {
@@ -7671,7 +7796,7 @@
                                                 "charOffset": 25
                                             },
                                             "insertedContent": {
-                                                "text": "jsonVersion = \"20240303\"\n\n"
+                                                "text": "json = \"20240303\"\n\n"
                                             }
                                         },
                                         {
@@ -7681,7 +7806,7 @@
                                                 "charOffset": 2507
                                             },
                                             "insertedContent": {
-                                                "text": "json-json = { module = \"org.json:json\", version.ref = \"jsonVersion\" }\n\n"
+                                                "text": "json = { module = \"org.json:json\", version.ref = \"json\" }\n\n"
                                             }
                                         }
                                     ]
@@ -7702,7 +7827,7 @@
                                                 "charLength": 24
                                             },
                                             "insertedContent": {
-                                                "text": "libs.json.json\n"
+                                                "text": "libs.json\n"
                                             }
                                         }
                                     ]

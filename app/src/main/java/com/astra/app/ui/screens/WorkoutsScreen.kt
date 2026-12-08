@@ -62,6 +62,8 @@ import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.MuscleGroup
 import com.astra.app.data.model.WorkoutHistoryCalculator
+import com.astra.app.data.model.formatScheduleDaysSummary
+import com.astra.app.data.model.parseScheduleDaysCsv
 import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AiCoachHeaderPill
@@ -72,11 +74,12 @@ import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.components.ProfileAvatarButton
-import com.astra.app.ui.components.SecondaryActionButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.workoutHistoryFeedItems
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.electricPress
 import kotlinx.coroutines.delay
 import java.io.File
@@ -205,47 +208,13 @@ fun WorkoutsScreen(
             }
             if (!musicNotificationAccessGranted && state.miniPlayerEnabled && !state.musicPromptDismissed) {
                 Spacer(Modifier.height(10.dp))
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clickable(onClick = onConnectMusicAccess)
-                            .padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "Connect Spotify / YT Music",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        IconButton(
-                            onClick = onDismissMusicPrompt,
-                            modifier = Modifier.size(22.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Dismiss music prompt",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
+                ElectricStatusBadge(
+                    label = "Connect Spotify / YT Music",
+                    active = true,
+                    onClick = onConnectMusicAccess,
+                    onDismiss = onDismissMusicPrompt,
+                    dismissDescription = "Dismiss music prompt"
+                )
             }
         }
 
@@ -302,21 +271,20 @@ fun WorkoutsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PrimaryActionButton(
+                ElectricButton(
                     text = "Create Routine",
-                    leadingIcon = Icons.Default.Add,
+                    icon = Icons.Default.Add,
+                    primaryAccent = true,
+                    animatedGlow = true,
                     onClick = onOpenNewRoutineEditor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .electricPress(cornerRadius = 12.dp)
+                    modifier = Modifier.weight(1f)
                 )
-                SecondaryActionButton(
+                ElectricButton(
                     text = "Library (${state.exercises.size})",
-                    leadingIcon = Icons.Default.Search,
+                    icon = Icons.Default.Search,
+                    primaryAccent = false,
                     onClick = { showExercisePicker = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .electricPress(cornerRadius = 12.dp)
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -403,6 +371,12 @@ fun WorkoutsScreen(
                                         )
                                         if (plan.isHomeFriendly) {
                                             PillChip(text = "Home")
+                                        }
+                                        val scheduleLabel = remember(plan.scheduleDaysCsv) {
+                                            formatScheduleDaysSummary(parseScheduleDaysCsv(plan.scheduleDaysCsv))
+                                        }
+                                        if (scheduleLabel.isNotBlank()) {
+                                            ElectricStatusBadge(label = scheduleLabel, active = true)
                                         }
                                     }
                                     if (plan.subtitle.isNotBlank()) {

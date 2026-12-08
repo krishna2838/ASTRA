@@ -65,7 +65,8 @@ class Migration6To7AndPlannerTest {
             .addMigrations(
                 AstraDatabase.MIGRATION_6_7,
                 AstraDatabase.MIGRATION_7_8,
-                AstraDatabase.MIGRATION_8_9
+                AstraDatabase.MIGRATION_8_9,
+                AstraDatabase.MIGRATION_9_10
             )
             .allowMainThreadQueries()
             .build()

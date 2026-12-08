@@ -7,12 +7,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-            line="949"
+            line="955"
             column="42"
-            startOffset="41220"
-            endLine="949"
+            startOffset="41556"
+            endLine="955"
             endColumn="73"
-            endOffset="41251"/>
+            endOffset="41587"/>
     </incident>
 
     <incident
@@ -21,12 +21,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-            line="966"
+            line="972"
             column="57"
-            startOffset="41816"
-            endLine="966"
+            startOffset="42152"
+            endLine="972"
             endColumn="88"
-            endOffset="41847"/>
+            endOffset="42183"/>
     </incident>
 
     <incident
@@ -35,12 +35,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-            line="1826"
+            line="1833"
             column="49"
-            startOffset="72981"
-            endLine="1826"
+            startOffset="73421"
+            endLine="1833"
             endColumn="85"
-            endOffset="73017"/>
+            endOffset="73457"/>
     </incident>
 
     <incident
@@ -49,12 +49,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="349"
+            line="354"
             column="30"
-            startOffset="15555"
-            endLine="349"
+            startOffset="15804"
+            endLine="354"
             endColumn="80"
-            endOffset="15605"/>
+            endOffset="15854"/>
     </incident>
 
     <incident
@@ -63,12 +63,26 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="350"
+            line="355"
             column="31"
-            startOffset="15636"
-            endLine="350"
+            startOffset="15885"
+            endLine="355"
             endColumn="84"
-            endOffset="15689"/>
+            endOffset="15938"/>
+    </incident>
+
+    <incident
+        id="DefaultLocale"
+        severity="warning"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricKit.kt"
+            line="1324"
+            column="78"
+            startOffset="50554"
+            endLine="1324"
+            endColumn="106"
+            endOffset="50582"/>
     </incident>
 
     <incident
@@ -77,12 +91,12 @@
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="1267"
+            line="1358"
             column="9"
-            startOffset="63330"
-            endLine="1267"
+            startOffset="68022"
+            endLine="1358"
             endColumn="40"
-            endOffset="63361"/>
+            endOffset="68053"/>
     </incident>
 
     <incident
@@ -640,12 +654,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/DashboardScreen.kt"
-            line="108"
+            line="113"
             column="5"
-            startOffset="4863"
-            endLine="108"
+            startOffset="5112"
+            endLine="113"
             endColumn="13"
-            endOffset="4871"/>
+            endOffset="5120"/>
     </incident>
 
     <incident
@@ -668,12 +682,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/MealFoodPickerSheet.kt"
-            line="865"
+            line="866"
             column="5"
-            startOffset="44337"
-            endLine="865"
+            startOffset="44386"
+            endLine="866"
             endColumn="13"
-            endOffset="44345"/>
+            endOffset="44394"/>
     </incident>
 
     <incident
@@ -682,12 +696,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/MultiSelectExercisePicker.kt"
-            line="85"
+            line="87"
             column="5"
-            startOffset="3679"
-            endLine="85"
+            startOffset="3776"
+            endLine="87"
             endColumn="13"
-            endOffset="3687"/>
+            endOffset="3784"/>
     </incident>
 
     <incident
@@ -710,12 +724,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/NutritionScreen.kt"
-            line="193"
+            line="198"
             column="5"
-            startOffset="9474"
-            endLine="193"
+            startOffset="9716"
+            endLine="198"
             endColumn="13"
-            endOffset="9482"/>
+            endOffset="9724"/>
     </incident>
 
     <incident
@@ -738,12 +752,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/PlanScreen.kt"
-            line="180"
+            line="182"
             column="5"
-            startOffset="8290"
-            endLine="180"
+            startOffset="8386"
+            endLine="182"
             endColumn="13"
-            endOffset="8298"/>
+            endOffset="8394"/>
     </incident>
 
     <incident
@@ -766,12 +780,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/WellnessScreen.kt"
-            line="112"
+            line="116"
             column="5"
-            startOffset="5028"
-            endLine="112"
+            startOffset="5228"
+            endLine="116"
             endColumn="13"
-            endOffset="5036"/>
+            endOffset="5236"/>
     </incident>
 
     <incident
@@ -780,12 +794,12 @@
         message="Modifier parameter should be the first optional parameter">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/WorkoutsScreen.kt"
-            line="116"
+            line="119"
             column="5"
-            startOffset="5099"
-            endLine="116"
+            startOffset="5254"
+            endLine="119"
             endColumn="13"
-            endOffset="5107"/>
+            endOffset="5262"/>
     </incident>
 
     <incident
@@ -809,12 +823,12 @@
         message="Do not place Android context classes in static fields; this is a memory leak">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1151"
+            line="1088"
             column="1"
-            startOffset="55903"
-            endLine="1151"
+            startOffset="52191"
+            endLine="1088"
             endColumn="50"
-            endOffset="55952"/>
+            endOffset="52240"/>
     </incident>
 
     <incident
@@ -828,17 +842,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricModifiers.kt"
-                startOffset="5300"
-                endOffset="5314"/>
+                startOffset="5357"
+                endOffset="5371"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricModifiers.kt"
-            line="142"
+            line="143"
             column="36"
-            startOffset="5300"
-            endLine="142"
+            startOffset="5357"
+            endLine="143"
             endColumn="50"
-            endOffset="5314"/>
+            endOffset="5371"/>
     </incident>
 
     <incident
@@ -852,17 +866,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-                startOffset="7297"
-                endOffset="7311"/>
+                startOffset="7587"
+                endOffset="7601"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/screens/LogWorkoutScreen.kt"
-            line="158"
+            line="164"
             column="57"
-            startOffset="7297"
-            endLine="158"
+            startOffset="7587"
+            endLine="164"
             endColumn="71"
-            endOffset="7311"/>
+            endOffset="7601"/>
     </incident>
 
     <incident
@@ -1015,12 +1029,40 @@
         message="State backed values should use the lambda overload of Modifier.offset">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricControls.kt"
-            line="138"
+            line="139"
             column="18"
-            startOffset="6171"
-            endLine="138"
+            startOffset="6065"
+            endLine="139"
             endColumn="24"
-            endOffset="6177"/>
+            endOffset="6071"/>
+    </incident>
+
+    <incident
+        id="UseOfNonLambdaOffsetOverload"
+        severity="warning"
+        message="State backed values should use the lambda overload of Modifier.offset">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricKit.kt"
+            line="356"
+            column="18"
+            startOffset="13682"
+            endLine="356"
+            endColumn="24"
+            endOffset="13688"/>
+    </incident>
+
+    <incident
+        id="UseOfNonLambdaOffsetOverload"
+        severity="warning"
+        message="State backed values should use the lambda overload of Modifier.offset">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricKit.kt"
+            line="409"
+            column="22"
+            startOffset="15535"
+            endLine="409"
+            endColumn="28"
+            endOffset="15541"/>
     </incident>
 
     <incident
@@ -2084,8 +2126,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-                    startOffset="101092"
-                    endOffset="101097"/>
+                    startOffset="102466"
+                    endOffset="102471"/>
             </fix-replace>
             <fix-replace
                 description="Replace with  {"
@@ -2096,8 +2138,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-                    startOffset="101097"
-                    endOffset="101098"/>
+                    startOffset="102471"
+                    endOffset="102472"/>
             </fix-replace>
             <fix-replace
                 description="Delete &quot;.&quot;"
@@ -2108,8 +2150,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-                    startOffset="101115"
-                    endOffset="101116"/>
+                    startOffset="102489"
+                    endOffset="102490"/>
             </fix-replace>
             <fix-replace
                 description="Replace with }"
@@ -2120,8 +2162,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-                    startOffset="101170"
-                    endOffset="101178"/>
+                    startOffset="102660"
+                    endOffset="102668"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2132,18 +2174,30 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-                    startOffset="101099"
-                    endOffset="101099"/>
+                    startOffset="102473"
+                    endOffset="102473"/>
+            </fix-replace>
+            <fix-replace
+                description="Replace with     "
+                robot="true"
+                independent="true"
+                oldString=""
+                replacement="    "
+                priority="0">
+                <range
+                    file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
+                    startOffset="102557"
+                    endOffset="102557"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/data/repository/AstraRepository.kt"
-            line="2454"
+            line="2478"
             column="13"
-            startOffset="100976"
-            endLine="2456"
+            startOffset="102350"
+            endLine="2480"
             endColumn="24"
-            endOffset="101098"/>
+            endOffset="102472"/>
     </incident>
 
     <incident
@@ -2166,8 +2220,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-                    startOffset="40152"
-                    endOffset="40157"/>
+                    startOffset="40488"
+                    endOffset="40493"/>
             </fix-replace>
             <fix-replace
                 description="Replace with  {"
@@ -2178,8 +2232,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-                    startOffset="40157"
-                    endOffset="40158"/>
+                    startOffset="40493"
+                    endOffset="40494"/>
             </fix-replace>
             <fix-replace
                 description="Delete &quot;.&quot;"
@@ -2190,8 +2244,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-                    startOffset="40171"
-                    endOffset="40172"/>
+                    startOffset="40507"
+                    endOffset="40508"/>
             </fix-replace>
             <fix-replace
                 description="Replace with }"
@@ -2202,8 +2256,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-                    startOffset="40219"
-                    endOffset="40227"/>
+                    startOffset="40555"
+                    endOffset="40563"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2214,18 +2268,18 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-                    startOffset="40159"
-                    endOffset="40159"/>
+                    startOffset="40495"
+                    endOffset="40495"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/AstraViewModel.kt"
-            line="917"
+            line="923"
             column="9"
-            startOffset="40017"
-            endLine="919"
+            startOffset="40353"
+            endLine="925"
             endColumn="20"
-            endOffset="40158"/>
+            endOffset="40494"/>
     </incident>
 
     <incident
@@ -2248,8 +2302,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6238"
-                    endOffset="6243"/>
+                    startOffset="7699"
+                    endOffset="7704"/>
             </fix-replace>
             <fix-replace
                 description="Replace with  {"
@@ -2260,8 +2314,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6243"
-                    endOffset="6244"/>
+                    startOffset="7704"
+                    endOffset="7705"/>
             </fix-replace>
             <fix-replace
                 description="Delete &quot;.&quot;"
@@ -2272,8 +2326,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6261"
-                    endOffset="6262"/>
+                    startOffset="7722"
+                    endOffset="7723"/>
             </fix-replace>
             <fix-replace
                 description="Replace with }"
@@ -2284,8 +2338,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6939"
-                    endOffset="6947"/>
+                    startOffset="8400"
+                    endOffset="8408"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2296,8 +2350,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6245"
-                    endOffset="6245"/>
+                    startOffset="7706"
+                    endOffset="7706"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2308,8 +2362,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6307"
-                    endOffset="6307"/>
+                    startOffset="7768"
+                    endOffset="7768"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2320,8 +2374,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6382"
-                    endOffset="6382"/>
+                    startOffset="7843"
+                    endOffset="7843"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2332,8 +2386,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6446"
-                    endOffset="6446"/>
+                    startOffset="7907"
+                    endOffset="7907"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2344,8 +2398,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6518"
-                    endOffset="6518"/>
+                    startOffset="7979"
+                    endOffset="7979"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2356,8 +2410,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6590"
-                    endOffset="6590"/>
+                    startOffset="8051"
+                    endOffset="8051"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2368,8 +2422,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6668"
-                    endOffset="6668"/>
+                    startOffset="8129"
+                    endOffset="8129"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2380,8 +2434,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6746"
-                    endOffset="6746"/>
+                    startOffset="8207"
+                    endOffset="8207"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2392,18 +2446,18 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-                    startOffset="6831"
-                    endOffset="6831"/>
+                    startOffset="8292"
+                    endOffset="8292"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/electric/ElectricPreferences.kt"
-            line="155"
+            line="198"
             column="13"
-            startOffset="6232"
-            endLine="155"
+            startOffset="7693"
+            endLine="198"
             endColumn="25"
-            endOffset="6244"/>
+            endOffset="7705"/>
     </incident>
 
     <incident
@@ -2422,17 +2476,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                startOffset="5534"
-                endOffset="5608"/>
+                startOffset="5379"
+                endOffset="5453"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-            line="124"
+            line="121"
             column="13"
-            startOffset="5534"
-            endLine="124"
+            startOffset="5379"
+            endLine="121"
             endColumn="87"
-            endOffset="5608"/>
+            endOffset="5453"/>
     </incident>
 
     <incident
@@ -2455,8 +2509,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10397"
-                    endOffset="10402"/>
+                    startOffset="10242"
+                    endOffset="10247"/>
             </fix-replace>
             <fix-replace
                 description="Replace with  {"
@@ -2467,8 +2521,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10402"
-                    endOffset="10403"/>
+                    startOffset="10247"
+                    endOffset="10248"/>
             </fix-replace>
             <fix-replace
                 description="Delete &quot;.&quot;"
@@ -2479,8 +2533,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10416"
-                    endOffset="10417"/>
+                    startOffset="10261"
+                    endOffset="10262"/>
             </fix-replace>
             <fix-replace
                 description="Replace with }"
@@ -2491,8 +2545,8 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10464"
-                    endOffset="10472"/>
+                    startOffset="10309"
+                    endOffset="10317"/>
             </fix-replace>
             <fix-replace
                 description="Replace with     "
@@ -2503,18 +2557,18 @@
                 priority="0">
                 <range
                     file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-                    startOffset="10404"
-                    endOffset="10404"/>
+                    startOffset="10249"
+                    endOffset="10249"/>
             </fix-replace>
         </fix-composite>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/MainActivity.kt"
-            line="238"
+            line="235"
             column="9"
-            startOffset="10318"
-            endLine="239"
+            startOffset="10163"
+            endLine="236"
             endColumn="20"
-            endOffset="10403"/>
+            endOffset="10248"/>
     </incident>
 
     <incident
@@ -2533,17 +2587,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-                startOffset="5787"
-                endOffset="5831"/>
+                startOffset="5841"
+                endOffset="5885"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-            line="121"
+            line="122"
             column="29"
-            startOffset="5787"
-            endLine="121"
+            startOffset="5841"
+            endLine="122"
             endColumn="73"
-            endOffset="5831"/>
+            endOffset="5885"/>
     </incident>
 
     <incident
@@ -2562,17 +2616,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-                startOffset="57786"
-                endOffset="57825"/>
+                startOffset="54074"
+                endOffset="54113"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1204"
+            line="1141"
             column="16"
-            startOffset="57786"
-            endLine="1204"
+            startOffset="54074"
+            endLine="1141"
             endColumn="55"
-            endOffset="57825"/>
+            endOffset="54113"/>
     </incident>
 
     <incident
@@ -2591,17 +2645,17 @@
             priority="0">
             <range
                 file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-                startOffset="57786"
-                endOffset="57825"/>
+                startOffset="54074"
+                endOffset="54113"/>
         </fix-replace>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/ui/components/PlannerComponents.kt"
-            line="1204"
+            line="1141"
             column="16"
-            startOffset="57786"
-            endLine="1204"
+            startOffset="54074"
+            endLine="1141"
             endColumn="55"
-            endOffset="57825"/>
+            endOffset="54113"/>
     </incident>
 
     <incident
@@ -3284,13 +3338,13 @@
         severity="warning"
         message="Use version catalog instead">
         <fix-composite
-            description="Replace with new library catalog declaration for json-json"
+            description="Replace with new library catalog declaration for json"
             robot="true">
             <fix-replace
-                description="Replace with jsonVersion = &quot;20240303&quot;..."
+                description="Replace with json = &quot;20240303&quot;..."
                 robot="true"
                 oldString="_lint_insert_begin_"
-                replacement="jsonVersion = &quot;20240303&quot;&#xA;"
+                replacement="json = &quot;20240303&quot;&#xA;"
                 priority="0">
                 <range
                     file="$HOME/ASTRA/gradle/libs.versions.toml"
@@ -3298,10 +3352,10 @@
                     endOffset="25"/>
             </fix-replace>
             <fix-replace
-                description="Replace with json-json = { module = &quot;org.json:json&quot;, version.ref = &quot;jsonVersion&quot; }..."
+                description="Replace with json = { module = &quot;org.json:json&quot;, version.ref = &quot;json&quot; }..."
                 robot="true"
                 oldString="_lint_insert_begin_"
-                replacement="json-json = { module = &quot;org.json:json&quot;, version.ref = &quot;jsonVersion&quot; }&#xA;"
+                replacement="json = { module = &quot;org.json:json&quot;, version.ref = &quot;json&quot; }&#xA;"
                 priority="0">
                 <range
                     file="$HOME/ASTRA/gradle/libs.versions.toml"
@@ -3309,9 +3363,9 @@
                     endOffset="2507"/>
             </fix-replace>
             <fix-replace
-                description="Replace with libs.json.json"
+                description="Replace with libs.json"
                 robot="true"
-                replacement="libs.json.json"
+                replacement="libs.json"
                 priority="0">
                 <range
                     file="${:app*projectDir}/build.gradle.kts"
