@@ -90,660 +90,661 @@
 47-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:24:9-56
 48        android:supportsRtl="true"
 48-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:25:9-35
-49        android:theme="@style/Theme.ASTRA"
-49-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:26:9-43
-50        android:usesCleartextTraffic="false" >
-50-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:27:9-45
-51        <activity
-51-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:29:9-38:20
-52            android:name="com.astra.app.MainActivity"
-52-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:30:13-41
-53            android:exported="true"
-53-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:31:13-36
-54            android:launchMode="singleTop"
-54-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:32:13-43
-55            android:windowSoftInputMode="adjustResize" >
-55-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:33:13-55
-56            <intent-filter>
-56-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:34:13-37:29
-57                <action android:name="android.intent.action.MAIN" />
-57-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:35:17-69
-57-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:35:25-66
-58
-59                <category android:name="android.intent.category.LAUNCHER" />
-59-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:36:17-77
-59-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:36:27-74
-60            </intent-filter>
-61        </activity>
-62
-63        <provider
-63-->INJECTED
-64            android:name="androidx.core.content.FileProvider"
-64-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:41:13-62
-65            android:authorities="com.astra.app.fileprovider"
-65-->INJECTED
-66            android:exported="false"
-66-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:43:13-37
-67            android:grantUriPermissions="true" >
-67-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:44:13-47
-68            <meta-data
-68-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:45:13-47:54
-69                android:name="android.support.FILE_PROVIDER_PATHS"
-69-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:46:17-67
-70                android:resource="@xml/file_paths" />
-70-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:47:17-51
-71        </provider>
-72
-73        <activity
-73-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:50:9-57:20
-74            android:name="com.astra.app.widget.TaskWidgetConfigActivity"
-74-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:51:13-60
-75            android:exported="true"
-75-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:52:13-36
-76            android:theme="@style/Theme.ASTRA" >
-76-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:53:13-47
-77            <intent-filter>
-77-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:54:13-56:29
-78                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-78-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:55:17-87
-78-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:55:25-84
-79            </intent-filter>
-80        </activity>
-81
-82        <receiver
-82-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:59:9-71:20
-83            android:name="com.astra.app.widget.AstraQuickWidgetProvider"
-83-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:60:13-60
-84            android:exported="true" >
-84-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:61:13-36
-85            <intent-filter>
-85-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:62:13-67:29
-86                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-86-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
-86-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
-87                <action android:name="com.astra.app.widget.ADD_WATER_100" />
-87-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:64:17-77
-87-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:64:25-74
-88                <action android:name="com.astra.app.widget.ADD_WATER_250" />
-88-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:65:17-77
-88-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:65:25-74
-89                <action android:name="com.astra.app.widget.ADD_WATER_500" />
-89-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:66:17-77
-89-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:66:25-74
-90            </intent-filter>
-91
-92            <meta-data
-92-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
-93                android:name="android.appwidget.provider"
-93-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
-94                android:resource="@xml/astra_quick_widget_info" />
-94-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
-95        </receiver>
-96        <receiver
-96-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:73:9-85:20
-97            android:name="com.astra.app.widget.QuickTaskWidgetProvider"
-97-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:74:13-59
-98            android:exported="true"
-98-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:75:13-36
-99            android:label="@string/widget_label_quick_task" >
-99-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:76:13-60
-100            <intent-filter>
-100-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:77:13-81:29
-101                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-101-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
-101-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
-102                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-102-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
-102-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
-103                <action android:name="com.astra.app.widget.ACTION_SHIFT_FOCUS" />
-103-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:80:17-82
-103-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:80:25-79
-104            </intent-filter>
-105
-106            <meta-data
-106-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
-107                android:name="android.appwidget.provider"
-107-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
-108                android:resource="@xml/widget_planner_quick_info" />
-108-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
-109        </receiver>
-110        <receiver
-110-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:87:9-100:20
-111            android:name="com.astra.app.widget.TaskListWidgetProvider"
-111-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:88:13-58
-112            android:exported="true"
-112-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:89:13-36
-113            android:label="@string/widget_label_task_list" >
-113-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:90:13-59
-114            <intent-filter>
-114-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:91:13-96:29
-115                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-115-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
-115-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
-116                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-116-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
-116-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
-117                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
-117-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:17-80
-117-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:25-77
-118                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
-118-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:17-81
-118-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:25-78
-119            </intent-filter>
-120
-121            <meta-data
-121-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
-122                android:name="android.appwidget.provider"
-122-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
-123                android:resource="@xml/widget_planner_list_info" />
-123-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
-124        </receiver>
-125        <receiver
-125-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:102:9-116:20
-126            android:name="com.astra.app.widget.ScheduleWidgetProvider"
-126-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:103:13-58
-127            android:exported="true"
-127-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:104:13-36
-128            android:label="@string/widget_label_schedule" >
-128-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:105:13-58
-129            <intent-filter>
-129-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:106:13-112:29
-130                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-130-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
-130-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
-131                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-131-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
-131-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
-132                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
-132-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:17-80
-132-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:25-77
-133                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
-133-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:17-82
-133-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:25-79
-134                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
-134-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:17-81
-134-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:25-78
-135            </intent-filter>
-136
-137            <meta-data
-137-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
-138                android:name="android.appwidget.provider"
-138-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
-139                android:resource="@xml/widget_planner_schedule_info" />
-139-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
-140        </receiver>
-141        <receiver
-141-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:118:9-129:20
-142            android:name="com.astra.app.widget.MonthlyOverviewWidgetProvider"
-142-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:119:13-65
-143            android:exported="true"
-143-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:120:13-36
-144            android:label="@string/widget_label_monthly" >
-144-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:121:13-57
-145            <intent-filter>
-145-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:122:13-125:29
-146                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-146-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
-146-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
-147                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
-147-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:17-82
-147-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:25-79
-148            </intent-filter>
-149
-150            <meta-data
-150-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
-151                android:name="android.appwidget.provider"
-151-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
-152                android:resource="@xml/widget_planner_monthly_info" />
-152-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
-153        </receiver>
-154        <receiver
-154-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:131:9-137:20
-155            android:name="com.astra.app.widget.WidgetPinSuccessReceiver"
-155-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:132:13-60
-156            android:exported="false" >
-156-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:133:13-37
-157            <intent-filter>
-157-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:134:13-136:29
-158                <action android:name="com.astra.app.widget.ACTION_PIN_SUCCESS" />
-158-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:135:17-82
-158-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:135:25-79
-159            </intent-filter>
-160        </receiver>
-161
-162        <service
-162-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:139:9-147:19
-163            android:name="com.astra.app.media.AstraMediaListenerService"
-163-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:140:13-60
-164            android:exported="true"
-164-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:141:13-36
-165            android:label="ASTRA Now Playing"
-165-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:142:13-46
-166            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
-166-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:143:13-87
-167            <intent-filter>
-167-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:144:13-146:29
-168                <action android:name="android.service.notification.NotificationListenerService" />
-168-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:145:17-99
-168-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:145:25-96
-169            </intent-filter>
-170        </service>
-171
-172        <receiver
-172-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:149:9-159:20
-173            android:name="com.astra.app.worker.TaskReminderRescheduleReceiver"
-173-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:150:13-66
-174            android:exported="false" >
-174-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:151:13-37
-175            <intent-filter>
-175-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:152:13-158:29
-176                <action android:name="android.intent.action.BOOT_COMPLETED" />
-176-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:17-79
-176-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:25-76
-177                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-177-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:17-81
-177-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:25-78
-178                <action android:name="android.intent.action.TIME_SET" />
-178-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:17-73
-178-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:25-70
-179                <action android:name="android.intent.action.DATE_CHANGED" />
-179-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:156:17-77
-179-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:156:25-74
-180                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-180-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:157:17-84
-180-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:157:25-81
-181            </intent-filter>
-182        </receiver>
-183
-184        <activity
-184-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:23:9-25:39
-185            android:name="androidx.compose.ui.tooling.PreviewActivity"
-185-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:24:13-71
-186            android:exported="true" />
-186-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:25:13-36
-187
-188        <service
-188-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:24:9-33:19
-189            android:name="androidx.camera.core.impl.MetadataHolderService"
-189-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:25:13-75
-190            android:enabled="false"
-190-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:26:13-36
-191            android:exported="false" >
-191-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:27:13-37
-192            <meta-data
-192-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:30:13-32:89
-193                android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER"
-193-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:31:17-103
-194                android:value="androidx.camera.camera2.Camera2Config$DefaultProvider" />
-194-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:32:17-86
-195        </service>
-196        <service
-196-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:9:9-15:19
-197            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
-197-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:10:13-91
-198            android:directBootAware="true"
-198-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:17:13-43
-199            android:exported="false" >
-199-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:11:13-37
-200            <meta-data
-200-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:12:13-14:85
-201                android:name="com.google.firebase.components:com.google.mlkit.vision.barcode.internal.BarcodeRegistrar"
-201-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:13:17-120
-202                android:value="com.google.firebase.components.ComponentRegistrar" />
-202-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:14:17-82
-203            <meta-data
-203-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:12:13-14:85
-204                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
-204-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:13:17-124
-205                android:value="com.google.firebase.components.ComponentRegistrar" />
-205-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:14:17-82
-206            <meta-data
-206-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:20:13-22:85
-207                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
-207-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:21:17-120
-208                android:value="com.google.firebase.components.ComponentRegistrar" />
-208-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:22:17-82
-209        </service>
-210
-211        <provider
-211-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:9:9-13:38
-212            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
-212-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:10:13-78
-213            android:authorities="com.astra.app.mlkitinitprovider"
-213-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:11:13-69
-214            android:exported="false"
-214-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:12:13-37
-215            android:initOrder="99" />
-215-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:13:13-35
-216
-217        <activity
-217-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
-218            android:name="com.google.android.gms.common.api.GoogleApiActivity"
-218-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
-219            android:exported="false"
-219-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
-220            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-220-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
-221
-222        <meta-data
-222-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:9-122
-223            android:name="com.google.android.gms.version"
-223-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:20-65
-224            android:value="@integer/google_play_services_version" />
-224-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:66-119
-225
-226        <provider
-226-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:29:9-37:20
-227            android:name="androidx.startup.InitializationProvider"
-227-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:30:13-67
-228            android:authorities="com.astra.app.androidx-startup"
-228-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:31:13-68
-229            android:exported="false" >
-229-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:32:13-37
-230            <meta-data
-230-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:34:13-36:52
-231                android:name="androidx.work.WorkManagerInitializer"
-231-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:35:17-68
-232                android:value="androidx.startup" />
-232-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:36:17-49
-233            <meta-data
-233-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:29:13-31:52
-234                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-234-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:30:17-75
-235                android:value="androidx.startup" />
-235-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:31:17-49
-236            <meta-data
-236-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:29:13-31:52
-237                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-237-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:30:17-78
-238                android:value="androidx.startup" />
-238-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:31:17-49
-239            <meta-data
-239-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
-240                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-240-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
-241                android:value="androidx.startup" />
-241-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
-242        </provider>
-243
-244        <service
-244-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:39:9-45:35
-245            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
-245-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:40:13-88
-246            android:directBootAware="false"
-246-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:41:13-44
-247            android:enabled="@bool/enable_system_alarm_service_default"
-247-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:42:13-72
-248            android:exported="false" />
-248-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:43:13-37
-249        <service
-249-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:46:9-52:35
-250            android:name="androidx.work.impl.background.systemjob.SystemJobService"
-250-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:47:13-84
-251            android:directBootAware="false"
-251-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:48:13-44
-252            android:enabled="@bool/enable_system_job_service_default"
-252-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:49:13-70
-253            android:exported="true"
-253-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:50:13-36
-254            android:permission="android.permission.BIND_JOB_SERVICE" />
-254-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:51:13-69
-255        <service
-255-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:53:9-59:35
-256            android:name="androidx.work.impl.foreground.SystemForegroundService"
-256-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:54:13-81
-257            android:directBootAware="false"
-257-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:55:13-44
-258            android:enabled="@bool/enable_system_foreground_service_default"
-258-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:56:13-77
-259            android:exported="false" />
-259-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:57:13-37
-260
-261        <receiver
-261-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:61:9-66:35
-262            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
-262-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:62:13-88
-263            android:directBootAware="false"
-263-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:63:13-44
-264            android:enabled="true"
-264-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:64:13-35
-265            android:exported="false" />
-265-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:65:13-37
-266        <receiver
-266-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:67:9-77:20
-267            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
-267-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:68:13-106
-268            android:directBootAware="false"
-268-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:69:13-44
-269            android:enabled="false"
-269-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:70:13-36
-270            android:exported="false" >
-270-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:71:13-37
-271            <intent-filter>
-271-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:73:13-76:29
-272                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
-272-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:74:17-87
-272-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:74:25-84
-273                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
-273-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:75:17-90
-273-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:75:25-87
-274            </intent-filter>
-275        </receiver>
-276        <receiver
-276-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:78:9-88:20
-277            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
-277-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:79:13-104
-278            android:directBootAware="false"
-278-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:80:13-44
-279            android:enabled="false"
-279-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:81:13-36
-280            android:exported="false" >
-280-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:82:13-37
-281            <intent-filter>
-281-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:84:13-87:29
-282                <action android:name="android.intent.action.BATTERY_OKAY" />
-282-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:85:17-77
-282-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:85:25-74
-283                <action android:name="android.intent.action.BATTERY_LOW" />
-283-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:86:17-76
-283-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:86:25-73
-284            </intent-filter>
-285        </receiver>
-286        <receiver
-286-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:89:9-99:20
-287            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
-287-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:90:13-104
-288            android:directBootAware="false"
-288-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:91:13-44
-289            android:enabled="false"
-289-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:92:13-36
-290            android:exported="false" >
-290-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:93:13-37
-291            <intent-filter>
-291-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:95:13-98:29
-292                <action android:name="android.intent.action.DEVICE_STORAGE_LOW" />
-292-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:96:17-83
-292-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:96:25-80
-293                <action android:name="android.intent.action.DEVICE_STORAGE_OK" />
-293-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:97:17-82
-293-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:97:25-79
-294            </intent-filter>
-295        </receiver>
-296        <receiver
-296-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:100:9-109:20
-297            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
-297-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:101:13-103
-298            android:directBootAware="false"
-298-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:102:13-44
-299            android:enabled="false"
-299-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:103:13-36
-300            android:exported="false" >
-300-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:104:13-37
-301            <intent-filter>
-301-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:106:13-108:29
-302                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
-302-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:107:17-79
-302-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:107:25-76
-303            </intent-filter>
-304        </receiver>
-305        <receiver
-305-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:110:9-121:20
-306            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
-306-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:111:13-88
-307            android:directBootAware="false"
-307-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:112:13-44
-308            android:enabled="false"
-308-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:113:13-36
-309            android:exported="false" >
-309-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:114:13-37
-310            <intent-filter>
-310-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:116:13-120:29
-311                <action android:name="android.intent.action.BOOT_COMPLETED" />
-311-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:17-79
-311-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:25-76
-312                <action android:name="android.intent.action.TIME_SET" />
-312-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:17-73
-312-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:25-70
-313                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-313-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:17-81
-313-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:25-78
-314            </intent-filter>
-315        </receiver>
-316        <receiver
-316-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:122:9-131:20
-317            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
-317-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:123:13-99
-318            android:directBootAware="false"
-318-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:124:13-44
-319            android:enabled="@bool/enable_system_alarm_service_default"
-319-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:125:13-72
-320            android:exported="false" >
-320-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:126:13-37
-321            <intent-filter>
-321-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:128:13-130:29
-322                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies" />
-322-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:129:17-98
-322-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:129:25-95
-323            </intent-filter>
-324        </receiver>
-325        <receiver
-325-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:132:9-142:20
-326            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
-326-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:133:13-78
-327            android:directBootAware="false"
-327-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:134:13-44
-328            android:enabled="true"
-328-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:135:13-35
-329            android:exported="true"
-329-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:136:13-36
-330            android:permission="android.permission.DUMP" >
-330-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:137:13-57
-331            <intent-filter>
-331-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:139:13-141:29
-332                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" />
-332-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:140:17-88
-332-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:140:25-85
-333            </intent-filter>
-334        </receiver>
-335
-336        <uses-library
-336-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:23:9-25:40
-337            android:name="androidx.window.extensions"
-337-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:24:13-54
-338            android:required="false" />
-338-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:25:13-37
-339        <uses-library
-339-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:26:9-28:40
-340            android:name="androidx.window.sidecar"
-340-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:27:13-51
-341            android:required="false" />
-341-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:28:13-37
-342
-343        <activity
-343-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:23:9-26:79
-344            android:name="androidx.activity.ComponentActivity"
-344-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:24:13-63
-345            android:exported="true"
-345-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:25:13-36
-346            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
-346-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:26:13-76
-347
-348        <service
-348-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:24:9-28:63
-349            android:name="androidx.room.MultiInstanceInvalidationService"
-349-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:25:13-74
-350            android:directBootAware="true"
-350-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:26:13-43
-351            android:exported="false" />
-351-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:27:13-37
-352
-353        <receiver
-353-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
-354            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-354-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
-355            android:directBootAware="false"
-355-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
-356            android:enabled="true"
-356-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
-357            android:exported="true"
-357-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
-358            android:permission="android.permission.DUMP" >
-358-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
-359            <intent-filter>
-359-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
-360                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-360-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
-360-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
-361            </intent-filter>
-362            <intent-filter>
-362-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
-363                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-363-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
-363-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
-364            </intent-filter>
-365            <intent-filter>
-365-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
-366                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-366-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
-366-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
-367            </intent-filter>
-368            <intent-filter>
-368-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
-369                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-369-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
-369-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
-370            </intent-filter>
-371        </receiver>
-372
-373        <service
-373-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:29:9-35:19
-374            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-374-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:30:13-103
-375            android:exported="false" >
-375-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:31:13-37
-376            <meta-data
-376-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:32:13-34:39
-377                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
-377-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:33:17-94
-378                android:value="cct" />
-378-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:34:17-36
-379        </service>
-380        <service
-380-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:26:9-30:19
-381            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
-381-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:27:13-117
-382            android:exported="false"
-382-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:28:13-37
-383            android:permission="android.permission.BIND_JOB_SERVICE" >
-383-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:29:13-69
-384        </service>
-385
-386        <receiver
-386-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:32:9-34:40
-387            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
-387-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:33:13-132
-388            android:exported="false" />
-388-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:34:13-37
-389    </application>
-390
-391</manifest>
+49        android:testOnly="true"
+50        android:theme="@style/Theme.ASTRA"
+50-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:26:9-43
+51        android:usesCleartextTraffic="false" >
+51-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:27:9-45
+52        <activity
+52-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:29:9-38:20
+53            android:name="com.astra.app.MainActivity"
+53-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:30:13-41
+54            android:exported="true"
+54-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:31:13-36
+55            android:launchMode="singleTop"
+55-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:32:13-43
+56            android:windowSoftInputMode="adjustResize" >
+56-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:33:13-55
+57            <intent-filter>
+57-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:34:13-37:29
+58                <action android:name="android.intent.action.MAIN" />
+58-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:35:17-69
+58-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:35:25-66
+59
+60                <category android:name="android.intent.category.LAUNCHER" />
+60-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:36:17-77
+60-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:36:27-74
+61            </intent-filter>
+62        </activity>
+63
+64        <provider
+64-->INJECTED
+65            android:name="androidx.core.content.FileProvider"
+65-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:41:13-62
+66            android:authorities="com.astra.app.fileprovider"
+66-->INJECTED
+67            android:exported="false"
+67-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:43:13-37
+68            android:grantUriPermissions="true" >
+68-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:44:13-47
+69            <meta-data
+69-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:45:13-47:54
+70                android:name="android.support.FILE_PROVIDER_PATHS"
+70-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:46:17-67
+71                android:resource="@xml/file_paths" />
+71-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:47:17-51
+72        </provider>
+73
+74        <activity
+74-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:50:9-57:20
+75            android:name="com.astra.app.widget.TaskWidgetConfigActivity"
+75-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:51:13-60
+76            android:exported="true"
+76-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:52:13-36
+77            android:theme="@style/Theme.ASTRA" >
+77-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:53:13-47
+78            <intent-filter>
+78-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:54:13-56:29
+79                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+79-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:55:17-87
+79-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:55:25-84
+80            </intent-filter>
+81        </activity>
+82
+83        <receiver
+83-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:59:9-71:20
+84            android:name="com.astra.app.widget.AstraQuickWidgetProvider"
+84-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:60:13-60
+85            android:exported="true" >
+85-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:61:13-36
+86            <intent-filter>
+86-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:62:13-67:29
+87                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+87-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
+87-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
+88                <action android:name="com.astra.app.widget.ADD_WATER_100" />
+88-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:64:17-77
+88-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:64:25-74
+89                <action android:name="com.astra.app.widget.ADD_WATER_250" />
+89-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:65:17-77
+89-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:65:25-74
+90                <action android:name="com.astra.app.widget.ADD_WATER_500" />
+90-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:66:17-77
+90-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:66:25-74
+91            </intent-filter>
+92
+93            <meta-data
+93-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
+94                android:name="android.appwidget.provider"
+94-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
+95                android:resource="@xml/astra_quick_widget_info" />
+95-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
+96        </receiver>
+97        <receiver
+97-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:73:9-85:20
+98            android:name="com.astra.app.widget.QuickTaskWidgetProvider"
+98-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:74:13-59
+99            android:exported="true"
+99-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:75:13-36
+100            android:label="@string/widget_label_quick_task" >
+100-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:76:13-60
+101            <intent-filter>
+101-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:77:13-81:29
+102                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+102-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
+102-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
+103                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
+103-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
+103-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
+104                <action android:name="com.astra.app.widget.ACTION_SHIFT_FOCUS" />
+104-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:80:17-82
+104-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:80:25-79
+105            </intent-filter>
+106
+107            <meta-data
+107-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
+108                android:name="android.appwidget.provider"
+108-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
+109                android:resource="@xml/widget_planner_quick_info" />
+109-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
+110        </receiver>
+111        <receiver
+111-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:87:9-100:20
+112            android:name="com.astra.app.widget.TaskListWidgetProvider"
+112-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:88:13-58
+113            android:exported="true"
+113-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:89:13-36
+114            android:label="@string/widget_label_task_list" >
+114-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:90:13-59
+115            <intent-filter>
+115-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:91:13-96:29
+116                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+116-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
+116-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
+117                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
+117-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
+117-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
+118                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
+118-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:17-80
+118-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:25-77
+119                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
+119-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:17-81
+119-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:25-78
+120            </intent-filter>
+121
+122            <meta-data
+122-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
+123                android:name="android.appwidget.provider"
+123-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
+124                android:resource="@xml/widget_planner_list_info" />
+124-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
+125        </receiver>
+126        <receiver
+126-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:102:9-116:20
+127            android:name="com.astra.app.widget.ScheduleWidgetProvider"
+127-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:103:13-58
+128            android:exported="true"
+128-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:104:13-36
+129            android:label="@string/widget_label_schedule" >
+129-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:105:13-58
+130            <intent-filter>
+130-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:106:13-112:29
+131                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+131-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
+131-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
+132                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
+132-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:17-82
+132-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:79:25-79
+133                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
+133-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:17-80
+133-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:94:25-77
+134                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
+134-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:17-82
+134-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:25-79
+135                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
+135-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:17-81
+135-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:95:25-78
+136            </intent-filter>
+137
+138            <meta-data
+138-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
+139                android:name="android.appwidget.provider"
+139-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
+140                android:resource="@xml/widget_planner_schedule_info" />
+140-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
+141        </receiver>
+142        <receiver
+142-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:118:9-129:20
+143            android:name="com.astra.app.widget.MonthlyOverviewWidgetProvider"
+143-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:119:13-65
+144            android:exported="true"
+144-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:120:13-36
+145            android:label="@string/widget_label_monthly" >
+145-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:121:13-57
+146            <intent-filter>
+146-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:122:13-125:29
+147                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+147-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:17-84
+147-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:63:25-81
+148                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
+148-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:17-82
+148-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:110:25-79
+149            </intent-filter>
+150
+151            <meta-data
+151-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:68:13-70:67
+152                android:name="android.appwidget.provider"
+152-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:69:17-58
+153                android:resource="@xml/widget_planner_monthly_info" />
+153-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:70:17-64
+154        </receiver>
+155        <receiver
+155-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:131:9-137:20
+156            android:name="com.astra.app.widget.WidgetPinSuccessReceiver"
+156-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:132:13-60
+157            android:exported="false" >
+157-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:133:13-37
+158            <intent-filter>
+158-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:134:13-136:29
+159                <action android:name="com.astra.app.widget.ACTION_PIN_SUCCESS" />
+159-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:135:17-82
+159-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:135:25-79
+160            </intent-filter>
+161        </receiver>
+162
+163        <service
+163-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:139:9-147:19
+164            android:name="com.astra.app.media.AstraMediaListenerService"
+164-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:140:13-60
+165            android:exported="true"
+165-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:141:13-36
+166            android:label="ASTRA Now Playing"
+166-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:142:13-46
+167            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+167-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:143:13-87
+168            <intent-filter>
+168-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:144:13-146:29
+169                <action android:name="android.service.notification.NotificationListenerService" />
+169-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:145:17-99
+169-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:145:25-96
+170            </intent-filter>
+171        </service>
+172
+173        <receiver
+173-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:149:9-159:20
+174            android:name="com.astra.app.worker.TaskReminderRescheduleReceiver"
+174-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:150:13-66
+175            android:exported="false" >
+175-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:151:13-37
+176            <intent-filter>
+176-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:152:13-158:29
+177                <action android:name="android.intent.action.BOOT_COMPLETED" />
+177-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:17-79
+177-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:25-76
+178                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+178-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:17-81
+178-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:25-78
+179                <action android:name="android.intent.action.TIME_SET" />
+179-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:17-73
+179-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:25-70
+180                <action android:name="android.intent.action.DATE_CHANGED" />
+180-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:156:17-77
+180-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:156:25-74
+181                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+181-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:157:17-84
+181-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:157:25-81
+182            </intent-filter>
+183        </receiver>
+184
+185        <activity
+185-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:23:9-25:39
+186            android:name="androidx.compose.ui.tooling.PreviewActivity"
+186-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:24:13-71
+187            android:exported="true" />
+187-->[androidx.compose.ui:ui-tooling-android:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0870aad3993749e8315532af06ade195/transformed/ui-tooling/AndroidManifest.xml:25:13-36
+188
+189        <service
+189-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:24:9-33:19
+190            android:name="androidx.camera.core.impl.MetadataHolderService"
+190-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:25:13-75
+191            android:enabled="false"
+191-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:26:13-36
+192            android:exported="false" >
+192-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:27:13-37
+193            <meta-data
+193-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:30:13-32:89
+194                android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER"
+194-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:31:17-103
+195                android:value="androidx.camera.camera2.Camera2Config$DefaultProvider" />
+195-->[androidx.camera:camera-camera2:1.5.2] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a5026d8281138ab818eb4ff86e3e4397/transformed/camera-camera2-1.5.2/AndroidManifest.xml:32:17-86
+196        </service>
+197        <service
+197-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:9:9-15:19
+198            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+198-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:10:13-91
+199            android:directBootAware="true"
+199-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:17:13-43
+200            android:exported="false" >
+200-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:11:13-37
+201            <meta-data
+201-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:12:13-14:85
+202                android:name="com.google.firebase.components:com.google.mlkit.vision.barcode.internal.BarcodeRegistrar"
+202-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:13:17-120
+203                android:value="com.google.firebase.components.ComponentRegistrar" />
+203-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/14ab9bf745cc515be3eed0fd2bbaa465/transformed/play-services-mlkit-barcode-scanning-18.3.1/AndroidManifest.xml:14:17-82
+204            <meta-data
+204-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:12:13-14:85
+205                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
+205-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:13:17-124
+206                android:value="com.google.firebase.components.ComponentRegistrar" />
+206-->[com.google.mlkit:vision-common:17.3.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2532a602ae8ac4f4b162144b2ae80617/transformed/vision-common-17.3.0/AndroidManifest.xml:14:17-82
+207            <meta-data
+207-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:20:13-22:85
+208                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
+208-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:21:17-120
+209                android:value="com.google.firebase.components.ComponentRegistrar" />
+209-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:22:17-82
+210        </service>
+211
+212        <provider
+212-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:9:9-13:38
+213            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+213-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:10:13-78
+214            android:authorities="com.astra.app.mlkitinitprovider"
+214-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:11:13-69
+215            android:exported="false"
+215-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:12:13-37
+216            android:initOrder="99" />
+216-->[com.google.mlkit:common:18.11.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1250e6f4e26b4dd4e2cd47fae54c46ed/transformed/common-18.11.0/AndroidManifest.xml:13:13-35
+217
+218        <activity
+218-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
+219            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+219-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
+220            android:exported="false"
+220-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
+221            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+221-->[com.google.android.gms:play-services-base:18.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5baa44c35208144ba23d494b6c8f2064/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
+222
+223        <meta-data
+223-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:9-122
+224            android:name="com.google.android.gms.version"
+224-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:20-65
+225            android:value="@integer/google_play_services_version" />
+225-->[com.google.android.gms:play-services-basement:18.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/70e74fa6a1d84068cb125522c6905bdd/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:66-119
+226
+227        <provider
+227-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:29:9-37:20
+228            android:name="androidx.startup.InitializationProvider"
+228-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:30:13-67
+229            android:authorities="com.astra.app.androidx-startup"
+229-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:31:13-68
+230            android:exported="false" >
+230-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:32:13-37
+231            <meta-data
+231-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:34:13-36:52
+232                android:name="androidx.work.WorkManagerInitializer"
+232-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:35:17-68
+233                android:value="androidx.startup" />
+233-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:36:17-49
+234            <meta-data
+234-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:29:13-31:52
+235                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+235-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:30:17-75
+236                android:value="androidx.startup" />
+236-->[androidx.emoji2:emoji2:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1d852093454c49780c47a4d32f5e419d/transformed/emoji2-1.4.0/AndroidManifest.xml:31:17-49
+237            <meta-data
+237-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:29:13-31:52
+238                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+238-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:30:17-78
+239                android:value="androidx.startup" />
+239-->[androidx.lifecycle:lifecycle-process:2.9.4] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/b8073ecbba458786981872e323f96fa6/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:31:17-49
+240            <meta-data
+240-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+241                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+241-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+242                android:value="androidx.startup" />
+242-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+243        </provider>
+244
+245        <service
+245-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:39:9-45:35
+246            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+246-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:40:13-88
+247            android:directBootAware="false"
+247-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:41:13-44
+248            android:enabled="@bool/enable_system_alarm_service_default"
+248-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:42:13-72
+249            android:exported="false" />
+249-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:43:13-37
+250        <service
+250-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:46:9-52:35
+251            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+251-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:47:13-84
+252            android:directBootAware="false"
+252-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:48:13-44
+253            android:enabled="@bool/enable_system_job_service_default"
+253-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:49:13-70
+254            android:exported="true"
+254-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:50:13-36
+255            android:permission="android.permission.BIND_JOB_SERVICE" />
+255-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:51:13-69
+256        <service
+256-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:53:9-59:35
+257            android:name="androidx.work.impl.foreground.SystemForegroundService"
+257-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:54:13-81
+258            android:directBootAware="false"
+258-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:55:13-44
+259            android:enabled="@bool/enable_system_foreground_service_default"
+259-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:56:13-77
+260            android:exported="false" />
+260-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:57:13-37
+261
+262        <receiver
+262-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:61:9-66:35
+263            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+263-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:62:13-88
+264            android:directBootAware="false"
+264-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:63:13-44
+265            android:enabled="true"
+265-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:64:13-35
+266            android:exported="false" />
+266-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:65:13-37
+267        <receiver
+267-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:67:9-77:20
+268            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+268-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:68:13-106
+269            android:directBootAware="false"
+269-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:69:13-44
+270            android:enabled="false"
+270-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:70:13-36
+271            android:exported="false" >
+271-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:71:13-37
+272            <intent-filter>
+272-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:73:13-76:29
+273                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+273-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:74:17-87
+273-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:74:25-84
+274                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+274-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:75:17-90
+274-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:75:25-87
+275            </intent-filter>
+276        </receiver>
+277        <receiver
+277-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:78:9-88:20
+278            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+278-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:79:13-104
+279            android:directBootAware="false"
+279-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:80:13-44
+280            android:enabled="false"
+280-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:81:13-36
+281            android:exported="false" >
+281-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:82:13-37
+282            <intent-filter>
+282-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:84:13-87:29
+283                <action android:name="android.intent.action.BATTERY_OKAY" />
+283-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:85:17-77
+283-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:85:25-74
+284                <action android:name="android.intent.action.BATTERY_LOW" />
+284-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:86:17-76
+284-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:86:25-73
+285            </intent-filter>
+286        </receiver>
+287        <receiver
+287-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:89:9-99:20
+288            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+288-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:90:13-104
+289            android:directBootAware="false"
+289-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:91:13-44
+290            android:enabled="false"
+290-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:92:13-36
+291            android:exported="false" >
+291-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:93:13-37
+292            <intent-filter>
+292-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:95:13-98:29
+293                <action android:name="android.intent.action.DEVICE_STORAGE_LOW" />
+293-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:96:17-83
+293-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:96:25-80
+294                <action android:name="android.intent.action.DEVICE_STORAGE_OK" />
+294-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:97:17-82
+294-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:97:25-79
+295            </intent-filter>
+296        </receiver>
+297        <receiver
+297-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:100:9-109:20
+298            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+298-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:101:13-103
+299            android:directBootAware="false"
+299-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:102:13-44
+300            android:enabled="false"
+300-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:103:13-36
+301            android:exported="false" >
+301-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:104:13-37
+302            <intent-filter>
+302-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:106:13-108:29
+303                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+303-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:107:17-79
+303-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:107:25-76
+304            </intent-filter>
+305        </receiver>
+306        <receiver
+306-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:110:9-121:20
+307            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+307-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:111:13-88
+308            android:directBootAware="false"
+308-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:112:13-44
+309            android:enabled="false"
+309-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:113:13-36
+310            android:exported="false" >
+310-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:114:13-37
+311            <intent-filter>
+311-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:116:13-120:29
+312                <action android:name="android.intent.action.BOOT_COMPLETED" />
+312-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:17-79
+312-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:153:25-76
+313                <action android:name="android.intent.action.TIME_SET" />
+313-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:17-73
+313-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:155:25-70
+314                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+314-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:17-81
+314-->/Users/krishnaghodke/ASTRA/app/src/main/AndroidManifest.xml:154:25-78
+315            </intent-filter>
+316        </receiver>
+317        <receiver
+317-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:122:9-131:20
+318            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+318-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:123:13-99
+319            android:directBootAware="false"
+319-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:124:13-44
+320            android:enabled="@bool/enable_system_alarm_service_default"
+320-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:125:13-72
+321            android:exported="false" >
+321-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:126:13-37
+322            <intent-filter>
+322-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:128:13-130:29
+323                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies" />
+323-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:129:17-98
+323-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:129:25-95
+324            </intent-filter>
+325        </receiver>
+326        <receiver
+326-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:132:9-142:20
+327            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+327-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:133:13-78
+328            android:directBootAware="false"
+328-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:134:13-44
+329            android:enabled="true"
+329-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:135:13-35
+330            android:exported="true"
+330-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:136:13-36
+331            android:permission="android.permission.DUMP" >
+331-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:137:13-57
+332            <intent-filter>
+332-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:139:13-141:29
+333                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" />
+333-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:140:17-88
+333-->[androidx.work:work-runtime:2.10.1] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/217fa34a314c6759ac2f73e6d9abc044/transformed/work-runtime-2.10.1/AndroidManifest.xml:140:25-85
+334            </intent-filter>
+335        </receiver>
+336
+337        <uses-library
+337-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:23:9-25:40
+338            android:name="androidx.window.extensions"
+338-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:24:13-54
+339            android:required="false" />
+339-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:25:13-37
+340        <uses-library
+340-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:26:9-28:40
+341            android:name="androidx.window.sidecar"
+341-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:27:13-51
+342            android:required="false" />
+342-->[androidx.window:window:1.5.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2925db9e31b5bde5f47056af3f8f3979/transformed/window-1.5.0/AndroidManifest.xml:28:13-37
+343
+344        <activity
+344-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:23:9-26:79
+345            android:name="androidx.activity.ComponentActivity"
+345-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:24:13-63
+346            android:exported="true"
+346-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:25:13-36
+347            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+347-->[androidx.compose.ui:ui-test-manifest:1.10.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d09f26e7e8a2987c0160e21c29ff235d/transformed/ui-test-manifest-1.10.0/AndroidManifest.xml:26:13-76
+348
+349        <service
+349-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:24:9-28:63
+350            android:name="androidx.room.MultiInstanceInvalidationService"
+350-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:25:13-74
+351            android:directBootAware="true"
+351-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:26:13-43
+352            android:exported="false" />
+352-->[androidx.room:room-runtime-android:2.8.5] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/1cfe82877c14a54f59710a393844c3ae/transformed/room-runtime/AndroidManifest.xml:27:13-37
+353
+354        <receiver
+354-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+355            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+355-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+356            android:directBootAware="false"
+356-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+357            android:enabled="true"
+357-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+358            android:exported="true"
+358-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+359            android:permission="android.permission.DUMP" >
+359-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+360            <intent-filter>
+360-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+361                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+361-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+361-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+362            </intent-filter>
+363            <intent-filter>
+363-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+364                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+364-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+364-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+365            </intent-filter>
+366            <intent-filter>
+366-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+367                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+367-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+367-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+368            </intent-filter>
+369            <intent-filter>
+369-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+370                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+370-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+370-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/efec5b8e02878cb0fd6416c165c5b64e/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
+371            </intent-filter>
+372        </receiver>
+373
+374        <service
+374-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:29:9-35:19
+375            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+375-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:30:13-103
+376            android:exported="false" >
+376-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:31:13-37
+377            <meta-data
+377-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:32:13-34:39
+378                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+378-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:33:17-94
+379                android:value="cct" />
+379-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3e32bca0d5c9a3d36e261a86b5ac9b68/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:34:17-36
+380        </service>
+381        <service
+381-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:26:9-30:19
+382            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+382-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:27:13-117
+383            android:exported="false"
+383-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:28:13-37
+384            android:permission="android.permission.BIND_JOB_SERVICE" >
+384-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:29:13-69
+385        </service>
+386
+387        <receiver
+387-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:32:9-34:40
+388            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+388-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:33:13-132
+389            android:exported="false" />
+389-->[com.google.android.datatransport:transport-runtime:2.2.6] /Users/krishnaghodke/.gradle/caches/9.5.0/transforms/08b0ea55fa62125a82983b1d945b8282/transformed/transport-runtime-2.2.6/AndroidManifest.xml:34:13-37
+390    </application>
+391
+392</manifest>
