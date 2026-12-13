@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.astra.app.R
+import com.astra.app.data.model.DockBadgeEventStore
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
@@ -44,6 +45,7 @@ class WindDownReminderWorker(
             .build()
 
         NotificationManagerCompat.from(applicationContext).notify(NOTIFICATION_ID, notification)
+        DockBadgeEventStore.getInstance(applicationContext).markWindDownReminderFired()
         return Result.success()
     }
 

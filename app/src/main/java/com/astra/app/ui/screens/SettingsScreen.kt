@@ -23,22 +23,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
+import com.astra.app.data.ai.AiPreferences
+import com.astra.app.ui.components.SectionHeader
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.theme.tabular
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,15 +64,25 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.media.MusicPreferences
+import com.astra.app.media.MusicProvider
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.AppearanceThemeGallery
+import com.astra.app.ui.components.AstraAiServerSetupCard
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.WorkoutMusicPlayerSettingsCard
 import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.effects.electricLightningBurst
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToggle
+import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.HapticStrength
 import com.astra.app.ui.electric.electricPress
 import com.astra.app.ui.theme.AstraTheme
@@ -82,20 +97,30 @@ fun SettingsScreen(
     state: AstraUiState,
     onEditProfile: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onCustomThemeChange: (String?) -> Unit = {},
     onToggleHydrationReminders: (Boolean) -> Unit,
     onToggleWindDownReminders: (Boolean) -> Unit,
     onExportJson: suspend () -> String,
+    onImportJson: (suspend (String) -> Result<String>)? = null,
     onExportCsv: suspend () -> String,
     onSaveGeminiKey: (String) -> Unit,
     onSaveUsdaKey: (String) -> Unit,
     onToggleMiniPlayer: (Boolean) -> Unit,
+    onSelectMusicProvider: (MusicProvider) -> Unit = {},
+    onAiServerStatusUpdated: (Boolean, String) -> Unit = { _, _ -> },
     onOpenChangelog: () -> Unit,
     onWipeAllData: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val aiPrefs = remember(context) { AiPreferences(context) }
+    var mealRemindersEnabled by remember { mutableStateOf(aiPrefs.isMealRemindersEnabled()) }
+    var workoutRemindersEnabled by remember { mutableStateOf(aiPrefs.isWorkoutRemindersEnabled()) }
+    var showApiKeysExpanded by rememberSaveable { mutableStateOf(false) }
+    var importFeedback by remember { mutableStateOf<String?>(null) }
     var showWipeConfirm by remember { mutableStateOf(false) }
     var showGeminiKeyDialog by remember { mutableStateOf(false) }
     var showUsdaKeyDialog by remember { mutableStateOf(false) }
@@ -108,136 +133,63 @@ fun SettingsScreen(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Text("Settings & Privacy", style = MaterialTheme.typography.headlineMedium)
-            Text(
-                text = "Local-first storage • No data leaves your device unless you export it.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        // Profile Card
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(profile.name, style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            text = "${profile.goal.label} • ${profile.currentWeightKg} kg",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    OutlinedButton(onClick = onEditProfile) {
-                        Icon(Icons.Default.Edit, contentDescription = null)
-                        Text(" Edit Stats")
-                    }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && onImportJson != null) {
+            scope.launch {
+                val raw = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }
+                if (raw.isNullOrBlank()) {
+                    importFeedback = "Could not read selected backup file."
+                } else {
+                    val result = onImportJson(raw)
+                    importFeedback = result.getOrElse { it.message ?: "Invalid backup JSON" }
                 }
             }
         }
+    }
 
-        // Appearance & Reminders
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = profile.themeMode == mode,
-                                onClick = { onThemeModeChange(mode) },
-                                label = { Text(mode.label) }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Hydration Reminders", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Periodic WorkManager check-ins (8 AM – 9 PM)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        ElectricToggle(
-                            checked = profile.hydrationRemindersEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    val granted = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (granted) {
-                                        onToggleHydrationReminders(true)
-                                    } else {
-                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                } else {
-                                    onToggleHydrationReminders(enable)
-                                }
-                            },
-                            accessibilityLabel = "Hydration Reminders"
+            ElectricTopBar(
+                title = "Settings",
+                subtitle = "Local-first configuration • No data leaves your device without your consent",
+                navigationIcon = if (onBack != null) {
+                    {
+                        ElectricIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            onClick = onBack
                         )
                     }
+                } else null
+            )
+        }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Evening Wind-Down Reminder", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Daily 10:00 PM reminder to wind down for sleep",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        ElectricToggle(
-                            checked = profile.windDownRemindersEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    val granted = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (granted) {
-                                        onToggleWindDownReminders(true)
-                                    } else {
-                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                } else {
-                                    onToggleWindDownReminders(enable)
-                                }
-                            },
-                            accessibilityLabel = "Evening Wind-Down Reminder"
-                        )
-                    }
+        // Section 1: Appearance & Feel
+        item {
+            SectionHeader(title = "Appearance & Feel")
+        }
+        item {
+            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Theme", style = MaterialTheme.typography.titleMedium)
+                    AppearanceThemeGallery(
+                        currentThemeMode = profile.themeMode,
+                        currentCustomThemeId = state.customThemeId,
+                        onSelectStandardMode = { mode ->
+                            onCustomThemeChange(null)
+                            onThemeModeChange(mode)
+                        },
+                        onSelectCustomTheme = { id -> onCustomThemeChange(id) }
+                    )
+                    HorizontalDivider(color = AstraTheme.colors.divider)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,31 +209,230 @@ fun SettingsScreen(
                             accessibilityLabel = "In-App Music Mini-Player"
                         )
                     }
+                }
+            }
+        }
+        item {
+            ElectricExperienceCard()
+        }
 
-                    OutlinedButton(
-                        onClick = onOpenChangelog,
-                        modifier = Modifier.fillMaxWidth()
+        // Section 2: Integrations
+        item {
+            SectionHeader(title = "Integrations")
+        }
+        item {
+            val musicPrefs = remember(context) { MusicPreferences.getInstance(context) }
+            val persistedProvider by musicPrefs.preferredProvider.collectAsStateWithLifecycle()
+            val activeMusicProvider = MusicProvider.fromPackageName(state.preferredMusicPackage)
+                ?: persistedProvider
+            WorkoutMusicPlayerSettingsCard(
+                preferredProvider = activeMusicProvider,
+                onSelectProvider = { provider ->
+                    musicPrefs.setPreferredProvider(provider)
+                    onSelectMusicProvider(provider)
+                }
+            )
+        }
+
+        // Section 3: Notifications & Reminders
+        item {
+            SectionHeader(title = "Notifications & Reminders")
+        }
+        item {
+            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("What's New / Changelog (v0.5.0)")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Water Reminders", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Every 2 hrs check-ins (8 AM – 9 PM)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ElectricToggle(
+                            checked = profile.hydrationRemindersEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) onToggleHydrationReminders(true)
+                                    else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    onToggleHydrationReminders(enable)
+                                }
+                            },
+                            accessibilityLabel = "Water Reminders"
+                        )
+                    }
+
+                    HorizontalDivider(color = AstraTheme.colors.divider)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Meal Logging Reminders", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Gentle nudge if breakfast, lunch, or dinner is missed",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ElectricToggle(
+                            checked = mealRemindersEnabled,
+                            onCheckedChange = { enabled ->
+                                mealRemindersEnabled = enabled
+                                aiPrefs.setMealRemindersEnabled(enabled)
+                            },
+                            accessibilityLabel = "Meal Logging Reminders"
+                        )
+                    }
+
+                    HorizontalDivider(color = AstraTheme.colors.divider)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Workout Reminders", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Daily training cue on scheduled routine days",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ElectricToggle(
+                            checked = workoutRemindersEnabled,
+                            onCheckedChange = { enabled ->
+                                workoutRemindersEnabled = enabled
+                                aiPrefs.setWorkoutRemindersEnabled(enabled)
+                            },
+                            accessibilityLabel = "Workout Reminders"
+                        )
+                    }
+
+                    HorizontalDivider(color = AstraTheme.colors.divider)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Bedtime & Wind-Down", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Daily 10:00 PM reminder to wind down for sleep",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ElectricToggle(
+                            checked = profile.windDownRemindersEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) onToggleWindDownReminders(true)
+                                    else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    onToggleWindDownReminders(enable)
+                                }
+                            },
+                            accessibilityLabel = "Bedtime & Wind-Down"
+                        )
                     }
                 }
             }
         }
 
-        // Electric Experience & Feedback Section
+        // Section 4: AI Coach (Collapsed by default with Offline Local Mode active)
         item {
-            ElectricExperienceCard()
+            SectionHeader(title = "AI Coach")
+        }
+        item {
+            AstraAiServerSetupCard(onServerStatusUpdated = onAiServerStatusUpdated)
+        }
+        item {
+            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showApiKeysExpanded = !showApiKeysExpanded },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Optional Cloud API Keys", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Icon(
+                            imageVector = if (showApiKeysExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (showApiKeysExpanded) "Collapse API keys" else "Expand API keys",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (showApiKeysExpanded) {
+                        OutlinedButton(
+                            onClick = { showGeminiKeyDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (state.hasGeminiKey) {
+                                    "Gemini AI Key (${state.geminiApiKeyMasked}) — Change / Clear"
+                                } else {
+                                    "Configure Gemini AI Key (Optional)"
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { showUsdaKeyDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (state.hasUsdaKey) {
+                                    "USDA Food API Key (${state.usdaApiKeyMasked}) — Change / Clear"
+                                } else {
+                                    "Configure USDA Food API Key (Optional)"
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        // Data Ownership: Export & Delete Everything (PDF Privacy & Data Notes)
+        // Section 5: Data, Backup & Privacy
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Your Data", style = MaterialTheme.typography.titleMedium)
+            SectionHeader(title = "Data, Backup & Privacy")
+        }
+        item {
+            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -307,6 +458,24 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
                         Text(" Export Full Backup (JSON)")
+                    }
+
+                    if (onImportJson != null) {
+                        OutlinedButton(
+                            onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Upload, contentDescription = null)
+                            Text(" Import Backup (JSON)")
+                        }
+                    }
+
+                    if (importFeedback != null) {
+                        Text(
+                            text = importFeedback!!,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
 
                     OutlinedButton(
@@ -337,64 +506,35 @@ fun SettingsScreen(
                     }
 
                     OutlinedButton(
-                        onClick = { showGeminiKeyDialog = true },
+                        onClick = onOpenChangelog,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            if (state.hasGeminiKey) {
-                                "Gemini AI Key (${state.geminiApiKeyMasked}) — Change / Clear"
-                            } else {
-                                "Configure Gemini AI Key (Optional)"
-                            }
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { showUsdaKeyDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (state.hasUsdaKey) {
-                                "USDA Food API Key (${state.usdaApiKeyMasked}) — Change / Clear"
-                            } else {
-                                "Configure USDA Food API Key (Optional)"
-                            }
-                        )
+                        Icon(Icons.Default.NewReleases, contentDescription = null)
+                        Text(" What's New / Changelog (v0.5.0)")
                     }
 
                     OutlinedButton(
                         onClick = { showWipeConfirm = true },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Default.DeleteForever, contentDescription = null)
-                        Text(" Delete All Personal Data")
+                        Icon(
+                            Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            " Delete All Personal Data",
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
-                }
-            }
-        }
-
-        // Build Roadmap Status (from PDF Build Phases)
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("ASTRA Build Roadmap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("• Phase 1 (Active): Body metrics, Indian-priority food diary, custom recipes, workout logger + PRs + rest timer, hydration tracker, unified dashboard", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Phase 2 (Active): Mood & stress check-ins, guided breathing & calm timer, journaling & gratitude, sleep debt + wind-down reminders, forgiving habit streaks, weekly reports + CSV export", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Phase 3 (Active): Tasks & priorities, goals with sub-tasks, Pomodoro focus timer + history, weekly planner, quick notes, XP/levels & milestone badges, home-screen widget", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Phase 4 (Active): Gemini AI coach chat, natural-language & voice meal logging, photo food estimate, weekly AI deep-dive insights", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Phases 5–10 (Active): Open Food Facts barcode + USDA search with Room cache, 898-exercise library + demos + offline cache, scrollable hub + empty states, +100ml water + undo log, universal music mini-player, recipe & food visuals, changelog", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
     }
 
     if (showWipeConfirm) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showWipeConfirm = false },
             title = { Text("Delete All Data?") },
             text = {
@@ -446,7 +586,7 @@ fun UsdaKeyDialog(
     onSave: (String) -> Unit
 ) {
     var keyText by remember { mutableStateOf("") }
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("USDA FoodData Central Key") },
         text = {
@@ -456,7 +596,7 @@ fun UsdaKeyDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = keyText,
                     onValueChange = { keyText = it },
                     label = { Text(if (hasExistingKey) "Enter new key (or leave blank to clear)" else "USDA API key") },
@@ -466,9 +606,11 @@ fun UsdaKeyDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(keyText) }) {
-                Text(if (keyText.isBlank() && hasExistingKey) "Clear Key" else "Save Key")
-            }
+            ElectricButton(
+                text = if (keyText.isBlank() && hasExistingKey) "Clear Key" else "Save Key",
+                onClick = { onSave(keyText) },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -633,7 +775,7 @@ fun ElectricExperienceCard(
                     .fillMaxWidth()
                     .electricGlow(
                         enabled = config.effectiveGlowEnabled,
-                        animated = false,
+                        animated = true,
                         cornerRadius = 14.dp
                     )
                     .electricLightningBurst(

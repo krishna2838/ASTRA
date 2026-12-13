@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.astra.app.R
+import com.astra.app.data.model.DockBadgeEventStore
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
@@ -47,6 +48,7 @@ class HydrationReminderWorker(
             .build()
 
         NotificationManagerCompat.from(applicationContext).notify(NOTIFICATION_ID, notification)
+        DockBadgeEventStore.getInstance(applicationContext).markNutritionReminderFired()
         return Result.success()
     }
 

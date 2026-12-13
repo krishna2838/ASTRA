@@ -1,11 +1,6 @@
 package com.astra.app.ui.screens
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,64 +22,44 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.model.AchievementBadge
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.media.MusicProvider
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.BentoHeroCard
 import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.PillChip
-import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
 import com.astra.app.ui.components.WorkoutHistoryCard
-import com.astra.app.ui.electric.ElectricHoldButton
-import com.astra.app.ui.electric.ElectricPreferences
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.electric.ElectricMeterBar
+import com.astra.app.ui.electric.ElectricStatusBadge
+import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.theme.AstraTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
+import com.astra.app.ui.theme.tabular
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -100,56 +75,42 @@ private fun parseBadgeProgressFraction(badge: AchievementBadge): Float {
 }
 
 /**
- * Consolidated Profile screen combining Body stats, This Week snapshot, Badges preview,
- * and Settings rows into one scrollable Bento layout (matching Profile-redesigned mockup).
+ * Athlete Profile screen focused cleanly on user identity, body metrics & nutrition targets,
+ * weekly consistency snapshot, workout history, and milestone badges, with a top-right Settings gear.
  */
 @Composable
 fun ProfileScreen(
     state: AstraUiState,
     onBack: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     onOpenBodyMetrics: () -> Unit,
     onOpenWeeklyReport: () -> Unit,
     onOpenBadges: () -> Unit,
-    onOpenChangelog: () -> Unit,
+    onOpenChangelog: () -> Unit = {},
     onOpenElectricExperience: () -> Unit = {},
     onOpenWorkouts: () -> Unit = {},
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onToggleHydrationReminders: (Boolean) -> Unit,
-    onToggleWindDownReminders: (Boolean) -> Unit,
-    onToggleMiniPlayer: (Boolean) -> Unit,
-    onExportJson: suspend () -> String,
-    onExportCsv: suspend () -> String,
-    onSaveGeminiKey: (String) -> Unit,
-    onSaveUsdaKey: (String) -> Unit,
-    onWipeAllData: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+    onCustomThemeChange: (String?) -> Unit = {},
+    onToggleHydrationReminders: (Boolean) -> Unit = {},
+    onToggleWindDownReminders: (Boolean) -> Unit = {},
+    onToggleMiniPlayer: (Boolean) -> Unit = {},
+    onSelectMusicProvider: (MusicProvider) -> Unit = {},
+    onAiServerStatusUpdated: (Boolean, String) -> Unit = { _, _ -> },
+    onExportJson: suspend () -> String = { "{}" },
+    onExportCsv: suspend () -> String = { "" },
+    onSaveGeminiKey: (String) -> Unit = {},
+    onSaveUsdaKey: (String) -> Unit = {},
+    onWipeAllData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val targets = state.targets
     val report = state.weeklyReport
     val gamification = state.gamification
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val electricPrefs = remember(context) { ElectricPreferences.getInstance(context) }
-    val electricConfig by electricPrefs.config.collectAsStateWithLifecycle()
-
-    var showAppearanceDialog by remember { mutableStateOf(false) }
-    var showNotificationsDialog by remember { mutableStateOf(false) }
-    var showPrivacyDialog by remember { mutableStateOf(false) }
-    var showApiKeysDialog by remember { mutableStateOf(false) }
-    var showGeminiDialog by remember { mutableStateOf(false) }
-    var showUsdaDialog by remember { mutableStateOf(false) }
-    var showWipeConfirm by remember { mutableStateOf(false) }
     var selectedExerciseRecord by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
     val completedSessions = remember(state.workoutSessions) {
         state.workoutSessions.filter { it.completedAt != null }
-    }
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) onToggleHydrationReminders(true)
     }
 
     val initials = profile.name.trim()
@@ -164,27 +125,36 @@ fun ProfileScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Top Header
+        // Top Header with Settings Gear Icon
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SecondaryIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack
-                )
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    text = "Profile",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            ElectricTopBar(
+                title = "Profile",
+                navigationIcon = {
+                    ElectricIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack
+                    )
+                },
+                statusBadge = if (completedSessions.isNotEmpty()) {
+                    {
+                        ElectricStatusBadge(
+                            label = "${completedSessions.size} workouts",
+                            active = true
+                        )
+                    }
+                } else null,
+                actions = {
+                    ElectricIconButton(
+                        icon = Icons.Default.Settings,
+                        contentDescription = "Open Settings",
+                        onClick = onOpenSettings
+                    )
+                }
+            )
         }
 
         // Profile Header BentoCard
@@ -223,13 +193,21 @@ fun ProfileScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${profile.goal.label}\n· ${profile.currentWeightKg} kg",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "${profile.goal.label} · ${profile.currentWeightKg} kg → ${profile.targetWeightKg} kg",
+                                style = MaterialTheme.typography.bodyMedium.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (targets != null) {
+                                Text(
+                                    text = "${targets.calorieTarget} kcal · ${targets.proteinTargetG}g protein target",
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             Spacer(Modifier.height(2.dp))
+                            val bestStreak = state.habitStats.maxOfOrNull { it.forgivingStreakDays } ?: 0
                             PillChip(
-                                text = "Level ${gamification?.level ?: 1}",
+                                text = "Level ${gamification?.level ?: 1} · ${bestStreak}d best streak",
                                 leadingIcon = Icons.Default.EmojiEvents,
                                 leadingTint = AstraTheme.colors.prAccent
                             )
@@ -241,7 +219,7 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.dp, AstraTheme.colors.divider),
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clickable(onClick = onEditProfile)
                     ) {
                         Box(
@@ -451,14 +429,11 @@ fun ProfileScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                LinearProgressIndicator(
-                                    progress = { fraction },
-                                    color = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(4.dp)
-                                        .clip(CircleShape)
+                                ElectricMeterBar(
+                                    label = "",
+                                    valueText = "${(fraction * 100f).roundToInt()}%",
+                                    progress = fraction,
+                                    barColor = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -467,340 +442,30 @@ fun ProfileScreen(
             }
         }
 
-        // Settings Grouped List
+        // Quick Links to Body Trends & App Settings
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(title = "Settings")
+                SectionHeader(title = "Preferences & Body Trends")
                 BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = 0.dp
                 ) {
-                    val electricSubtitle = if (electricConfig.masterEnabled) {
-                        "${electricConfig.soundProfile.label} sound · ${electricConfig.hapticIntensity.label} haptics"
-                    } else {
-                        "Off"
-                    }
-                    SettingsListRow(
-                        icon = Icons.Default.Bolt,
-                        label = "Electric Experience",
-                        subtitle = electricSubtitle,
-                        onClick = onOpenElectricExperience
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
-                    SettingsListRow(
-                        icon = Icons.Default.Palette,
-                        label = "Appearance",
-                        subtitle = profile.themeMode.label,
-                        onClick = { showAppearanceDialog = true }
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
-                    SettingsListRow(
-                        icon = Icons.Default.NotificationsNone,
-                        label = "Notifications & reminders",
-                        onClick = { showNotificationsDialog = true }
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
-                    SettingsListRow(
-                        icon = Icons.Default.Shield,
-                        label = "Data, backup & privacy",
-                        onClick = { showPrivacyDialog = true }
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
-                    SettingsListRow(
-                        icon = Icons.Default.Key,
-                        label = "AI & API keys",
-                        onClick = { showApiKeysDialog = true }
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
                         icon = Icons.Default.MonitorWeight,
                         label = "Body stats & weight history",
+                        subtitle = "${profile.heightCm.roundToInt()} cm · ${profile.currentWeightKg} kg",
                         onClick = onOpenBodyMetrics
                     )
                     HorizontalDivider(color = AstraTheme.colors.divider)
                     SettingsListRow(
-                        icon = Icons.Default.NewReleases,
-                        label = "What's new (Changelog)",
-                        subtitle = "v0.5.0",
-                        onClick = onOpenChangelog
+                        icon = Icons.Default.Tune,
+                        label = "App Settings",
+                        subtitle = "Theme, haptics, music integrations, reminders & backup",
+                        onClick = onOpenSettings
                     )
                 }
             }
         }
-    }
-
-    // Appearance Dialog
-    if (showAppearanceDialog) {
-        AlertDialog(
-            onDismissRequest = { showAppearanceDialog = false },
-            title = { Text("Appearance") },
-            text = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = profile.themeMode == mode,
-                            onClick = {
-                                onThemeModeChange(mode)
-                                showAppearanceDialog = false
-                            },
-                            label = { Text(mode.label) }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAppearanceDialog = false }) { Text("Done") }
-            }
-        )
-    }
-
-    // Notifications & Reminders Dialog
-    if (showNotificationsDialog) {
-        AlertDialog(
-            onDismissRequest = { showNotificationsDialog = false },
-            title = { Text("Notifications & Reminders") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Hydration Reminders", style = MaterialTheme.typography.titleMedium)
-                            Text("Every 2 hrs (8 AM – 9 PM)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = profile.hydrationRemindersEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    val granted = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (granted) onToggleHydrationReminders(true)
-                                    else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    onToggleHydrationReminders(enable)
-                                }
-                            }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Evening Wind-Down", style = MaterialTheme.typography.titleMedium)
-                            Text("Daily 10:00 PM nudge", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = profile.windDownRemindersEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    val granted = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (granted) onToggleWindDownReminders(true)
-                                    else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    onToggleWindDownReminders(enable)
-                                }
-                            }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Music Mini-Player", style = MaterialTheme.typography.titleMedium)
-                            Text("Spotify / YT Music bar", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = state.miniPlayerEnabled,
-                            onCheckedChange = onToggleMiniPlayer
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showNotificationsDialog = false }) { Text("Done") }
-            }
-        )
-    }
-
-    // Data, Backup & Privacy Dialog
-    if (showPrivacyDialog) {
-        AlertDialog(
-            onDismissRequest = { showPrivacyDialog = false },
-            title = { Text("Data, Backup & Privacy") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Local-first storage. Nothing leaves your device unless you export a backup or call Gemini/Nutrition APIs.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                val json = onExportJson()
-                                val file = withContext(Dispatchers.IO) {
-                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                    File(dir, "astra_backup.json").apply { writeText(json) }
-                                }
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.fileprovider",
-                                    file
-                                )
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/json"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, "Export ASTRA Backup"))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Export Full Backup (JSON)")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                val csv = onExportCsv()
-                                val file = withContext(Dispatchers.IO) {
-                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                    File(dir, "astra_weekly_report.csv").apply { writeText(csv) }
-                                }
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.fileprovider",
-                                    file
-                                )
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, "Export Weekly CSV"))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Export Weekly Report (CSV)")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            showPrivacyDialog = false
-                            showWipeConfirm = true
-                        },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.DeleteForever, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Delete All Personal Data")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showPrivacyDialog = false }) { Text("Close") }
-            }
-        )
-    }
-
-    // AI & API Keys Dialog
-    if (showApiKeysDialog) {
-        AlertDialog(
-            onDismissRequest = { showApiKeysDialog = false },
-            title = { Text("AI & API Keys") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            showApiKeysDialog = false
-                            showGeminiDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (state.hasGeminiKey) "Gemini Key (${state.geminiApiKeyMasked}) — Edit"
-                            else "Configure Gemini AI Key"
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            showApiKeysDialog = false
-                            showUsdaDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (state.hasUsdaKey) "USDA Food Key (${state.usdaApiKeyMasked}) — Edit"
-                            else "Configure USDA Food Key"
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showApiKeysDialog = false }) { Text("Done") }
-            }
-        )
-    }
-
-    if (showGeminiDialog) {
-        GeminiKeyDialog(
-            hasExistingKey = state.hasGeminiKey,
-            onDismiss = { showGeminiDialog = false },
-            onSave = { key ->
-                onSaveGeminiKey(key)
-                showGeminiDialog = false
-            }
-        )
-    }
-
-    if (showUsdaDialog) {
-        UsdaKeyDialog(
-            hasExistingKey = state.hasUsdaKey,
-            onDismiss = { showUsdaDialog = false },
-            onSave = { key ->
-                onSaveUsdaKey(key)
-                showUsdaDialog = false
-            }
-        )
-    }
-
-    if (showWipeConfirm) {
-        AlertDialog(
-            onDismissRequest = { showWipeConfirm = false },
-            title = { Text("Delete All Data?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("This permanently deletes your profile, weight history, food logs, custom recipes, water logs, workouts, habits, tasks, and keys from this device.")
-                    ElectricHoldButton(
-                        label = "Hold to Delete Everything",
-                        onConfirmed = {
-                            onWipeAllData()
-                            showWipeConfirm = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showWipeConfirm = false }) { Text("Cancel") }
-            }
-        )
     }
 
     selectedExerciseRecord?.let { summary ->
@@ -822,9 +487,9 @@ private fun WeeklyStatMiniCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BentoCard(
+    BentoHeroCard(
         modifier = modifier,
-        cornerRadius = 18.dp,
+        cornerRadius = 16.dp,
         contentPadding = 14.dp,
         onClick = onClick
     ) {
@@ -834,7 +499,7 @@ private fun WeeklyStatMiniCard(
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.tabular(),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -853,7 +518,7 @@ private fun BodyQuickCol(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.tabular(),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )

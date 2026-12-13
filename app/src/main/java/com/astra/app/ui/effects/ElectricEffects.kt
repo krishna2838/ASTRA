@@ -175,10 +175,10 @@ fun Modifier.electricGlow(
     val pulseAlpha = if (animated && config.effectivePhysicsEnabled) {
         val transition = rememberInfiniteTransition(label = "electric_glow_pulse")
         val alpha by transition.animateFloat(
-            initialValue = 0.42f,
-            targetValue = 0.90f,
+            initialValue = 0.55f,
+            targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1550, easing = LinearEasing),
+                animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "electric_glow_alpha"
@@ -190,9 +190,9 @@ fun Modifier.electricGlow(
 
     this.drawBehind {
         val radiusPx = cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
-        val blurPx = blurRadius.toPx().coerceAtLeast(1f)
+        val blurPx = (blurRadius.toPx() * if (animated) pulseAlpha else 1f).coerceAtLeast(1f)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val haloArgb = glowColor.copy(alpha = 0.34f * pulseAlpha).toArgb()
+            val haloArgb = glowColor.copy(alpha = 0.42f * pulseAlpha).toArgb()
             drawIntoCanvas { canvas ->
                 val frameworkPaint = Paint().asFrameworkPaint()
                 frameworkPaint.isAntiAlias = true

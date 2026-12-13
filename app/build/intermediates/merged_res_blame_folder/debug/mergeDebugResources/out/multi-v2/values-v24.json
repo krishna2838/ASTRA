@@ -1,10 +1,27 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-61:/values-v24/values-v24.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-66:/values-v24/values-v24.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/40b74b8d1fc5028082e23c311e00fe4e/transformed/appcompat-1.6.1/res/values-v24/values-v24.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/10588f6a4e9515553ec3b5c4df59de42/transformed/media3-session-1.5.1/res/values-v24/values-v24.xml",
+                    "from": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,121,182,248",
+                        "endColumns": "65,60,65,66",
+                        "endOffsets": "116,177,243,310"
+                    },
+                    "to": {
+                        "startLines": "4,5,6,7",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "347,413,474,540",
+                        "endColumns": "65,60,65,66",
+                        "endOffsets": "408,469,535,602"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0b8d2b2b340c44928351341c14ebf4a0/transformed/appcompat-1.6.1/res/values-v24/values-v24.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",

@@ -38,12 +38,12 @@
         <fix-data missing="android.permission.POST_NOTIFICATIONS"/>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/worker/HydrationReminderWorker.kt"
-            line="49"
+            line="50"
             column="9"
-            startOffset="1781"
-            endLine="49"
+            startOffset="1833"
+            endLine="50"
             endColumn="97"
-            endOffset="1869"/>
+            endOffset="1921"/>
     </incident>
 
     <incident
@@ -68,12 +68,12 @@
         <fix-data missing="android.permission.POST_NOTIFICATIONS"/>
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/worker/WindDownReminderWorker.kt"
-            line="46"
+            line="47"
             column="9"
-            startOffset="1658"
-            endLine="46"
+            startOffset="1710"
+            endLine="47"
             endColumn="97"
-            endOffset="1746"/>
+            endOffset="1798"/>
     </incident>
 
     <incident
@@ -409,6 +409,25 @@
                 value="26-∞"/>
             <api-levels id="requiresApi"
                 value="28-∞"/>
+        </map>
+    </incident>
+
+    <incident
+        id="QueryPermissionsNeeded"
+        severity="warning"
+        message="Consider adding a `&lt;queries>` declaration to your manifest when calling this method; see https://g.co/dev/packagevisibility for details">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/astra/app/media/ProviderLauncher.kt"
+            line="112"
+            column="20"
+            startOffset="4161"
+            endLine="112"
+            endColumn="35"
+            endOffset="4176"/>
+        <map>
+            <entry
+                name="queryAll"
+                boolean="false"/>
         </map>
     </incident>
 

@@ -1,0 +1,136 @@
+package com.astra.app.data.ai
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class StoredAiMessageRichData(
+    val citations: List<AstraAiCitation> = emptyList(),
+    val uiBlocksJson: List<String> = emptyList(),
+    val appActionsJson: List<String> = emptyList(),
+    val appliedActionIndices: Set<Int> = emptySet(),
+    val dismissedActionIndices: Set<Int> = emptySet()
+)
+
+/**
+ * Persistent SharedPreferences store attaching rich structured citations, ui_blocks,
+ * and app_actions status onto saved AiMessageEntity IDs without requiring Room schema churn.
+ */
+class AiMessagePayloadStore private constructor(
+    private val prefs: SharedPreferences
+) {
+    fun savePayload(messageId: Long, payload: AstraAiResponsePayload) {
+        if (messageId <= 0L) return
+        if (payload.citations.isEmpty() && payload.uiBlocksJson.isEmpty() && payload.appActionsJson.isEmpty()) {
+            return
+        }
+        val obj = JSONObject().apply {
+            put(
+                "citations",
+                JSONArray().apply {
+                    payload.citations.forEach { cit ->
+                        put(
+                            JSONObject().apply {
+                                put("title", cit.title)
+                                put("url", cit.url)
+                                put("domain", cit.domain)
+                            }
+                        )
+                    }
+                }
+            )
+            put("ui_blocks", JSONArray(payload.uiBlocksJson))
+            put("app_actions", JSONArray(payload.appActionsJson))
+            put("applied", JSONArray())
+            put("dismissed", JSONArray())
+        }
+        prefs.edit().putString(keyFor(messageId), obj.toString()).apply()
+    }
+
+    fun getAll(): Map<Long, StoredAiMessageRichData> {
+        val result = mutableMapOf<Long, StoredAiMessageRichData>()
+        prefs.all.forEach { (k, v) ->
+            val id = k.removePrefix("msg_").toLongOrNull() ?: return@forEach
+            val raw = v as? String ?: return@forEach
+            parseStored(raw)?.let { result[id] = it }
+        }
+        return result
+    }
+
+    fun markActionApplied(messageId: Long, actionIndex: Int) {
+        updateIndexSet(messageId, field = "applied", index = actionIndex)
+    }
+
+    fun markActionDismissed(messageId: Long, actionIndex: Int) {
+        updateIndexSet(messageId, field = "dismissed", index = actionIndex)
+    }
+
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
+    private fun updateIndexSet(messageId: Long, field: String, index: Int) {
+        val key = keyFor(messageId)
+        val raw = prefs.getString(key, null) ?: return
+        runCatching {
+            val obj = JSONObject(raw)
+            val arr = obj.optJSONArray(field) ?: JSONArray()
+            val existing = (0 until arr.length()).map { arr.optInt(it, -1) }.toMutableSet()
+            existing.add(index)
+            obj.put(field, JSONArray(existing.sorted()))
+            prefs.edit().putString(key, obj.toString()).apply()
+        }
+    }
+
+    private fun parseStored(raw: String): StoredAiMessageRichData? = runCatching {
+        val obj = JSONObject(raw)
+        val citArr = obj.optJSONArray("citations") ?: JSONArray()
+        val citations = (0 until citArr.length()).mapNotNull { i ->
+            val c = citArr.optJSONObject(i) ?: return@mapNotNull null
+            val url = c.optString("url", "")
+            if (url.isBlank()) null
+            else AstraAiCitation(
+                title = c.optString("title", url),
+                url = url,
+                domain = c.optString("domain", AstraAiClient.extractDomain(url))
+            )
+        }
+        val uiArr = obj.optJSONArray("ui_blocks") ?: JSONArray()
+        val uiBlocks = (0 until uiArr.length()).mapNotNull { uiArr.optString(it, "").takeIf { s -> s.isNotBlank() } }
+
+        val actArr = obj.optJSONArray("app_actions") ?: JSONArray()
+        val actions = (0 until actArr.length()).mapNotNull { actArr.optString(it, "").takeIf { s -> s.isNotBlank() } }
+
+        val appArr = obj.optJSONArray("applied") ?: JSONArray()
+        val applied = (0 until appArr.length()).map { appArr.optInt(it, -1) }.filter { it >= 0 }.toSet()
+
+        val disArr = obj.optJSONArray("dismissed") ?: JSONArray()
+        val dismissed = (0 until disArr.length()).map { disArr.optInt(it, -1) }.filter { it >= 0 }.toSet()
+
+        StoredAiMessageRichData(
+            citations = citations,
+            uiBlocksJson = uiBlocks,
+            appActionsJson = actions,
+            appliedActionIndices = applied,
+            dismissedActionIndices = dismissed
+        )
+    }.getOrNull()
+
+    private fun keyFor(messageId: Long): String = "msg_$messageId"
+
+    companion object {
+        private const val PREFS_NAME = "astra_ai_message_payloads"
+
+        @Volatile
+        private var instance: AiMessagePayloadStore? = null
+
+        fun getInstance(context: Context): AiMessagePayloadStore {
+            return instance ?: synchronized(this) {
+                instance ?: AiMessagePayloadStore(
+                    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                ).also { instance = it }
+            }
+        }
+    }
+}

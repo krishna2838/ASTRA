@@ -27,14 +27,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -42,7 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
+import com.astra.app.ui.effects.electricLightningBurst
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.electric.electricKeycap
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalAstraColors
+import com.astra.app.ui.theme.bentoHeroExtendedColors
 import kotlin.math.min
 
 /**
@@ -53,6 +69,7 @@ fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = AstraTheme.colors.cardBorder,
+    borderBrush: androidx.compose.ui.graphics.Brush? = null,
     cornerRadius: Dp = 16.dp,
     contentPadding: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
@@ -64,17 +81,71 @@ fun BentoCard(
     } else {
         modifier
     }
+    val effectiveBrush = borderBrush ?: AstraTheme.colors.cardBorderBrush?.takeIf {
+        containerColor == MaterialTheme.colorScheme.surface && borderColor == AstraTheme.colors.cardBorder
+    }
 
     Surface(
         modifier = baseModifier,
         shape = shape,
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor)
+        border = if (effectiveBrush != null) BorderStroke(1.dp, effectiveBrush) else BorderStroke(1.dp, borderColor)
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
             content = content
         )
+    }
+}
+
+/**
+ * High-contrast Bento hero container: renders as Matte Jet Black (#0E0E10) with #FFFFFF text and
+ * #FF4522 Signal Vermilion accents in Light Mode, while matching the active theme surface in Dark
+ * and Customized themes.
+ */
+@Composable
+fun BentoHeroCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp,
+    contentPadding: Dp = 16.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = AstraTheme.colors
+    if (!colors.bentoHeroDarkMode) {
+        BentoCard(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            contentPadding = contentPadding,
+            onClick = onClick,
+            content = content
+        )
+        return
+    }
+    val heroExtended = remember(colors) { bentoHeroExtendedColors(colors) }
+    val heroScheme = MaterialTheme.colorScheme.copy(
+        primary = colors.contrastHeroAccent,
+        onPrimary = Color.White,
+        surface = colors.contrastHeroCard,
+        onSurface = colors.contrastHeroContent,
+        onSurfaceVariant = colors.contrastHeroMuted,
+        surfaceVariant = Color(0xFF18181D),
+        outline = colors.contrastHeroBorder,
+        outlineVariant = colors.contrastHeroBorder
+    )
+    BentoCard(
+        modifier = modifier,
+        containerColor = colors.contrastHeroCard,
+        borderColor = colors.contrastHeroBorder,
+        cornerRadius = cornerRadius,
+        contentPadding = contentPadding,
+        onClick = onClick
+    ) {
+        CompositionLocalProvider(LocalAstraColors provides heroExtended) {
+            MaterialTheme(colorScheme = heroScheme) {
+                content()
+            }
+        }
     }
 }
 
@@ -192,18 +263,39 @@ fun PrimaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = null,
+    animatedGlow: Boolean = true
 ) {
+    var burstKey by remember { mutableIntStateOf(0) }
+    val glowColor = AstraTheme.colors.accentInk
+    val glowBright = AstraTheme.colors.accentPrimary
     Button(
-        onClick = onClick,
+        onClick = {
+            burstKey += 1
+            onClick()
+        },
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = if (AstraTheme.colors.bentoHeroDarkMode) AstraTheme.colors.accentInk else MaterialTheme.colorScheme.primary,
+            contentColor = Color.White
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        modifier = modifier.defaultMinSize(minHeight = 48.dp)
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .electricLightningBurst(
+                triggerKey = burstKey,
+                enabled = enabled,
+                cornerRadius = 12.dp
+            )
+            .electricGlow(
+                enabled = enabled,
+                animated = animatedGlow,
+                color = glowColor,
+                glowColor = glowBright,
+                cornerRadius = 12.dp,
+                blurRadius = 14.dp
+            )
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -265,7 +357,7 @@ fun SecondaryActionButton(
 }
 
 /**
- * 44dp circular SurfaceVariant icon button.
+ * 38dp beveled keycap icon button.
  */
 @Composable
 fun SecondaryIconButton(
@@ -275,27 +367,17 @@ fun SecondaryIconButton(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    Surface(
-        modifier = modifier
-            .size(44.dp)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, AstraTheme.colors.divider)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
+    ElectricIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        tint = tint
+    )
 }
 
 /**
- * Circular 44dp user initials avatar button placed top-right on every main screen.
+ * 38dp beveled keycap user initials avatar button placed top-right on main screens.
  */
 @Composable
 fun ProfileAvatarButton(
@@ -310,16 +392,27 @@ fun ProfileAvatarButton(
         .mapNotNull { it.firstOrNull()?.uppercaseChar() }
         .joinToString("")
         .ifEmpty { "A" }
+    var burstKey by remember { mutableIntStateOf(0) }
 
-    Surface(
+    Box(
         modifier = modifier
-            .size(44.dp)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, AstraTheme.colors.divider)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = {
+                burstKey += 1
+                onClick()
+            })
+            .semantics { contentDescription = "Open profile ($initials)" },
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .electricKeycap(cornerRadius = 20.dp)
+                .electricLightningBurst(burstKey),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = initials,
                 style = MaterialTheme.typography.labelLarge,
@@ -409,7 +502,7 @@ fun SectionHeader(
         if (actionLabel != null && onActionClick != null) {
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 44.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clickable(onClick = onActionClick)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -425,52 +518,108 @@ fun SectionHeader(
 }
 
 /**
- * Header AI Coach pill ("✦ Coach") placed in top bars without overlapping page content.
+ * Icon-only 40.dp circular ASTRA AI obsidian trigger button (#18181D surface,
+ * 1.dp #3E8EF7 luminous border, subtle blue glow, 20.dp custom vector prism/spark emblem).
  */
 @Composable
 fun AiCoachHeaderPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    val fill = if (AstraTheme.colors.isDark) Color(0xFF18181D) else Color(0xFFFFFFFF)
+    val emblemTint = AstraTheme.colors.accentPrimary
+    val rimColor = AstraTheme.colors.accentPrimary
+    var burstKey by remember { mutableIntStateOf(0) }
+
+    Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 40.dp)
-            .electricGlow(
-                enabled = true,
-                animated = false,
-                color = AstraTheme.colors.electricBlue,
-                glowColor = AstraTheme.colors.electricIceBlue,
-                cornerRadius = 20.dp,
-                blurRadius = 10.dp,
-                borderWidth = 1.dp
-            )
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = AstraTheme.colors.aiNudgeBackground,
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = if (AstraTheme.colors.isDark) ElectricTokens.Violet.copy(alpha = 0.75f) else AstraTheme.colors.electricBlue.copy(alpha = 0.75f)
-        )
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { contentDescription = "Open AI Coach" }
+            .clip(CircleShape)
+            .clickable {
+                burstKey += 1
+                onClick()
+            },
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        Surface(
+            modifier = Modifier
+                .size(40.dp)
+                .electricGlow(
+                    enabled = true,
+                    animated = false,
+                    color = AstraTheme.colors.accentPrimary,
+                    glowColor = AstraTheme.colors.accentSecondary,
+                    cornerRadius = 20.dp,
+                    blurRadius = 10.dp,
+                    borderWidth = 1.dp
+                )
+                .electricLightningBurst(burstKey)
+                .clip(CircleShape),
+            shape = CircleShape,
+            color = fill,
+            border = BorderStroke(1.dp, rimColor)
         ) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = "Open AI Coach",
-                tint = AstraTheme.colors.aiNudgeContent,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "Coach",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = AstraTheme.colors.aiNudgeContent,
-                maxLines = 1,
-                softWrap = false
-            )
+            Box(contentAlignment = Alignment.Center) {
+                AstraAiEmblem(emblemTint = emblemTint)
+            }
         }
+    }
+}
+
+@Composable
+fun AstraAiEmblem(
+    modifier: Modifier = Modifier,
+    sizeDp: androidx.compose.ui.unit.Dp = 20.dp,
+    emblemTint: Color = AstraTheme.colors.accentPrimary
+) {
+    Canvas(modifier = modifier.size(sizeDp)) {
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val cy = h / 2f
+
+        // Outer orbital spark ring arc
+        drawCircle(
+            color = emblemTint.copy(alpha = 0.28f),
+            radius = min(w, h) * 0.44f,
+            style = Stroke(width = 1.3.dp.toPx())
+        )
+
+        // ASTRA 4-point geometric prism / star emblem
+        val rOuter = min(w, h) * 0.45f
+        val rInner = min(w, h) * 0.14f
+        val prismPath = Path().apply {
+            moveTo(cx, cy - rOuter)
+            lineTo(cx + rInner, cy - rInner)
+            lineTo(cx + rOuter, cy)
+            lineTo(cx + rInner, cy + rInner)
+            lineTo(cx, cy + rOuter)
+            lineTo(cx - rInner, cy + rInner)
+            lineTo(cx - rOuter, cy)
+            lineTo(cx - rInner, cy - rInner)
+            close()
+        }
+        drawPath(
+            path = prismPath,
+            brush = Brush.linearGradient(
+                listOf(Color.White, emblemTint)
+            ),
+            style = Stroke(
+                width = 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+        drawPath(
+            path = prismPath,
+            color = emblemTint.copy(alpha = 0.45f)
+        )
+        // Inner core node
+        drawCircle(
+            color = Color.White,
+            radius = rInner * 0.55f,
+            center = Offset(cx, cy)
+        )
     }
 }

@@ -31,9 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -174,7 +174,7 @@ fun WidgetGalleryScreen(
     }
 
     fallbackInstructionsFamily?.let { family ->
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { fallbackInstructionsFamily = null },
             title = { Text("Add Widget Manually") },
             text = {
@@ -192,7 +192,7 @@ fun WidgetGalleryScreen(
     }
 
     if (showHelpDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showHelpDialog = false },
             title = { Text("How to Add ASTRA Widgets") },
             text = {
@@ -415,7 +415,7 @@ private fun WidgetConfigureAndPinDialog(
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     var selectedTheme by remember { mutableStateOf(variant.defaultThemeMode) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("${variant.family.title} · ${variant.label}") },
         text = {
@@ -434,16 +434,16 @@ private fun WidgetConfigureAndPinDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    ElectricChip(
+                        label = "All Tasks",
                         selected = selectedCategoryId == null,
-                        onClick = { selectedCategoryId = null },
-                        label = { Text("All Tasks") }
+                        onClick = { selectedCategoryId = null }
                     )
                     categories.forEach { cat ->
-                        FilterChip(
+                        ElectricChip(
+                            label = cat.name,
                             selected = selectedCategoryId == cat.id,
-                            onClick = { selectedCategoryId = cat.id },
-                            label = { Text(cat.name) }
+                            onClick = { selectedCategoryId = cat.id }
                         )
                     }
                 }
@@ -456,10 +456,10 @@ private fun WidgetConfigureAndPinDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf("SYSTEM" to "System", "LIGHT" to "Light", "DARK" to "Dark").forEach { (key, label) ->
-                        FilterChip(
+                        ElectricChip(
+                            label = label,
                             selected = selectedTheme == key,
-                            onClick = { selectedTheme = key },
-                            label = { Text(label) }
+                            onClick = { selectedTheme = key }
                         )
                     }
                 }
@@ -471,15 +471,11 @@ private fun WidgetConfigureAndPinDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onPinRequested(selectedCategoryId, selectedTheme) }) {
-                Icon(
-                    imageVector = Icons.Default.PushPin,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Add to Home Screen")
-            }
+            ElectricButton(
+                text = "Add to Home Screen",
+                icon = Icons.Default.PushPin,
+                onClick = { onPinRequested(selectedCategoryId, selectedTheme) }
+            )
         }
     )
 }

@@ -6,6 +6,7 @@ import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.HabitLogEntity
 import com.astra.app.data.local.entity.MoodLogEntity
 import com.astra.app.data.local.entity.SleepLogEntity
+import com.astra.app.data.local.entity.WaterLogEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.MealType
@@ -137,5 +138,52 @@ class WellnessCalculationsTest {
     fun `seed habits and journal prompts are populated`() {
         assertTrue(SeedData.initialHabits().size >= 4)
         assertTrue(SeedData.journalPrompts.isNotEmpty())
+    }
+
+    @Test
+    fun `daily readiness returns zero score when no real data exists`() {
+        val summary = WellnessCalculations.computeDailyReadiness(
+            epochDay = 20_000L,
+            sleepTargetHours = 8.0,
+            waterTargetMl = 2500,
+            sleepLogs = emptyList(),
+            moodLogs = emptyList(),
+            workoutSessions = emptyList(),
+            workoutSets = emptyList(),
+            waterLogsForDay = emptyList()
+        )
+        assertFalse(summary.hasAnyRealData)
+        assertEquals(0, summary.score)
+        assertEquals(3, summary.recommendations.size)
+    }
+
+    @Test
+    fun `daily readiness scores real sleep hydration strain and mood signals`() {
+        val today = 20_000L
+        val summary = WellnessCalculations.computeDailyReadiness(
+            epochDay = today,
+            sleepTargetHours = 8.0,
+            waterTargetMl = 2000,
+            sleepLogs = listOf(SleepLogEntity(dateEpochDay = today, durationHours = 8.0, qualityRating = 5)),
+            moodLogs = listOf(MoodLogEntity(dateEpochDay = today, moodScore = 5, stressLevel = 1, energyLevel = 5)),
+            workoutSessions = listOf(WorkoutSessionEntity(id = 11L, dateEpochDay = today - 1, title = "Heavy Push", completedAt = 999L)),
+            workoutSets = listOf(
+                WorkoutSetEntity(
+                    sessionId = 11L,
+                    exerciseId = 1L,
+                    exerciseName = "Bench Press",
+                    muscleGroup = MuscleGroup.CHEST,
+                    setNumber = 1,
+                    reps = 10,
+                    weightKg = 400.0
+                )
+            ),
+            waterLogsForDay = listOf(WaterLogEntity(dateEpochDay = today, amountMl = 2000, label = "Water"))
+        )
+        assertTrue(summary.hasAnyRealData)
+        assertTrue(summary.score in 75..100)
+        assertEquals(4000, summary.strainLoadKg)
+        assertEquals(100, summary.hydrationPercent)
+        assertTrue(summary.recommendations.any { it.contains("Heavy Push") })
     }
 }

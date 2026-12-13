@@ -71,7 +71,13 @@ import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.entity.ExerciseEnergyEntity
 import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.model.MealType
+import com.astra.app.ui.electric.ElectricBottomSheet
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDatePickerDialog
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -97,9 +103,8 @@ fun QuickAddSheet(
     onLogWeight: () -> Unit,
     onLogExercise: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+    ElectricBottomSheet(
+        onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
@@ -265,55 +270,18 @@ private fun QuickAddActionRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NutritionDatePickerDialog(
     selectedEpochDay: Long,
     onSelectEpochDay: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val initialUtcMillis = remember(selectedEpochDay) {
-        LocalDate.ofEpochDay(selectedEpochDay)
-            .atStartOfDay(ZoneOffset.UTC)
-            .toInstant()
-            .toEpochMilli()
-    }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(
-                onClick = {
-                    val millis = datePickerState.selectedDateMillis
-                    if (millis != null) {
-                        val day = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
-                        onSelectEpochDay(day)
-                    }
-                    onDismiss()
-                }
-            ) {
-                Text("Select")
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(
-                    onClick = {
-                        onSelectEpochDay(LocalDate.now().toEpochDay())
-                        onDismiss()
-                    }
-                ) {
-                    Text("Today")
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel")
-                }
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
-    }
+    ElectricDatePickerDialog(
+        selectedDate = LocalDate.ofEpochDay(selectedEpochDay),
+        onSelectDate = { onSelectEpochDay(it.toEpochDay()) },
+        onDismiss = onDismiss,
+        title = "Select Diary Date"
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -336,7 +304,7 @@ fun FullFoodDiarySheet(
     var search by remember { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    ElectricBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
@@ -366,7 +334,7 @@ fun FullFoodDiarySheet(
                 }
             }
 
-            OutlinedTextField(
+            ElectricTextField(
                 value = search,
                 onValueChange = { search = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -494,7 +462,7 @@ fun EditFoodLogDialog(
     val factor = newServings / log.servings.coerceAtLeast(0.05)
     val newKcal = (log.calories * factor).roundToInt()
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit ${log.foodName}") },
         text = {
@@ -506,15 +474,15 @@ fun EditFoodLogDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MealType.entries.forEach { m ->
-                        FilterChip(selected = meal == m, onClick = { meal = m }, label = { Text(m.label) })
+                        ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0.5, 1.0, 1.5, 2.0, 3.0).forEach { preset ->
-                        FilterChip(
+                        ElectricChip(
+                            label = "${preset}x",
                             selected = kotlin.math.abs(newServings - preset) < 0.01,
-                            onClick = { servingsText = preset.toString() },
-                            label = { Text("${preset}x") }
+                            onClick = { servingsText = preset.toString() }
                         )
                     }
                 }
@@ -533,7 +501,7 @@ fun EditFoodLogDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = servingsText,
                     onValueChange = { servingsText = it },
                     label = { Text("Servings") },
@@ -550,9 +518,10 @@ fun EditFoodLogDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(newServings, meal) }) {
-                Text("Save ($newKcal kcal)")
-            }
+            ElectricButton(
+                text = "Save ($newKcal kcal)",
+                onClick = { onSave(newServings, meal) }
+            )
         },
         dismissButton = {
             Row {
@@ -586,7 +555,7 @@ fun CopyPreviousMealDialog(
     }
     var selectedIdx by remember { mutableStateOf(0) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Copy Meal to ${targetMealType.label}") },
         text = {
@@ -631,12 +600,13 @@ fun CopyPreviousMealDialog(
         },
         confirmButton = {
             if (candidates.isNotEmpty()) {
-                Button(onClick = {
-                    val chosen = candidates[selectedIdx].first
-                    onConfirmCopy(chosen.first, chosen.second)
-                }) {
-                    Text("Copy Items")
-                }
+                ElectricButton(
+                    text = "Copy Items",
+                    onClick = {
+                        val chosen = candidates[selectedIdx].first
+                        onConfirmCopy(chosen.first, chosen.second)
+                    }
+                )
             }
         },
         dismissButton = {
@@ -652,17 +622,17 @@ fun QuickWaterLogDialog(
     onDismiss: () -> Unit
 ) {
     var customMl by remember { mutableStateOf("250") }
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Water · $dateLabel") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(100, 250, 500, 750).forEach { ml ->
-                        FilterChip(
+                        ElectricChip(
+                            label = "+${ml}ml",
                             selected = customMl == ml.toString(),
-                            onClick = { customMl = ml.toString() },
-                            label = { Text("+${ml}ml") }
+                            onClick = { customMl = ml.toString() }
                         )
                     }
                 }
@@ -681,7 +651,7 @@ fun QuickWaterLogDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = customMl,
                     onValueChange = { customMl = it.filter(Char::isDigit) },
                     label = { Text("Amount (ml)") },
@@ -717,12 +687,12 @@ fun QuickWeightLogDialog(
     var note by remember { mutableStateOf("") }
     val validKg = kgText.toDoubleOrNull()?.takeIf { it in 20.0..350.0 }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Weight · $dateLabel") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = kgText,
                     onValueChange = { kgText = it },
                     label = { Text("Weight (kg)") },
@@ -730,7 +700,7 @@ fun QuickWeightLogDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = note,
                     onValueChange = { note = it },
                     label = { Text("Note (optional)") },
@@ -740,12 +710,11 @@ fun QuickWeightLogDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Save Weight",
                 onClick = { if (validKg != null) onLogWeight(validKg, note.trim()) },
                 enabled = validKg != null
-            ) {
-                Text("Save Weight")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -766,12 +735,12 @@ fun QuickExerciseEnergyDialog(
     val kcal = kcalText.toIntOrNull()?.takeIf { it > 0 }
     val mins = minText.toIntOrNull()?.coerceIn(1, 600) ?: 30
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Exercise · $dateLabel") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Activity Title") },
@@ -779,7 +748,7 @@ fun QuickExerciseEnergyDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = kcalText,
                         onValueChange = { kcalText = it.filter(Char::isDigit) },
                         label = { Text("Calories (kcal)") },
@@ -787,7 +756,7 @@ fun QuickExerciseEnergyDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = minText,
                         onValueChange = { minText = it.filter(Char::isDigit) },
                         label = { Text("Duration (min)") },
@@ -810,12 +779,11 @@ fun QuickExerciseEnergyDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Log Exercise",
                 onClick = { if (kcal != null && title.isNotBlank()) onLogExercise(title.trim(), kcal, mins) },
                 enabled = kcal != null && title.isNotBlank()
-            ) {
-                Text("Log Exercise")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

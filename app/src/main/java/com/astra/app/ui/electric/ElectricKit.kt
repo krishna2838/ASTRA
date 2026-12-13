@@ -14,28 +14,41 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -48,28 +61,40 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,13 +105,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
@@ -94,6 +123,11 @@ import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.effects.rememberElectricPressState
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -152,10 +186,10 @@ fun ElectricButton(
     val press = rememberElectricPressState(enabled = enabled)
     var burstKey by remember { mutableIntStateOf(0) }
     val isDark = AstraTheme.colors.isDark
-    val primaryBgTop = if (isDark) ElectricTokens.BlueBright else Color(0xFF3B82F6)
-    val primaryBgBottom = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val primaryBorder = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
-    val activeGlow = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val primaryBgTop = AstraTheme.colors.primaryButtonTop
+    val primaryBgBottom = AstraTheme.colors.primaryButtonBottom
+    val primaryBorder = AstraTheme.colors.primaryButtonBorder
+    val activeGlow = AstraTheme.colors.accentPrimary
 
     val containerModifier = if (primaryAccent) {
         modifier
@@ -333,9 +367,8 @@ fun ElectricToggle(
     val prefs = remember(context) { ElectricPreferences.getInstance(context) }
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val config by prefs.config.collectAsStateWithLifecycle()
-    val isDark = AstraTheme.colors.isDark
-    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeGlow = if (isDark) ElectricTokens.BlueBright else Color(0xFF2563EB)
+    val activeAccent = AstraTheme.colors.accentPrimary
+    val activeGlow = AstraTheme.colors.accentSecondary
 
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 24.dp else 0.dp,
@@ -358,11 +391,11 @@ fun ElectricToggle(
             )
             .electricGlow(
                 enabled = checked && config.effectiveGlowEnabled,
-                animated = false,
+                animated = checked,
                 color = activeAccent,
                 glowColor = activeGlow,
                 cornerRadius = 11.dp,
-                blurRadius = 10.dp
+                blurRadius = 12.dp
             )
             .electricWell(cornerRadius = 11.dp)
             .clickable(enabled = enabled) {
@@ -378,11 +411,11 @@ fun ElectricToggle(
                 .size(26.dp)
                 .electricKeycap(
                     cornerRadius = 8.dp,
-                    accentGlow = if (checked) (if (isDark) ElectricTokens.IceGlow.copy(alpha = 0.75f) else Color(0xFF2563EB)) else null
+                    accentGlow = if (checked) AstraTheme.colors.accentPrimary.copy(alpha = if (AstraTheme.colors.isDark) 0.75f else 1f) else null
                 ),
             contentAlignment = Alignment.Center
         ) {
-            val ringColor = if (checked) (if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)) else AstraTheme.colors.textTertiary
+            val ringColor = if (checked) AstraTheme.colors.accentPrimary else AstraTheme.colors.textTertiary
             Canvas(modifier = Modifier.size(10.dp)) {
                 drawCircle(
                     color = ringColor,
@@ -405,9 +438,8 @@ fun ElectricVerticalPullSwitch(
     val view = LocalView.current
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val handleY by animateDpAsState(targetValue = if (checked) 24.dp else 0.dp, label = "pullSwitchY")
-    val isDark = AstraTheme.colors.isDark
-    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeDot = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
+    val activeAccent = AstraTheme.colors.accentPrimary
+    val activeDot = AstraTheme.colors.accentSecondary
 
     Column(
         modifier = modifier,
@@ -467,8 +499,8 @@ fun ElectricChip(
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val press = rememberElectricPressState(enabled = enabled)
     val isDark = AstraTheme.colors.isDark
-    val activeAccent = if (isDark) accentColor else Color(0xFF2563EB)
-    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+    val activeAccent = if (isDark && accentColor == ElectricTokens.IceGlow) AstraTheme.colors.accentSecondary else AstraTheme.colors.accentPrimary
+    val activeText = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
 
     Box(
         modifier = modifier
@@ -484,7 +516,7 @@ fun ElectricChip(
             .electricGlow(
                 enabled = selected,
                 animated = false,
-                color = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB),
+                color = AstraTheme.colors.accentPrimary,
                 glowColor = activeAccent,
                 cornerRadius = 12.dp,
                 blurRadius = 8.dp
@@ -541,7 +573,7 @@ fun ElectricTagInput(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
+            ElectricTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 placeholder = { Text(placeholder) },
@@ -613,8 +645,8 @@ fun ElectricCheckbox(
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val active = checked || indeterminate
     val isDark = AstraTheme.colors.isDark
-    val activeBlue = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeBorder = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
+    val activeBlue = AstraTheme.colors.accentPrimary
+    val activeBorder = AstraTheme.colors.accentSecondary
 
     Row(
         modifier = modifier
@@ -740,9 +772,9 @@ fun ElectricRadioGroup(
     val view = LocalView.current
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val isDark = AstraTheme.colors.isDark
-    val activeBorder = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeDot = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
-    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+    val activeBorder = AstraTheme.colors.accentPrimary
+    val activeDot = AstraTheme.colors.accentSecondary
+    val activeText = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { idx, label ->
@@ -809,7 +841,7 @@ fun ElectricDaySelector(
     val view = LocalView.current
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val isDark = AstraTheme.colors.isDark
-    val activeBg = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
+    val activeBg = AstraTheme.colors.accentPrimary
 
     val letters = listOf("S", "M", "T", "W", "T", "F", "S")
     val shortNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
@@ -1486,6 +1518,13 @@ fun ElectricTimerPill(
     }
 }
 
+private fun formatTrackDurationMs(ms: Long): String {
+    val totalSec = (ms / 1000L).coerceAtLeast(0L)
+    val mins = totalSec / 60L
+    val secs = totalSec % 60L
+    return "$mins:${secs.toString().padStart(2, '0')}"
+}
+
 @Composable
 fun ElectricMediaPlayerCard(
     title: String,
@@ -1495,8 +1534,14 @@ fun ElectricMediaPlayerCard(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
-    progress: Float = 0.4f
+    progress: Float = 0.4f,
+    positionMs: Long = 0L,
+    durationMs: Long = 0L,
+    onSeekProgress: ((Float) -> Unit)? = null,
+    onSkipBackward15s: (() -> Unit)? = null,
+    onSkipForward15s: (() -> Unit)? = null
 ) {
+    val clampedProgress = progress.coerceIn(0f, 1f)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1520,18 +1565,46 @@ fun ElectricMediaPlayerCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .electricWell(cornerRadius = 2.dp)
-        ) {
+        if (onSeekProgress != null && durationMs > 0L) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ElectricSlider(
+                    value = clampedProgress,
+                    onValueChange = { nextFrac -> onSeekProgress(nextFrac.coerceIn(0f, 1f)) },
+                    valueRange = 0f..1f,
+                    playTickOnStep = false,
+                    accessibilityLabel = "Seek playback position",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = formatTrackDurationMs(positionMs),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = formatTrackDurationMs(durationMs),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction = progress.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(ElectricTokens.Blue, ElectricTokens.IceGlow)))
-            )
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .electricWell(cornerRadius = 2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction = clampedProgress)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(ElectricTokens.Blue, ElectricTokens.IceGlow)))
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1540,23 +1613,37 @@ fun ElectricMediaPlayerCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .electricKeycap(cornerRadius = 12.dp)
-                    .clickable {
-                        onPrevious()
-                    },
+                    .clickable { onPrevious() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Previous track", tint = MaterialTheme.colorScheme.onSurface)
             }
+            if (onSkipBackward15s != null) {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .electricKeycap(cornerRadius = 12.dp)
+                        .clickable { onSkipBackward15s() }
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "-15s",
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(50.dp)
                     .electricGlow(enabled = isPlaying, animated = isPlaying, cornerRadius = 14.dp)
                     .electricKeycap(cornerRadius = 14.dp, accentGlow = if (isPlaying) AstraTheme.colors.electricBlue else null)
-                    .clickable {
-                        onTogglePlayPause()
-                    },
+                    .clickable { onTogglePlayPause() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1565,17 +1652,880 @@ fun ElectricMediaPlayerCard(
                     tint = AstraTheme.colors.electricIceBlue
                 )
             }
+            if (onSkipForward15s != null) {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .electricKeycap(cornerRadius = 12.dp)
+                        .clickable { onSkipForward15s() }
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "+15s",
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .electricKeycap(cornerRadius = 12.dp)
-                    .clickable {
-                        onNext()
-                    },
+                    .clickable { onNext() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.SkipNext, contentDescription = "Next track", tint = MaterialTheme.colorScheme.onSurface)
             }
+        }
+    }
+}
+
+sealed interface ElectricDockBadge {
+    data class Counter(val count: Int) : ElectricDockBadge
+    data object EventDot : ElectricDockBadge
+}
+
+data class ElectricDockTab(
+    val label: String,
+    val icon: ImageVector,
+    val selected: Boolean,
+    val badge: ElectricDockBadge? = null
+)
+
+@Composable
+fun ElectricFloatingDock(
+    items: List<ElectricDockTab>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (items.isEmpty()) return
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val capsuleBg = AstraTheme.colors.dockContainer
+    val capsuleBorder = AstraTheme.colors.dockBorder
+    val capsuleBorderBrush = AstraTheme.colors.cardBorderBrush?.takeIf { AstraTheme.colors.hasCustomBackdrop }
+    val activePillBg = AstraTheme.colors.dockActivePill
+    val activePillBorder = AstraTheme.colors.dockActivePillBorder
+    val activeIconTint = AstraTheme.colors.dockActiveIcon
+    val inactiveIconTint = AstraTheme.colors.dockInactiveIcon
+    val eventRed = Color(0xFFFF3B30)
+
+    val selectedIndex = items.indexOfFirst { it.selected }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 8.dp)
+            .height(64.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = capsuleBg,
+        border = if (capsuleBorderBrush != null) BorderStroke(1.dp, capsuleBorderBrush) else BorderStroke(1.dp, capsuleBorder)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp, vertical = 5.dp)
+        ) {
+            if (selectedIndex >= 0) {
+                val slotWidth = maxWidth / items.size
+                val pillOffset by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "electricDockPillOffset"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillOffset)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(activePillBg)
+                        .border(1.dp, activePillBorder, RoundedCornerShape(26.dp))
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val cutoutColor = if (item.selected) activePillBg else capsuleBg
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(26.dp))
+                            .electricLightningBurst(
+                                triggerKey = item.selected,
+                                cornerRadius = 26.dp,
+                                sparkCount = 10
+                            )
+                            .semantics { contentDescription = item.label }
+                            .clickable {
+                                haptics.tick(view)
+                                onSelect(index)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier.size(28.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = if (item.selected) activeIconTint else inactiveIconTint,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                                when (val badge = item.badge) {
+                                    is ElectricDockBadge.Counter -> if (badge.count > 0) {
+                                        val countText = if (badge.count > 99) "99+" else badge.count.toString()
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .defaultMinSize(minWidth = 15.dp, minHeight = 15.dp)
+                                                .clip(CircleShape)
+                                                .background(eventRed)
+                                                .border(1.5.dp, cutoutColor, CircleShape)
+                                                .padding(horizontal = 3.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = countText,
+                                                color = Color.White,
+                                                fontSize = 9.sp,
+                                                lineHeight = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    ElectricDockBadge.EventDot -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(cutoutColor)
+                                                .padding(1.5.dp)
+                                                .clip(CircleShape)
+                                                .background(eventRed)
+                                        )
+                                    }
+                                    null -> Unit
+                                }
+                            }
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp
+                                ),
+                                fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (item.selected) activeIconTint else inactiveIconTint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@JvmName("ElectricFloatingDockLegacy")
+@Composable
+fun ElectricFloatingDock(
+    items: List<Triple<String, ImageVector, Boolean>>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ElectricFloatingDock(
+        items = items.map { (label, icon, selected) ->
+            ElectricDockTab(
+                label = label,
+                icon = icon,
+                selected = selected
+            )
+        },
+        onSelect = onSelect,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun ElectricDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null
+) {
+    val isDark = AstraTheme.colors.isDark
+    val surfaceBg = if (AstraTheme.colors.hasCustomBackdrop) {
+        Color(0xFF1C142B).copy(alpha = 0.92f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val borderCol = AstraTheme.colors.cardBorder
+    val borderBrush = AstraTheme.colors.cardBorderBrush
+    val specularCol = if (isDark) Color(0xFF3E3E4A) else Color.White
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .widthIn(max = 420.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = surfaceBg,
+            border = if (borderBrush != null) BorderStroke(1.dp, borderBrush) else BorderStroke(1.dp, borderCol)
+        ) {
+            Column(
+                modifier = Modifier
+                    .drawBehind {
+                        drawLine(
+                            color = specularCol.copy(alpha = 0.7f),
+                            start = Offset(20.dp.toPx(), 1.dp.toPx()),
+                            end = Offset(size.width - 20.dp.toPx(), 1.dp.toPx()),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (title != null) {
+                    ProvideTextStyle(
+                        value = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        title()
+                    }
+                }
+                if (text != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp)
+                    ) {
+                        ProvideTextStyle(
+                            value = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            text()
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (dismissButton != null) {
+                        dismissButton()
+                    }
+                    confirmButton()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ElectricBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    title: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val isDark = AstraTheme.colors.isDark
+    val surfaceBg = if (AstraTheme.colors.hasCustomBackdrop) {
+        Color(0xFF1C142B).copy(alpha = 0.94f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val topSpecular = if (AstraTheme.colors.hasCustomBackdrop) AstraTheme.colors.accentPrimary.copy(alpha = 0.45f) else AstraTheme.colors.cardBorder
+    val handleCol = if (isDark) Color(0xFF3E3E48) else Color(0xFFD6D5D0)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        modifier = modifier,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = surfaceBg,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(topSpecular)
+                )
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .size(width = 40.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(handleCol)
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+        content()
+    }
+}
+
+@Composable
+fun ElectricTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: (@Composable () -> Unit)? = null,
+    placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    supportingText: (@Composable () -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    shape: Shape = RoundedCornerShape(14.dp),
+    showClearButton: Boolean = true
+) {
+    val isDark = AstraTheme.colors.isDark
+    var isFocused by remember { mutableStateOf(false) }
+
+    val wellBg = AstraTheme.colors.recessedTrack
+    val idleBorder = AstraTheme.colors.recessedBorder
+    val focusAccent = AstraTheme.colors.accentPrimary
+    val activeBorder = when {
+        isError -> MaterialTheme.colorScheme.error
+        isFocused -> focusAccent
+        else -> idleBorder
+    }
+    val resolvedTextStyle = textStyle.copy(
+        color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (label != null) {
+            ProvideTextStyle(
+                value = MaterialTheme.typography.labelMedium.copy(
+                    color = when {
+                        isError -> MaterialTheme.colorScheme.error
+                        isFocused -> AstraTheme.colors.accentPrimary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontWeight = FontWeight.Medium
+                )
+            ) {
+                label()
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .electricGlow(
+                    enabled = isFocused && enabled && !isError,
+                    animated = false,
+                    color = focusAccent,
+                    glowColor = if (isDark) ElectricTokens.BlueBright else focusAccent,
+                    cornerRadius = 14.dp,
+                    blurRadius = 10.dp
+                )
+                .clip(shape)
+                .background(wellBg)
+                .border(width = if (isFocused) 1.5.dp else 1.dp, color = activeBorder, shape = shape)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (leadingIcon != null) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides if (isFocused) focusAccent else MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        leadingIcon()
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    if (value.isEmpty() && placeholder != null) {
+                        ProvideTextStyle(
+                            value = resolvedTextStyle.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                        ) {
+                            placeholder()
+                        }
+                    }
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        enabled = enabled,
+                        readOnly = readOnly,
+                        singleLine = singleLine,
+                        minLines = minLines,
+                        maxLines = maxLines,
+                        textStyle = resolvedTextStyle,
+                        cursorBrush = SolidColor(focusAccent),
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        visualTransformation = visualTransformation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { isFocused = it.isFocused }
+                    )
+                }
+
+                if (showClearButton && enabled && !readOnly && value.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onValueChange("") },
+                        modifier = Modifier.size(22.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Clear text",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                if (trailingIcon != null) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        trailingIcon()
+                    }
+                }
+            }
+        }
+
+        if (supportingText != null) {
+            ProvideTextStyle(
+                value = MaterialTheme.typography.labelSmall.copy(
+                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+                supportingText()
+            }
+        }
+    }
+}
+
+@Composable
+fun ElectricWheelTimePicker(
+    hour: Int,
+    minute: Int,
+    onTimeChanged: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val safeHour = hour.coerceIn(0, 23)
+    val safeMinute = minute.coerceIn(0, 59)
+
+    val hours = remember { (0..23).toList() }
+    val minutes = remember { (0..59).toList() }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .electricWell(cornerRadius = 18.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ElectricTimeWheelColumn(
+            values = hours,
+            selectedValue = safeHour,
+            label = "HOUR",
+            onSelect = { nextH ->
+                if (nextH != safeHour) {
+                    haptics.tick(view)
+                    onTimeChanged(nextH, safeMinute)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = ":",
+            style = MaterialTheme.typography.headlineMedium.tabular(),
+            fontWeight = FontWeight.Bold,
+            color = AstraTheme.colors.electricIceBlue
+        )
+        ElectricTimeWheelColumn(
+            values = minutes,
+            selectedValue = safeMinute,
+            label = "MIN",
+            onSelect = { nextM ->
+                if (nextM != safeMinute) {
+                    haptics.tick(view)
+                    onTimeChanged(safeHour, nextM)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ElectricTimeWheelColumn(
+    values: List<Int>,
+    selectedValue: Int,
+    label: String,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = AstraTheme.colors.isDark
+    val selectedIdx = values.indexOf(selectedValue).coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIdx)
+    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(selectedIdx) {
+        if (listState.firstVisibleItemIndex != selectedIdx) {
+            listState.scrollToItem(selectedIdx)
+        }
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { idx ->
+                values.getOrNull(idx)?.let { item ->
+                    if (item != selectedValue && !listState.isScrollInProgress) {
+                        onSelect(item)
+                    }
+                }
+            }
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(108.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .electricKeycap(
+                        cornerRadius = 10.dp,
+                        accentGlow = AstraTheme.colors.accentPrimary
+                    )
+            )
+            LazyColumn(
+                state = listState,
+                flingBehavior = flingBehavior,
+                contentPadding = PaddingValues(vertical = 36.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(values) { idx, item ->
+                    val isCenter = item == selectedValue
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .clickable {
+                                scope.launch { listState.animateScrollToItem(idx) }
+                                onSelect(item)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = item.toString().padStart(2, '0'),
+                            style = MaterialTheme.typography.titleMedium.tabular(),
+                            fontWeight = if (isCenter) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isCenter) {
+                                if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ElectricDatePickerDialog(
+    selectedDate: LocalDate,
+    onSelectDate: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = "Select Date",
+    highlightedDays: Set<LocalDate> = emptySet(),
+    showTodayShortcut: Boolean = true
+) {
+    var pendingDate by remember(selectedDate) { mutableStateOf(selectedDate) }
+    var displayMonth by remember(selectedDate) { mutableStateOf(YearMonth.from(selectedDate)) }
+    val monthFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy") }
+
+    ElectricDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { displayMonth = displayMonth.minusMonths(1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
+                    }
+                    Text(
+                        text = displayMonth.format(monthFmt),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    IconButton(onClick = { displayMonth = displayMonth.plusMonths(1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+                    }
+                }
+                ElectricCalendarGrid(
+                    month = displayMonth,
+                    selectedDate = pendingDate,
+                    highlightedDays = highlightedDays,
+                    onSelectDate = { d ->
+                        pendingDate = d
+                        displayMonth = YearMonth.from(d)
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            ElectricButton(
+                text = "Select",
+                onClick = {
+                    onSelectDate(pendingDate)
+                    onDismiss()
+                },
+                primaryAccent = true
+            )
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showTodayShortcut) {
+                    ElectricButton(
+                        text = "Today",
+                        onClick = {
+                            onSelectDate(LocalDate.now())
+                            onDismiss()
+                        }
+                    )
+                }
+                ElectricButton(
+                    text = "Cancel",
+                    onClick = onDismiss
+                )
+            }
+        }
+    )
+}
+
+/**
+ * Beveled 38.dp square keycap icon button with top specular highlight and optional alert dot.
+ */
+@Composable
+fun ElectricIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    active: Boolean = false,
+    badgeDot: Boolean = false,
+    sizeDp: Dp = 38.dp
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    var burstKey by remember { mutableIntStateOf(0) }
+    val activeAccent = if (active) AstraTheme.colors.electricBlue else null
+    val resolvedTint = if (active) AstraTheme.colors.electricIceBlue else tint
+    val badgeCutout = AstraTheme.colors.recessedTrack
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable {
+                haptics.tick(view)
+                burstKey += 1
+                onClick()
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(sizeDp)
+                .electricKeycap(cornerRadius = 11.dp, accentGlow = activeAccent)
+                .electricLightningBurst(
+                    triggerKey = burstKey,
+                    cornerRadius = 11.dp,
+                    primaryColor = activeAccent ?: ElectricTokens.BlueBright
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = resolvedTint,
+                modifier = Modifier.size(19.dp)
+            )
+            if (badgeDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 5.dp, end = 5.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(badgeCutout)
+                        .padding(1.5.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFF3B30))
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Borderless Electric screen header with bold title, optional status badge,
+ * optional navigation keycap, beveled action keycaps, and optional segmented bar below.
+ */
+@Composable
+fun ElectricTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    subtitleContent: (@Composable () -> Unit)? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    statusBadge: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomContent: (@Composable ColumnScope.() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (navigationIcon != null) {
+                navigationIcon()
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (statusBadge != null) {
+                        statusBadge()
+                    }
+                }
+                if (subtitleContent != null) {
+                    subtitleContent()
+                } else if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions
+            )
+        }
+        if (bottomContent != null) {
+            bottomContent()
         }
     }
 }

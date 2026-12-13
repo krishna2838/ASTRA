@@ -1,8 +1,26 @@
 package com.astra.app.data.model
 
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
+
+data class DailyAdherenceDay(
+    val epochDay: Long,
+    val shortLabel: String,
+    val proteinHit: Boolean,
+    val waterHit: Boolean,
+    val workoutHit: Boolean,
+    val sleepHit: Boolean
+) {
+    val hitCount: Int
+        get() = (if (proteinHit) 1 else 0) +
+            (if (waterHit) 1 else 0) +
+            (if (workoutHit) 1 else 0) +
+            (if (sleepHit) 1 else 0)
+}
 
 data class PersonalizedTargets(
     val bmr: Int,
@@ -166,5 +184,38 @@ object HealthCalculations {
         if (weightKg <= 0.0 || reps <= 0) return 0.0
         if (reps == 1) return weightKg
         return weightKg * (1.0 + reps / 30.0)
+    }
+
+    /**
+     * Computes 7-day rolling consistency indicators (Protein, Water, Workout, Sleep)
+     * ending at [endEpochDay] strictly from persisted Room aggregates.
+     */
+    fun computeWeeklyAdherence(
+        endEpochDay: Long,
+        proteinByDay: Map<Long, Double>,
+        proteinTargetG: Int,
+        waterByDay: Map<Long, Int>,
+        waterTargetMl: Int,
+        workoutDays: Set<Long>,
+        sleepHoursByDay: Map<Long, Double>,
+        sleepTargetHours: Double
+    ): List<DailyAdherenceDay> {
+        val minProtein = (proteinTargetG * 0.85).coerceAtLeast(1.0)
+        val minWater = (waterTargetMl * 0.80).roundToInt().coerceAtLeast(1)
+        val minSleep = (sleepTargetHours * 0.88).coerceAtLeast(1.0)
+        return (6L downTo 0L).map { offset ->
+            val day = endEpochDay - offset
+            val label = LocalDate.ofEpochDay(day)
+                .dayOfWeek
+                .getDisplayName(TextStyle.NARROW, Locale.getDefault())
+            DailyAdherenceDay(
+                epochDay = day,
+                shortLabel = label,
+                proteinHit = (proteinByDay[day] ?: 0.0) >= minProtein,
+                waterHit = (waterByDay[day] ?: 0) >= minWater,
+                workoutHit = workoutDays.contains(day),
+                sleepHit = (sleepHoursByDay[day] ?: 0.0) >= minSleep
+            )
+        }
     }
 }

@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,7 +111,14 @@ import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskNaturalParser
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
+import com.astra.app.ui.electric.ElectricBottomSheet
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCalendarGrid
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricTextField
+import com.astra.app.ui.electric.ElectricToggle
+import com.astra.app.ui.electric.ElectricWheelTimePicker
 import com.astra.app.ui.theme.AstraTheme
 import java.time.LocalDate
 import java.time.YearMonth
@@ -218,10 +227,9 @@ fun TaskComposerSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    ElectricBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -248,7 +256,7 @@ fun TaskComposerSheet(
             }
 
             // Large task input with Mic + Expand affordances (P02)
-            OutlinedTextField(
+            ElectricTextField(
                 value = title,
                 onValueChange = { title = it },
                 placeholder = { Text("Call Mom tonight at 8") },
@@ -332,18 +340,69 @@ fun TaskComposerSheet(
                 }
             }
 
-            if (expanded) {
-                Text("Priority", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TaskPriority.entries.forEach { p ->
-                        FilterChip(
-                            selected = priority == p,
-                            onClick = { priority = p },
-                            label = { Text(p.label) }
-                        )
-                    }
+            // Priority & Quick Due-Time Chips + Reminder Toggle (always visible without burying)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TaskPriority.entries.forEach { p ->
+                    ElectricChip(
+                        label = p.label,
+                        selected = priority == p,
+                        onClick = { priority = p }
+                    )
                 }
-                OutlinedTextField(
+            }
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val timePresets = listOf(
+                    "Morning" to 9 * 60,
+                    "Afternoon" to 14 * 60,
+                    "Evening" to 18 * 60,
+                    "Tonight" to 21 * 60
+                )
+                items(timePresets) { (label, minuteOfDay) ->
+                    ElectricChip(
+                        label = label,
+                        selected = dueMinuteOfDay == minuteOfDay,
+                        onClick = {
+                            dateManuallyConfirmed = true
+                            dueEpochDay = dueEpochDay ?: today.toEpochDay()
+                            dueMinuteOfDay = minuteOfDay
+                        }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Reminder Notification",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                ElectricToggle(
+                    checked = reminderOffsetMinutes != null,
+                    onCheckedChange = { enabled ->
+                        dateManuallyConfirmed = true
+                        if (enabled) {
+                            dueEpochDay = dueEpochDay ?: today.toEpochDay()
+                            dueMinuteOfDay = dueMinuteOfDay ?: (9 * 60)
+                            reminderOffsetMinutes = 0
+                        } else {
+                            reminderOffsetMinutes = null
+                        }
+                    },
+                    accessibilityLabel = "Reminder Notification"
+                )
+            }
+
+            if (expanded) {
+                ElectricTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
@@ -393,14 +452,15 @@ fun TaskComposerSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedTextField(
+                            ElectricTextField(
                                 value = newSubtaskText,
                                 onValueChange = { newSubtaskText = it },
                                 placeholder = { Text("Add step...") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            Button(
+                            ElectricButton(
+                                text = "Add",
                                 onClick = {
                                     val cleaned = newSubtaskText.trim()
                                     if (cleaned.isNotEmpty()) {
@@ -408,9 +468,7 @@ fun TaskComposerSheet(
                                         newSubtaskText = ""
                                     }
                                 }
-                            ) {
-                                Text("Add")
-                            }
+                            )
                         }
                     }
                 }
@@ -555,7 +613,7 @@ fun TaskComposerSheet(
 
     if (showDictationFallbackDialog) {
         var dictatedDraft by remember { mutableStateOf(title.ifBlank { "Call Mom tonight at 8" }) }
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showDictationFallbackDialog = false },
             title = { Text("Voice Dictation") },
             text = {
@@ -565,7 +623,7 @@ fun TaskComposerSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = dictatedDraft,
                         onValueChange = { dictatedDraft = it },
                         singleLine = true,
@@ -574,13 +632,16 @@ fun TaskComposerSheet(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (dictatedDraft.isNotBlank()) {
-                        dateManuallyConfirmed = false
-                        title = dictatedDraft.trim()
+                ElectricButton(
+                    text = "Apply Phrase",
+                    onClick = {
+                        if (dictatedDraft.isNotBlank()) {
+                            dateManuallyConfirmed = false
+                            title = dictatedDraft.trim()
+                        }
+                        showDictationFallbackDialog = false
                     }
-                    showDictationFallbackDialog = false
-                }) { Text("Apply Phrase") }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showDictationFallbackDialog = false }) { Text("Cancel") }
@@ -606,11 +667,11 @@ fun DateTimeReminderDialog(
         mutableStateOf(YearMonth.from(chosenDate ?: today))
     }
     var timeEnabled by remember { mutableStateOf(initialMinuteOfDay != null) }
-    var hourText by remember { mutableStateOf(((initialMinuteOfDay ?: 18 * 60) / 60).toString().padStart(2, '0')) }
-    var minuteText by remember { mutableStateOf(((initialMinuteOfDay ?: 0) % 60).toString().padStart(2, '0')) }
+    var selectedHour by remember { mutableIntStateOf((initialMinuteOfDay ?: 18 * 60) / 60) }
+    var selectedMinute by remember { mutableIntStateOf((initialMinuteOfDay ?: 0) % 60) }
     var reminderOffset by remember { mutableStateOf(initialReminderOffset) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Date, Time & Reminder") },
         text = {
@@ -619,39 +680,39 @@ fun DateTimeReminderDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
+                    ElectricChip(
+                        label = "Today",
                         selected = chosenDate == today,
                         onClick = {
                             chosenDate = today
                             displayMonth = YearMonth.from(today)
-                        },
-                        label = { Text("Today") }
+                        }
                     )
-                    FilterChip(
+                    ElectricChip(
+                        label = "Tomorrow",
                         selected = chosenDate == today.plusDays(1),
                         onClick = {
                             chosenDate = today.plusDays(1)
                             displayMonth = YearMonth.from(today.plusDays(1))
-                        },
-                        label = { Text("Tomorrow") }
+                        }
                     )
-                    FilterChip(
+                    ElectricChip(
+                        label = "4 Dec 2026",
                         selected = chosenDate == LocalDate.of(2026, 12, 4),
                         onClick = {
                             val d = LocalDate.of(2026, 12, 4)
                             chosenDate = d
                             displayMonth = YearMonth.from(d)
-                        },
-                        label = { Text("4 Dec 2026") }
+                        }
                     )
-                    FilterChip(
+                    ElectricChip(
+                        label = "No Date",
                         selected = chosenDate == null,
                         onClick = {
                             chosenDate = null
                             timeEnabled = false
                             reminderOffset = null
-                        },
-                        label = { Text("No Date") }
+                        }
                     )
                 }
 
@@ -726,40 +787,25 @@ fun DateTimeReminderDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Time (24h HH:MM)", style = MaterialTheme.typography.labelLarge)
-                        Switch(checked = timeEnabled, onCheckedChange = {
-                            timeEnabled = it
-                            if (it && reminderOffset == null) reminderOffset = 0
-                            if (!it) reminderOffset = null
-                        })
+                        ElectricToggle(
+                            checked = timeEnabled,
+                            onCheckedChange = {
+                                timeEnabled = it
+                                if (it && reminderOffset == null) reminderOffset = 0
+                                if (!it) reminderOffset = null
+                            }
+                        )
                     }
                     if (timeEnabled) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ElectricWheelTimePicker(
+                            hour = selectedHour,
+                            minute = selectedMinute,
+                            onTimeChanged = { h, m ->
+                                selectedHour = h
+                                selectedMinute = m
+                            },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedTextField(
-                                value = hourText,
-                                onValueChange = { raw ->
-                                    val digits = raw.filter { it.isDigit() }.take(2)
-                                    hourText = digits
-                                },
-                                label = { Text("Hour (0-23)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = minuteText,
-                                onValueChange = { raw ->
-                                    val digits = raw.filter { it.isDigit() }.take(2)
-                                    minuteText = digits
-                                },
-                                label = { Text("Min (0-59)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        )
                     }
 
                     Text("Reminder", style = MaterialTheme.typography.labelLarge)
@@ -771,10 +817,10 @@ fun DateTimeReminderDialog(
                             30 to "30m before",
                             60 to "1h before"
                         ).forEach { (offset, label) ->
-                            FilterChip(
+                            ElectricChip(
+                                label = label,
                                 selected = reminderOffset == offset,
-                                onClick = { reminderOffset = offset },
-                                label = { Text(label) }
+                                onClick = { reminderOffset = offset }
                             )
                         }
                     }
@@ -782,14 +828,15 @@ fun DateTimeReminderDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val mins = if (chosenDate != null && timeEnabled) {
-                    val h = (hourText.toIntOrNull() ?: 9).coerceIn(0, 23)
-                    val m = (minuteText.toIntOrNull() ?: 0).coerceIn(0, 59)
-                    h * 60 + m
-                } else null
-                onConfirm(chosenDate?.toEpochDay(), mins, if (chosenDate != null) reminderOffset else null)
-            }) { Text("Confirm") }
+            ElectricButton(
+                text = "Confirm",
+                onClick = {
+                    val mins = if (chosenDate != null && timeEnabled) {
+                        selectedHour.coerceIn(0, 23) * 60 + selectedMinute.coerceIn(0, 59)
+                    } else null
+                    onConfirm(chosenDate?.toEpochDay(), mins, if (chosenDate != null) reminderOffset else null)
+                }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

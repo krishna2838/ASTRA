@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -60,45 +61,84 @@ data class AstraExtendedColors(
     val electricIceBlue: Color,
     val electricIceGlow: Color,
     val heroCoachViolet: Color,
-    val heroCoachPink: Color
+    val heroCoachPink: Color,
+    val accentPrimary: Color,
+    val accentSecondary: Color,
+    val accentInk: Color,
+    val primaryButtonTop: Color,
+    val primaryButtonBottom: Color,
+    val primaryButtonBorder: Color,
+    val contrastHeroCard: Color,
+    val contrastHeroContent: Color,
+    val contrastHeroMuted: Color,
+    val contrastHeroBorder: Color,
+    val contrastHeroAccent: Color,
+    val dockContainer: Color,
+    val dockBorder: Color,
+    val dockActivePill: Color,
+    val dockActivePillBorder: Color,
+    val dockActiveIcon: Color,
+    val dockInactiveIcon: Color,
+    val bentoHeroDarkMode: Boolean,
+    val hasCustomBackdrop: Boolean = false,
+    val cardBorderBrush: Brush? = null
 )
 
-private val LightExtendedColors = AstraExtendedColors(
+internal val LightExtendedColors = AstraExtendedColors(
     isDark = false,
     divider = AstraLightDivider,
     cardBorder = AstraLightDivider,
-    navDivider = AstraLightDivider,
-    secondaryButtonContainer = AstraLightSurfaceVariant,
+    navDivider = Color(0xFFE2E1DC),
+    secondaryButtonContainer = AstraLightSurface,
     secondaryButtonBorder = AstraLightDivider,
-    textTertiary = AstraLightOutline,
+    textTertiary = Color(0xFF6E6E77),
     success = AstraLightSuccess,
     carbs = AstraLightCarbs,
     fat = AstraLightFat,
     protein = AstraLightProtein,
-    water = AstraLightPrimary,
+    water = Color(0xFF0284C7),
     workout = AstraLightSuccess,
-    prAccent = AstraLightProtein,
+    prAccent = Color(0xFFD97706),
     myMeals = AstraLightMyMeals,
     myRecipes = AstraLightMyRecipes,
     myFoods = AstraLightMyFoods,
     navBarBackground = AstraLightSurface,
-    navInactive = Color(0xFF475569),
+    navInactive = AstraLightOnSurfaceVariant,
     aiNudgeBackground = AstraLightPrimaryContainer,
-    aiNudgeBorder = Color(0xFF9EC9F0),
+    aiNudgeBorder = Color(0xFFFED3C8),
     aiNudgeContent = AstraLightOnPrimaryContainer,
-    recessedTrack = Color(0xFFE8ECF2),
-    recessedBorder = Color(0xFFD0D7E2),
-    keycapTop = Color(0xFFFFFFFF),
-    keycapBottom = Color(0xFFFFFFFF),
+    recessedTrack = AstraLightWell,
+    recessedBorder = AstraLightDivider,
+    keycapTop = AstraLightSurface,
+    keycapBottom = Color(0xFFF6F5F2),
     keycapSpecular = Color(0xFFFFFFFF),
-    electricBlue = Color(0xFF2563EB),
-    electricIceBlue = Color(0xFF1D4ED8),
-    electricIceGlow = Color(0xFF2563EB),
+    electricBlue = AstraLightVermilion,
+    electricIceBlue = AstraLightVermilion,
+    electricIceGlow = AstraLightVermilionSoft,
     heroCoachViolet = Color(0xFF8B5CF6),
-    heroCoachPink = Color(0xFFEC4899)
+    heroCoachPink = AstraLightVermilion,
+    accentPrimary = AstraLightVermilion,
+    accentSecondary = AstraLightVermilionSoft,
+    accentInk = AstraLightInk,
+    primaryButtonTop = AstraLightVermilionSoft,
+    primaryButtonBottom = AstraLightVermilion,
+    primaryButtonBorder = AstraLightVermilionBorder,
+    contrastHeroCard = AstraLightContrastHero,
+    contrastHeroContent = AstraLightContrastHeroContent,
+    contrastHeroMuted = AstraLightContrastHeroMuted,
+    contrastHeroBorder = AstraLightContrastHeroBorder,
+    contrastHeroAccent = AstraLightVermilion,
+    dockContainer = AstraLightSurface,
+    dockBorder = Color(0xFFE2E1DC),
+    dockActivePill = AstraLightInk,
+    dockActivePillBorder = AstraLightInk,
+    dockActiveIcon = Color(0xFFFFFFFF),
+    dockInactiveIcon = AstraLightOnSurfaceVariant,
+    bentoHeroDarkMode = true,
+    hasCustomBackdrop = false
 )
 
-private val DarkExtendedColors = AstraExtendedColors(
+internal val DarkExtendedColors = AstraExtendedColors(
     isDark = true,
     divider = AstraDarkDivider,
     cardBorder = CardBorderDark,
@@ -130,12 +170,55 @@ private val DarkExtendedColors = AstraExtendedColors(
     electricIceBlue = ElectricIceBlue,
     electricIceGlow = ElectricIceGlow,
     heroCoachViolet = ElectricHeroViolet,
-    heroCoachPink = ElectricHeroPink
+    heroCoachPink = ElectricHeroPink,
+    accentPrimary = ElectricBlueCore,
+    accentSecondary = ElectricIceGlow,
+    accentInk = ElectricBlueCore,
+    primaryButtonTop = ElectricIceBlue,
+    primaryButtonBottom = ElectricBlueCore,
+    primaryButtonBorder = ElectricIceGlow,
+    contrastHeroCard = SurfaceCard,
+    contrastHeroContent = TextPrimary,
+    contrastHeroMuted = TextSecondary,
+    contrastHeroBorder = CardBorderDark,
+    contrastHeroAccent = ElectricBlueCore,
+    dockContainer = Color(0xFF18181D),
+    dockBorder = Color(0xFF26262E),
+    dockActivePill = Color(0xFF282830),
+    dockActivePillBorder = Color(0xFF34343F),
+    dockActiveIcon = Color(0xFFF5F5F7),
+    dockInactiveIcon = Color(0xFF8E8E98),
+    bentoHeroDarkMode = false,
+    hasCustomBackdrop = false
 )
 
-val LocalAstraColors = staticCompositionLocalOf { LightExtendedColors }
+internal fun bentoHeroExtendedColors(base: AstraExtendedColors): AstraExtendedColors {
+    if (!base.bentoHeroDarkMode) return base
+    return base.copy(
+        isDark = true,
+        divider = base.contrastHeroBorder,
+        cardBorder = base.contrastHeroBorder,
+        secondaryButtonContainer = Color(0xFF1C1C21),
+        secondaryButtonBorder = Color(0xFF2E2E36),
+        textTertiary = base.contrastHeroMuted,
+        navInactive = base.contrastHeroMuted,
+        recessedTrack = Color(0xFF18181D),
+        recessedBorder = Color(0xFF26262E),
+        keycapTop = Color(0xFF28282E),
+        keycapBottom = Color(0xFF1C1C22),
+        keycapSpecular = Color(0xFF3E3E48),
+        electricBlue = base.contrastHeroAccent,
+        electricIceBlue = Color(0xFFFF7A5C),
+        electricIceGlow = base.contrastHeroAccent,
+        accentPrimary = base.contrastHeroAccent,
+        accentSecondary = Color(0xFFFF7A5C)
+    )
+}
 
-private val LightColors = lightColorScheme(
+val LocalAstraColors = staticCompositionLocalOf { LightExtendedColors }
+val LocalAstraThemeSpec = staticCompositionLocalOf { AstraThemeRegistry.bentoLightSpec }
+
+internal val LightColors = lightColorScheme(
     primary = AstraLightPrimary,
     onPrimary = AstraLightOnPrimary,
     primaryContainer = AstraLightPrimaryContainer,
@@ -162,7 +245,7 @@ private val LightColors = lightColorScheme(
     onErrorContainer = Color(0xFF410002)
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = AstraDarkPrimary,
     onPrimary = AstraDarkOnPrimary,
     primaryContainer = AstraDarkPrimaryContainer,
@@ -192,22 +275,27 @@ private val DarkColors = darkColorScheme(
 object AstraTheme {
     val colors: AstraExtendedColors
         @Composable get() = LocalAstraColors.current
+
+    val spec: AstraThemeSpec
+        @Composable get() = LocalAstraThemeSpec.current
 }
 
 @Composable
 fun AstraTheme(
     themeMode: ThemeMode = ThemeMode.LIGHT,
+    customThemeId: String? = null,
     applySystemBars: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val useDark = when (themeMode) {
-        ThemeMode.SYSTEM -> systemDark
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-    }
-    val colorScheme = if (useDark) DarkColors else LightColors
-    val extended = if (useDark) DarkExtendedColors else LightExtendedColors
+    val resolvedSpec = AstraThemeRegistry.resolveThemeSpec(
+        selectedThemeId = customThemeId,
+        themeMode = themeMode,
+        isSystemDark = systemDark
+    )
+    val useDark = resolvedSpec.isDarkSurface
+    val colorScheme = resolvedSpec.colorScheme
+    val extended = resolvedSpec.extendedColors
 
     val view = LocalView.current
     if (applySystemBars && !view.isInEditMode) {
@@ -220,7 +308,10 @@ fun AstraTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAstraColors provides extended) {
+    CompositionLocalProvider(
+        LocalAstraColors provides extended,
+        LocalAstraThemeSpec provides resolvedSpec
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AstraTypography,

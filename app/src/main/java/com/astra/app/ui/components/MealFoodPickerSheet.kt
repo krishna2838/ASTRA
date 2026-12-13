@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -105,7 +107,12 @@ import com.astra.app.data.model.RecipeDiscoveryCatalog
 import com.astra.app.data.model.RecipeIngredientDraft
 import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.SavedMealLineDraft
+import com.astra.app.ui.electric.ElectricBottomSheet
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricSpinner
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -119,6 +126,33 @@ import kotlin.math.roundToInt
  * - My Recipes (N04): Create a Recipe (ingredients + yield), Discover Recipes, Save-only or Log
  * - My Foods (N05): Create a Food (full micronutrients), Quick Add, custom food list
  */
+private enum class FoodLibraryCategory(val label: String) {
+    ALL("All"),
+    HIGH_PROTEIN("High Protein"),
+    PRE_POST("Pre/Post Workout"),
+    SNACKS("Snacks"),
+    STAPLES("Staples")
+}
+
+private fun matchesLibraryCategory(item: FoodItemEntity, category: FoodLibraryCategory): Boolean {
+    if (category == FoodLibraryCategory.ALL) return true
+    val text = "${item.name} ${item.category}".lowercase()
+    return when (category) {
+        FoodLibraryCategory.ALL -> true
+        FoodLibraryCategory.HIGH_PROTEIN ->
+            item.proteinG >= 12.0 || (item.calories > 0 && (item.proteinG * 4.0) / item.calories >= 0.25)
+        FoodLibraryCategory.PRE_POST ->
+            listOf("whey", "shake", "oat", "banana", "rice", "pre", "post", "creatine", "electrolyte", "energy")
+                .any { text.contains(it) }
+        FoodLibraryCategory.SNACKS ->
+            listOf("snack", "nut", "almond", "fruit", "yogurt", "curd", "bar", "makhana", "chana", "peanut", "berries")
+                .any { text.contains(it) }
+        FoodLibraryCategory.STAPLES ->
+            item.isIndianFood || listOf("rice", "roti", "chapati", "dal", "egg", "chicken", "paneer", "milk", "bread", "curd")
+                .any { text.contains(it) }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealFoodPickerSheet(
@@ -153,6 +187,7 @@ fun MealFoodPickerSheet(
     var showMealDropdown by remember { mutableStateOf(false) }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(FoodLibraryCategory.ALL) }
 
     var portionFoodItem by remember { mutableStateOf<FoodItemEntity?>(null) }
     var editingSavedMealDraft by remember { mutableStateOf<SavedMealDraft?>(null) }
@@ -169,13 +204,12 @@ fun MealFoodPickerSheet(
         allFoodLogs.any { !(it.dateEpochDay == targetEpochDay && it.mealType == selectedMeal) }
     }
 
-    ModalBottomSheet(
+    ElectricBottomSheet(
         onDismissRequest = {
             onClearOnlineSearch()
             onDismiss()
         },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -248,7 +282,7 @@ fun MealFoodPickerSheet(
             }
 
             // Rounded search field
-            OutlinedTextField(
+            ElectricTextField(
                 value = query,
                 onValueChange = { query = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -262,13 +296,13 @@ fun MealFoodPickerSheet(
                         }
                     )
                 },
-                trailingIcon = {
-                    if (activeTab == FoodPickerTab.ALL && query.trim().length >= 2) {
+                trailingIcon = if (activeTab == FoodPickerTab.ALL && query.trim().length >= 2) {
+                    {
                         TextButton(onClick = { onSearchOnlineFoods(query) }) {
                             Text("Online")
                         }
                     }
-                },
+                } else null,
                 shape = RoundedCornerShape(24.dp),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -313,16 +347,27 @@ fun MealFoodPickerSheet(
             // Tab body
             when (activeTab) {
                 FoodPickerTab.ALL -> {
-                    val allFiltered = remember(foodCatalog, onlineFoodResults, query) {
+                    val allFiltered = remember(foodCatalog, onlineFoodResults, query, selectedCategory) {
                         val local = foodCatalog.filter { item ->
-                            query.isBlank() ||
+                            val matchesQuery = query.isBlank() ||
                                 item.name.contains(query, ignoreCase = true) ||
                                 item.category.contains(query, ignoreCase = true)
+                            matchesQuery && matchesLibraryCategory(item, selectedCategory)
                         }
                         if (onlineFoodResults.isNotEmpty()) {
                             (onlineFoodResults + local).distinctBy { "${it.name.lowercase()}_${it.servingLabel}" }
                         } else {
                             local
+                        }
+                    }
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(FoodLibraryCategory.entries) { cat ->
+                            ElectricChip(
+                                label = cat.label,
+                                selected = selectedCategory == cat,
+                                onClick = { selectedCategory = cat }
+                            )
                         }
                     }
 
@@ -1042,7 +1087,7 @@ private fun FoodPortionDialog(
     val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.05)
     val scaled = remember(item, servings) { NutritionCalculations.scaleFoodItem(item, servings) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(item.name) },
         text = {
@@ -1052,16 +1097,16 @@ private fun FoodPortionDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0.5, 1.0, 1.5, 2.0).forEach { preset ->
-                        FilterChip(
+                        ElectricChip(
+                            label = "${preset}x",
                             selected = NutritionCalculations.isSameScaledDouble(servings, preset),
-                            onClick = { servingsText = preset.toString() },
-                            label = { Text("${preset}x") }
+                            onClick = { servingsText = preset.toString() }
                         )
                     }
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = servingsText,
                     onValueChange = { servingsText = it },
                     label = { Text("Servings for ${mealType.label}") },
@@ -1077,9 +1122,10 @@ private fun FoodPortionDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(servings) }) {
-                Text("Log Food")
-            }
+            ElectricButton(
+                text = "Log Food",
+                onClick = { onConfirm(servings) }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1101,7 +1147,7 @@ private fun SavedMealEditorDialog(
         foodCatalog.filter { search.isBlank() || it.name.contains(search, ignoreCase = true) }.take(8)
     }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initialDraft.editingMealId != null) "Edit Saved Meal" else "Create a Meal") },
         text = {
@@ -1111,7 +1157,7 @@ private fun SavedMealEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Meal Name") },
@@ -1148,7 +1194,7 @@ private fun SavedMealEditorDialog(
                     }
                     HorizontalDivider()
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = search,
                     onValueChange = { search = it },
                     label = { Text("Add Food to Meal") },
@@ -1195,12 +1241,11 @@ private fun SavedMealEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Save Meal",
                 onClick = { onSave(initialDraft.copy(name = name, lines = lines.toList())) },
                 enabled = name.isNotBlank() && lines.isNotEmpty()
-            ) {
-                Text("Save Meal")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1250,7 +1295,7 @@ private fun AuthoredRecipeEditorDialog(
         }
     }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initialDraft.editingRecipeId != null) "Edit Recipe" else "Create a Recipe") },
         text = {
@@ -1260,7 +1305,7 @@ private fun AuthoredRecipeEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Recipe Name") },
@@ -1268,7 +1313,7 @@ private fun AuthoredRecipeEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = yieldText,
                         onValueChange = { yieldText = it },
                         label = { Text("Yield Servings") },
@@ -1276,7 +1321,7 @@ private fun AuthoredRecipeEditorDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = servingLabel,
                         onValueChange = { servingLabel = it },
                         label = { Text("Serving Label") },
@@ -1299,7 +1344,7 @@ private fun AuthoredRecipeEditorDialog(
                         )
                     }
                 } else {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = manualKcalText,
                         onValueChange = { manualKcalText = it.filter(Char::isDigit) },
                         label = { Text("Or enter per-serving kcal if no ingredients") },
@@ -1327,7 +1372,7 @@ private fun AuthoredRecipeEditorDialog(
                     }
                 }
 
-                OutlinedTextField(
+                ElectricTextField(
                     value = searchIng,
                     onValueChange = { searchIng = it },
                     label = { Text("Search Catalog to Add Ingredient") },
@@ -1382,22 +1427,23 @@ private fun AuthoredRecipeEditorDialog(
                 }
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
+                    ElectricChip(
+                        label = "Save Only",
                         selected = logToMeal == null,
-                        onClick = { logToMeal = null },
-                        label = { Text("Save Only") }
+                        onClick = { logToMeal = null }
                     )
-                    FilterChip(
+                    ElectricChip(
+                        label = "Save & Log to ${targetMealType.label}",
                         selected = logToMeal == targetMealType,
-                        onClick = { logToMeal = targetMealType },
-                        label = { Text("Save & Log to ${targetMealType.label}") }
+                        onClick = { logToMeal = targetMealType }
                     )
                 }
             }
         },
         confirmButton = {
             val valid = name.isNotBlank() && (ingredients.isNotEmpty() || (manualKcalText.toIntOrNull() ?: 0) > 0)
-            Button(
+            ElectricButton(
+                text = if (logToMeal == null) "Save Recipe" else "Save & Log",
                 onClick = {
                     onSave(
                         initialDraft.copy(
@@ -1413,9 +1459,7 @@ private fun AuthoredRecipeEditorDialog(
                     )
                 },
                 enabled = valid
-            ) {
-                Text(if (logToMeal == null) "Save Recipe" else "Save & Log")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1439,7 +1483,7 @@ private fun DiscoverRecipesDialog(
     }
     var selectedDetail by remember { mutableStateOf<DiscoverRecipeItem?>(null) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Discover Recipes") },
         text = {
@@ -1447,7 +1491,7 @@ private fun DiscoverRecipesDialog(
                 modifier = Modifier.heightIn(max = 420.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = search,
                     onValueChange = { search = it },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -1488,7 +1532,7 @@ private fun DiscoverRecipesDialog(
 
     selectedDetail?.let { rec ->
         val totals = NutritionCalculations.computeRecipePerServingTotals(rec.ingredients, rec.yieldServings)
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { selectedDetail = null },
             title = { Text(rec.name) },
             text = {
@@ -1506,12 +1550,13 @@ private fun DiscoverRecipesDialog(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    selectedDetail = null
-                    onSaveAndLog(rec)
-                }) {
-                    Text("Save & Log to ${targetMealType.label}")
-                }
+                ElectricButton(
+                    text = "Save & Log to ${targetMealType.label}",
+                    onClick = {
+                        selectedDetail = null
+                        onSaveAndLog(rec)
+                    }
+                )
             },
             dismissButton = {
                 Row {
@@ -1552,7 +1597,7 @@ private fun CustomFoodEditorDialog(
 
     val kcal = kcalText.toIntOrNull() ?: 0
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initialDraft.editingFoodId != null) "Edit Custom Food" else "Create Custom Food") },
         text = {
@@ -1562,21 +1607,21 @@ private fun CustomFoodEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Food Name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = servingLabel,
                     onValueChange = { servingLabel = it },
                     label = { Text("Serving Size Label") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = kcalText,
                     onValueChange = { kcalText = it.filter(Char::isDigit) },
                     label = { Text("Calories (kcal)") },
@@ -1585,7 +1630,7 @@ private fun CustomFoodEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = pText,
                         onValueChange = { pText = it },
                         label = { Text("P (g)") },
@@ -1593,7 +1638,7 @@ private fun CustomFoodEditorDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = cText,
                         onValueChange = { cText = it },
                         label = { Text("C (g)") },
@@ -1601,7 +1646,7 @@ private fun CustomFoodEditorDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = fText,
                         onValueChange = { fText = it },
                         label = { Text("F (g)") },
@@ -1611,7 +1656,7 @@ private fun CustomFoodEditorDialog(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = fiberText,
                         onValueChange = { fiberText = it },
                         label = { Text("Fiber (g, opt)") },
@@ -1619,7 +1664,7 @@ private fun CustomFoodEditorDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = sugarText,
                         onValueChange = { sugarText = it },
                         label = { Text("Sugar (g, opt)") },
@@ -1629,7 +1674,7 @@ private fun CustomFoodEditorDialog(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = satFatText,
                         onValueChange = { satFatText = it },
                         label = { Text("Sat Fat (g, opt)") },
@@ -1637,7 +1682,7 @@ private fun CustomFoodEditorDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = sodiumText,
                         onValueChange = { sodiumText = it.filter(Char::isDigit) },
                         label = { Text("Sodium (mg, opt)") },
@@ -1647,21 +1692,22 @@ private fun CustomFoodEditorDialog(
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
+                    ElectricChip(
+                        label = "Save Only",
                         selected = logToMeal == null,
-                        onClick = { logToMeal = null },
-                        label = { Text("Save Only") }
+                        onClick = { logToMeal = null }
                     )
-                    FilterChip(
+                    ElectricChip(
+                        label = "Save & Log to ${targetMealType.label}",
                         selected = logToMeal == targetMealType,
-                        onClick = { logToMeal = targetMealType },
-                        label = { Text("Save & Log to ${targetMealType.label}") }
+                        onClick = { logToMeal = targetMealType }
                     )
                 }
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = if (logToMeal == null) "Save Food" else "Save & Log",
                 onClick = {
                     onSave(
                         initialDraft.copy(
@@ -1680,9 +1726,7 @@ private fun CustomFoodEditorDialog(
                     )
                 },
                 enabled = name.isNotBlank() && kcal >= 0 && kcalText.isNotBlank()
-            ) {
-                Text(if (logToMeal == null) "Save Food" else "Save & Log")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -1703,12 +1747,12 @@ private fun QuickAddMacroDialog(
     var fText by remember { mutableStateOf("0") }
     val kcal = calText.toIntOrNull() ?: 0
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Quick Add (${mealType.label})") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Food / Label (optional)") },
@@ -1716,7 +1760,7 @@ private fun QuickAddMacroDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = calText,
                     onValueChange = { calText = it.filter(Char::isDigit) },
                     label = { Text("Calories (kcal)") },
@@ -1725,7 +1769,7 @@ private fun QuickAddMacroDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = pText,
                         onValueChange = { pText = it },
                         label = { Text("P (g)") },
@@ -1733,7 +1777,7 @@ private fun QuickAddMacroDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = cText,
                         onValueChange = { cText = it },
                         label = { Text("C (g)") },
@@ -1741,7 +1785,7 @@ private fun QuickAddMacroDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = fText,
                         onValueChange = { fText = it },
                         label = { Text("F (g)") },
@@ -1753,7 +1797,8 @@ private fun QuickAddMacroDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Log",
                 onClick = {
                     onConfirm(
                         name.trim().ifEmpty { "Quick Add (${mealType.label})" },
@@ -1764,9 +1809,7 @@ private fun QuickAddMacroDialog(
                     )
                 },
                 enabled = kcal > 0
-            ) {
-                Text("Log")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

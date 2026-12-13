@@ -117,8 +117,14 @@ import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.StepDayStatus
 import com.astra.app.data.model.WeightSummary
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDatePickerDialog
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSlider
+import com.astra.app.ui.electric.ElectricStatCard
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -1134,14 +1140,12 @@ private fun NutrientTableRowItem(row: NutrientReportRow) {
             )
         }
         Spacer(Modifier.height(5.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            drawStopIndicator = {},
-            color = if ((row.leftPerDay ?: 0.0) < 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(99.dp))
+        ElectricMeterBar(
+            label = "",
+            valueText = "",
+            progress = progress,
+            barColor = if ((row.leftPerDay ?: 0.0) < 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -1380,7 +1384,7 @@ private fun ManageNutritionGoalsDialog(
     val fVal = fatPctText.toIntOrNull() ?: 30
     val pVal = proteinPctText.toIntOrNull() ?: 20
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Manage Nutrition Goals") },
         text = {
@@ -1401,7 +1405,7 @@ private fun ManageNutritionGoalsDialog(
                 ) {
                     Text("Effective From: ${LocalDate.ofEpochDay(effectiveDay)}")
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = kcalText,
                     onValueChange = { kcalText = it.filter(Char::isDigit) },
                     label = { Text("Daily Calories (kcal)") },
@@ -1417,7 +1421,7 @@ private fun ManageNutritionGoalsDialog(
                     accessibilityLabel = "Daily Calories Target"
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = carbsPctText,
                         onValueChange = { carbsPctText = it.filter(Char::isDigit) },
                         label = { Text("Carbs %") },
@@ -1425,7 +1429,7 @@ private fun ManageNutritionGoalsDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = fatPctText,
                         onValueChange = { fatPctText = it.filter(Char::isDigit) },
                         label = { Text("Fat %") },
@@ -1433,7 +1437,7 @@ private fun ManageNutritionGoalsDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = proteinPctText,
                         onValueChange = { proteinPctText = it.filter(Char::isDigit) },
                         label = { Text("Prot %") },
@@ -1460,21 +1464,21 @@ private fun ManageNutritionGoalsDialog(
                     accessibilityLabel = "Protein Percent Target"
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = fiberText,
                         onValueChange = { fiberText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                         label = { Text("Fiber (g)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = sugarText,
                         onValueChange = { sugarText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                         label = { Text("Sugar (g)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = sodiumText,
                         onValueChange = { sodiumText = it.filter(Char::isDigit) },
                         label = { Text("Sodium (mg)") },
@@ -1502,7 +1506,8 @@ private fun ManageNutritionGoalsDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Save Goal",
                 enabled = kcalVal != null && kcalVal in 800..10_000,
                 onClick = {
                     if (kcalVal != null) {
@@ -1520,29 +1525,18 @@ private fun ManageNutritionGoalsDialog(
                         )
                     }
                 }
-            ) { Text("Save Goal") }
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = effectiveDay * 86_400_000L)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let { millis ->
-                            effectiveDay = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } }
-        ) {
-            DatePicker(state = pickerState)
-        }
+        ElectricDatePickerDialog(
+            selectedDate = LocalDate.ofEpochDay(effectiveDay),
+            onSelectDate = { effectiveDay = it.toEpochDay() },
+            onDismiss = { showDatePicker = false },
+            title = "Effective Date"
+        )
     }
 }
 
@@ -1713,7 +1707,24 @@ fun MeasurementsScreen(
         }
 
         if (metric == MeasurementsMetric.WEIGHT) {
-            // N12 Weight Chart
+            // N12 Weight Trend ElectricStatCard + Observed Chart
+            item {
+                val summary = remember(weightsInRange) { NutritionCalculations.computeWeightSummary(weightsInRange) }
+                val sparkline = remember(weightsInRange) {
+                    val pts = weightsInRange.map { it.weightKg.toFloat() }
+                    if (pts.size >= 2) pts else if (pts.size == 1) listOf(pts.first(), pts.first()) else listOf(0f, 0f)
+                }
+                val chStr = summary.changeKg?.let {
+                    if (it > 0.0) "+${fmtOneDec(it)} kg" else "${fmtOneDec(it)} kg"
+                } ?: "0.0 kg"
+                ElectricStatCard(
+                    title = "Weight Trend (${summary.observedCount} entries)",
+                    value = summary.currentKg?.let { "${fmtOneDec(it)} kg" } ?: "--",
+                    deltaText = chStr,
+                    sparklinePoints = sparkline,
+                    positiveDelta = (summary.changeKg ?: 0.0) <= 0.0
+                )
+            }
             item {
                 val summary = remember(weightsInRange) { NutritionCalculations.computeWeightSummary(weightsInRange) }
                 BentoCard(contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
@@ -1733,11 +1744,12 @@ fun MeasurementsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Button(onClick = { showAddWeightDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Add", maxLines = 1, softWrap = false)
-                        }
+                        ElectricButton(
+                            text = "Add",
+                            icon = Icons.Default.Add,
+                            onClick = { showAddWeightDialog = true },
+                            primaryAccent = true
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
                     ObservedWeightMiniChart(
@@ -2006,7 +2018,7 @@ fun MeasurementsScreen(
         val bmp = remember(photoFile?.absolutePath, photoFile?.lastModified()) {
             photoFile?.let { BitmapFactory.decodeFile(it.absolutePath) }
         }
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { viewingPhotoEntry = null },
             title = {
                 val d = LocalDate.ofEpochDay(entry.dateEpochDay).format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
@@ -2042,7 +2054,7 @@ fun MeasurementsScreen(
                         viewingPhotoEntry = null
                         showWeightEditorFor = target
                     }) { Text("Edit / Photo") }
-                    Button(onClick = { viewingPhotoEntry = null }) { Text("Close") }
+                    ElectricButton(text = "Close", onClick = { viewingPhotoEntry = null })
                 }
             }
         )
@@ -2213,7 +2225,7 @@ private fun WeightEntryEditorDialog(
 
     val validWeight = weightText.toDoubleOrNull()?.takeIf { it in 20.0..300.0 }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isEditing) "Edit Weight Entry" else "Add Weight Entry") },
         text = {
@@ -2229,7 +2241,7 @@ private fun WeightEntryEditorDialog(
                 ) {
                     Text("Date: ${LocalDate.ofEpochDay(selectedDay)}")
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = weightText,
                     onValueChange = { weightText = it },
                     label = { Text("Weight (kg)") },
@@ -2237,7 +2249,7 @@ private fun WeightEntryEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
                     label = { Text("Note (optional)") },
@@ -2304,36 +2316,26 @@ private fun WeightEntryEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Save",
                 enabled = validWeight != null,
                 onClick = {
                     if (validWeight != null) {
                         onSave(validWeight, selectedDay, noteText, pendingPhotoBytes, clearExistingPhoto)
                     }
                 }
-            ) { Text("Save") }
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDay * 86_400_000L)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let { millis ->
-                            selectedDay = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } }
-        ) {
-            DatePicker(state = pickerState)
-        }
+        ElectricDatePickerDialog(
+            selectedDate = LocalDate.ofEpochDay(selectedDay),
+            onSelectDate = { selectedDay = it.toEpochDay() },
+            onDismiss = { showDatePicker = false },
+            title = "Select Weight Date"
+        )
     }
 }
 
@@ -2351,7 +2353,7 @@ private fun StepsEntryDialog(
 
     val parsedSteps = stepsText.toIntOrNull()?.takeIf { it in 0..200_000 }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Manual Steps Entry") },
         text = {
@@ -2367,7 +2369,7 @@ private fun StepsEntryDialog(
                 ) {
                     Text("Date: ${LocalDate.ofEpochDay(selectedDay)}")
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = stepsText,
                     onValueChange = { stepsText = it.filter(Char::isDigit) },
                     label = { Text("Steps (0 to mark explicit zero)") },
@@ -2378,33 +2380,23 @@ private fun StepsEntryDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Save Steps",
                 enabled = parsedSteps != null,
                 onClick = {
                     if (parsedSteps != null) onSave(selectedDay, parsedSteps)
                 }
-            ) { Text("Save Steps") }
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDay * 86_400_000L)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let { millis ->
-                            selectedDay = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } }
-        ) {
-            DatePicker(state = pickerState)
-        }
+        ElectricDatePickerDialog(
+            selectedDate = LocalDate.ofEpochDay(selectedDay),
+            onSelectDate = { selectedDay = it.toEpochDay() },
+            onDismiss = { showDatePicker = false },
+            title = "Select Steps Date"
+        )
     }
 }

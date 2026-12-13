@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,14 +30,14 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -161,7 +162,7 @@ fun MultiSelectExercisePicker(
         }
 
         // Search input
-        OutlinedTextField(
+        ElectricTextField(
             value = search,
             onValueChange = { search = it },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -176,43 +177,44 @@ fun MultiSelectExercisePicker(
         Spacer(Modifier.height(8.dp))
 
         // Equipment & Muscle filters
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
-                selected = selectedEquipment == null,
-                onClick = { selectedEquipment = null },
-                label = { Text("All Equipment") }
-            )
-            equipmentOptions.forEach { eq ->
-                FilterChip(
+            item {
+                ElectricChip(
+                    label = "All Equipment",
+                    selected = selectedEquipment == null,
+                    onClick = { selectedEquipment = null }
+                )
+            }
+            items(equipmentOptions) { eq ->
+                ElectricChip(
+                    label = eq,
                     selected = selectedEquipment == eq,
-                    onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq },
-                    label = { Text(eq) }
+                    onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq }
                 )
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+        Spacer(Modifier.height(6.dp))
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
-                selected = selectedMuscle == null,
-                onClick = { selectedMuscleName = null },
-                label = { Text("All Muscles") }
-            )
-            MuscleGroup.entries.forEach { group ->
-                FilterChip(
+            item {
+                ElectricChip(
+                    label = "All Muscles",
+                    selected = selectedMuscle == null,
+                    onClick = { selectedMuscleName = null }
+                )
+            }
+            items(MuscleGroup.entries) { group ->
+                ElectricChip(
+                    label = group.label,
                     selected = selectedMuscle == group,
-                    onClick = { selectedMuscleName = if (selectedMuscle == group) null else group.name },
-                    label = { Text(group.label) }
+                    onClick = { selectedMuscleName = if (selectedMuscle == group) null else group.name }
                 )
             }
         }
@@ -499,12 +501,12 @@ private fun CreateCustomExerciseDialog(
     var equipment by remember { mutableStateOf("Dumbbells") }
     var cue by remember { mutableStateOf("") }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create Custom Exercise") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Exercise Name") },
@@ -517,21 +519,21 @@ private fun CreateCustomExerciseDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     MuscleGroup.entries.forEach { group ->
-                        FilterChip(
+                        ElectricChip(
+                            label = group.label,
                             selected = selectedGroup == group,
-                            onClick = { selectedGroup = group },
-                            label = { Text(group.label) }
+                            onClick = { selectedGroup = group }
                         )
                     }
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = equipment,
                     onValueChange = { equipment = it },
                     label = { Text("Equipment (e.g., Dumbbells, Bodyweight)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = cue,
                     onValueChange = { cue = it },
                     label = { Text("Form Cue (optional)") },
@@ -541,12 +543,11 @@ private fun CreateCustomExerciseDialog(
             }
         },
         confirmButton = {
-            Button(
+            ElectricButton(
+                text = "Create",
                 enabled = name.isNotBlank(),
                 onClick = { onSave(name, selectedGroup, equipment, cue) }
-            ) {
-                Text("Create")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

@@ -26,6 +26,6 @@
       type="MAIN"
       applicationId="com.astra.app"
       generatedSourceFolders="build/generated/ksp/debug/java:build/generated/ksp/debug/kotlin:build/generated/ap_generated_sources/debug/out:build/generated/source/buildConfig/debug"
-      desugaredMethodsFiles="/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/00215fa04d54111b179cbfe27ccd8216/transformed/D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/01ca7e3206fd6f8087b3ab86a76be270/transformed/D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

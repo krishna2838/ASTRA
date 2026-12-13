@@ -94,11 +94,13 @@ import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricCodeInput
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricKeypad
 import com.astra.app.ui.electric.ElectricSlideToConfirm
 import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricTimerPill
 import com.astra.app.ui.electric.electricSparkBurst
 import com.astra.app.ui.theme.AstraTheme
@@ -664,7 +666,7 @@ fun LogWorkoutScreen(
                             }
 
                             if (noteEditorVisible[sessEx.id] == true) {
-                                OutlinedTextField(
+                                ElectricTextField(
                                     value = localNote,
                                     onValueChange = { updated ->
                                         localNote = updated
@@ -1066,7 +1068,7 @@ fun LogWorkoutScreen(
     if (keypadTarget != null) {
         val (_, isKgMode, initialBuffer) = keypadTarget!!
         var buffer by remember(keypadTarget) { mutableStateOf(initialBuffer) }
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = {
                 keypadTarget = null
                 keypadApplyTarget = null
@@ -1117,7 +1119,7 @@ fun LogWorkoutScreen(
         val selectedRest = ex.restSeconds
         val timerActiveHere = state.restTimerRunning && state.restTimerExerciseId == ex.id
 
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { restDialogExercise = null },
             title = { Text("Rest Timer — ${ex.nameSnapshot}") },
             text = {
@@ -1193,7 +1195,7 @@ fun LogWorkoutScreen(
         val totalPlanned = orderedGroups.sumOf { it.sets.size }
         val completedCount = state.activeSessionSets.size
         val uncheckedCount = (totalPlanned - completedCount).coerceAtLeast(0)
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showFinishDialog = false },
             title = {
                 Text(
@@ -1213,7 +1215,7 @@ fun LogWorkoutScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text("Session Notes (optional)") },
@@ -1239,7 +1241,7 @@ fun LogWorkoutScreen(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showDiscardDialog = false },
             title = { Text("Discard workout?") },
             text = {

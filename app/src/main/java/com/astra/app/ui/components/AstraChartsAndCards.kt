@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import com.astra.app.ui.electric.ElectricMeterBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -117,14 +117,12 @@ fun MacroProgressBar(
             )
         }
         Spacer(Modifier.height(4.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(RoundedCornerShape(50)),
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        ElectricMeterBar(
+            label = "",
+            valueText = "",
+            progress = progress,
+            barColor = color,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

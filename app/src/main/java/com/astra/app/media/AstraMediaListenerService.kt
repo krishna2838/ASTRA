@@ -1,5 +1,6 @@
 package com.astra.app.media
 
+import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -8,11 +9,20 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 data class ActiveMediaSessionSummary(
     val packageName: String,
@@ -34,8 +44,17 @@ data class NowPlayingState(
     val canSkipPrevious: Boolean = false,
     val canSkipNext: Boolean = false,
     val competingSessions: List<ActiveMediaSessionSummary> = emptyList(),
-    val albumArt: Bitmap? = null
-)
+    val albumArt: Bitmap? = null,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L
+) {
+    val progressFraction: Float
+        get() = when {
+            durationMs > 0L -> (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+            hasActiveSession && isPlaying -> 0.35f
+            else -> 0f
+        }
+}
 
 data class MediaSessionCandidate(
     val packageName: String,
@@ -43,7 +62,9 @@ data class MediaSessionCandidate(
     val hasActiveState: Boolean,
     val title: String,
     val artist: String,
-    val actions: Long
+    val actions: Long,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L
 )
 
 data class MediaCapabilities(
@@ -57,6 +78,15 @@ internal const val MEDIA_ACTION_PLAY = 4L
 internal const val MEDIA_ACTION_SKIP_PREVIOUS = 16L
 internal const val MEDIA_ACTION_SKIP_NEXT = 32L
 internal const val MEDIA_ACTION_PLAY_PAUSE = 512L
+
+internal fun computeSeekTargetMs(
+    currentPositionMs: Long,
+    durationMs: Long,
+    deltaMs: Long
+): Long {
+    val raw = currentPositionMs + deltaMs
+    return if (durationMs > 0L) raw.coerceIn(0L, durationMs) else raw.coerceAtLeast(0L)
+}
 
 internal fun providerDisplayName(packageName: String): String =
     MusicProvider.fromPackageName(packageName)?.displayName
@@ -174,7 +204,9 @@ internal fun resolveNowPlayingSnapshot(
         canSkipPrevious = caps.canSkipPrevious,
         canSkipNext = caps.canSkipNext,
         competingSessions = summaries,
-        albumArt = albumArt
+        albumArt = albumArt,
+        positionMs = chosen.positionMs,
+        durationMs = chosen.durationMs
     )
 }
 
@@ -263,6 +295,11 @@ object MediaPlaybackController {
     private val _state = MutableStateFlow(NowPlayingState())
     val state: StateFlow<NowPlayingState> = _state.asStateFlow()
 
+    private val tickerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    @Volatile
+    private var tickerJob: Job? = null
+
     @Volatile
     private var serviceRef: AstraMediaListenerService? = null
 
@@ -323,6 +360,7 @@ object MediaPlaybackController {
     fun getPreferredPackage(): String? = preferredPackage
 
     fun clearControllerAndMetadata(hasPermission: Boolean = false) {
+        stopPositionTicker()
         unregisterFallbackCallback()
         currentController = null
         lastKnownControllers = emptyList()
@@ -390,6 +428,93 @@ object MediaPlaybackController {
             candidates = candidates,
             albumArt = art
         )
+        syncPositionTicker()
+    }
+
+    fun seekTo(positionMs: Long) {
+        val c = currentController ?: return
+        val dur = _state.value.durationMs
+        val target = if (dur > 0L) positionMs.coerceIn(0L, dur) else positionMs.coerceAtLeast(0L)
+        runCatching { c.transportControls.seekTo(target) }
+        _state.value = _state.value.copy(positionMs = target)
+    }
+
+    fun skipBySeconds(deltaSec: Int) {
+        val current = _state.value
+        val target = computeSeekTargetMs(
+            currentPositionMs = current.positionMs,
+            durationMs = current.durationMs,
+            deltaMs = deltaSec * 1000L
+        )
+        seekTo(target)
+    }
+
+    /**
+     * Triggers background search playback directly via an active MediaSession TransportControls
+     * without bringing Spotify/YT Music to the foreground. Returns true if dispatched.
+     */
+    fun playFromSearch(
+        query: String,
+        targetPackage: String? = null,
+        requireTargetMatch: Boolean = false
+    ): Boolean {
+        val clean = query.trim()
+        if (clean.isEmpty()) return false
+        val targetController = if (!targetPackage.isNullOrBlank()) {
+            lastKnownControllers.firstOrNull { it.packageName == targetPackage }
+                ?: if (requireTargetMatch) null else currentController
+        } else {
+            currentController
+        } ?: return false
+        val extras = Bundle().apply { putString(SearchManager.QUERY, clean) }
+        return runCatching {
+            targetController.transportControls.playFromSearch(clean, extras)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun syncPositionTicker() {
+        val current = _state.value
+        if (!current.hasActiveSession || !current.isPlaying) {
+            stopPositionTicker()
+            return
+        }
+        if (tickerJob?.isActive == true) return
+        tickerJob = tickerScope.launch {
+            while (isActive) {
+                delay(500L)
+                val snapshot = _state.value
+                if (!snapshot.hasActiveSession || !snapshot.isPlaying) break
+                val pb = currentController?.playbackState
+                val computedPos = if (pb != null) {
+                    val basePos = pb.position.coerceAtLeast(0L)
+                    val lastUpdate = pb.lastPositionUpdateTime
+                    val elapsedSinceUpdate = if (lastUpdate > 0L) {
+                        ((SystemClock.elapsedRealtime() - lastUpdate) * pb.playbackSpeed).toLong().coerceAtLeast(0L)
+                    } else 0L
+                    val raw = basePos + elapsedSinceUpdate
+                    if (snapshot.durationMs > 0L) raw.coerceIn(0L, snapshot.durationMs) else raw
+                } else {
+                    val next = snapshot.positionMs + 500L
+                    if (snapshot.durationMs > 0L) next.coerceAtMost(snapshot.durationMs) else next
+                }
+                _state.value = _state.value.copy(positionMs = computedPos)
+            }
+        }
+    }
+
+    private fun stopPositionTicker() {
+        tickerJob?.cancel()
+        tickerJob = null
+    }
+
+    fun pausePlayback() {
+        val c = currentController ?: return
+        if (!_state.value.canPlayPause) return
+        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
+            c.transportControls.pause()
+        }
+        stopPositionTicker()
     }
 
     fun togglePlayPause() {
@@ -440,13 +565,17 @@ object MediaPlaybackController {
         val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
             ?: ""
+        val durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L
+        val positionMs = pb?.position?.coerceAtLeast(0L) ?: 0L
         return MediaSessionCandidate(
             packageName = packageName,
             isPlaying = stateCode == PlaybackState.STATE_PLAYING,
             hasActiveState = isActivePlaybackStateCode(stateCode),
             title = title,
             artist = artist,
-            actions = pb?.actions ?: 0L
+            actions = pb?.actions ?: 0L,
+            positionMs = positionMs,
+            durationMs = durationMs
         )
     }
 }

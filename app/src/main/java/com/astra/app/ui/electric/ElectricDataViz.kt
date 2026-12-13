@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
@@ -78,6 +79,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.BentoHeroCard
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.effects.electricLightningBurst
@@ -183,17 +186,11 @@ fun ElectricStatCard(
     sparklinePoints: List<Float>,
     modifier: Modifier = Modifier,
     positiveDelta: Boolean = true,
+    contrastHero: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
-    val surfaceMod = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
-    Surface(
-        modifier = surfaceMod.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, AstraTheme.colors.cardBorder)
-    ) {
+    val contentBlock: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -226,6 +223,8 @@ fun ElectricStatCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (sparklinePoints.size >= 2) {
+                    val sparkStart = AstraTheme.colors.accentPrimary
+                    val sparkEnd = AstraTheme.colors.accentSecondary
                     Canvas(
                         modifier = Modifier
                             .width(86.dp)
@@ -243,12 +242,34 @@ fun ElectricStatCard(
                         }
                         drawPath(
                             path = path,
-                            brush = Brush.horizontalGradient(listOf(ElectricTokens.Blue, ElectricTokens.IceGlow)),
+                            brush = Brush.horizontalGradient(
+                                listOf(sparkStart, sparkEnd)
+                            ),
                             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
                 }
             }
+        }
+    }
+
+    if (contrastHero) {
+        BentoHeroCard(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = 22.dp,
+            contentPadding = 16.dp,
+            onClick = onClick
+        ) {
+            contentBlock()
+        }
+    } else {
+        BentoCard(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = 18.dp,
+            contentPadding = 14.dp,
+            onClick = onClick
+        ) {
+            contentBlock()
         }
     }
 }
@@ -259,7 +280,7 @@ fun ElectricMeterBar(
     valueText: String,
     progress: Float,
     modifier: Modifier = Modifier,
-    barColor: Color = ElectricTokens.Blue
+    barColor: Color = AstraTheme.colors.accentPrimary
 ) {
     val clamped = progress.coerceIn(0f, 1f)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -292,7 +313,7 @@ fun ElectricMeterBar(
                         .fillMaxWidth(clamped)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Brush.horizontalGradient(listOf(barColor, ElectricTokens.IceGlow)))
+                        .background(Brush.horizontalGradient(listOf(barColor, AstraTheme.colors.accentSecondary)))
                 )
             }
         }
@@ -366,13 +387,15 @@ fun ElectricCountdownFlip(
 fun ElectricWeeklyBarChart(
     days: List<Pair<String, Float>>,
     modifier: Modifier = Modifier,
-    barColor: Color = ElectricTokens.Blue
+    barColor: Color = AstraTheme.colors.accentPrimary,
+    barMaxHeight: Dp = 84.dp,
+    verticalPadding: Dp = 14.dp
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .electricWell(cornerRadius = 16.dp)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = verticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
@@ -381,12 +404,12 @@ fun ElectricWeeklyBarChart(
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .width(16.dp)
-                        .height(84.dp)
+                        .height(barMaxHeight)
                         .electricWell(cornerRadius = 6.dp)
                         .padding(2.dp),
                     contentAlignment = Alignment.BottomCenter
@@ -397,7 +420,7 @@ fun ElectricWeeklyBarChart(
                                 .fillMaxWidth()
                                 .fillMaxHeight(clamped)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Brush.verticalGradient(listOf(ElectricTokens.IceGlow, barColor)))
+                                .background(Brush.verticalGradient(listOf(AstraTheme.colors.accentSecondary, barColor)))
                         )
                     }
                 }
@@ -416,6 +439,10 @@ fun ElectricSwipeRow(
     onSwipeComplete: () -> Unit,
     modifier: Modifier = Modifier,
     actionLabel: String = "Done",
+    actionIcon: ImageVector = Icons.Default.Check,
+    accentColor: Color = ElectricTokens.Blue,
+    onSwipeLeftDelete: (() -> Unit)? = null,
+    deleteLabel: String = "Delete",
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -423,37 +450,78 @@ fun ElectricSwipeRow(
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
+    val actionInk = if (AstraTheme.colors.isDark) {
+        if (accentColor == ElectricTokens.Blue) AstraTheme.colors.electricIceBlue else accentColor
+    } else {
+        if (accentColor == ElectricTokens.Blue) AstraTheme.colors.electricBlue else accentColor
+    }
+    val deleteInk = MaterialTheme.colorScheme.error
+    val dragPositive = onSwipeLeftDelete != null && offsetX.value > 4f
+    val backdropColor = when {
+        onSwipeLeftDelete != null && offsetX.value < -4f -> deleteInk.copy(alpha = 0.18f)
+        else -> accentColor.copy(alpha = 0.18f)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(ElectricTokens.Blue.copy(alpha = 0.22f)),
-        contentAlignment = Alignment.CenterEnd
+            .background(backdropColor)
     ) {
-        Row(
-            modifier = Modifier.padding(end = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = AstraTheme.colors.electricIceBlue, modifier = Modifier.size(16.dp))
-            Text(actionLabel, style = MaterialTheme.typography.labelMedium, color = AstraTheme.colors.electricIceBlue)
+        if (dragPositive) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(actionIcon, contentDescription = null, tint = actionInk, modifier = Modifier.size(16.dp))
+                Text(actionLabel, style = MaterialTheme.typography.labelMedium, color = actionInk, fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val endIcon = if (onSwipeLeftDelete != null) Icons.Default.DeleteOutline else actionIcon
+                val endLabel = if (onSwipeLeftDelete != null) deleteLabel else actionLabel
+                val endColor = if (onSwipeLeftDelete != null) deleteInk else actionInk
+                Icon(endIcon, contentDescription = null, tint = endColor, modifier = Modifier.size(16.dp))
+                Text(endLabel, style = MaterialTheme.typography.labelMedium, color = endColor, fontWeight = FontWeight.SemiBold)
+            }
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                .pointerInput(Unit) {
+                .pointerInput(onSwipeLeftDelete != null) {
+                    val minDrag = -180f
+                    val maxDrag = if (onSwipeLeftDelete != null) 180f else 0f
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { _, dragAmount ->
                             scope.launch {
-                                val next = (offsetX.value + dragAmount).coerceIn(-180f, 0f)
+                                val next = (offsetX.value + dragAmount).coerceIn(minDrag, maxDrag)
                                 offsetX.snapTo(next)
                             }
                         },
                         onDragEnd = {
                             scope.launch {
-                                if (offsetX.value <= -100f) {
+                                if (onSwipeLeftDelete != null) {
+                                    when {
+                                        offsetX.value >= 100f -> {
+                                            haptics.confirm(view)
+                                            onSwipeComplete()
+                                        }
+                                        offsetX.value <= -100f -> {
+                                            haptics.heavyImpact(view)
+                                            onSwipeLeftDelete()
+                                        }
+                                    }
+                                } else if (offsetX.value <= -100f) {
                                     haptics.confirm(view)
                                     onSwipeComplete()
                                 }
@@ -691,7 +759,7 @@ fun ElectricCalendarGrid(
                             modifier = Modifier
                                 .weight(1f)
                                 .then(
-                                    if (isSelected) Modifier.electricKeycap(cornerRadius = 9.dp, accentGlow = ElectricTokens.Blue)
+                                    if (isSelected) Modifier.electricKeycap(cornerRadius = 9.dp, accentGlow = AstraTheme.colors.accentPrimary)
                                     else Modifier
                                 )
                                 .clickable {
@@ -783,16 +851,16 @@ fun ElectricToast(
         Row(
             modifier = Modifier
                 .electricGlow(enabled = true, animated = false, cornerRadius = 999.dp, blurRadius = 8.dp)
-                .electricKeycap(cornerRadius = 999.dp, accentGlow = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB))
+                .electricKeycap(cornerRadius = 999.dp, accentGlow = AstraTheme.colors.accentPrimary)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (isDark) ElectricTokens.IceGlow else Color(0xFF2563EB)))
+            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(AstraTheme.colors.accentSecondary))
             Text(
                 message,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+                color = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
             )
         }
     }
@@ -808,8 +876,8 @@ fun ElectricStatusBadge(
     dismissDescription: String = "Dismiss $label"
 ) {
     val isDark = AstraTheme.colors.isDark
-    val activeAccent = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeText = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
+    val activeAccent = AstraTheme.colors.accentPrimary
+    val activeText = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
     val base = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
     Row(
         modifier = base
@@ -842,91 +910,6 @@ fun ElectricStatusBadge(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(13.dp)
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun ElectricFloatingDock(
-    items: List<Triple<String, ImageVector, Boolean>>,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
-    val isDark = AstraTheme.colors.isDark
-    val dockWellBg = if (isDark) AstraTheme.colors.navBarBackground else AstraTheme.colors.recessedTrack
-    val dockWellBorder = if (isDark) AstraTheme.colors.cardBorder else AstraTheme.colors.recessedBorder
-    val activeBorder = if (isDark) ElectricTokens.Blue else Color(0xFF2563EB)
-    val activeIconColor = if (isDark) ElectricTokens.IceGlow else Color(0xFF1D4ED8)
-    val activeTextColor = if (isDark) ElectricTokens.TextPrimary else Color(0xFF1D4ED8)
-    val inactiveColor = AstraTheme.colors.navInactive
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = dockWellBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, dockWellBorder)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEachIndexed { index, (label, icon, selected) ->
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .electricLightningBurst(
-                            triggerKey = selected,
-                            cornerRadius = 16.dp,
-                            sparkCount = 10
-                        )
-                        .then(
-                            if (selected) {
-                                Modifier
-                                    .electricGlow(
-                                        enabled = true,
-                                        animated = false,
-                                        color = activeBorder,
-                                        glowColor = activeBorder,
-                                        cornerRadius = 16.dp,
-                                        blurRadius = 8.dp
-                                    )
-                                    .electricKeycap(cornerRadius = 16.dp, accentGlow = activeBorder)
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clickable {
-                            haptics.tick(view)
-                            onSelect(index)
-                        }
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = if (selected) activeIconColor else inactiveColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) activeTextColor else inactiveColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }

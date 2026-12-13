@@ -8,9 +8,15 @@ import com.astra.app.media.MEDIA_ACTION_SKIP_NEXT
 import com.astra.app.media.MEDIA_ACTION_SKIP_PREVIOUS
 import com.astra.app.media.MediaSessionCandidate
 import com.astra.app.media.MusicLaunchOutcome
+import com.astra.app.media.InAppMusicPlayer
+import com.astra.app.media.InAppPlayerState
 import com.astra.app.media.MusicProvider
+import com.astra.app.media.MusicSearchClient
+import com.astra.app.media.MusicTrackResult
+import com.astra.app.media.NowPlayingState
 import com.astra.app.media.ProviderLauncher
 import com.astra.app.media.computeMediaCapabilities
+import com.astra.app.media.computeSeekTargetMs
 import com.astra.app.media.resolveNowPlayingSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,9 +28,11 @@ class WorkoutMusicTest {
     private class FakeDispatcher(
         private val installedPackages: Set<String> = emptySet(),
         private val launchSuccessPackages: Set<String> = installedPackages,
+        private val searchSuccessPackages: Set<String> = installedPackages,
         private val handledUris: (String) -> Boolean = { false }
     ) : ExternalRouteDispatcher {
         val launchedPackages = mutableListOf<String>()
+        val searchedPairs = mutableListOf<Pair<String, String>>()
         val openedUris = mutableListOf<String>()
 
         override fun hasLaunchablePackage(packageName: String): Boolean =
@@ -33,6 +41,11 @@ class WorkoutMusicTest {
         override fun launchPackage(packageName: String): Boolean {
             launchedPackages.add(packageName)
             return packageName in launchSuccessPackages
+        }
+
+        override fun playMediaFromSearch(packageName: String, query: String): Boolean {
+            searchedPairs.add(packageName to query)
+            return packageName in searchSuccessPackages
         }
 
         override fun openUri(uriString: String): Boolean {
@@ -63,6 +76,26 @@ class WorkoutMusicTest {
             listOf(MusicProvider.SPOTIFY.packageName, MusicProvider.YOUTUBE_MUSIC.packageName),
             dispatcher.launchedPackages
         )
+    }
+
+    @Test
+    fun searchAndPlayTargetsInstalledProviderAndFallsBackCleanly() {
+        val dispatcher = FakeDispatcher(
+            installedPackages = setOf(MusicProvider.SPOTIFY.packageName),
+            handledUris = { it.startsWith("https://music.youtube.com/search?q=") }
+        )
+        val launcher = ProviderLauncher(dispatcher)
+
+        val spotifyPlay = launcher.searchAndPlay(MusicProvider.SPOTIFY, "Phonk Gym")
+        assertEquals(MusicLaunchOutcome.LaunchedSearch(MusicProvider.SPOTIFY, "Phonk Gym", false), spotifyPlay)
+        assertEquals(listOf(MusicProvider.SPOTIFY.packageName to "Phonk Gym"), dispatcher.searchedPairs)
+
+        val missingYt = launcher.searchAndPlay(MusicProvider.YOUTUBE_MUSIC, "Heavy Metal Lift")
+        assertEquals(MusicLaunchOutcome.NotInstalled(MusicProvider.YOUTUBE_MUSIC), missingYt)
+
+        val webFallback = launcher.openSearchWebFallback(MusicProvider.YOUTUBE_MUSIC, "Heavy Metal Lift")
+        assertEquals(MusicLaunchOutcome.OpenedWeb(MusicProvider.YOUTUBE_MUSIC), webFallback)
+        assertTrue(dispatcher.openedUris.last().contains("Heavy%20Metal%20Lift"))
     }
 
     @Test
@@ -217,5 +250,149 @@ class WorkoutMusicTest {
                 hasController = true
             ).canPlayPause
         )
+    }
+
+    @Test
+    fun seekArithmeticClampsWithinTrackBoundsAndParsesSearchResults() {
+        assertEquals(45_000L, computeSeekTargetMs(30_000L, 240_000L, 15_000L))
+        assertEquals(0L, computeSeekTargetMs(5_000L, 240_000L, -15_000L))
+        assertEquals(240_000L, computeSeekTargetMs(235_000L, 240_000L, 15_000L))
+
+        val parsed = MusicSearchClient.parseItunesTracksJson(
+            """
+            {
+              "results": [
+                {
+                  "trackId": 101,
+                  "trackName": "Till I Collapse",
+                  "artistName": "Eminem",
+                  "collectionName": "The Eminem Show",
+                  "artworkUrl100": "https://example.com/100x100bb.jpg",
+                  "previewUrl": "https://example.com/preview.m4a",
+                  "trackTimeMillis": 297000
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals(1, parsed.size)
+        assertEquals("Till I Collapse", parsed.first().title)
+        assertEquals("Eminem", parsed.first().artist)
+        assertEquals("https://example.com/1000x1000bb.jpg", parsed.first().artworkUrl)
+        assertEquals("https://example.com/preview.m4a", parsed.first().previewUrl)
+        assertEquals(297_000L, parsed.first().durationMs)
+        assertEquals("Till I Collapse Eminem", parsed.first().playbackQuery)
+
+        // Full-length Saavn / Piped / Invidious parsers extract multi-minute streams & hi-res covers
+        val saavnTracks = MusicSearchClient.parseSaavnSongsJson(
+            """
+            {
+              "data": {
+                "results": [
+                  {
+                    "id": "hc1",
+                    "name": "Hanuman Chalisa",
+                    "duration": 586,
+                    "album": { "name": "Shri Hanuman" },
+                    "artists": { "primary": [ { "name": "Hariharan" } ] },
+                    "image": [ { "url": "https://img.saavn.com/150x150.jpg" }, { "url": "https://img.saavn.com/500x500.jpg" } ],
+                    "downloadUrl": [ { "url": "https://aac.saavncdn.com/test_160.mp4" }, { "url": "https://aac.saavncdn.com/test_320.mp4" } ]
+                  }
+                ]
+              }
+            }
+            """.trimIndent()
+        )
+        assertEquals(1, saavnTracks.size)
+        assertEquals("Hanuman Chalisa", saavnTracks.first().title)
+        assertEquals(586_000L, saavnTracks.first().durationMs)
+        assertEquals("https://aac.saavncdn.com/test_320.mp4", saavnTracks.first().previewUrl)
+        assertTrue(saavnTracks.first().isFullLength)
+
+        val pipedSearch = MusicSearchClient.parsePipedSearchJson(
+            """
+            {
+              "items": [
+                {
+                  "url": "/watch?v=abc123",
+                  "title": "Ashke",
+                  "uploaderName": "Babbu Maan",
+                  "thumbnail": "https://i.ytimg.com/vi/abc123/hq720.jpg",
+                  "duration": 217
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals(1, pipedSearch.size)
+        assertEquals("abc123", pipedSearch.first().streamVideoId)
+        assertEquals(217_000L, pipedSearch.first().durationMs)
+
+        val pipedStream = MusicSearchClient.parsePipedStreamsJson(
+            """
+            {
+              "duration": 217,
+              "audioStreams": [
+                { "url": "https://cdn.example/opus", "mimeType": "audio/webm", "bitrate": 128000 },
+                { "url": "https://cdn.example/m4a", "mimeType": "audio/mp4", "bitrate": 128000 }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals("https://cdn.example/m4a", pipedStream?.streamUrl)
+        assertEquals(217_000L, pipedStream?.durationMs)
+
+        val invidiousVideo = MusicSearchClient.parseInvidiousVideoJson(
+            """
+            {
+              "lengthSeconds": 240,
+              "adaptiveFormats": [
+                { "url": "https://inv.example/audio.m4a", "type": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": "130000" }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals("https://inv.example/audio.m4a", invidiousVideo?.streamUrl)
+        assertEquals(240_000L, invidiousVideo?.durationMs)
+
+        // InAppMusicPlayer merges active in-app track over external NowPlayingState
+        val track = parsed.first()
+        val merged = InAppMusicPlayer.resolveMergedNowPlaying(
+            inApp = InAppPlayerState(
+                isPlaying = true,
+                currentPositionMs = 12_000L,
+                durationMs = 30_000L,
+                currentTrack = track
+            ),
+            external = NowPlayingState(hasPermission = false, hasActiveSession = false)
+        )
+        assertTrue(merged.hasActiveSession)
+        assertTrue(merged.hasPermission)
+        assertEquals("ASTRA Audio", merged.providerLabel)
+        assertEquals("Till I Collapse", merged.title)
+        assertEquals(12_000L, merged.positionMs)
+    }
+
+    @Test
+    fun playSearchInBackgroundNeverForcesBrowserUriWhenUnhandled() {
+        val dispatcher = FakeDispatcher(
+            installedPackages = setOf(MusicProvider.SPOTIFY.packageName),
+            searchSuccessPackages = emptySet(),
+            handledUris = { true }
+        )
+        val launcher = ProviderLauncher(dispatcher)
+        val outcome = launcher.playSearchInBackground(MusicProvider.SPOTIFY, "METAMORPHOSIS")
+        assertTrue(outcome is MusicLaunchOutcome.NoHandler)
+        assertTrue(dispatcher.openedUris.isEmpty())
+    }
+
+    @Test
+    fun stopAndClearMarksInAppPlayerDismissedAndClearDismissedResetsFlag() {
+        InAppMusicPlayer.stopAndClear(dismissed = true)
+        assertTrue(InAppMusicPlayer.state.value.isDismissed)
+        assertEquals(null, InAppMusicPlayer.state.value.currentTrack)
+
+        InAppMusicPlayer.clearDismissed()
+        assertFalse(InAppMusicPlayer.state.value.isDismissed)
     }
 }

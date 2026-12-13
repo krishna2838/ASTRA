@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.HealthCalculationsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T05:58:08.244Z" hostname="Mac.bwrouter" time="0.001">
+<testsuite name="com.astra.app.HealthCalculationsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-13T07:06:55.024Z" hostname="Mac.bwrouter" time="0.008">
   <properties/>
   <testcase name="calorie and macro targets adapt to fitness goal" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
   <testcase name="epley estimated 1rm increases with weight and reps" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
-  <testcase name="exponential smoothing dampens noisy weight fluctuations" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
+  <testcase name="exponential smoothing dampens noisy weight fluctuations" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
   <testcase name="seed catalog prioritizes indian foods and starter workout plans" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
-  <testcase name="mifflin st jeor bmr and tdee calculations are accurate" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
+  <testcase name="weekly adherence strip computes protein water workout and sleep compliance accurately" classname="com.astra.app.HealthCalculationsTest" time="0.005"/>
+  <testcase name="mifflin st jeor bmr and tdee calculations are accurate" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

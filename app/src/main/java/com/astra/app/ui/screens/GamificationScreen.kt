@@ -19,7 +19,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import com.astra.app.ui.components.BentoCard
-import androidx.compose.material3.LinearProgressIndicator
+import com.astra.app.ui.electric.ElectricMeterBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.theme.AstraTheme
+import kotlin.math.roundToInt
 
 @Composable
 fun GamificationScreen(
@@ -75,12 +76,10 @@ fun GamificationScreen(
                         )
                     }
 
-                    LinearProgressIndicator(
-                        progress = { levelProgress.coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(50))
+                    ElectricMeterBar(
+                        label = "Level Progress",
+                        valueText = "${(levelProgress.coerceIn(0f, 1f) * 100f).roundToInt()}%",
+                        progress = levelProgress.coerceIn(0f, 1f)
                     )
                     Text(
                         text = "${g.xpIntoLevel} / ${g.xpPerLevel} XP to Level ${g.level + 1}",

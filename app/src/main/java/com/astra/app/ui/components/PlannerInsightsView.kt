@@ -24,7 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.AlertDialog
+import com.astra.app.ui.electric.ElectricDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -233,7 +233,7 @@ fun PlannerInsightsView(
         }
 
         // Annual Heatmap Card (P04)
-        BentoCard(contentPadding = 16.dp) {
+        BentoHeroCard(cornerRadius = 22.dp, contentPadding = 16.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +247,7 @@ fun PlannerInsightsView(
                 Box {
                     Surface(
                         shape = RoundedCornerShape(99.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = AstraTheme.colors.recessedTrack,
                         modifier = Modifier.clickable { showYearMenu = true }
                     ) {
                         Row(
@@ -538,7 +538,7 @@ fun PlannerInsightsView(
     }
 
     if (showOverviewHelp) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showOverviewHelp = false },
             title = { Text("Tasks Overview") },
             text = {

@@ -54,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.RoutineWithExercises
 import com.astra.app.data.local.entity.WorkoutPlanEntity
@@ -67,8 +66,8 @@ import com.astra.app.data.model.parseScheduleDaysCsv
 import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AiCoachHeaderPill
-import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.ExerciseDemoPlayer
 import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PillChip
@@ -77,9 +76,12 @@ import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.workoutHistoryFeedItems
 import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricStatusBadge
+import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.electricPress
 import kotlinx.coroutines.delay
 import java.io.File
@@ -169,43 +171,24 @@ fun WorkoutsScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Screen Header with Coach Pill + Music + Profile Avatar
+        // Clean Workouts header with full "Workouts" title and icon-only controls on right
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Workouts", style = MaterialTheme.typography.headlineLarge)
-                    Text(
-                        text = "${state.exercises.size} exercises offline · Routines & history",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            ElectricTopBar(
+                title = "Workouts",
+                subtitle = "${state.exercises.size} exercises offline · Routines & history",
+                actions = {
                     AiCoachHeaderPill(onClick = onOpenAiCoach)
-                    OutlinedButton(
+                    ElectricIconButton(
+                        icon = Icons.Default.MusicNote,
+                        contentDescription = "Workout music",
                         onClick = onOpenWorkoutMusic,
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.defaultMinSize(minHeight = 40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = "Workout music",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                        active = musicNotificationAccessGranted
+                    )
                     ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
                 }
-            }
+            )
             if (!musicNotificationAccessGranted && state.miniPlayerEnabled && !state.musicPromptDismissed) {
                 Spacer(Modifier.height(10.dp))
                 ElectricStatusBadge(
@@ -215,53 +198,6 @@ fun WorkoutsScreen(
                     onDismiss = onDismissMusicPrompt,
                     dismissDescription = "Dismiss music prompt"
                 )
-            }
-        }
-
-        // In-Progress Session Resume Card (when minimized)
-        if (activeSession != null) {
-            item {
-                val vol = state.activeSessionSets.sumOf { it.weightKg * it.reps }.roundToInt()
-                BentoCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                    cornerRadius = 22.dp,
-                    contentPadding = 16.dp,
-                    onClick = onExpandActiveWorkout
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "WORKOUT IN PROGRESS",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = activeSession.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "${state.activeSessionSets.size} sets logged · $vol kg volume",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        PrimaryActionButton(
-                            text = "Resume",
-                            onClick = onExpandActiveWorkout
-                        )
-                    }
-                }
             }
         }
 
@@ -432,6 +368,7 @@ fun WorkoutsScreen(
                                     enabled = !state.workoutStarting,
                                     onClick = { onStartWorkout(plan.name, plan) },
                                     leadingIcon = Icons.Default.PlayArrow,
+                                    animatedGlow = state.routinesWithExercises.firstOrNull()?.plan?.id == plan.id,
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedButton(
@@ -481,7 +418,7 @@ fun WorkoutsScreen(
     // Conflict guard when an active workout is already running (ROUTINE-3)
     val conflict = state.pendingWorkoutConflict
     if (conflict != null) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = onDismissStartConflict,
             title = { Text("Workout already in progress") },
             text = {
@@ -518,7 +455,7 @@ fun WorkoutsScreen(
 
     if (planToDelete != null) {
         val target = planToDelete!!
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { planToDelete = null },
             title = { Text("Delete routine?") },
             text = {
@@ -569,33 +506,10 @@ internal fun ExerciseDetailDialog(
     onAddToWorkout: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-    val gifImageLoader = remember(context) { AstraMediaHelper.getGifImageLoader(context) }
-    var showSecondFrame by remember { mutableStateOf(false) }
-
     val localPrimary = exercise.localGifPath.takeIf { it.isNotBlank() && File(it).exists() }
-    val localSecondary = remember(localPrimary) {
-        localPrimary?.let { AstraMediaHelper.resolveSecondaryLocalFrame(it) }
-    }
+    val hasMedia = localPrimary != null || exercise.gifUrl.isNotBlank() || exercise.videoUrl.isNotBlank()
 
-    val hasTwoFrames = (localPrimary != null && localSecondary != null) ||
-        (exercise.gifUrl.isNotBlank() && exercise.videoUrl.isNotBlank())
-
-    LaunchedEffect(exercise.id, hasTwoFrames) {
-        if (!hasTwoFrames) return@LaunchedEffect
-        while (true) {
-            delay(950L)
-            showSecondFrame = !showSecondFrame
-        }
-    }
-
-    val mediaModel: Any? = when {
-        localPrimary != null -> if (showSecondFrame && localSecondary != null) localSecondary else File(localPrimary)
-        exercise.gifUrl.isNotBlank() -> if (showSecondFrame && exercise.videoUrl.isNotBlank()) exercise.videoUrl else exercise.gifUrl
-        else -> null
-    }
-
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text(exercise.name) },
         text = {
@@ -609,16 +523,12 @@ internal fun ExerciseDetailDialog(
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                if (mediaModel != null) {
-                    AsyncImage(
-                        model = mediaModel,
-                        imageLoader = gifImageLoader,
-                        contentDescription = "${exercise.name} demo",
-                        contentScale = ContentScale.Crop,
+                if (hasMedia) {
+                    ExerciseDemoPlayer(
+                        exercise = exercise,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(180.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .height(190.dp)
                     )
                 }
 

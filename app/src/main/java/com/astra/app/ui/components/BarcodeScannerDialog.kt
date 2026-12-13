@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,7 +78,7 @@ fun BarcodeScannerDialog(
         }
     }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Scan Food Barcode") },
         text = {
@@ -167,15 +167,16 @@ fun BarcodeScannerDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Camera permission is needed to scan barcodes live.", style = MaterialTheme.typography.bodyMedium)
-                            Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                                Text("Grant Camera")
-                            }
+                            ElectricButton(
+                                text = "Grant Camera",
+                                onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
+                            )
                         }
                     }
                 }
 
                 Spacer(Modifier.height(2.dp))
-                OutlinedTextField(
+                ElectricTextField(
                     value = manualBarcode,
                     onValueChange = { manualBarcode = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Or enter barcode number") },
@@ -188,12 +189,13 @@ fun BarcodeScannerDialog(
         },
         confirmButton = {
             Row {
-                Button(
+                ElectricButton(
+                    text = "Lookup",
                     onClick = {
                         if (manualBarcode.isNotBlank()) onBarcodeDetected(manualBarcode)
                     },
                     enabled = manualBarcode.isNotBlank()
-                ) { Text("Lookup") }
+                )
             }
         },
         dismissButton = {

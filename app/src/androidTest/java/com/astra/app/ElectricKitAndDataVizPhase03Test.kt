@@ -9,8 +9,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,8 +42,10 @@ import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricCodeInput
 import com.astra.app.ui.electric.ElectricCountdownFlip
 import com.astra.app.ui.electric.ElectricDaySelector
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricEqualizer
 import com.astra.app.ui.electric.ElectricFloatingDock
+import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricIndexList
 import com.astra.app.ui.electric.ElectricKeypad
 import com.astra.app.ui.electric.ElectricMediaPlayerCard
@@ -56,12 +61,15 @@ import com.astra.app.ui.electric.ElectricStatCard
 import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricSwipeRow
 import com.astra.app.ui.electric.ElectricTagInput
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricTimerPill
 import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.electric.ElectricToggle
+import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.ElectricVerticalDimmer
 import com.astra.app.ui.electric.ElectricVerticalPullSwitch
 import com.astra.app.ui.electric.ElectricWeeklyBarChart
+import com.astra.app.ui.electric.ElectricWheelTimePicker
 import com.astra.app.ui.electric.ElectricXYPad
 import com.astra.app.ui.theme.AstraTheme
 import org.junit.Assert.assertEquals
@@ -277,7 +285,98 @@ class ElectricKitAndDataVizPhase03Test {
         composeRule.onAllNodesWithContentDescription("Move down")[0].performScrollTo().performClick()
         assertTrue(moved)
 
-        composeRule.onNodeWithText("Workouts").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Workouts").performScrollTo().performClick()
         assertEquals(2, selectedTab)
+    }
+
+    @Test
+    fun electricTopBar_textField_dialog_timePicker_andLightPaletteRenderCleanly() {
+        var iconClicks by mutableIntStateOf(0)
+        var textValue by mutableStateOf("Upper Push")
+        var showDialog by mutableStateOf(true)
+        var pickedHour by mutableIntStateOf(18)
+        var pickedMinute by mutableIntStateOf(30)
+        var observedBg = Color.Unspecified
+        var observedSurface = Color.Unspecified
+        var observedBorder = Color.Unspecified
+        var observedOnSurface = Color.Unspecified
+        var observedPrimary = Color.Unspecified
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.LIGHT) {
+                observedBg = MaterialTheme.colorScheme.background
+                observedSurface = MaterialTheme.colorScheme.surface
+                observedBorder = AstraTheme.colors.cardBorder
+                observedOnSurface = MaterialTheme.colorScheme.onSurface
+                observedPrimary = MaterialTheme.colorScheme.primary
+
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ElectricTopBar(
+                        title = "Workouts",
+                        subtitle = "Routines & history",
+                        statusBadge = { ElectricStatusBadge(label = "2d streak", active = true) },
+                        actions = {
+                            ElectricIconButton(
+                                icon = Icons.Default.MusicNote,
+                                contentDescription = "Music Keycap",
+                                badgeDot = true,
+                                onClick = { iconClicks += 1 }
+                            )
+                        }
+                    )
+                    ElectricTextField(
+                        value = textValue,
+                        onValueChange = { textValue = it },
+                        label = { Text("Routine Name") }
+                    )
+                    if (showDialog) {
+                        ElectricDialog(
+                            onDismissRequest = { showDialog = false },
+                            title = { Text("Reminder Time") },
+                            text = {
+                                ElectricWheelTimePicker(
+                                    hour = pickedHour,
+                                    minute = pickedMinute,
+                                    onTimeChanged = { h, m ->
+                                        pickedHour = h
+                                        pickedMinute = m
+                                    }
+                                )
+                            },
+                            confirmButton = {
+                                ElectricButton(
+                                    text = "Save Time",
+                                    primaryAccent = true,
+                                    onClick = { showDialog = false }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        assertEquals(Color(0xFFF6F7F9), observedBg)
+        assertEquals(Color(0xFFFFFFFF), observedSurface)
+        assertEquals(Color(0xFFE2E8F0), observedBorder)
+        assertEquals(Color(0xFF0F172A), observedOnSurface)
+        assertEquals(Color(0xFF1D4ED8), observedPrimary)
+
+        composeRule.onNodeWithText("Reminder Time").assertIsDisplayed()
+        composeRule.onNodeWithText("Save Time").performClick()
+        composeRule.onAllNodesWithText("Reminder Time").let { nodes ->
+            assertEquals(0, nodes.fetchSemanticsNodes().size)
+        }
+
+        composeRule.onNodeWithText("Workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("2d streak").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Music Keycap").performClick()
+        assertEquals(1, iconClicks)
+
+        composeRule.onNodeWithContentDescription("Clear text").performClick()
+        assertEquals("", textValue)
     }
 }

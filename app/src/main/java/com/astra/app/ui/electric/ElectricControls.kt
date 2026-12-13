@@ -108,9 +108,9 @@ fun <T> ElectricSegmentedControl(
     val trackColor = AstraTheme.colors.recessedTrack
     val trackBorder = AstraTheme.colors.recessedBorder
     val thumbColor = if (isDark) Color(0xFF242429) else AstraTheme.colors.keycapTop
-    val thumbBorder = if (isDark) AstraTheme.colors.keycapSpecular else Color(0xFF2563EB)
+    val thumbBorder = if (isDark) AstraTheme.colors.keycapSpecular else AstraTheme.colors.cardBorder
     val topHighlightColor = if (isDark) AstraTheme.colors.keycapSpecular.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f)
-    val activeTextColor = if (isDark) Color(0xFF7AC9FF) else Color(0xFF1D4ED8)
+    val activeTextColor = if (isDark) AstraTheme.colors.accentSecondary else AstraTheme.colors.accentPrimary
     val inactiveTextColor = AstraTheme.colors.navInactive
 
     BoxWithConstraints(
@@ -889,7 +889,7 @@ fun ElectricSlider(
     val trackBg = AstraTheme.colors.recessedTrack
     val trackBorder = AstraTheme.colors.recessedBorder
     val thumbFill = if (enabled) {
-        if (AstraTheme.colors.isDark) Color.White else Color(0xFF2563EB)
+        if (AstraTheme.colors.isDark) Color.White else AstraTheme.colors.accentPrimary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }

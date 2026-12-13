@@ -73,6 +73,33 @@ class AiPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_MUSIC_PROMPT_DISMISSED, dismissed).apply()
     }
 
+    fun isMealRemindersEnabled(): Boolean = prefs.getBoolean(KEY_MEAL_REMINDERS_ENABLED, false)
+
+    fun setMealRemindersEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MEAL_REMINDERS_ENABLED, enabled).apply()
+    }
+
+    fun isWorkoutRemindersEnabled(): Boolean = prefs.getBoolean(KEY_WORKOUT_REMINDERS_ENABLED, false)
+
+    fun setWorkoutRemindersEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WORKOUT_REMINDERS_ENABLED, enabled).apply()
+    }
+
+    fun getWaterTargetOverrideMl(): Int? {
+        val v = prefs.getInt(KEY_WATER_TARGET_OVERRIDE_ML, -1)
+        return v.takeIf { it >= 500 }
+    }
+
+    fun setWaterTargetOverrideMl(targetMl: Int?) {
+        val editor = prefs.edit()
+        if (targetMl == null || targetMl < 500) {
+            editor.remove(KEY_WATER_TARGET_OVERRIDE_ML)
+        } else {
+            editor.putInt(KEY_WATER_TARGET_OVERRIDE_ML, targetMl.coerceIn(500, 10_000))
+        }
+        editor.apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -87,5 +114,8 @@ class AiPreferences(context: Context) {
         private const val KEY_TASK_SHOW_SUBTASKS = "task_show_subtasks"
         private const val KEY_TASK_REMINDER_BANNER_DISMISSED = "task_reminder_banner_dismissed"
         private const val KEY_MUSIC_PROMPT_DISMISSED = "music_prompt_dismissed"
+        private const val KEY_MEAL_REMINDERS_ENABLED = "meal_reminders_enabled"
+        private const val KEY_WORKOUT_REMINDERS_ENABLED = "workout_reminders_enabled"
+        private const val KEY_WATER_TARGET_OVERRIDE_ML = "water_target_override_ml"
     }
 }

@@ -87,6 +87,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +109,7 @@ import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.AiCoachHeaderPill
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.MonthCalendarView
 import com.astra.app.ui.components.PlannerInsightsView
@@ -117,12 +119,22 @@ import com.astra.app.ui.components.WidgetGalleryScreen
 import com.astra.app.ui.components.launchFeedbackComposer
 import com.astra.app.ui.components.launchTasksPrintJob
 import com.astra.app.ui.components.parseCategoryColor
+import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckbox
 import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.electric.ElectricHaptics
+import com.astra.app.ui.electric.ElectricMeterBar
+import com.astra.app.ui.theme.tabular
 import com.astra.app.ui.electric.ElectricSegmentedControl
+import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricSwipeRow
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToggle
+import com.astra.app.ui.electric.ElectricTopBar
+import kotlin.math.roundToInt
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.worker.TaskReminderScheduler
@@ -174,6 +186,7 @@ fun PlanScreen(
     onTogglePinNote: (QuickNoteEntity) -> Unit,
     onDeleteQuickNote: (QuickNoteEntity) -> Unit,
     onOpenProfile: () -> Unit = {},
+    onOpenAiCoach: (() -> Unit)? = null,
     deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = null,
     onConsumeDeepLink: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
@@ -421,79 +434,53 @@ fun PlanScreen(
             )
         } else {
         Column(modifier = Modifier.fillMaxSize()) {
-            // De-congested 2-Row Plan Header: Row 1 (Menu + Plan + Avatar), Row 2 (Tasks | Calendar | Insights)
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box {
-                            IconButton(onClick = { showMenuDrawerSheet = true }) {
-                                Icon(Icons.Default.Menu, contentDescription = "Planner routes menu")
-                            }
-                            if (!notificationsGranted) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 8.dp, end = 8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.error)
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = "Plan",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+            val pendingTaskCount = state.tasks.count { !it.isCompleted }
+            ElectricTopBar(
+                title = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
+                    "Plan"
+                } else {
+                    "Plan · ${section.label}"
+                },
+                navigationIcon = {
+                    ElectricIconButton(
+                        icon = Icons.Default.Menu,
+                        contentDescription = "Planner routes menu",
+                        badgeDot = !notificationsGranted,
+                        onClick = { showMenuDrawerSheet = true }
+                    )
+                },
+                statusBadge = if (pendingTaskCount > 0) {
+                    {
+                        ElectricStatusBadge(
+                            label = "$pendingTaskCount due",
+                            active = true
                         )
-                        if (section != PlanSection.TASKS && section != PlanSection.CALENDAR && section != PlanSection.MINE) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = section.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
                     }
-
+                } else null,
+                actions = {
+                    if (onOpenAiCoach != null) {
+                        AiCoachHeaderPill(onClick = onOpenAiCoach)
+                    }
                     ProfileAvatarButton(
                         name = state.profile?.name ?: "A",
                         onClick = onOpenProfile
                     )
-                }
-
-                // Equal-weight full-width Electric segmented pill selector (Tasks / Calendar / Insights)
-                ElectricSegmentedControl(
-                    options = listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE),
-                    selectedOption = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
-                        section
-                    } else {
-                        PlanSection.TASKS
-                    },
-                    optionLabel = { it.label },
-                    onSelect = { sectionName = it.name }
-                )
-            }
+                },
+                bottomContent = {
+                    // Equal-weight full-width Electric segmented pill selector (Tasks / Calendar / Insights)
+                    ElectricSegmentedControl(
+                        options = listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE),
+                        selectedOption = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
+                            section
+                        } else {
+                            PlanSection.TASKS
+                        },
+                        optionLabel = { it.label },
+                        onSelect = { sectionName = it.name }
+                    )
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            )
 
             when (section) {
                 PlanSection.TASKS -> {
@@ -670,9 +657,8 @@ fun PlanScreen(
 
     // ≡ Planner Routes Sheet (Tasks, Calendar, Focus, Goals, Week, Notes)
     if (showMenuDrawerSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showMenuDrawerSheet = false },
-            containerColor = MaterialTheme.colorScheme.surface
+        ElectricBottomSheet(
+            onDismissRequest = { showMenuDrawerSheet = false }
         ) {
             Column(
                 modifier = Modifier
@@ -777,7 +763,7 @@ fun PlanScreen(
     }
 
     if (showSortDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showSortDialog = false },
             title = { Text("Sort Tasks by") },
             text = {
@@ -813,7 +799,7 @@ fun PlanScreen(
     }
 
     if (showBulkCategoryMoveDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showBulkCategoryMoveDialog = false },
             title = { Text("Move Selected Tasks") },
             text = {
@@ -847,7 +833,7 @@ fun PlanScreen(
     }
 
     if (showReminderExplainDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showReminderExplainDialog = false },
             title = { Text("Task Reminder Settings") },
             text = {
@@ -876,7 +862,7 @@ fun PlanScreen(
     }
 
     if (showFeaturesDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showFeaturesDialog = false },
             title = { Text("ASTRA Planner Features") },
             text = {
@@ -900,7 +886,7 @@ fun PlanScreen(
     }
 
     if (plannerFeedbackNotice != null) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { plannerFeedbackNotice = null },
             title = { Text("Planner Notice") },
             text = { Text(plannerFeedbackNotice!!) },
@@ -1044,7 +1030,7 @@ private fun TasksAgendaContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
                     placeholder = { Text("Search tasks, categories, notes...") },
@@ -1111,24 +1097,69 @@ private fun TasksAgendaContent(
             }
         }
 
+        val combinedToday = remember(overdueList, todayList) { overdueList + todayList }
+        val combinedUpcoming = remember(tomorrowList, futureList, undatedList) {
+            tomorrowList + futureList + undatedList
+        }
         val groups = listOf(
-            "Overdue" to overdueList,
-            "Today" to todayList,
-            "Tomorrow" to tomorrowList,
-            "Future" to futureList,
-            "No Due Date" to undatedList,
+            "Today" to combinedToday,
+            "Upcoming" to combinedUpcoming,
             "Completed" to completed
         ).filter { it.second.isNotEmpty() }
 
+        val context = LocalContext.current
+        val view = LocalView.current
+        val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+
+        val totalTasksCount = filteredTasks.size
+        val completedTasksCount = completed.size
+        val completionFrac = if (totalTasksCount > 0) {
+            (completedTasksCount.toFloat() / totalTasksCount.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+
+        if (totalTasksCount > 0) {
+            BentoCard(
+                cornerRadius = 16.dp,
+                contentPadding = 12.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Completion Progress",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "$completedTasksCount/$totalTasksCount (${(completionFrac * 100f).roundToInt()}%)",
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    ElectricMeterBar(
+                        label = "",
+                        valueText = "",
+                        progress = completionFrac
+                    )
+                }
+            }
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (groups.isEmpty()) {
                 item {
                     BentoCard(
-                        cornerRadius = 18.dp,
+                        cornerRadius = 16.dp,
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1145,21 +1176,23 @@ private fun TasksAgendaContent(
                 }
             } else {
                 groups.forEach { (groupName, groupItems) ->
-                    val isCollapsed = collapsedGroups[groupName] == true
+                    val defaultCollapsed = groupName == "Completed"
+                    val isCollapsed = collapsedGroups[groupName] ?: defaultCollapsed
                     item(key = "header_$groupName") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clickable { collapsedGroups[groupName] = !isCollapsed }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "$groupName (${groupItems.size})",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleSmall.tabular(),
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (groupName == "Overdue") {
-                                    MaterialTheme.colorScheme.error
+                                color = if (groupName == "Today" && overdueList.isNotEmpty()) {
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 }
@@ -1177,16 +1210,23 @@ private fun TasksAgendaContent(
                     if (!isCollapsed) {
                         items(groupItems, key = { "task_row_${it.task.id}" }) { entry ->
                             ElectricSwipeRow(
-                                onSwipeComplete = { onToggleTask(entry.task) },
+                                onSwipeComplete = {
+                                    haptics.tick(view)
+                                    onToggleTask(entry.task)
+                                },
                                 actionLabel = if (entry.task.isCompleted) "Undo" else "Done"
                             ) {
                                 PlannerTaskRowCard(
                                     entry = entry,
+                                    todayEpochDay = today,
                                     showSubtasks = state.showTaskSubtasks,
                                     selectionMode = selectionMode,
                                     isSelected = selectedTaskIds[entry.task.id] == true,
                                     onToggleSelect = { onToggleSelection(entry.task.id) },
-                                    onToggleTask = { onToggleTask(entry.task) },
+                                    onToggleTask = {
+                                        haptics.tick(view)
+                                        onToggleTask(entry.task)
+                                    },
                                     onToggleFlag = { onToggleFlag(entry.task) },
                                     onToggleSubTask = onToggleSubTask,
                                     onClickRow = {
@@ -1207,6 +1247,7 @@ private fun TasksAgendaContent(
 @Composable
 private fun PlannerTaskRowCard(
     entry: TaskWithDetails,
+    todayEpochDay: Long,
     showSubtasks: Boolean,
     selectionMode: Boolean,
     isSelected: Boolean,
@@ -1218,13 +1259,14 @@ private fun PlannerTaskRowCard(
     onDeleteTask: () -> Unit
 ) {
     val task = entry.task
+    val isOverdue = !task.isCompleted && task.dueEpochDay != null && task.dueEpochDay < todayEpochDay
     val schedText = remember(task.dueEpochDay, task.dueMinuteOfDay) {
         PlannerDateTime.formatTaskSchedule(task.dueEpochDay, task.dueMinuteOfDay)
     }
 
     BentoCard(
         cornerRadius = 16.dp,
-        contentPadding = 12.dp,
+        contentPadding = 16.dp,
         onClick = onClickRow,
         borderColor = if (isSelected) MaterialTheme.colorScheme.primary else AstraTheme.colors.divider,
         modifier = Modifier.fillMaxWidth()
@@ -1241,7 +1283,7 @@ private fun PlannerTaskRowCard(
             } else {
                 IconButton(
                     onClick = onToggleTask,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
@@ -1255,7 +1297,7 @@ private fun PlannerTaskRowCard(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = task.title,
@@ -1269,10 +1311,41 @@ private fun PlannerTaskRowCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val prioColor = when (task.priority) {
+                        TaskPriority.HIGH -> MaterialTheme.colorScheme.error
+                        TaskPriority.MEDIUM -> MaterialTheme.colorScheme.primary
+                        TaskPriority.LOW -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(99.dp),
+                        color = prioColor.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = task.priority.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = prioColor,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (isOverdue) {
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "Overdue",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     if (schedText.isNotBlank()) {
                         Text(
                             text = schedText,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1297,7 +1370,7 @@ private fun PlannerTaskRowCard(
                         val doneSubs = entry.subtasks.count { it.isCompleted }
                         Text(
                             text = "$doneSubs/${entry.subtasks.size} steps",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1337,7 +1410,7 @@ private fun PlannerTaskRowCard(
 
             IconButton(
                 onClick = onToggleFlag,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             ) {
                 Icon(
                     imageVector = if (task.isFlagged) Icons.Filled.Flag else Icons.Outlined.Flag,
@@ -1348,7 +1421,7 @@ private fun PlannerTaskRowCard(
             if (task.isCompleted) {
                 IconButton(
                     onClick = onDeleteTask,
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
@@ -1376,7 +1449,7 @@ private fun ManageCategoriesDialog(
     var deletingCat by remember { mutableStateOf<TaskCategoryEntity?>(null) }
     var reassignTargetId by remember { mutableStateOf<Long?>(null) }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Manage Categories") },
         text = {
@@ -1389,7 +1462,7 @@ private fun ManageCategoriesDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = newName,
                         onValueChange = { newName = it },
                         placeholder = { Text("New category name") },
@@ -1449,11 +1522,11 @@ private fun ManageCategoriesDialog(
     )
 
     if (renamingCat != null) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { renamingCat = null },
             title = { Text("Rename Category") },
             text = {
-                OutlinedTextField(
+                ElectricTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
@@ -1481,7 +1554,7 @@ private fun ManageCategoriesDialog(
     if (deletingCat != null) {
         val target = deletingCat!!
         val remaining = categories.filter { it.id != target.id }
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { deletingCat = null },
             title = { Text("Delete \"${target.name}\"?") },
             text = {
@@ -1543,7 +1616,7 @@ private fun TodayReviewDialog(
             Instant.ofEpochMilli(c).atZone(zone).toLocalDate().toEpochDay() == today
     }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Today Review") },
         text = {
@@ -1651,12 +1724,10 @@ private fun FocusTimerContent(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        LinearProgressIndicator(
-                            progress = { progress.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
+                        ElectricMeterBar(
+                            label = "Focus Progress",
+                            valueText = "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}%",
+                            progress = progress.coerceIn(0f, 1f)
                         )
                         OutlinedButton(onClick = onStopFocus) {
                             Icon(Icons.Default.Stop, contentDescription = null)
@@ -1664,7 +1735,7 @@ private fun FocusTimerContent(
                             Text("Stop Session")
                         }
                     } else {
-                        OutlinedTextField(
+                        ElectricTextField(
                             value = focusLabel,
                             onValueChange = { focusLabel = it },
                             label = { Text("Focus on...") },
@@ -1828,12 +1899,10 @@ private fun GoalsContent(
                             }
                         }
 
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(50))
+                        ElectricMeterBar(
+                            label = "Goal Progress",
+                            valueText = "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}%",
+                            progress = progress.coerceIn(0f, 1f)
                         )
 
                         if (subTasks.isNotEmpty()) {
@@ -1886,11 +1955,11 @@ private fun GoalsContent(
     if (addSubTaskForGoalId != null) {
         val goalId = addSubTaskForGoalId!!
         var subTitle by remember { mutableStateOf("") }
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { addSubTaskForGoalId = null },
             title = { Text("Add Sub-Task") },
             text = {
-                OutlinedTextField(
+                ElectricTextField(
                     value = subTitle,
                     onValueChange = { subTitle = it },
                     label = { Text("Milestone / Step") },
@@ -2023,7 +2092,7 @@ private fun BrainDumpContent(
                         Spacer(Modifier.width(8.dp))
                         Text("Quick Notes / Brain Dump", style = MaterialTheme.typography.titleLarge)
                     }
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = draft,
                         onValueChange = { draft = it },
                         placeholder = { Text("Capture a quick idea, reminder, or thought...") },
@@ -2039,7 +2108,8 @@ private fun BrainDumpContent(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        primaryAccent = true
+                        primaryAccent = true,
+                        animatedGlow = true
                     )
                 }
             }
@@ -2097,7 +2167,7 @@ private fun AddGoalDialog(
     var notes by remember { mutableStateOf("") }
     var subTasksText by remember { mutableStateOf("") }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("New Goal") },
         text = {
@@ -2105,7 +2175,7 @@ private fun AddGoalDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
+                ElectricTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Goal Title") },
@@ -2136,14 +2206,14 @@ private fun AddGoalDialog(
                     ElectricChip(label = "30 Days", selected = targetOffsetDays == 30L, onClick = { targetOffsetDays = 30L })
                     ElectricChip(label = "Open", selected = targetOffsetDays == null, onClick = { targetOffsetDays = null })
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = subTasksText,
                     onValueChange = { subTasksText = it },
                     label = { Text("Initial Sub-tasks (comma separated)") },
                     placeholder = { Text("Design schema, Build UI, Test") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Why this matters (optional)") },

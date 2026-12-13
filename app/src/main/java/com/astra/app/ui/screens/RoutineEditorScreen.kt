@@ -75,7 +75,9 @@ import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricDaySelector
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricReorderList
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.roundToInt
 
@@ -515,7 +517,7 @@ fun RoutineEditorScreen(
                             }
 
                             if (noteOpen) {
-                                OutlinedTextField(
+                                ElectricTextField(
                                     value = exDraft.note,
                                     onValueChange = { updated ->
                                         val list = draft.exercises.toMutableList()
@@ -787,25 +789,25 @@ fun RoutineEditorScreen(
         val targetIndex = draft.exercises.indexOfFirst { it.clientId == restEditorExClientId }
         if (targetIndex in draft.exercises.indices) {
             val exDraft = draft.exercises[targetIndex]
-            AlertDialog(
+            ElectricDialog(
                 onDismissRequest = { restEditorExClientId = null },
                 title = { Text("Rest Timer — ${exDraft.nameSnapshot}") },
                 text = {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf<Int?>(null, 30, 60, 90, 120, 180).forEach { sec ->
                             val label = sec?.let { formatRoutineRest(it) } ?: "OFF"
-                            FilterChip(
+                            ElectricChip(
+                                label = label,
                                 selected = exDraft.restSeconds == sec,
                                 onClick = {
                                     val newList = draft.exercises.toMutableList()
                                     newList[targetIndex] = exDraft.copy(restSeconds = sec)
                                     onDraftChange(draft.copy(exercises = newList))
                                     restEditorExClientId = null
-                                },
-                                label = { Text(label) }
+                                }
                             )
                         }
                     }

@@ -17,10 +17,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.electric.ElectricSpinner
+import com.astra.app.ui.electric.ElectricTopBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,49 +62,40 @@ fun WeeklyReportScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("Weekly Report", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = "Last 7 days ($rangeLabel)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            ElectricTopBar(
+                title = "Weekly Report",
+                subtitle = "Last 7 days ($rangeLabel)",
+                actions = {
+                    ElectricIconButton(
+                        icon = Icons.Default.Download,
+                        contentDescription = "CSV",
+                        onClick = {
+                            scope.launch {
+                                val csv = onExportCsv()
+                                val file = withContext(Dispatchers.IO) {
+                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+                                    File(dir, "astra_weekly_report.csv").apply { writeText(csv) }
+                                }
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file
+                                )
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(share, "Export Weekly CSV"))
+                            }
+                        }
                     )
                 }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            val csv = onExportCsv()
-                            val file = withContext(Dispatchers.IO) {
-                                val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                File(dir, "astra_weekly_report.csv").apply { writeText(csv) }
-                            }
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                "${context.packageName}.fileprovider",
-                                file
-                            )
-                            val share = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/csv"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(share, "Export Weekly CSV"))
-                        }
-                    }
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Text(" CSV")
-                }
-            }
+            )
         }
 
         // Cross-Module KPI Grid
@@ -233,15 +226,14 @@ fun WeeklyReportScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Button(
-                            onClick = onGenerateAiInsights,
-                            enabled = !state.aiBusy
-                        ) {
-                            if (state.aiBusy) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text("Generate")
-                            }
+                        if (state.aiBusy) {
+                            ElectricSpinner(spinnerSize = 20.dp, label = "Generating insights")
+                        } else {
+                            ElectricButton(
+                                text = "Generate",
+                                onClick = onGenerateAiInsights,
+                                primaryAccent = true
+                            )
                         }
                     }
 

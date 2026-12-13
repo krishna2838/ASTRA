@@ -59,13 +59,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.WorkoutHistoryCalculator
+import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
@@ -96,6 +96,55 @@ fun LazyListScope.workoutHistoryFeedItems(
 ) {
     val completed = sessions.filter { it.completedAt != null }
     val exerciseSummaries = WorkoutHistoryCalculator.buildAllExerciseSummaries(allSets, completed)
+
+    if (completed.isNotEmpty()) {
+        val todayEpoch = LocalDate.now().toEpochDay()
+        val weekStart = todayEpoch - 6
+        val weekSessionIds = completed.filter { it.dateEpochDay in weekStart..todayEpoch }.map { it.id }.toSet()
+        val weekVolumeKg = allSets.filter { it.sessionId in weekSessionIds }.sumOf { it.weightKg * it.reps }.roundToInt()
+        val weekWorkouts = weekSessionIds.size
+        val totalPrs = allSets.count { it.isPersonalRecord }
+        val fmt = NumberFormat.getIntegerInstance(Locale.US)
+        item(key = "weekly_training_volume_hero") {
+            BentoHeroCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, contentPadding = 16.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Weekly Training Volume",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${fmt.format(weekVolumeKg)} kg",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "$weekWorkouts workout${if (weekWorkouts == 1) "" else "s"} · 7d",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AstraTheme.colors.electricIceBlue,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (totalPrs > 0) {
+                            Text(
+                                text = "🏆 $totalPrs all-time PR${if (totalPrs == 1) "" else "s"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AstraTheme.colors.prAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     if (exerciseSummaries.isNotEmpty()) {
         item(key = "pr_records_header") {
@@ -441,11 +490,9 @@ fun ExerciseRecordsSheet(
     var sheetSection by rememberSaveable(summary.exerciseKey, exercise?.id) { mutableStateOf("History") }
     val showFormTab = exercise != null
 
-    ModalBottomSheet(
+    ElectricBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        sheetState = sheetState
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -807,29 +854,8 @@ private fun ExerciseFormAndDemoCard(
     exercise: ExerciseEntity,
     onDownloadOffline: (() -> Unit)?
 ) {
-    val context = LocalContext.current
-    val gifImageLoader = remember(context) { AstraMediaHelper.getGifImageLoader(context) }
-    var showSecondFrame by remember { mutableStateOf(false) }
     val localPrimary = exercise.localGifPath.takeIf { it.isNotBlank() && File(it).exists() }
-    val localSecondary = remember(localPrimary) {
-        localPrimary?.let { AstraMediaHelper.resolveSecondaryLocalFrame(it) }
-    }
-    val hasTwoFrames = (localPrimary != null && localSecondary != null) ||
-        (exercise.gifUrl.isNotBlank() && exercise.videoUrl.isNotBlank())
-
-    LaunchedEffect(exercise.id, hasTwoFrames) {
-        if (!hasTwoFrames) return@LaunchedEffect
-        while (true) {
-            delay(950L)
-            showSecondFrame = !showSecondFrame
-        }
-    }
-
-    val mediaModel: Any? = when {
-        localPrimary != null -> if (showSecondFrame && localSecondary != null) localSecondary else File(localPrimary)
-        exercise.gifUrl.isNotBlank() -> if (showSecondFrame && exercise.videoUrl.isNotBlank()) exercise.videoUrl else exercise.gifUrl
-        else -> null
-    }
+    val hasMedia = localPrimary != null || exercise.gifUrl.isNotBlank() || exercise.videoUrl.isNotBlank()
 
     BentoCard(
         modifier = Modifier.fillMaxWidth(),
@@ -842,16 +868,12 @@ private fun ExerciseFormAndDemoCard(
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.height(8.dp))
-        if (mediaModel != null) {
-            AsyncImage(
-                model = mediaModel,
-                imageLoader = gifImageLoader,
-                contentDescription = "${exercise.name} demo",
-                contentScale = ContentScale.Crop,
+        if (hasMedia) {
+            ExerciseDemoPlayer(
+                exercise = exercise,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(190.dp)
             )
             Spacer(Modifier.height(10.dp))
         }

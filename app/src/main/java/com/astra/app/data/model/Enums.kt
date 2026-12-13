@@ -81,7 +81,7 @@ enum class BreathingPattern(
 ) {
     BOX("Box Breathing (4-4-4-4)", "Calms nervous system & sharpens focus", 4, 4, 4, 4),
     FOUR_SEVEN_EIGHT("4-7-8 Relax", "Ideal for wind-down & pre-sleep anxiety", 4, 7, 8, 0),
-    COHERENT("Calm 5-5 Flow", "Smooth steady pace for quick reset", 5, 0, 5, 0)
+    NSDR("NSDR Reset", "Deep non-sleep rest & vagal down-regulation", 4, 2, 6, 2)
 }
 
 enum class TaskPriority(val label: String, val sortOrder: Int) {

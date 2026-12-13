@@ -14,12 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.PrimaryActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +33,8 @@ import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricTextField
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,7 +97,7 @@ fun OnboardingScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        OutlinedTextField(
+        ElectricTextField(
             value = name,
             onValueChange = { name = it },
             label = { Text("Your Name") },
@@ -108,18 +107,21 @@ fun OnboardingScreen(
         )
 
         Text("Gender", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Gender.entries.forEach { option ->
-                FilterChip(
+                ElectricChip(
+                    label = option.label,
                     selected = gender == option,
-                    onClick = { gender = option },
-                    label = { Text(option.label) }
+                    onClick = { gender = option }
                 )
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
+            ElectricTextField(
                 value = ageText,
                 onValueChange = { ageText = it },
                 label = { Text("Age") },
@@ -127,7 +129,7 @@ fun OnboardingScreen(
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            ElectricTextField(
                 value = heightText,
                 onValueChange = { heightText = it },
                 label = { Text("Height (cm)") },
@@ -138,7 +140,7 @@ fun OnboardingScreen(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
+            ElectricTextField(
                 value = weightText,
                 onValueChange = { weightText = it },
                 label = { Text("Current Weight (kg)") },
@@ -146,7 +148,7 @@ fun OnboardingScreen(
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            ElectricTextField(
                 value = targetWeightText,
                 onValueChange = { targetWeightText = it },
                 label = { Text("Target Weight (kg)") },
@@ -156,7 +158,7 @@ fun OnboardingScreen(
             )
         }
 
-        OutlinedTextField(
+        ElectricTextField(
             value = bodyFatText,
             onValueChange = { bodyFatText = it },
             label = { Text("Body Fat % (Optional)") },
@@ -166,12 +168,15 @@ fun OnboardingScreen(
         )
 
         Text("Activity Level", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             ActivityLevel.entries.forEach { level ->
-                FilterChip(
+                ElectricChip(
+                    label = level.shortLabel,
                     selected = activityLevel == level,
-                    onClick = { activityLevel = level },
-                    label = { Text(level.shortLabel) }
+                    onClick = { activityLevel = level }
                 )
             }
         }
@@ -182,12 +187,15 @@ fun OnboardingScreen(
         )
 
         Text("Primary Goal", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             FitnessGoal.entries.forEach { g ->
-                FilterChip(
+                ElectricChip(
+                    label = g.label,
                     selected = goal == g,
-                    onClick = { goal = g },
-                    label = { Text(g.label) }
+                    onClick = { goal = g }
                 )
             }
         }

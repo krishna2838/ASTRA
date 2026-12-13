@@ -36,6 +36,8 @@ import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.effects.rememberElectricPressState
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDockBadge
+import com.astra.app.ui.electric.ElectricDockTab
 import com.astra.app.ui.electric.ElectricFloatingDock
 import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSegmentedControl
@@ -139,8 +141,8 @@ class ElectricExperiencePhase02Test {
                     ElectricChip(label = "High Protein", selected = true, onClick = {})
                     ElectricFloatingDock(
                         items = listOf(
-                            Triple("Dashboard", Icons.Default.Home, selectedTab == 0),
-                            Triple("Nutrition", Icons.Default.Restaurant, selectedTab == 1)
+                            ElectricDockTab("Dashboard", Icons.Default.Home, selectedTab == 0, ElectricDockBadge.EventDot),
+                            ElectricDockTab("Nutrition", Icons.Default.Restaurant, selectedTab == 1, ElectricDockBadge.Counter(2))
                         ),
                         onSelect = { selectedTab = it }
                     )
@@ -148,11 +150,13 @@ class ElectricExperiencePhase02Test {
             }
         }
 
-        composeRule.onNodeWithText("Coach").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Open AI Coach").assertIsDisplayed()
+        composeRule.onNodeWithText("Coach").assertDoesNotExist()
         composeRule.onNodeWithText("Progress").performClick()
         composeRule.onNodeWithText("High Protein").assertIsDisplayed()
-        composeRule.onNodeWithText("Nutrition").assertIsDisplayed()
-        composeRule.onNodeWithText("Dashboard").performClick()
+        composeRule.onNodeWithText("2").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Nutrition").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Dashboard").performClick()
         composeRule.waitForIdle()
         assertEquals(0, selectedTab)
         assertEquals("Progress", segment)

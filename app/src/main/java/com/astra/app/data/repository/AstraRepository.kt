@@ -47,9 +47,12 @@ import com.astra.app.data.local.entity.WeightLogEntity
 import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
+import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.BarcodeLookupOutcome
 import com.astra.app.data.model.CustomFoodDraft
+import com.astra.app.data.model.FitnessGoal
+import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.JournalType
@@ -441,6 +444,52 @@ class AstraRepository(private val db: AstraDatabase) {
                 note = note.trim()
             )
         )
+    }
+
+    suspend fun upsertAutoDetectedSleep(
+        epochDay: Long,
+        durationHours: Double,
+        bedtimeLabel: String,
+        wakeTimeLabel: String
+    ): Boolean {
+        val normalizedDuration = durationHours.coerceIn(0.5, 18.0)
+        val cleanBed = bedtimeLabel.trim().ifEmpty { "11:00 PM" }
+        val cleanWake = wakeTimeLabel.trim().ifEmpty { "07:00 AM" }
+        val autoNote = "Auto-detected from nighttime phone inactivity"
+
+        val existingForDay = wellnessDao.getAllSleepLogsOnce().filter { it.dateEpochDay == epochDay }
+        val existingAuto = existingForDay.firstOrNull { it.note.startsWith("Auto-detected") }
+        if (existingAuto != null) {
+            if (kotlin.math.abs(existingAuto.durationHours - normalizedDuration) < 0.05 &&
+                existingAuto.bedtimeLabel == cleanBed &&
+                existingAuto.wakeTimeLabel == cleanWake
+            ) {
+                return false
+            }
+            wellnessDao.insertSleepLog(
+                existingAuto.copy(
+                    durationHours = normalizedDuration,
+                    bedtimeLabel = cleanBed,
+                    wakeTimeLabel = cleanWake,
+                    note = autoNote
+                )
+            )
+            return true
+        }
+        if (existingForDay.isNotEmpty()) return false
+
+        wellnessDao.insertSleepLog(
+            SleepLogEntity(
+                dateEpochDay = epochDay,
+                durationHours = normalizedDuration,
+                qualityRating = 4,
+                bedtimeLabel = cleanBed,
+                wakeTimeLabel = cleanWake,
+                factorsCsv = "",
+                note = autoNote
+            )
+        )
+        return true
     }
 
     suspend fun deleteSleepLog(log: SleepLogEntity) {
@@ -2136,6 +2185,173 @@ class AstraRepository(private val db: AstraDatabase) {
         return root.toString(2)
     }
 
+    suspend fun importAllDataJson(rawJson: String): Result<String> = runCatching {
+        val root = JSONObject(rawJson)
+        require(root.optString("app") == "ASTRA") { "Not an ASTRA backup file." }
+        var restoredCount = 0
+
+        db.withTransaction {
+            val profileObj = root.optJSONObject("profile")
+            if (profileObj != null) {
+                val current = profileDao.getProfileOnce()
+                val updated = UserProfileEntity(
+                    id = 1,
+                    name = profileObj.optString("name", current?.name ?: "Athlete").ifBlank { "Athlete" },
+                    age = profileObj.optInt("age", current?.age ?: 24).coerceIn(13, 100),
+                    gender = Gender.entries.firstOrNull { g -> g.name == profileObj.optString("gender") }
+                        ?: current?.gender ?: Gender.MALE,
+                    heightCm = profileObj.optDouble("heightCm", current?.heightCm ?: 175.0),
+                    currentWeightKg = profileObj.optDouble("currentWeightKg", current?.currentWeightKg ?: 70.0),
+                    targetWeightKg = profileObj.optDouble("targetWeightKg", current?.targetWeightKg ?: 70.0),
+                    bodyFatPercent = if (profileObj.isNull("bodyFatPercent")) current?.bodyFatPercent else profileObj.optDouble("bodyFatPercent"),
+                    activityLevel = ActivityLevel.entries.firstOrNull { a -> a.name == profileObj.optString("activityLevel") }
+                        ?: current?.activityLevel ?: ActivityLevel.MODERATE,
+                    goal = FitnessGoal.entries.firstOrNull { f -> f.name == profileObj.optString("goal") }
+                        ?: current?.goal ?: FitnessGoal.MAINTAIN,
+                    themeMode = current?.themeMode ?: ThemeMode.DARK,
+                    hydrationRemindersEnabled = current?.hydrationRemindersEnabled ?: false,
+                    sleepTargetHours = current?.sleepTargetHours ?: 8.0,
+                    windDownRemindersEnabled = current?.windDownRemindersEnabled ?: false,
+                    windDownHour = current?.windDownHour ?: 22,
+                    windDownMinute = current?.windDownMinute ?: 0,
+                    updatedAt = System.currentTimeMillis()
+                )
+                profileDao.upsertProfile(updated)
+                restoredCount += 1
+            }
+
+            root.optJSONArray("weightLogs")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val day = obj.optLong("dateEpochDay", -1L)
+                    val kg = obj.optDouble("weightKg", 0.0)
+                    if (day > 0L && kg > 0.0) {
+                        weightDao.insertWeight(
+                            WeightLogEntity(
+                                dateEpochDay = day,
+                                weightKg = kg,
+                                note = obj.optString("note", ""),
+                                loggedAt = obj.optLong("loggedAt", System.currentTimeMillis()),
+                                photoPath = obj.optString("photoPath", "").takeIf { p -> p.isNotBlank() && p != "null" } ?: ""
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+
+            root.optJSONArray("waterLogs")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val day = obj.optLong("dateEpochDay", -1L)
+                    val ml = obj.optInt("amountMl", 0)
+                    if (day > 0L && ml > 0) {
+                        hydrationDao.insertWaterLog(
+                            WaterLogEntity(
+                                dateEpochDay = day,
+                                amountMl = ml,
+                                label = obj.optString("label", "Water")
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+
+            root.optJSONArray("foodLogs")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val day = obj.optLong("dateEpochDay", -1L)
+                    val name = obj.optString("foodName", "")
+                    if (day > 0L && name.isNotBlank()) {
+                        val meal = MealType.entries.firstOrNull { m -> m.name == obj.optString("mealType") } ?: MealType.SNACK
+                        nutritionDao.insertFoodLog(
+                            FoodLogEntity(
+                                dateEpochDay = day,
+                                mealType = meal,
+                                foodName = name,
+                                servingLabel = obj.optString("servingLabel", "1 serving").ifBlank { "1 serving" },
+                                servings = obj.optDouble("servings", 1.0),
+                                calories = obj.optInt("calories", 0),
+                                proteinG = obj.optDouble("proteinG", 0.0),
+                                carbsG = obj.optDouble("carbsG", 0.0),
+                                fatG = obj.optDouble("fatG", 0.0)
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+
+            root.optJSONArray("sleepLogs")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val day = obj.optLong("dateEpochDay", -1L)
+                    val hrs = obj.optDouble("durationHours", 0.0)
+                    if (day > 0L && hrs > 0.0) {
+                        wellnessDao.insertSleepLog(
+                            SleepLogEntity(
+                                dateEpochDay = day,
+                                durationHours = hrs,
+                                qualityRating = obj.optInt("qualityRating", 3).coerceIn(1, 5),
+                                factorsCsv = obj.optString("factorsCsv", ""),
+                                note = obj.optString("note", "")
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+
+            root.optJSONArray("habits")?.let { arr ->
+                val existingTitles = wellnessDao.getAllHabitsOnce().map { h -> h.title.lowercase() }.toHashSet()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val title = obj.optString("title", "").trim()
+                    if (title.isNotEmpty() && existingTitles.add(title.lowercase())) {
+                        val routine = RoutineTime.entries.firstOrNull { r -> r.name == obj.optString("routineTime") }
+                            ?: RoutineTime.ANYTIME
+                        wellnessDao.insertHabit(
+                            HabitEntity(
+                                title = title,
+                                routineTime = routine,
+                                stackAnchor = obj.optString("stackAnchor", "")
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+
+            root.optJSONArray("tasks")?.let { arr ->
+                val existingTitles = productivityDao.getAllTasksOnce().map { t -> "${t.title.lowercase()}|${t.dueEpochDay}" }.toHashSet()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val title = obj.optString("title", "").trim()
+                    val dueDay = if (obj.isNull("dueEpochDay")) null else obj.optLong("dueEpochDay")
+                    if (title.isNotEmpty() && existingTitles.add("${title.lowercase()}|$dueDay")) {
+                        val priority = TaskPriority.entries.firstOrNull { p -> p.name == obj.optString("priority") }
+                            ?: TaskPriority.MEDIUM
+                        productivityDao.insertTask(
+                            TaskEntity(
+                                title = title,
+                                priority = priority,
+                                dueEpochDay = dueDay,
+                                dueMinuteOfDay = if (obj.isNull("dueMinuteOfDay")) null else obj.optInt("dueMinuteOfDay"),
+                                isFlagged = obj.optBoolean("isFlagged", false),
+                                notes = obj.optString("notes", ""),
+                                isCompleted = obj.optBoolean("isCompleted", false),
+                                completedAt = if (obj.isNull("completedAt")) null else obj.optLong("completedAt")
+                            )
+                        )
+                        restoredCount += 1
+                    }
+                }
+            }
+        }
+        "Imported $restoredCount items from backup."
+    }
+
     suspend fun addTask(title: String, priority: TaskPriority, dueEpochDay: Long?) {
         saveTaskDraft(
             TaskDraftInput(
@@ -2378,9 +2594,9 @@ class AstraRepository(private val db: AstraDatabase) {
         productivityDao.deleteQuickNote(note)
     }
 
-    suspend fun addAiMessage(role: String, content: String, sourceLabel: String = "") {
-        if (content.isBlank()) return
-        aiDao.insertMessage(
+    suspend fun addAiMessage(role: String, content: String, sourceLabel: String = ""): Long {
+        if (content.isBlank()) return -1L
+        return aiDao.insertMessage(
             AiMessageEntity(
                 role = role,
                 content = content.trim(),

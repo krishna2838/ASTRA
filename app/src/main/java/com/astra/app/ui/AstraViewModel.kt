@@ -4,12 +4,20 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.astra.app.AstraApplication
+import com.astra.app.data.ai.AiMessagePayloadStore
 import com.astra.app.data.ai.AiPreferences
+import com.astra.app.data.ai.AstraAiActionExecutor
+import com.astra.app.data.ai.AstraAiClient
+import com.astra.app.data.ai.AstraAiServerConfig
+import com.astra.app.data.ai.AstraAiServerSettings
+import com.astra.app.data.ai.AstraChatOutcome
+import com.astra.app.data.ai.AstraContextSnapshotBuilder
 import com.astra.app.data.ai.GeminiApiClient
 import com.astra.app.data.ai.GeminiResult
 import com.astra.app.data.ai.ParsedMealResult
 import com.astra.app.data.ai.PhotoFoodEstimate
 import com.astra.app.data.ai.SmartCoachEngine
+import com.astra.app.data.ai.StoredAiMessageRichData
 import com.astra.app.data.local.entity.AiMessageEntity
 import com.astra.app.data.local.entity.AuthoredRecipeWithIngredients
 import com.astra.app.data.local.entity.ExerciseEnergyEntity
@@ -71,6 +79,7 @@ import com.astra.app.data.model.RepMode
 import com.astra.app.data.model.RoutineEditorDraft
 import com.astra.app.data.model.RoutineExerciseDraft
 import com.astra.app.data.model.RoutineSetDraft
+import com.astra.app.data.model.DailyReadinessSummary
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.SleepSummary
 import com.astra.app.data.model.TaskDraftInput
@@ -116,6 +125,7 @@ data class AstraUiState(
     val foodLogs: List<FoodLogEntity> = emptyList(),
     val foodCatalog: List<FoodItemEntity> = emptyList(),
     val waterLogs: List<WaterLogEntity> = emptyList(),
+    val allWaterLogs: List<WaterLogEntity> = emptyList(),
     val rawWeights: List<WeightLogEntity> = emptyList(),
     val smoothedWeights: List<WeightPoint> = emptyList(),
     val exercises: List<ExerciseEntity> = emptyList(),
@@ -139,6 +149,7 @@ data class AstraUiState(
     val journalEntries: List<JournalEntryEntity> = emptyList(),
     val sleepLogs: List<SleepLogEntity> = emptyList(),
     val sleepSummary: SleepSummary = SleepSummary(0.0, 0.0, 0.0, 0),
+    val readiness: DailyReadinessSummary = DailyReadinessSummary(),
     val habitStats: List<HabitStats> = emptyList(),
     val weeklyReport: WeeklyReport? = null,
     val taskCategories: List<TaskCategoryEntity> = emptyList(),
@@ -167,6 +178,7 @@ data class AstraUiState(
     val musicPromptDismissed: Boolean = false,
     val preferredMusicPackage: String? = null,
     val rememberMusicChoice: Boolean = false,
+    val customThemeId: String? = null,
     val onlineFoodResults: List<FoodItemEntity> = emptyList(),
     val searchingOnlineFoods: Boolean = false,
     val onlineSearchError: String? = null,
@@ -193,6 +205,13 @@ data class AstraUiState(
     val pendingParsedMeal: ParsedMealResult? = null,
     val pendingPhotoEstimate: PhotoFoodEstimate? = null,
     val aiWeeklyInsights: List<String> = emptyList(),
+    val aiStatusMessage: String = "",
+    val aiStreamingReply: String = "",
+    val aiConnectionOnline: Boolean? = null,
+    val aiActiveModel: String = "",
+    val aiFallbackReason: String = "",
+    val aiServerSettings: AstraAiServerSettings = AstraAiServerSettings(),
+    val aiMessagePayloads: Map<Long, StoredAiMessageRichData> = emptyMap(),
     val bannerMessage: String? = null
 ) {
     val totalCalories: Int get() = foodLogs.sumOf { it.calories }
@@ -265,7 +284,8 @@ private data class ProductivitySlice(
     val allWaterLogs: List<WaterLogEntity>,
     val taskSortOption: TaskSortOption,
     val showTaskSubtasks: Boolean,
-    val reminderBannerDismissed: Boolean
+    val reminderBannerDismissed: Boolean,
+    val waterTargetOverrideMl: Int? = null
 )
 
 private data class FocusTimerSlice(
@@ -287,7 +307,8 @@ private data class AiSlice(
     val rememberMusicChoice: Boolean,
     val parsedMeal: ParsedMealResult?,
     val photoEstimate: PhotoFoodEstimate?,
-    val weeklyInsights: List<String>
+    val weeklyInsights: List<String>,
+    val customThemeId: String?
 )
 
 private data class NutritionSearchSlice(
@@ -316,11 +337,24 @@ private data class NutritionSearchSlice(
     val measurementsAnchorEpochDay: Long
 )
 
+private data class AiServerSlice(
+    val statusMessage: String,
+    val streamingReply: String,
+    val connectionOnline: Boolean?,
+    val activeModel: String,
+    val fallbackReason: String,
+    val serverSettings: AstraAiServerSettings,
+    val payloads: Map<Long, StoredAiMessageRichData>
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = (application as AstraApplication).repository
     private val aiPrefs = AiPreferences(application)
+    private val aiServerConfig = AstraAiServerConfig.getInstance(application)
+    private val aiPayloadStore = AiMessagePayloadStore.getInstance(application)
+    private val musicPrefs = com.astra.app.media.MusicPreferences.getInstance(application)
     private val selectedDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
     private val plannedQueueFlow = MutableStateFlow<List<ExerciseEntity>>(emptyList())
     private val timerRemainingFlow = MutableStateFlow(0)
@@ -341,11 +375,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val usdaApiKeyFlow = MutableStateFlow(aiPrefs.getUsdaApiKey())
     private val miniPlayerEnabledFlow = MutableStateFlow(aiPrefs.isMiniPlayerEnabled())
     private val musicPromptDismissedFlow = MutableStateFlow(aiPrefs.isMusicPromptDismissed())
-    private val preferredMusicPackageFlow = MutableStateFlow(aiPrefs.getPreferredMusicPackage())
-    private val rememberMusicChoiceFlow = MutableStateFlow(aiPrefs.isRememberMusicProvider())
+    private val preferredMusicPackageFlow = MutableStateFlow<String?>(musicPrefs.preferredProvider.value.packageName)
+    private val rememberMusicChoiceFlow = MutableStateFlow(true)
+    private val customThemeIdFlow = MutableStateFlow(loadCustomThemePref())
     private val taskSortOptionFlow = MutableStateFlow(aiPrefs.getTaskSortOption())
     private val showTaskSubtasksFlow = MutableStateFlow(aiPrefs.isShowTaskSubtasks())
     private val taskReminderBannerDismissedFlow = MutableStateFlow(aiPrefs.isTaskReminderBannerDismissed())
+    private val waterTargetOverrideFlow = MutableStateFlow(aiPrefs.getWaterTargetOverrideMl())
     private val onlineFoodResultsFlow = MutableStateFlow<List<FoodItemEntity>>(emptyList())
     private val searchingOnlineFoodsFlow = MutableStateFlow(false)
     private val onlineSearchErrorFlow = MutableStateFlow<String?>(null)
@@ -357,6 +393,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val parsedMealFlow = MutableStateFlow<ParsedMealResult?>(null)
     private val photoEstimateFlow = MutableStateFlow<PhotoFoodEstimate?>(null)
     private val aiWeeklyInsightsFlow = MutableStateFlow<List<String>>(emptyList())
+    private val aiStatusMessageFlow = MutableStateFlow("")
+    private val aiStreamingReplyFlow = MutableStateFlow("")
+    private val aiConnectionOnlineFlow = MutableStateFlow<Boolean?>(null)
+    private val aiActiveModelFlow = MutableStateFlow("")
+    private val aiFallbackReasonFlow = MutableStateFlow("")
+    private val aiPayloadsFlow = MutableStateFlow(aiPayloadStore.getAll())
     private val progressAnchorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
     private val progressRangeOptionFlow = MutableStateFlow(ReportRangeOption.WEEK)
     private val caloriesChartModeFlow = MutableStateFlow(CaloriesChartMode.NET)
@@ -369,9 +411,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private var focusTimerJob: Job? = null
 
     init {
-        MediaPlaybackController.setPreferredPackage(aiPrefs.getPreferredMusicPackage())
+        MediaPlaybackController.setPreferredPackage(musicPrefs.preferredProvider.value.packageName)
         viewModelScope.launch {
             repo.ensureSeeded(getApplication())
+            syncAutoDetectedSleep()
         }
         viewModelScope.launch {
             repo.activeSession
@@ -537,12 +580,20 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private data class PlannerPrefsTuple(
+        val sortOption: TaskSortOption,
+        val showSubtasks: Boolean,
+        val reminderBannerDismissed: Boolean,
+        val waterTargetOverrideMl: Int?
+    )
+
     private val plannerSettingsFlow = combine(
         taskSortOptionFlow,
         showTaskSubtasksFlow,
-        taskReminderBannerDismissedFlow
-    ) { sortOpt, showSubs, dismissed ->
-        Triple(sortOpt, showSubs, dismissed)
+        taskReminderBannerDismissedFlow,
+        waterTargetOverrideFlow
+    ) { sortOpt, showSubs, dismissed, waterOverride ->
+        PlannerPrefsTuple(sortOpt, showSubs, dismissed, waterOverride)
     }
 
     private val productivityFlow = combine(
@@ -558,7 +609,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         plannerSettingsFlow
     ) { values ->
         @Suppress("UNCHECKED_CAST")
-        val prefs = values[9] as Triple<TaskSortOption, Boolean, Boolean>
+        val prefs = values[9] as PlannerPrefsTuple
         ProductivitySlice(
             taskCategories = values[0] as List<TaskCategoryEntity>,
             tasks = values[1] as List<TaskEntity>,
@@ -569,9 +620,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             quickNotes = values[6] as List<QuickNoteEntity>,
             allFoodLogs = values[7] as List<FoodLogEntity>,
             allWaterLogs = values[8] as List<WaterLogEntity>,
-            taskSortOption = prefs.first,
-            showTaskSubtasks = prefs.second,
-            reminderBannerDismissed = prefs.third
+            taskSortOption = prefs.sortOption,
+            showTaskSubtasks = prefs.showSubtasks,
+            reminderBannerDismissed = prefs.reminderBannerDismissed,
+            waterTargetOverrideMl = prefs.waterTargetOverrideMl
         )
     }
 
@@ -596,7 +648,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         rememberMusicChoiceFlow,
         parsedMealFlow,
         photoEstimateFlow,
-        aiWeeklyInsightsFlow
+        aiWeeklyInsightsFlow,
+        customThemeIdFlow
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         AiSlice(
@@ -610,7 +663,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             rememberMusicChoice = values[7] as Boolean,
             parsedMeal = values[8] as ParsedMealResult?,
             photoEstimate = values[9] as PhotoFoodEstimate?,
-            weeklyInsights = values[10] as List<String>
+            weeklyInsights = values[10] as List<String>,
+            customThemeId = values[11] as String?
         )
     }
 
@@ -682,6 +736,27 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private val aiServerFlow = combine(
+        aiStatusMessageFlow,
+        aiStreamingReplyFlow,
+        aiConnectionOnlineFlow,
+        aiActiveModelFlow,
+        aiFallbackReasonFlow,
+        aiServerConfig.settings,
+        aiPayloadsFlow
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        AiServerSlice(
+            statusMessage = values[0] as String,
+            streamingReply = values[1] as String,
+            connectionOnline = values[2] as Boolean?,
+            activeModel = values[3] as String,
+            fallbackReason = values[4] as String,
+            serverSettings = values[5] as AstraAiServerSettings,
+            payloads = values[6] as Map<Long, StoredAiMessageRichData>
+        )
+    }
+
     val uiState: StateFlow<AstraUiState> = combine(
         coreFlow,
         workoutFlow,
@@ -690,7 +765,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         productivityFlow,
         focusTimerFlow,
         aiFlow,
-        nutritionSearchFlow
+        nutritionSearchFlow,
+        aiServerFlow
     ) { values ->
         val core = values[0] as CoreSlice
         val workout = values[1] as WorkoutSlice
@@ -700,10 +776,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val focus = values[5] as FocusTimerSlice
         val ai = values[6] as AiSlice
         val nutSearch = values[7] as NutritionSearchSlice
+        val aiServer = values[8] as AiServerSlice
 
         val p = core.profile
         val targets = p?.let {
-            HealthCalculations.computePersonalizedTargets(
+            val base = HealthCalculations.computePersonalizedTargets(
                 weightKg = it.currentWeightKg,
                 heightCm = it.heightCm,
                 age = it.age,
@@ -711,6 +788,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 activityLevel = it.activityLevel,
                 goal = it.goal
             )
+            val customWater = prod.waterTargetOverrideMl
+            if (customWater != null) base.copy(waterTargetMl = customWater) else base
         }
         val smoothed = HealthCalculations.smoothWeightSeries(
             core.rawWeights.map { it.dateEpochDay to it.weightKg }
@@ -721,6 +800,16 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             logs = wellness.sleepLogs,
             targetHours = sleepTarget,
             todayEpochDay = today
+        )
+        val readiness = WellnessCalculations.computeDailyReadiness(
+            epochDay = core.epochDay,
+            sleepTargetHours = sleepTarget,
+            waterTargetMl = targets?.waterTargetMl ?: 2500,
+            sleepLogs = wellness.sleepLogs,
+            moodLogs = wellness.moodLogs,
+            workoutSessions = workout.sessions,
+            workoutSets = workout.allSets,
+            waterLogsForDay = core.waterLogs
         )
         val logsByHabit = wellness.habitLogs.groupBy { it.habitId }
         val habitStats = wellness.habits.map { habit ->
@@ -798,6 +887,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             journalEntries = wellness.journalEntries,
             sleepLogs = wellness.sleepLogs,
             sleepSummary = sleepSummary,
+            readiness = readiness,
             habitStats = habitStats,
             weeklyReport = weeklyReport,
             taskCategories = prod.taskCategories,
@@ -826,6 +916,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             musicPromptDismissed = ai.musicPromptDismissed,
             preferredMusicPackage = ai.preferredMusicPackage,
             rememberMusicChoice = ai.rememberMusicChoice,
+            customThemeId = ai.customThemeId,
             onlineFoodResults = nutSearch.onlineResults,
             searchingOnlineFoods = nutSearch.searching,
             onlineSearchError = nutSearch.onlineError,
@@ -835,6 +926,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             scannedFoodLookupError = nutSearch.scannedLookupError,
             scannedNotFoundBarcode = nutSearch.scannedNotFoundBarcode,
             allFoodLogs = prod.allFoodLogs,
+            allWaterLogs = prod.allWaterLogs,
             savedMealsWithItems = nutSearch.savedMeals,
             authoredRecipesWithIngredients = nutSearch.authoredRecipes,
             exerciseEnergyForDay = nutSearch.exerciseForDay,
@@ -852,6 +944,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             pendingParsedMeal = ai.parsedMeal,
             pendingPhotoEstimate = ai.photoEstimate,
             aiWeeklyInsights = ai.weeklyInsights,
+            aiStatusMessage = aiServer.statusMessage,
+            aiStreamingReply = aiServer.streamingReply,
+            aiConnectionOnline = aiServer.connectionOnline,
+            aiActiveModel = aiServer.activeModel,
+            aiFallbackReason = aiServer.fallbackReason,
+            aiServerSettings = aiServer.serverSettings,
+            aiMessagePayloads = aiServer.payloads,
             bannerMessage = tb.banner
         )
     }.stateIn(
@@ -913,10 +1012,35 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemeMode(mode: ThemeMode) {
+        setCustomThemeId(null)
         persistThemePref(mode)
         viewModelScope.launch {
             repo.updateThemeMode(mode)
         }
+    }
+
+    fun setCustomThemeId(themeId: String?) {
+        val cleaned = themeId?.trim()?.takeIf { it.isNotEmpty() }
+        customThemeIdFlow.value = cleaned
+        persistCustomThemePref(cleaned)
+    }
+
+    private fun loadCustomThemePref(): String? {
+        return getApplication<AstraApplication>()
+            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+            .getString("custom_theme_id", null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun persistCustomThemePref(themeId: String?) {
+        getApplication<AstraApplication>()
+            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .apply {
+                if (themeId == null) remove("custom_theme_id") else putString("custom_theme_id", themeId)
+            }
+            .apply()
     }
 
     private fun persistThemePref(mode: ThemeMode) {
@@ -1237,6 +1361,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             AstraQuickWidgetProvider.refreshAll(getApplication())
             bannerFlow.value = "Quick-added $name to ${mealType.label}"
         }
+    }
+
+    fun updateWaterTargetMl(targetMl: Int) {
+        val clamped = targetMl.coerceIn(500, 10_000)
+        aiPrefs.setWaterTargetOverrideMl(clamped)
+        waterTargetOverrideFlow.value = clamped
+        bannerFlow.value = "Daily water target updated to $clamped ml"
     }
 
     fun logExerciseEnergy(
@@ -1787,6 +1918,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun exportJsonString(): String = repo.exportAllDataJson()
 
+    suspend fun importJsonBackup(rawJson: String): Result<String> {
+        val result = repo.importAllDataJson(rawJson)
+        bannerFlow.value = result.getOrElse { it.message ?: "Invalid backup JSON" }
+        return result
+    }
+
     suspend fun exportWeeklyCsvString(): String =
         repo.exportWeeklySummaryCsv(LocalDate.now().toEpochDay())
 
@@ -1836,6 +1973,24 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteSleepLog(log: SleepLogEntity) {
         viewModelScope.launch { repo.deleteSleepLog(log) }
+    }
+
+    fun syncAutoDetectedSleep() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val estimate = com.astra.app.data.wellness.SleepInferenceManager.detectLastNightSleep(getApplication())
+                ?: return@launch
+            val today = LocalDate.now().toEpochDay()
+            val newlySaved = repo.upsertAutoDetectedSleep(
+                epochDay = today,
+                durationHours = estimate.durationHours,
+                bedtimeLabel = estimate.bedtimeLabel,
+                wakeTimeLabel = estimate.wakeTimeLabel
+            )
+            if (newlySaved) {
+                com.astra.app.data.model.DockBadgeEventStore.getInstance(getApplication())
+                    .markSleepReportReady(today)
+            }
+        }
     }
 
     fun updateSleepSettings(targetHours: Double, windDownEnabled: Boolean) {
@@ -2116,10 +2271,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectMusicProvider(provider: MusicProvider) {
+        musicPrefs.setPreferredProvider(provider)
         preferredMusicPackageFlow.value = provider.packageName
-        if (rememberMusicChoiceFlow.value) {
-            aiPrefs.setPreferredMusicPackage(provider.packageName)
-        }
+        rememberMusicChoiceFlow.value = true
         MediaPlaybackController.setPreferredPackage(provider.packageName, getApplication())
     }
 
@@ -2149,6 +2303,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         MediaPlaybackController.setPreferredPackage(packageName, getApplication())
     }
 
+    fun updateAiServerStatus(online: Boolean, model: String) {
+        aiConnectionOnlineFlow.value = online
+        if (model.isNotBlank()) aiActiveModelFlow.value = model
+        if (online) aiFallbackReasonFlow.value = ""
+    }
+
     fun askAiCoach(prompt: String) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || aiBusyFlow.value) return
@@ -2157,37 +2317,126 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.addAiMessage("user", trimmed)
             aiBusyFlow.value = true
+            aiStreamingReplyFlow.value = ""
+            aiStatusMessageFlow.value = "Checking your Room logs..."
+            aiFallbackReasonFlow.value = ""
             try {
-                val key = geminiApiKeyFlow.value
-                if (key.isNotBlank()) {
-                    val system = "You are ASTRA Coach, a practical personal fitness, Indian-diet nutrition, and wellness coach. " +
-                        "Keep advice concise, actionable, and grounded strictly in the user's logged metrics below. " +
-                        "Never diagnose medical conditions."
-                    val context = SmartCoachEngine.buildCoachContext(snapshot)
-                    val fullPrompt = "User Context:\n$context\nQuestion: $trimmed"
-                    when (val res = GeminiApiClient.generateText(key, system, fullPrompt)) {
-                        is GeminiResult.Success -> repo.addAiMessage("assistant", res.text, "Gemini AI")
-                        is GeminiResult.Error -> {
-                            val fallback = SmartCoachEngine.generateOfflineCoachReply(trimmed, snapshot)
-                            repo.addAiMessage(
-                                "assistant",
-                                "$fallback\n\n(Gemini unavailable: ${res.message})",
-                                "Offline Smart Coach"
-                            )
+                val serverCfg = aiServerConfig.settings.value
+                var handledBySelfHosted = false
+                if (serverCfg.useSelfHostedAi && serverCfg.serverBaseUrl.isNotBlank()) {
+                    val contextJson = AstraContextSnapshotBuilder.build(snapshot)
+                    val history = snapshot.aiMessages.takeLast(10).map { it.role to it.content }
+                    when (
+                        val res = AstraAiClient.chat(
+                            baseUrl = serverCfg.serverBaseUrl,
+                            message = trimmed,
+                            conversationHistory = history,
+                            userContext = contextJson,
+                            onStatus = { st -> aiStatusMessageFlow.value = st },
+                            onTokenDelta = { delta -> aiStreamingReplyFlow.value += delta }
+                        )
+                    ) {
+                        is AstraChatOutcome.Success -> {
+                            handledBySelfHosted = true
+                            aiConnectionOnlineFlow.value = true
+                            aiFallbackReasonFlow.value = ""
+                            val msgId = repo.addAiMessage("assistant", res.payload.replyMarkdown, "ASTRA AI")
+                            aiPayloadStore.savePayload(msgId, res.payload)
+                            aiPayloadsFlow.value = aiPayloadStore.getAll()
+                        }
+                        is AstraChatOutcome.FallbackOffline -> {
+                            aiConnectionOnlineFlow.value = false
+                            aiFallbackReasonFlow.value = AstraAiClient.formatShortFailureReason(res.reason)
                         }
                     }
                 } else {
-                    val reply = SmartCoachEngine.generateOfflineCoachReply(trimmed, snapshot)
-                    repo.addAiMessage("assistant", reply, "Offline Smart Coach")
+                    aiFallbackReasonFlow.value = if (!serverCfg.useSelfHostedAi) "Self-hosted disabled" else "Server URL empty"
+                }
+
+                if (!handledBySelfHosted) {
+                    val reasonNote = aiFallbackReasonFlow.value
+                    val fallbackSourceLabel = if (reasonNote.isNotBlank()) {
+                        "Offline Local Mode ($reasonNote)"
+                    } else {
+                        "Offline Local Mode"
+                    }
+                    val key = geminiApiKeyFlow.value
+                    if (key.isNotBlank()) {
+                        aiStatusMessageFlow.value = "Querying Gemini fallback..."
+                        val system = "You are ASTRA Coach, a practical personal fitness, nutrition, and wellness coach. " +
+                            "Keep advice concise, actionable, and grounded strictly in the user's logged metrics below. " +
+                            "Never diagnose medical conditions."
+                        val context = SmartCoachEngine.buildCoachContext(snapshot)
+                        val fullPrompt = "User Context:\n$context\nQuestion: $trimmed"
+                        when (val res = GeminiApiClient.generateText(key, system, fullPrompt)) {
+                            is GeminiResult.Success -> repo.addAiMessage("assistant", res.text, "Gemini AI")
+                            is GeminiResult.Error -> {
+                                val fallback = SmartCoachEngine.generateOfflineCoachReply(trimmed, snapshot)
+                                repo.addAiMessage(
+                                    "assistant",
+                                    fallback,
+                                    fallbackSourceLabel
+                                )
+                            }
+                        }
+                    } else {
+                        val reply = SmartCoachEngine.generateOfflineCoachReply(trimmed, snapshot)
+                        repo.addAiMessage("assistant", reply, fallbackSourceLabel)
+                    }
                 }
             } finally {
+                aiStatusMessageFlow.value = ""
+                aiStreamingReplyFlow.value = ""
                 aiBusyFlow.value = false
             }
         }
     }
 
     fun clearAiChat() {
-        viewModelScope.launch { repo.clearAiMessages() }
+        viewModelScope.launch {
+            repo.clearAiMessages()
+            aiPayloadStore.clearAll()
+            aiPayloadsFlow.value = emptyMap()
+        }
+    }
+
+    fun applyAiAction(messageId: Long, actionIndex: Int, rawActionJson: String) {
+        val currentPayload = aiPayloadStore.getAll()[messageId]
+        if (currentPayload != null && actionIndex in currentPayload.appliedActionIndices) {
+            return
+        }
+        val parsedAction = AstraAiActionExecutor.parseAction(rawActionJson) ?: return
+        val catalog = uiState.value.exercises
+        viewModelScope.launch {
+            val result = AstraAiActionExecutor.execute(
+                action = parsedAction,
+                repo = repo,
+                catalogExercises = catalog
+            )
+            if (result.success) {
+                aiPayloadStore.markActionApplied(messageId, actionIndex)
+                aiPayloadsFlow.value = aiPayloadStore.getAll()
+            }
+            bannerFlow.value = result.toastMessage
+        }
+    }
+
+    fun dismissAiAction(messageId: Long, actionIndex: Int) {
+        aiPayloadStore.markActionDismissed(messageId, actionIndex)
+        aiPayloadsFlow.value = aiPayloadStore.getAll()
+    }
+
+    fun executeAdHocAiAction(rawActionJson: String) {
+        val parsedAction = AstraAiActionExecutor.parseAction(rawActionJson) ?: return
+        val catalog = uiState.value.exercises
+        viewModelScope.launch {
+            val result = AstraAiActionExecutor.execute(
+                action = parsedAction,
+                repo = repo,
+                catalogExercises = catalog
+            )
+            bannerFlow.value = result.toastMessage
+        }
     }
 
     fun parseNaturalLanguageMeal(
@@ -2421,7 +2670,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             measurementsRangeFlow.value = MeasurementsRange.ONE_WEEK
             measurementsAnchorEpochDayFlow.value = today
             repo.wipeAllUserData()
+            musicPrefs.resetToDefaults()
+            com.astra.app.data.model.DockBadgeEventStore.getInstance(app).clearAll()
             persistThemePref(ThemeMode.LIGHT)
+            customThemeIdFlow.value = null
+            persistCustomThemePref(null)
             WidgetPrefs.clearAll(app)
             AstraQuickWidgetProvider.refreshAll(app)
             PlannerWidgetUpdater.refreshAll(app)

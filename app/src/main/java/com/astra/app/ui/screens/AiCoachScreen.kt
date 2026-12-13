@@ -1,6 +1,23 @@
 package com.astra.app.ui.screens
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,23 +32,38 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import java.util.Locale
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricIconButton
+import com.astra.app.ui.electric.ElectricSpinner
+import com.astra.app.ui.electric.ElectricStatusBadge
+import com.astra.app.ui.electric.ElectricTextField
+import com.astra.app.ui.electric.ElectricTopBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,16 +76,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.astra.app.data.ai.AstraAiActionExecutor
 import com.astra.app.data.ai.SmartCoachEngine
+import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.model.MealType
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.PrimaryActionButton
+import com.astra.app.ui.components.AiCitationsStrip
+import com.astra.app.ui.components.AiVisualBlocksSection
+import com.astra.app.ui.components.AstraAiEmblem
+import com.astra.app.ui.components.ExerciseDemoPlayer
+import com.astra.app.ui.electric.ElectricBottomSheet
+import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.theme.AstraTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AiCoachScreen(
     state: AstraUiState,
@@ -61,10 +100,133 @@ fun AiCoachScreen(
     onClearChat: () -> Unit,
     onSaveApiKey: (String) -> Unit,
     onQuickLogSuggestedFood: (FoodItemEntity, MealType) -> Unit,
+    onApplyAiAction: (Long, Int, String) -> Unit = { _, _, _ -> },
+    onDismissAiAction: (Long, Int) -> Unit = { _, _ -> },
+    onExecuteAdHocAction: (String) -> Unit = {},
+    initialPrompt: String? = null,
+    onConsumeInitialPrompt: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var input by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    var input by rememberSaveable { mutableStateOf("") }
     var showKeyDialog by remember { mutableStateOf(false) }
+    var demoSheetExercise by remember { mutableStateOf<Pair<ExerciseEntity?, String>?>(null) }
+    var speakReplies by rememberSaveable { mutableStateOf(false) }
+    var isListening by remember { mutableStateOf(false) }
+    var voiceStatusHint by remember { mutableStateOf<String?>(null) }
+    var lastSpokenMessageId by rememberSaveable { mutableStateOf(-1L) }
+
+    LaunchedEffect(initialPrompt) {
+        val seed = initialPrompt?.trim()
+        if (!seed.isNullOrEmpty()) {
+            input = seed
+            onConsumeInitialPrompt()
+        }
+    }
+
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = Locale.getDefault()
+                ttsReady = true
+            }
+        }
+        engine
+    }
+    DisposableEffect(tts) {
+        onDispose {
+            runCatching { tts.stop() }
+            runCatching { tts.shutdown() }
+        }
+    }
+
+    LaunchedEffect(state.aiMessages.lastOrNull()?.id, speakReplies, ttsReady) {
+        if (!speakReplies || !ttsReady) return@LaunchedEffect
+        val latest = state.aiMessages.lastOrNull { it.role == "assistant" } ?: return@LaunchedEffect
+        if (latest.id != lastSpokenMessageId && latest.content.isNotBlank()) {
+            lastSpokenMessageId = latest.id
+            val cleanSpeech = latest.content.replace(Regex("[*_`#]"), " ").trim()
+            runCatching { tts.speak(cleanSpeech, TextToSpeech.QUEUE_FLUSH, null, "astra_${latest.id}") }
+        }
+    }
+
+    var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    DisposableEffect(context) {
+        onDispose {
+            runCatching { speechRecognizer?.destroy() }
+            speechRecognizer = null
+        }
+    }
+
+    fun startVoiceCapture() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            voiceStatusHint = "On-device speech recognition not available on this device."
+            return
+        }
+        runCatching { speechRecognizer?.destroy() }
+        val sr = SpeechRecognizer.createSpeechRecognizer(context)
+        speechRecognizer = sr
+        sr.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                isListening = true
+                voiceStatusHint = "Listening... speak your question"
+            }
+
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                isListening = false
+            }
+
+            override fun onError(error: Int) {
+                isListening = false
+                voiceStatusHint = if (error == SpeechRecognizer.ERROR_NO_MATCH) {
+                    "Didn't catch that — tap mic to try again."
+                } else {
+                    null
+                }
+            }
+
+            override fun onResults(results: Bundle?) {
+                isListening = false
+                voiceStatusHint = null
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    input = ""
+                    onSendPrompt(spoken)
+                }
+            }
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!partial.isNullOrEmpty()) {
+                    input = partial
+                }
+            }
+
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val recognizerIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        isListening = true
+        sr.startListening(recognizerIntent)
+    }
+
+    val audioPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startVoiceCapture()
+        } else {
+            voiceStatusHint = "Microphone permission is required for hands-free voice input."
+        }
+    }
 
     val targets = state.targets
     val remCal = max(0, (targets?.calorieTarget ?: 2000) - state.totalCalories)
@@ -78,76 +240,75 @@ fun AiCoachScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Coach Header & Mode Pill
+            // ASTRA AI Header with Geometric Prism Emblem & Live Brain Status
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text("ASTRA AI Coach", style = MaterialTheme.typography.headlineMedium)
-                        }
-                        Text(
-                            text = if (state.hasGeminiKey) {
-                                "Gemini 2.5 Flash connected (${state.geminiApiKeyMasked})"
+                ElectricTopBar(
+                    title = "ASTRA AI",
+                    subtitle = when {
+                        state.aiServerSettings.useSelfHostedAi && state.aiConnectionOnline == true ->
+                            "Brain Online${if (state.aiActiveModel.isNotBlank()) " · ${state.aiActiveModel}" else ""}"
+                        state.aiServerSettings.useSelfHostedAi && state.aiConnectionOnline == false ->
+                            if (state.aiFallbackReason.isNotBlank()) {
+                                "Offline Local Mode · ${state.aiFallbackReason}"
                             } else {
-                                "Offline Smart Mode • Add Gemini key for cloud AI"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row {
-                        IconButton(onClick = { showKeyDialog = true }) {
-                            Icon(Icons.Default.Key, contentDescription = "Configure Gemini API key")
-                        }
-                        if (state.aiMessages.isNotEmpty()) {
-                            IconButton(onClick = onClearChat) {
-                                Icon(Icons.Default.DeleteSweep, contentDescription = "Clear chat")
+                                "Offline Local Mode · SmartCoachEngine"
                             }
-                        }
-                    }
-                }
-            }
-
-            // Actionable 1-Tap Setup Banner when Gemini API key is not configured
-            if (!state.hasGeminiKey) {
-                item {
-                    BentoCard(
-                        containerColor = AstraTheme.colors.aiNudgeBackground,
-                        borderColor = AstraTheme.colors.aiNudgeBorder,
-                        cornerRadius = 16.dp,
-                        contentPadding = 16.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "Gemini AI Key Not Set — Local Smart Coach Active",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = AstraTheme.colors.aiNudgeContent
-                            )
-                            Text(
-                                text = "You already get deterministic offline recommendations from SmartCoachEngine. Add your Gemini API key in 1 tap to unlock Gemini 2.5 Flash cloud coaching.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            PrimaryActionButton(
-                                text = "Add Gemini Key",
-                                leadingIcon = Icons.Default.Key,
-                                onClick = { showKeyDialog = true },
-                                modifier = Modifier.fillMaxWidth()
+                        state.hasGeminiKey ->
+                            "Gemini 2.5 Flash (${state.geminiApiKeyMasked})"
+                        state.aiServerSettings.useSelfHostedAi && state.aiServerSettings.serverBaseUrl.isNotBlank() ->
+                            "Self-Hosted Ready · ${state.aiServerSettings.serverBaseUrl}"
+                        else ->
+                            "Offline Local Mode"
+                    },
+                    statusBadge = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AstraAiEmblem(sizeDp = 18.dp, emblemTint = AstraTheme.colors.accentPrimary)
+                            val badgeLabel = when {
+                                state.aiConnectionOnline == true -> "Brain Online"
+                                state.aiConnectionOnline == false -> "Offline Local Mode"
+                                state.hasGeminiKey -> "Cloud AI"
+                                state.aiServerSettings.useSelfHostedAi && state.aiServerSettings.serverBaseUrl.isNotBlank() -> "Brain Ready"
+                                else -> "Offline Local Mode"
+                            }
+                            ElectricStatusBadge(
+                                label = badgeLabel,
+                                active = state.aiConnectionOnline == true || state.hasGeminiKey ||
+                                    (state.aiConnectionOnline == null && state.aiServerSettings.useSelfHostedAi && state.aiServerSettings.serverBaseUrl.isNotBlank())
                             )
                         }
+                    },
+                    actions = {
+                        ElectricIconButton(
+                            icon = if (speakReplies) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = if (speakReplies) "Speak Replies On" else "Speak Replies Off",
+                            onClick = {
+                                val next = !speakReplies
+                                speakReplies = next
+                                if (!next) runCatching { tts.stop() }
+                            },
+                            active = speakReplies
+                        )
+                        ElectricIconButton(
+                            icon = Icons.Default.Key,
+                            contentDescription = "Configure Gemini fallback key",
+                            onClick = { showKeyDialog = true },
+                            active = state.hasGeminiKey
+                        )
+                        if (state.aiMessages.isNotEmpty()) {
+                            ElectricIconButton(
+                                icon = Icons.Default.DeleteSweep,
+                                contentDescription = "Clear chat",
+                                onClick = onClearChat
+                            )
+                        }
                     }
-                }
+                )
             }
 
             // Smart Macro-Budget Meal Suggestions
@@ -188,18 +349,29 @@ fun AiCoachScreen(
                 }
             }
 
-            // Quick Prompt Chips
+            // Dynamic Quick Prompt Chips driven by real Room state
             item {
-                val quickPrompts = listOf(
-                    "What should I eat to hit today's protein goal?",
-                    "20-min home workout when sore from leg day",
-                    "How is my sleep and recovery trending?"
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val quickPrompts = remember(
+                    remCal,
+                    remProtein.roundToInt(),
+                    state.workoutSessions.size,
+                    state.readiness.score
+                ) {
+                    listOf(
+                        "Analyze my last 7 days",
+                        "Plan today's workout",
+                        "High-protein meal for ${remCal} kcal and ${remProtein.roundToInt()}g protein left"
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     quickPrompts.forEach { prompt ->
-                        AssistChip(
-                            onClick = { onSendPrompt(prompt) },
-                            label = { Text(prompt) }
+                        ElectricChip(
+                            label = prompt,
+                            selected = false,
+                            onClick = { onSendPrompt(prompt) }
                         )
                     }
                 }
@@ -222,7 +394,7 @@ fun AiCoachScreen(
                         tonalElevation = 1.dp,
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (!isUser && msg.sourceLabel.isNotBlank()) {
                                 Text(
                                     text = msg.sourceLabel,
@@ -234,6 +406,84 @@ fun AiCoachScreen(
                                 text = msg.content,
                                 style = MaterialTheme.typography.bodyMedium
                             )
+
+                            val rich = if (!isUser) state.aiMessagePayloads[msg.id] else null
+                            if (rich != null && rich.uiBlocksJson.isNotEmpty()) {
+                                AiVisualBlocksSection(
+                                    uiBlocksJson = rich.uiBlocksJson,
+                                    exercisesCatalog = state.exercises,
+                                    onSaveWorkoutPlan = onExecuteAdHocAction,
+                                    onOpenExerciseDemo = { matchedExercise, fallbackName ->
+                                        demoSheetExercise = matchedExercise to fallbackName
+                                    }
+                                )
+                            }
+                            if (rich != null && rich.citations.isNotEmpty()) {
+                                AiCitationsStrip(citations = rich.citations)
+                            }
+                            if (rich != null && rich.appActionsJson.isNotEmpty()) {
+                                rich.appActionsJson.forEachIndexed { actionIdx, rawActionJson ->
+                                    if (actionIdx !in rich.dismissedActionIndices) {
+                                        val parsedAction = AstraAiActionExecutor.parseAction(rawActionJson)
+                                        if (parsedAction != null) {
+                                            val isApplied = actionIdx in rich.appliedActionIndices
+                                            BentoCard(
+                                                cornerRadius = 14.dp,
+                                                contentPadding = 12.dp,
+                                                borderColor = if (isApplied) {
+                                                    AstraTheme.colors.success.copy(alpha = 0.55f)
+                                                } else {
+                                                    AstraTheme.colors.accentPrimary.copy(alpha = 0.45f)
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = parsedAction.actionTitle,
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = AstraTheme.colors.accentPrimary
+                                                        )
+                                                        if (isApplied) {
+                                                            ElectricStatusBadge(label = "✓ Applied", active = true)
+                                                        }
+                                                    }
+                                                    Text(
+                                                        text = parsedAction.previewDescription,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    if (!isApplied) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            ElectricButton(
+                                                                text = "Apply",
+                                                                primaryAccent = true,
+                                                                onClick = {
+                                                                    onApplyAiAction(msg.id, actionIdx, rawActionJson)
+                                                                },
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            ElectricButton(
+                                                                text = "Dismiss",
+                                                                onClick = { onDismissAiAction(msg.id, actionIdx) },
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -241,41 +491,122 @@ fun AiCoachScreen(
 
             if (state.aiBusy) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Thinking...", style = MaterialTheme.typography.bodyMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ElectricSpinner(
+                                spinnerSize = 18.dp,
+                                label = state.aiStatusMessage.ifBlank { "Thinking" }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = state.aiStatusMessage.ifBlank { "Thinking..." },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AstraTheme.colors.accentPrimary
+                            )
+                        }
+                        if (state.aiStreamingReply.isNotBlank()) {
+                            BentoCard(cornerRadius = 16.dp, contentPadding = 12.dp) {
+                                Text(
+                                    text = state.aiStreamingReply,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Bottom Chat Input Bar
+        // Bottom Chat Input Bar + Hands-Free Voice Mic
         Surface(tonalElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = { Text("Ask about meals, workouts, recovery...") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = {
-                        if (input.isNotBlank()) {
-                            onSendPrompt(input)
-                            input = ""
-                        }
-                    },
-                    enabled = !state.aiBusy && input.isNotBlank()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val hint = voiceStatusHint
+                if (!hint.isNullOrBlank()) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AstraTheme.colors.accentPrimary,
+                        modifier = Modifier.padding(start = 16.dp, top = 6.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    val pulseAlpha = if (isListening) {
+                        val trans = rememberInfiniteTransition(label = "voicePulse")
+                        val alphaVal by trans.animateFloat(
+                            initialValue = 0.35f,
+                            targetValue = 1.0f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(550),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "voicePulseAlpha"
+                        )
+                        alphaVal
+                    } else 0f
+
+                    Box(
+                        modifier = Modifier.then(
+                            if (isListening) {
+                                Modifier.border(
+                                    width = 2.dp,
+                                    color = AstraTheme.colors.accentPrimary.copy(alpha = pulseAlpha),
+                                    shape = CircleShape
+                                )
+                            } else Modifier
+                        )
+                    ) {
+                        ElectricIconButton(
+                            icon = if (isListening) Icons.Default.Stop else Icons.Default.Mic,
+                            contentDescription = if (isListening) "Stop voice input" else "Speak question",
+                            onClick = {
+                                if (isListening) {
+                                    isListening = false
+                                    voiceStatusHint = null
+                                    runCatching { speechRecognizer?.stopListening() }
+                                } else {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) {
+                                        startVoiceCapture()
+                                    } else {
+                                        audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+                            },
+                            active = isListening,
+                            sizeDp = 42.dp
+                        )
+                    }
+
+                    ElectricTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = {
+                            Text(if (isListening) "Listening..." else "Ask about meals, workouts, recovery...")
+                        },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ElectricButton(
+                        text = "Send",
+                        icon = Icons.AutoMirrored.Filled.Send,
+                        onClick = {
+                            if (input.isNotBlank()) {
+                                onSendPrompt(input)
+                                input = ""
+                            }
+                        },
+                        enabled = !state.aiBusy && input.isNotBlank(),
+                        primaryAccent = true
+                    )
                 }
             }
         }
@@ -291,6 +622,43 @@ fun AiCoachScreen(
             }
         )
     }
+
+    if (demoSheetExercise != null) {
+        val (matchedExercise, fallbackTitle) = demoSheetExercise!!
+        ElectricBottomSheet(
+            onDismissRequest = { demoSheetExercise = null },
+            title = matchedExercise?.name ?: fallbackTitle
+        ) {
+            if (matchedExercise != null) {
+                ExerciseDemoPlayer(
+                    exercise = matchedExercise,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "${matchedExercise.muscleGroup.label} · ${matchedExercise.equipment}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = AstraTheme.colors.accentPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (matchedExercise.formCue.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = matchedExercise.formCue,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Text(
+                    text = "No offline video asset matched \"$fallbackTitle\" in the 1,796 exercise catalog.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+    }
 }
 
 @Composable
@@ -300,7 +668,7 @@ fun GeminiKeyDialog(
     onSave: (String) -> Unit
 ) {
     var keyText by remember { mutableStateOf("") }
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Gemini API Key") },
         text = {
@@ -310,7 +678,7 @@ fun GeminiKeyDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
+                ElectricTextField(
                     value = keyText,
                     onValueChange = { keyText = it },
                     label = { Text(if (hasExistingKey) "Enter new key (or leave blank to clear)" else "AIza...") },
@@ -320,9 +688,11 @@ fun GeminiKeyDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(keyText) }) {
-                Text(if (keyText.isBlank() && hasExistingKey) "Clear Key" else "Save Key")
-            }
+            ElectricButton(
+                text = if (keyText.isBlank() && hasExistingKey) "Clear Key" else "Save Key",
+                onClick = { onSave(keyText) },
+                primaryAccent = true
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

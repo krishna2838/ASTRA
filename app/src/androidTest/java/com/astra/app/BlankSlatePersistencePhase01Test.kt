@@ -320,12 +320,12 @@ class BlankSlatePersistencePhase01Test {
         composeRule.onNodeWithText("workouts (7d)").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("/5", substring = true).fetchSemanticsNodes().isEmpty())
 
-        // Wellness Habits & Sleep empty states
+        // Wellness Habits & Automated Sleep empty states
         composeRule.runOnUiThread { screenIdx = 2 }
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText("Sleep")[0].performClick()
-        composeRule.onNodeWithText("No nights logged").assertIsDisplayed()
-        composeRule.onNodeWithText("No sleep logs yet").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("No sleep window detected yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Auto-Tracking Active").assertIsDisplayed()
         composeRule.onNodeWithText("Habits").performClick()
         composeRule.onNodeWithText("No daily habits yet").assertIsDisplayed()
         composeRule.onNodeWithText("Create First Habit").assertIsDisplayed()

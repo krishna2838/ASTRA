@@ -4,18 +4,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.astra.app.data.ai.AiPreferences
 import com.astra.app.data.local.entity.GoalEntity
 import com.astra.app.data.local.entity.UserProfileEntity
+import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
@@ -23,11 +30,16 @@ import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.media.MusicProvider
+import com.astra.app.media.MusicTrackResult
 import com.astra.app.media.NowPlayingState
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.MealFoodPickerSheet
+import com.astra.app.ui.components.NowBarStack
 import com.astra.app.ui.components.NowPlayingMiniBar
+import com.astra.app.ui.components.WorkoutMusicSheet
 import com.astra.app.ui.screens.DashboardScreen
+import com.astra.app.ui.screens.NutritionScreen
 import com.astra.app.ui.screens.WellnessScreen
 import com.astra.app.ui.screens.WorkoutsScreen
 import com.astra.app.ui.theme.AstraTheme
@@ -256,7 +268,258 @@ class NavigationAndPickerPolishPhase05Test {
 
         screenMode = 1
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Save Check-In").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Daily Readiness Equalizer").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Daily Readiness Score").assertIsDisplayed()
+        composeRule.onNodeWithText("Moderate").assertIsDisplayed()
+        composeRule.onNodeWithText("1-Min Box Breathing").assertIsDisplayed()
+    }
+
+    @Test
+    fun nowPlayingMiniBar_andWorkoutMusicSheet_renderControlsAndSearch() {
+        var openedSheet by mutableStateOf(false)
+        var toggledPlay by mutableStateOf(false)
+        var skippedDelta by mutableStateOf(0)
+        val activePlayback = NowPlayingState(
+            hasPermission = true,
+            hasActiveSession = true,
+            title = "Till I Collapse",
+            artist = "Eminem",
+            packageName = MusicProvider.SPOTIFY.packageName,
+            providerLabel = "Spotify",
+            isPlaying = true,
+            canPlayPause = true,
+            canSkipPrevious = true,
+            canSkipNext = true,
+            positionMs = 30_000L,
+            durationMs = 240_000L
+        )
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                NowPlayingMiniBar(
+                    nowPlaying = activePlayback,
+                    onTogglePlayPause = { toggledPlay = true },
+                    onNext = {},
+                    onPrevious = {},
+                    onOpenMusicSheet = { openedSheet = true }
+                )
+                if (openedSheet) {
+                    WorkoutMusicSheet(
+                        nowPlaying = activePlayback,
+                        preferredProvider = MusicProvider.SPOTIFY,
+                        rememberProviderChoice = false,
+                        onSelectProvider = {},
+                        onToggleRememberChoice = {},
+                        onClearRememberedProvider = {},
+                        onSwitchActiveSessionPackage = {},
+                        onTogglePlayPause = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onGrantNotificationAccess = {},
+                        onDismiss = { openedSheet = false },
+                        onSkipBySeconds = { delta -> skippedDelta = delta },
+                        onTrackSearchRequested = { q ->
+                            listOf(
+                                MusicTrackResult(
+                                    id = "track-1",
+                                    title = "METAMORPHOSIS",
+                                    artist = "INTERWORLD",
+                                    durationMs = 142_000L
+                                )
+                            ).filter { it.title.contains(q, ignoreCase = true) || q.isNotBlank() }
+                        },
+                        onPlayTrackResult = { _, _ -> true }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Till I Collapse").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Pause").performClick()
+        assertTrue(toggledPlay)
+
+        composeRule.onNodeWithText("Till I Collapse").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("This phone").assertIsDisplayed()
+        composeRule.onNodeWithText("Search & Play Track").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Phonk Gym").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Heavy Metal Lift").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Deep Focus").fetchSemanticsNodes().isEmpty())
+
+        composeRule.onNodeWithContentDescription("Save track").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Shuffle or radio").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Search any song or artist...").performTextInput("METAMORPHOSIS")
+        composeRule.onNodeWithContentDescription("Search tracks in ASTRA").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("METAMORPHOSIS").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Playing METAMORPHOSIS...").assertIsDisplayed()
+    }
+
+    @Test
+    fun nutritionScreen_drawerMenuOpensSubModules() {
+        val profile = UserProfileEntity(
+            name = "Krishna",
+            age = 25,
+            gender = Gender.MALE,
+            heightCm = 175.0,
+            currentWeightKg = 70.0,
+            targetWeightKg = 68.0,
+            activityLevel = ActivityLevel.MODERATE,
+            goal = FitnessGoal.CUT
+        )
+        val targets = HealthCalculations.computePersonalizedTargets(
+            weightKg = profile.currentWeightKg,
+            heightCm = profile.heightCm,
+            age = profile.age,
+            gender = profile.gender,
+            activityLevel = profile.activityLevel,
+            goal = profile.goal
+        )
+        val state = AstraUiState(isLoading = false, profile = profile, targets = targets)
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                NutritionScreen(
+                    state = state,
+                    onSelectEpochDay = {},
+                    onShiftDay = {},
+                    onLogFoodItem = { _, _, _, _ -> },
+                    onUpdateFoodLogPortion = { _, _, _ -> },
+                    onLogQuickFood = { _, _, _, _, _, _, _ -> },
+                    onDeleteFoodLog = {},
+                    onRestoreFoodLog = {},
+                    onCopyMeal = { _, _, _, _ -> },
+                    onClearMeal = { _, _ -> },
+                    onSaveSavedMeal = {},
+                    onLogSavedMeal = { _, _, _, _ -> },
+                    onDeleteSavedMeal = {},
+                    onSaveAuthoredRecipe = { _, _, _ -> },
+                    onDeleteAuthoredRecipe = {},
+                    onSaveCustomFood = { _, _, _ -> },
+                    onDeleteCustomFood = {},
+                    onSearchOnlineFoods = {},
+                    onClearOnlineSearch = {},
+                    onLookupBarcode = { _, _, _ -> },
+                    onClearScannedFood = {},
+                    onParseNaturalLanguageMeal = { _, _, _, _ -> },
+                    onConfirmParsedMeal = { _, _ -> },
+                    onDismissParsedMeal = {},
+                    onAnalyzeFoodPhoto = { _, _, _, _ -> },
+                    onConfirmPhotoEstimate = { _, _, _, _, _, _ -> },
+                    onDismissPhotoEstimate = {},
+                    onLogWater = { _, _, _ -> },
+                    onLogWeight = { _, _, _ -> },
+                    onLogExerciseEnergy = { _, _, _, _ -> },
+                    onDeleteExerciseEnergy = {},
+                    onNavigateToWorkouts = {},
+                    onOpenWeeklyReport = {},
+                    onOpenBodyMetrics = {},
+                    onShiftProgressPeriod = {},
+                    onSelectProgressRangeOption = {},
+                    onSetCaloriesChartMode = {},
+                    onSaveNutritionGoalForDay = { _, _, _, _, _, _, _, _, _, _ -> },
+                    onExportProgressCsv = { "" },
+                    onOpenProfile = {}
+                )
+            }
+        }
+
+        assertTrue(composeRule.onAllNodesWithText("More").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithContentDescription("Nutrition routes menu").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("BMR / TDEE & Macro Calculator").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Recommended Daily Target").assertIsDisplayed()
+    }
+
+    @Test
+    fun nowBarStack_switchesBetweenLiveWorkoutAndMusicWithoutPausedLabel() {
+        var expanded by mutableStateOf(false)
+        val liveSession = WorkoutSessionEntity(
+            id = 77L,
+            dateEpochDay = LocalDate.now().toEpochDay(),
+            title = "Upper Strength",
+            startedAt = System.currentTimeMillis() - 15_000L
+        )
+        val activePlayback = NowPlayingState(
+            hasPermission = true,
+            hasActiveSession = true,
+            title = "Numb",
+            artist = "Linkin Park",
+            packageName = MusicProvider.SPOTIFY.packageName,
+            providerLabel = "Spotify",
+            isPlaying = true,
+            canPlayPause = true,
+            canSkipPrevious = true,
+            canSkipNext = true
+        )
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                NowBarStack(
+                    activeSession = liveSession,
+                    currentExerciseName = "Incline Bench Press (Dumbbell)",
+                    setsCount = 2,
+                    onExpandWorkout = { expanded = true },
+                    onDiscardWorkout = {},
+                    nowPlaying = activePlayback,
+                    showMusicBar = true,
+                    onTogglePlayPause = {},
+                    onNextTrack = {},
+                    onPreviousTrack = {},
+                    onOpenMusicSheet = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Workout").assertIsDisplayed()
+        composeRule.onNodeWithText("Incline Bench Press (Dumbbell)").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Paused", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Resume", substring = true).fetchSemanticsNodes().isEmpty())
+
+        // Both cards render cleanly in the overlapping deck; Workout starts in Front ("Front"),
+        // Music peeks underneath ("Back"), and swiping vertically promotes Music to Front.
+        composeRule.onNode(hasStateDescription("Front"), useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasStateDescription("Back"), useUnmergedTree = true).assertExists()
+
+        composeRule.onNodeWithText("Workout").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Numb").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Expand workout").performClick()
+        assertTrue(expanded)
+    }
+
+    @Test
+    fun nowPlayingMiniBarCloseButtonTriggersDismissCallback() {
+        var dismissed = false
+        val activePlayback = NowPlayingState(
+            hasPermission = true,
+            hasActiveSession = true,
+            title = "Hanuman Chalisa",
+            artist = "Hariharan",
+            packageName = "com.astra.app",
+            providerLabel = "ASTRA Audio",
+            isPlaying = true,
+            canPlayPause = true,
+            canSkipPrevious = true,
+            canSkipNext = true
+        )
+
+        composeRule.setContent {
+            AstraTheme(themeMode = ThemeMode.DARK) {
+                NowPlayingMiniBar(
+                    nowPlaying = activePlayback,
+                    onTogglePlayPause = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onDismiss = { dismissed = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Close music bar").performClick()
+        assertTrue(dismissed)
     }
 }

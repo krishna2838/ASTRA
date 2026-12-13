@@ -1,25 +1,25 @@
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:955: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1058: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:972: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1075: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Updated weight entry (${String.format("%.1f", weightKg)} kg)"
                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1833: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1936: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
             bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:355: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:344: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val waterL = String.format("%.1f", state.totalWaterMl / 1000.0)
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:356: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:345: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 val targetL = String.format("%.1f", targets.waterTargetMl / 1000.0)
                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:1358: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:1390: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
     val formatted = if (value % 1f == 0f) value.roundToInt().toString() else String.format("%.1f", value)
                                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1373: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:1375: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
         String.format("%.1f", weightKg)
         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:522: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:490: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                     valueLabel = "${String.format("%.2f", newServings)}x",
                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -146,7 +146,7 @@
    can be unused too, such as the new <tag> element in layouts introduced in
    API 21.
 
-/Users/krishnaghodke/ASTRA/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.5.0 is available: 9.9.3 [AndroidGradlePluginVersion]
+/Users/krishnaghodke/ASTRA/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.5.0 is available: 9.9.4 [AndroidGradlePluginVersion]
 distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:2: Warning: A newer version of com.android.application than 9.3.1 is available: 9.5.3. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.5.3 is difficult: 9.3.3) [AndroidGradlePluginVersion]
@@ -187,19 +187,31 @@ navigationCompose = "2.9.0"
 /Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:11: Warning: A newer version of androidx.work:work-runtime-ktx than 2.10.1 is available: 2.12.0 [GradleDependency]
 workManager = "2.10.1"
               ~~~~~~~~
-/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-camera2 than 1.5.2 is available: 1.7.0 [GradleDependency]
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.media3:media3-exoplayer than 1.5.1 is available: 1.11.1 [GradleDependency]
+media3 = "1.5.1"
+         ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.media3:media3-session than 1.5.1 is available: 1.11.1 [GradleDependency]
+media3 = "1.5.1"
+         ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.media3:media3-ui than 1.5.1 is available: 1.11.1 [GradleDependency]
+media3 = "1.5.1"
+         ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:18: Warning: A newer version of androidx.palette:palette-ktx than 1.0.0 is available: 1.1.0 [GradleDependency]
+palette = "1.0.0"
+          ~~~~~~~
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:19: Warning: A newer version of androidx.camera:camera-camera2 than 1.5.2 is available: 1.7.0 [GradleDependency]
 camerax = "1.5.2"
           ~~~~~~~
-/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-core than 1.5.2 is available: 1.7.0 [GradleDependency]
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:19: Warning: A newer version of androidx.camera:camera-core than 1.5.2 is available: 1.7.0 [GradleDependency]
 camerax = "1.5.2"
           ~~~~~~~
-/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-lifecycle than 1.5.2 is available: 1.7.0 [GradleDependency]
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:19: Warning: A newer version of androidx.camera:camera-lifecycle than 1.5.2 is available: 1.7.0 [GradleDependency]
 camerax = "1.5.2"
           ~~~~~~~
-/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:17: Warning: A newer version of androidx.camera:camera-view than 1.5.2 is available: 1.7.0 [GradleDependency]
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:19: Warning: A newer version of androidx.camera:camera-view than 1.5.2 is available: 1.7.0 [GradleDependency]
 camerax = "1.5.2"
           ~~~~~~~
-/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:20: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
+/Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:22: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
 androidxTestExt = "1.2.1"
                   ~~~~~~~
 
@@ -210,7 +222,7 @@ androidxTestExt = "1.2.1"
    However, you may simply not be aware that a more recent version is
    available, and that is what this lint check helps find.
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:131: Warning: A newer version of org.json:json than 20240303 is available: 20260814 [NewerVersionAvailable]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:135: Warning: A newer version of org.json:json than 20240303 is available: 20260814 [NewerVersionAvailable]
     testImplementation("org.json:json:20240303")
                        ~~~~~~~~~~~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/gradle/libs.versions.toml:3: Warning: A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0 [NewerVersionAvailable]
@@ -246,37 +258,52 @@ serialization = "1.9.0"
    MavenCentral dependency, and connects to the library every time, which
    makes it more flexible but also much slower.
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:114: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/AiCoachScreen.kt:108: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/AstraAiServerSetupCard.kt:53: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/DashboardScreen.kt:124: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/FoodVisuals.kt:44: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt:866: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MealFoodPickerSheet.kt:870: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt:87: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/MultiSelectExercisePicker.kt:88: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt:51: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowBarStack.kt:74: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt:199: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowBarStack.kt:288: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt:55: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NowPlayingMiniBar.kt:79: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier,
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/NutritionScreen.kt:218: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:180: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/OnboardingScreen.kt:54: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/ProfileScreen.kt:126: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/PlanScreen.kt:190: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:115: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/ProfileScreen.kt:138: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt:119: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/SettingsScreen.kt:100: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WellnessScreen.kt:136: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/WorkoutsScreen.kt:121: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
     modifier: Modifier = Modifier
     ~~~~~~~~
 
@@ -292,7 +319,7 @@ serialization = "1.9.0"
    Identifier: androidx.compose.ui
    Feedback: https://issuetracker.google.com/issues/new?component=612128
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1088: Warning: Do not place Android context classes in static fields; this is a memory leak [StaticFieldLeak]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1082: Warning: Do not place Android context classes in static fields; this is a memory leak [StaticFieldLeak]
 private var retainedPrintWebView: WebView? = null
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -310,19 +337,22 @@ private var retainedPrintWebView: WebView? = null
 
    ViewModel classes should never point to Views or non-application Contexts.
 
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:162: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/AiCoachScreen.kt:117: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var lastSpokenMessageId by rememberSaveable { mutableStateOf(-1L) }
+                                                  ~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/screens/LogWorkoutScreen.kt:164: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var previousPrCount by remember(activeSession.id) { mutableStateOf(sessionPrCount) }
                                                         ~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:1368: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:1372: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var effectiveDay by remember { mutableStateOf(initialEffectiveEpochDay) }
                                    ~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:2155: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:2167: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var selectedDay by remember { mutableStateOf(initialEpochDay) }
                                   ~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:2348: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionProgressAndMeasurements.kt:2350: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var selectedDay by remember { mutableStateOf(epochDay) }
                                   ~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:587: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/NutritionQuickAddAndDiarySheets.kt:556: Hint: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
     var selectedIdx by remember { mutableStateOf(0) }
                                   ~~~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerInsightsView.kt:89: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
@@ -386,12 +416,15 @@ private var retainedPrintWebView: WebView? = null
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricControls.kt:148: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                 .offset(x = animatedOffset)
                  ~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:377: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:410: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                 .offset(x = thumbOffset)
                  ~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:431: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:463: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
                     .offset(y = handleY)
                      ~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricKit.kt:1746: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+                        .offset(x = pillOffset)
+                         ~~~~~~
 
    Explanation for issues of type "UseOfNonLambdaOffsetOverload":
    Modifier.offset() is recommended to be used with static arguments only to
@@ -444,6 +477,18 @@ private var retainedPrintWebView: WebView? = null
    Explanation for issues of type "SmallSp":
    Avoid using sizes smaller than 11sp.
 
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/AiCoachVisualBlocks.kt:425: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(cit.url)).apply {
+                                                                        ~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiMessagePayloadStore.kt:48: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(keyFor(messageId), obj.toString()).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiMessagePayloadStore.kt:70: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().clear().apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiMessagePayloadStore.kt:82: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+            prefs.edit().putString(key, obj.toString()).apply()
+            ~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:15: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         prefs.edit().putString(KEY_GEMINI_API_KEY, key.trim()).apply()
         ~~~~~~~~~~~~
@@ -474,33 +519,75 @@ private var retainedPrintWebView: WebView? = null
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AiPreferences.kt:77: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         prefs.edit().clear().apply()
         ~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/repository/AstraRepository.kt:2478: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AstraAiServerConfig.kt:34: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_SERVER_BASE_URL, normalized).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AstraAiServerConfig.kt:39: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putBoolean(KEY_USE_SELF_HOSTED_AI, enabled).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/ai/AstraAiServerConfig.kt:44: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().clear().apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/repository/AstraRepository.kt:2524: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
             context.applicationContext
             ^
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:923: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1016: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         getApplication<AstraApplication>()
         ^
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/AstraViewModel.kt:1026: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        getApplication<AstraApplication>()
+        ^
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:97: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putLong(KEY_NUTRITION_FIRED, epochDay).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:102: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putLong(KEY_NUTRITION_DISMISSED, epochDay).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:107: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putLong(KEY_WINDDOWN_FIRED, epochDay).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:112: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putLong(KEY_SLEEP_READY, epochDay).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:117: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/model/DockBadgeEvents.kt:125: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().clear().apply()
+        ~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/electric/ElectricPreferences.kt:202: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
             prefs.edit()
             ~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:121: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
-            ColorDrawable(if (initialDark) 0xFF0A0A0C.toInt() else 0xFFEFF3F6.toInt())
-            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:235: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/InAppMusicPlayer.kt:315: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                        setArtworkUri(Uri.parse(finalArt))
+                                      ~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:132: Warning: Use the KTX extension function Int.toDrawable instead? [UseKtx]
+        window.setBackgroundDrawable(ColorDrawable(initialSpec.windowBackgroundArgb))
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/MainActivity.kt:293: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         context.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
         ^
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:122: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/MusicPreferences.kt:34: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_PREFERRED_PROVIDER, provider.name).apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/MusicPreferences.kt:41: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().clear().apply()
+        ~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:129: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
         runCatching { Color(android.graphics.Color.parseColor("#$clean")) }.getOrDefault(fallback)
                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1141: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1135: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
         data = Uri.parse("mailto:support@astra.local")
                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1141: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/ui/components/PlannerComponents.kt:1135: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
         data = Uri.parse("mailto:support@astra.local")
                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/ProviderLauncher.kt:81: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/media/ProviderLauncher.kt:126: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uriString)).apply {
                                                 ~~~~~~~~~~~~~~~~~~~~
+/Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/data/wellness/ScreenStateReceiver.kt:48: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(KEY_EVENTS_JSON, encodeEventsJson(updated)).apply()
+        ~~~~~~~~~~~~
 /Users/krishnaghodke/ASTRA/app/src/main/java/com/astra/app/widget/WidgetPrefs.kt:24: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
         prefs(context).edit().apply {
         ~~~~~~~~~~~~~~~~~~~~~
@@ -579,7 +666,7 @@ private var retainedPrintWebView: WebView? = null
    </lint>
    ```
 
-/Users/krishnaghodke/ASTRA/app/build.gradle.kts:131: Warning: Use version catalog instead [UseTomlInstead]
+/Users/krishnaghodke/ASTRA/app/build.gradle.kts:135: Warning: Use version catalog instead [UseTomlInstead]
     testImplementation("org.json:json:20240303")
                        ~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -790,4 +877,4 @@ private var retainedPrintWebView: WebView? = null
    There are quickfixes to automatically extract this hardcoded string into a
    resource lookup.
 
-0 errors, 164 warnings, 7 hints
+0 errors, 192 warnings, 8 hints

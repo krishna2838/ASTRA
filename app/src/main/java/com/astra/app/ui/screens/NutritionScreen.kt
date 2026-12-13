@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,12 +41,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DinnerDining
-import androidx.compose.material.icons.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.FreeBreakfast
 import androidx.compose.material.icons.filled.Home
@@ -57,18 +60,17 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,10 +102,14 @@ import com.astra.app.data.local.entity.FoodItemEntity
 import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.local.entity.SavedMealEntity
 import com.astra.app.data.local.entity.SavedMealWithItems
+import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.CaloriesChartMode
 import com.astra.app.data.model.CustomFoodDraft
+import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.FoodPickerTab
+import com.astra.app.data.model.Gender
+import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.MeasurementsMetric
 import com.astra.app.data.model.NutritionCalculations
@@ -111,9 +117,12 @@ import com.astra.app.data.model.PlannerStatistics
 import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.SavedMealDraft
+import com.astra.app.data.model.SavedMealLineDraft
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.components.AiCoachHeaderPill
 import com.astra.app.ui.components.BarcodeScannerDialog
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.BentoHeroCard
 import com.astra.app.ui.components.CopyPreviousMealDialog
 import com.astra.app.ui.components.EditFoodLogDialog
 import com.astra.app.ui.components.FoodVisualThumbnail
@@ -127,13 +136,21 @@ import com.astra.app.ui.components.QuickAddSheet
 import com.astra.app.ui.components.QuickExerciseEnergyDialog
 import com.astra.app.ui.components.QuickWaterLogDialog
 import com.astra.app.ui.components.QuickWeightLogDialog
+import com.astra.app.ui.electric.ElectricArcGauge
+import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSpinner
+import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricStepper
+import com.astra.app.ui.electric.ElectricSwipeRow
+import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToast
+import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
 import java.io.ByteArrayOutputStream
@@ -145,11 +162,16 @@ import kotlin.math.roundToInt
 
 enum class NutritionSubSection(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Default.Home),
-    PROGRESS("Progress", Icons.Default.BarChart),
-    MORE("More", Icons.Default.MoreHoriz)
+    PROGRESS("Progress", Icons.Default.BarChart)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private enum class NutritionDrawerTool {
+    NONE,
+    BMR_CALCULATOR,
+    HYDRATION
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun NutritionScreen(
     state: AstraUiState,
@@ -184,6 +206,7 @@ fun NutritionScreen(
     onConfirmPhotoEstimate: (String, MealType, Int, Double, Double, Double) -> Unit,
     onDismissPhotoEstimate: () -> Unit,
     onLogWater: (Int, String, Long) -> Unit,
+    onUpdateWaterTarget: (Int) -> Unit = {},
     onLogWeight: (Double, String, Long) -> Unit,
     onLogExerciseEnergy: (String, Int, Int, Long) -> Unit,
     onDeleteExerciseEnergy: (ExerciseEnergyEntity) -> Unit,
@@ -196,6 +219,7 @@ fun NutritionScreen(
     onSaveNutritionGoalForDay: (Long, Int, Int, Int, Int, Double?, Double?, Int?, Double?, Double?) -> Unit,
     onExportProgressCsv: () -> String,
     onOpenProfile: () -> Unit,
+    onOpenAiCoach: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
@@ -204,6 +228,8 @@ fun NutritionScreen(
     val subSection = selectedSubSection
 
     var macroPercentMode by rememberSaveable { mutableStateOf(false) }
+    var showMenuDrawerSheet by remember { mutableStateOf(false) }
+    var activeDrawerTool by rememberSaveable { mutableStateOf(NutritionDrawerTool.NONE) }
 
     var pickerLaunchSpec by remember { mutableStateOf<Triple<Long, MealType, FoodPickerTab>?>(null) }
     var showQuickAddSheet by remember { mutableStateOf(false) }
@@ -221,6 +247,7 @@ fun NutritionScreen(
     var showPhotoSourceDialog by remember { mutableStateOf(false) }
     var cameraDeniedBanner by remember { mutableStateOf(false) }
     var showWaterDialogForDay by remember { mutableStateOf<Long?>(null) }
+    var showEditWaterTargetDialog by remember { mutableStateOf(false) }
     var showWeightDialogForDay by remember { mutableStateOf<Long?>(null) }
     var showExerciseDialogForDay by remember { mutableStateOf<Long?>(null) }
     var manualBarcodeFallbackItem by remember { mutableStateOf<Pair<String, Pair<Long, MealType>>?>(null) }
@@ -298,30 +325,88 @@ fun NutritionScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.5.dp, AstraTheme.colors.divider)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ElectricSegmentedControl(
-                        options = NutritionSubSection.entries,
-                        selectedOption = subSection,
-                        optionLabel = { it.label },
-                        onSelect = onSelectSubSection,
-                        modifier = Modifier.weight(1f)
+            ElectricTopBar(
+                title = when (activeDrawerTool) {
+                    NutritionDrawerTool.NONE -> "Nutrition"
+                    NutritionDrawerTool.BMR_CALCULATOR -> "BMR & Macros"
+                    NutritionDrawerTool.HYDRATION -> "Hydration"
+                },
+                subtitle = if (state.foodLoggingStreak > 0 && activeDrawerTool == NutritionDrawerTool.NONE) {
+                    "${state.foodLoggingStreak}d logging streak"
+                } else null,
+                navigationIcon = {
+                    ElectricIconButton(
+                        icon = Icons.Rounded.Menu,
+                        contentDescription = "Nutrition routes menu",
+                        active = showMenuDrawerSheet || activeDrawerTool != NutritionDrawerTool.NONE,
+                        onClick = { showMenuDrawerSheet = true }
+                    )
+                },
+                actions = {
+                    if (onOpenAiCoach != null) {
+                        AiCoachHeaderPill(onClick = onOpenAiCoach)
+                    }
+                    ElectricIconButton(
+                        icon = Icons.Default.BarChart,
+                        contentDescription = "Weekly report",
+                        onClick = onOpenWeeklyReport
                     )
                     ProfileAvatarButton(name = profile.name, onClick = onOpenProfile)
-                }
-            }
+                },
+                bottomContent = {
+                    if (activeDrawerTool == NutritionDrawerTool.NONE) {
+                        ElectricSegmentedControl(
+                            options = NutritionSubSection.entries,
+                            selectedOption = subSection,
+                            optionLabel = { it.label },
+                            onSelect = onSelectSubSection,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        ElectricStatusBadge(
+                            label = "← Back to Daily Diary",
+                            active = true,
+                            onClick = { activeDrawerTool = NutritionDrawerTool.NONE }
+                        )
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            )
 
-            when (subSection) {
-                NutritionSubSection.TODAY -> {
+            when {
+                activeDrawerTool == NutritionDrawerTool.BMR_CALCULATOR -> {
+                    BmrTdeeCalculatorView(
+                        state = state,
+                        onApplyGoals = { kcal, cPct, fPct, pPct ->
+                            onSaveNutritionGoalForDay(
+                                state.selectedEpochDay,
+                                kcal,
+                                cPct,
+                                fPct,
+                                pPct,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null
+                            )
+                            electricToastMsg = "Applied ${kcal} kcal macro target"
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                activeDrawerTool == NutritionDrawerTool.HYDRATION -> {
+                    HydrationToolView(
+                        state = state,
+                        dateLabel = selectedDateLabel,
+                        onLogWater = { ml, label ->
+                            onLogWater(ml, label, state.selectedEpochDay)
+                            electricToastMsg = if (ml > 0) "Logged +${ml} ml water" else "Adjusted ${ml} ml water"
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                subSection == NutritionSubSection.TODAY -> {
                     val sunday = remember(selectedDate) { PlannerStatistics.sundayOfWeek(selectedDate) }
                     val logsByDay = remember(state.allFoodLogs) {
                         state.allFoodLogs.groupBy { it.dateEpochDay }
@@ -329,7 +414,7 @@ fun NutritionScreen(
 
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -479,12 +564,16 @@ fun NutritionScreen(
                                             onClick = {
                                                 onRestoreFoodLog(deleted)
                                                 lastDeletedLog = null
-                                            }
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Text("Restore")
                                         }
-                                        IconButton(onClick = { lastDeletedLog = null }, modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(16.dp))
+                                        IconButton(
+                                            onClick = { lastDeletedLog = null },
+                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                        ) {
+                                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -495,7 +584,7 @@ fun NutritionScreen(
                             val calFrac = if (dailyTotals.goalKcal > 0) {
                                 (dailyTotals.intakeKcal.toFloat() / dailyTotals.goalKcal.toFloat()).coerceIn(0f, 1f)
                             } else 0f
-                            BentoCard(contentPadding = 16.dp) {
+                            BentoHeroCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
                                 Text(
                                     text = "Calories",
                                     style = MaterialTheme.typography.titleSmall,
@@ -510,12 +599,12 @@ fun NutritionScreen(
                                     Row(verticalAlignment = Alignment.Bottom) {
                                         Text(
                                             text = "${dailyTotals.intakeKcal} cal",
-                                            style = MaterialTheme.typography.headlineSmall,
+                                            style = MaterialTheme.typography.headlineSmall.tabular(),
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = " / ${dailyTotals.goalKcal}",
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = MaterialTheme.typography.bodyMedium.tabular(),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(bottom = 2.dp)
                                         )
@@ -526,7 +615,7 @@ fun NutritionScreen(
                                         } else {
                                             "${-dailyTotals.remainingKcal} over"
                                         },
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelLarge.tabular(),
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (dailyTotals.remainingKcal >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                     )
@@ -555,7 +644,7 @@ fun NutritionScreen(
                         }
 
                         item {
-                            BentoCard(contentPadding = 16.dp) {
+                            BentoHeroCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -609,7 +698,10 @@ fun NutritionScreen(
                         }
 
                         item {
-                            BentoCard(contentPadding = 14.dp) {
+                            BentoCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
+                                val waterProgress = if (targets.waterTargetMl > 0) {
+                                    (state.totalWaterMl.toFloat() / targets.waterTargetMl.toFloat()).coerceIn(0f, 1f)
+                                } else 0f
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -626,29 +718,205 @@ fun NutritionScreen(
                                             maxLines = 1,
                                             softWrap = false
                                         )
-                                        Text(
-                                            text = "${state.totalWaterMl} / ${targets.waterTargetMl} ml",
-                                            style = MaterialTheme.typography.labelLarge.tabular(),
-                                            color = AstraTheme.colors.electricIceBlue,
-                                            maxLines = 1,
-                                            softWrap = false
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "${state.totalWaterMl} / ${targets.waterTargetMl} ml",
+                                                style = MaterialTheme.typography.labelLarge.tabular(),
+                                                color = AstraTheme.colors.electricIceBlue,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                            IconButton(
+                                                onClick = { showEditWaterTargetDialog = true },
+                                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = "Edit daily water target",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(17.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    ElectricMeterBar(
+                                        label = "",
+                                        valueText = "${(waterProgress * 100f).roundToInt()}%",
+                                        progress = waterProgress,
+                                        barColor = AstraTheme.colors.water
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        ElectricButton(
+                                            text = "+250 ml",
+                                            onClick = {
+                                                onLogWater(250, "250 ml glass", state.selectedEpochDay)
+                                                electricToastMsg = "Logged +250 ml water"
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ElectricButton(
+                                            text = "+500 ml",
+                                            primaryAccent = true,
+                                            onClick = {
+                                                onLogWater(500, "500 ml bottle", state.selectedEpochDay)
+                                                electricToastMsg = "Logged +500 ml water"
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ElectricChip(
+                                            label = "-250",
+                                            selected = false,
+                                            enabled = state.totalWaterMl >= 250,
+                                            onClick = {
+                                                onLogWater(-250, "Adjust -250 ml", state.selectedEpochDay)
+                                                electricToastMsg = "Adjusted -250 ml water"
+                                            }
                                         )
                                     }
-                                    ElectricStepper(
-                                        valueLabel = "+250 ml",
-                                        canDecrement = state.totalWaterMl >= 250,
-                                        decrementDescription = "Remove 250 ml water",
-                                        incrementDescription = "Add 250 ml water",
+                                }
+                            }
+                        }
+
+                        // One-Tap Meal Templates & Favorites
+                        item {
+                            var favoriteMultiplier by rememberSaveable { mutableStateOf(1.0) }
+                            var favoriteTargetMeal by rememberSaveable { mutableStateOf(defaultMealNow()) }
+                            val recentQuickFoods = remember(state.allFoodLogs) {
+                                state.allFoodLogs
+                                    .sortedByDescending { it.loggedAt }
+                                    .distinctBy { it.foodName.lowercase() }
+                                    .take(6)
+                            }
+                            BentoCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        onDecrement = {
-                                            onLogWater(-250, "Adjust -250 ml", state.selectedEpochDay)
-                                            electricToastMsg = "Adjusted -250 ml water"
-                                        },
-                                        onIncrement = {
-                                            onLogWater(250, "250 ml glass", state.selectedEpochDay)
-                                            electricToastMsg = "Logged +250 ml water"
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Favorites / Quick Meals",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = favoriteTargetMeal.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        listOf(0.5, 1.0, 1.5, 2.0).forEach { mult ->
+                                            val label = if (mult % 1.0 == 0.0) "${mult.roundToInt()}x" else "${mult}x"
+                                            ElectricChip(
+                                                label = label,
+                                                selected = kotlin.math.abs(favoriteMultiplier - mult) < 0.01,
+                                                onClick = { favoriteMultiplier = mult },
+                                                modifier = Modifier.weight(1f)
+                                            )
                                         }
-                                    )
+                                    }
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        items(MealType.entries) { meal ->
+                                            ElectricChip(
+                                                label = meal.label,
+                                                selected = favoriteTargetMeal == meal,
+                                                onClick = { favoriteTargetMeal = meal }
+                                            )
+                                        }
+                                    }
+                                    if (state.savedMealsWithItems.isNotEmpty()) {
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            items(state.savedMealsWithItems, key = { "fav_meal_${it.meal.id}" }) { saved ->
+                                                val totalKcal = saved.items.sumOf { (it.baseCalories * it.servings * favoriteMultiplier).roundToInt() }
+                                                val totalProt = saved.items.sumOf { it.baseProteinG * it.servings * favoriteMultiplier }.roundToInt()
+                                                BentoCard(
+                                                    modifier = Modifier.width(176.dp),
+                                                    cornerRadius = 14.dp,
+                                                    contentPadding = 12.dp,
+                                                    onClick = {
+                                                        onLogSavedMeal(saved, favoriteTargetMeal, state.selectedEpochDay, favoriteMultiplier)
+                                                        electricToastMsg = "Logged ${saved.meal.name} (${favoriteMultiplier}x)"
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = saved.meal.name,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Spacer(Modifier.height(4.dp))
+                                                    Text(
+                                                        text = "$totalKcal kcal · ${totalProt}g P",
+                                                        style = MaterialTheme.typography.labelSmall.tabular(),
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "Tap to log ${favoriteMultiplier}x",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else if (recentQuickFoods.isNotEmpty()) {
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            items(recentQuickFoods, key = { "recent_${it.id}_${it.foodName}" }) { recent ->
+                                                val scaledKcal = (recent.calories * favoriteMultiplier).roundToInt()
+                                                val scaledProt = (recent.proteinG * favoriteMultiplier).roundToInt()
+                                                BentoCard(
+                                                    modifier = Modifier.width(168.dp),
+                                                    cornerRadius = 14.dp,
+                                                    contentPadding = 12.dp,
+                                                    onClick = {
+                                                        onLogQuickFood(
+                                                            recent.foodName,
+                                                            favoriteTargetMeal,
+                                                            scaledKcal,
+                                                            ((recent.proteinG * favoriteMultiplier) * 10.0).roundToInt() / 10.0,
+                                                            ((recent.carbsG * favoriteMultiplier) * 10.0).roundToInt() / 10.0,
+                                                            ((recent.fatG * favoriteMultiplier) * 10.0).roundToInt() / 10.0,
+                                                            state.selectedEpochDay
+                                                        )
+                                                        electricToastMsg = "Logged ${recent.foodName} (${favoriteMultiplier}x)"
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = recent.foodName,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Spacer(Modifier.height(4.dp))
+                                                    Text(
+                                                        text = "$scaledKcal kcal · ${scaledProt}g P",
+                                                        style = MaterialTheme.typography.labelSmall.tabular(),
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "Recent · ${favoriteMultiplier}x",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "No favorite meal templates yet — log any meal below and save it as a 1-tap Favorite.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -674,7 +942,7 @@ fun NutritionScreen(
 
                         if (state.foodLogs.isEmpty()) {
                             item {
-                                BentoCard(contentPadding = 16.dp) {
+                                BentoHeroCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
                                             text = "No meals logged for $selectedDateLabel",
@@ -705,6 +973,7 @@ fun NutritionScreen(
                         items(MealType.entries) { mealType ->
                             val mealLogs = state.foodLogs.filter { it.mealType == mealType }
                             val mealCalories = mealLogs.sumOf { it.calories }
+                            val mealProtein = mealLogs.sumOf { it.proteinG }.roundToInt()
                             val mealIcon = when (mealType) {
                                 MealType.BREAKFAST -> Icons.Default.FreeBreakfast
                                 MealType.LUNCH -> Icons.Default.LunchDining
@@ -712,7 +981,7 @@ fun NutritionScreen(
                                 MealType.SNACK -> Icons.Default.Cookie
                             }
 
-                            BentoCard(contentPadding = 14.dp) {
+                            BentoCard(cornerRadius = 16.dp, contentPadding = 16.dp) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -737,8 +1006,8 @@ fun NutritionScreen(
                                             )
                                             if (mealLogs.isNotEmpty()) {
                                                 Text(
-                                                    text = "$mealCalories kcal • ${mealLogs.size} item${if (mealLogs.size > 1) "s" else ""}",
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    text = "$mealCalories kcal • ${mealProtein}g P • ${mealLogs.size} item${if (mealLogs.size > 1) "s" else ""}",
+                                                    style = MaterialTheme.typography.labelSmall.tabular(),
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -749,7 +1018,7 @@ fun NutritionScreen(
                                         Box {
                                             IconButton(
                                                 onClick = { mealOverflowOpen = mealType },
-                                                modifier = Modifier.size(34.dp)
+                                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                             ) {
                                                 Icon(
                                                     Icons.Default.MoreHoriz,
@@ -768,6 +1037,32 @@ fun NutritionScreen(
                                                         copyMealTarget = mealType
                                                     }
                                                 )
+                                                if (mealLogs.isNotEmpty()) {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Save as Favorite Template") },
+                                                        onClick = {
+                                                            mealOverflowOpen = null
+                                                            onSaveSavedMeal(
+                                                                SavedMealDraft(
+                                                                    name = "${mealType.label} (${selectedDateLabel})",
+                                                                    lines = mealLogs.map { item ->
+                                                                        SavedMealLineDraft(
+                                                                            foodItemId = item.foodItemId,
+                                                                            foodName = item.foodName,
+                                                                            servingLabel = item.servingLabel,
+                                                                            servings = item.servings,
+                                                                            baseCalories = (item.calories / item.servings.coerceAtLeast(0.1)).roundToInt(),
+                                                                            baseProteinG = item.proteinG / item.servings.coerceAtLeast(0.1),
+                                                                            baseCarbsG = item.carbsG / item.servings.coerceAtLeast(0.1),
+                                                                            baseFatG = item.fatG / item.servings.coerceAtLeast(0.1)
+                                                                        )
+                                                                    }
+                                                                )
+                                                            )
+                                                            electricToastMsg = "Saved ${mealType.label} as Favorite template"
+                                                        }
+                                                    )
+                                                }
                                                 DropdownMenuItem(
                                                     text = { Text("Quick Add Macros") },
                                                     onClick = {
@@ -800,54 +1095,103 @@ fun NutritionScreen(
                                 if (mealLogs.isNotEmpty()) {
                                     Spacer(Modifier.height(8.dp))
                                     HorizontalDivider(color = AstraTheme.colors.divider)
-                                    mealLogs.forEach { log ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { editingLog = log }
-                                                .padding(vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            FoodVisualThumbnail(
-                                                name = log.foodName,
-                                                category = log.servingLabel,
-                                                imageUrl = log.imageUrl,
-                                                localPhotoPath = log.localPhotoPath,
-                                                size = 34.dp
-                                            )
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = log.foodName,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.Medium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = "${log.servings}x ${log.servingLabel} • P ${log.proteinG}g · C ${log.carbsG}g · F ${log.fatG}g",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Text(
-                                                text = "${log.calories}",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                            IconButton(
-                                                onClick = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        mealLogs.forEach { log ->
+                                            ElectricSwipeRow(
+                                                onSwipeComplete = {
                                                     lastDeletedLog = log
                                                     onDeleteFoodLog(log)
                                                 },
-                                                modifier = Modifier.size(30.dp)
+                                                actionLabel = "Delete",
+                                                actionIcon = Icons.Default.DeleteOutline,
+                                                accentColor = MaterialTheme.colorScheme.error
                                             ) {
-                                                Icon(
-                                                    Icons.Default.DeleteOutline,
-                                                    contentDescription = "Delete ${log.foodName}",
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.surface,
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .defaultMinSize(minHeight = 48.dp)
+                                                            .clickable { editingLog = log }
+                                                            .padding(vertical = 6.dp, horizontal = 2.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        FoodVisualThumbnail(
+                                                            name = log.foodName,
+                                                            category = log.servingLabel,
+                                                            imageUrl = log.imageUrl,
+                                                            localPhotoPath = log.localPhotoPath,
+                                                            size = 34.dp
+                                                        )
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(
+                                                                text = log.foodName,
+                                                                style = MaterialTheme.typography.bodyMedium,
+                                                                fontWeight = FontWeight.Medium,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                            Text(
+                                                                text = "${log.servings}x ${log.servingLabel} • P ${log.proteinG}g · C ${log.carbsG}g · F ${log.fatG}g",
+                                                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                        Text(
+                                                            text = "${log.calories}",
+                                                            style = MaterialTheme.typography.labelLarge.tabular(),
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                        IconButton(
+                                                            onClick = {
+                                                                onSaveSavedMeal(
+                                                                    SavedMealDraft(
+                                                                        name = log.foodName,
+                                                                        lines = listOf(
+                                                                            SavedMealLineDraft(
+                                                                                foodItemId = log.foodItemId,
+                                                                                foodName = log.foodName,
+                                                                                servingLabel = log.servingLabel,
+                                                                                servings = log.servings,
+                                                                                baseCalories = (log.calories / log.servings.coerceAtLeast(0.1)).roundToInt(),
+                                                                                baseProteinG = log.proteinG / log.servings.coerceAtLeast(0.1),
+                                                                                baseCarbsG = log.carbsG / log.servings.coerceAtLeast(0.1),
+                                                                                baseFatG = log.fatG / log.servings.coerceAtLeast(0.1)
+                                                                            )
+                                                                        )
+                                                                    )
+                                                                )
+                                                                electricToastMsg = "Saved ${log.foodName} to Favorites"
+                                                            },
+                                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                        ) {
+                                                            Icon(
+                                                                Icons.Default.BookmarkAdd,
+                                                                contentDescription = "Save ${log.foodName} as Favorite",
+                                                                tint = MaterialTheme.colorScheme.primary,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                        }
+                                                        IconButton(
+                                                            onClick = {
+                                                                lastDeletedLog = log
+                                                                onDeleteFoodLog(log)
+                                                            },
+                                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                        ) {
+                                                            Icon(
+                                                                Icons.Default.DeleteOutline,
+                                                                contentDescription = "Delete ${log.foodName}",
+                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -857,7 +1201,7 @@ fun NutritionScreen(
                     }
                 }
 
-                NutritionSubSection.PROGRESS -> {
+                subSection == NutritionSubSection.PROGRESS -> {
                     NutritionProgressSection(
                         state = state,
                         activeTab = selectedProgressTab,
@@ -872,68 +1216,10 @@ fun NutritionScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                NutritionSubSection.MORE -> {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Nutrition Tools",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.MenuBook,
-                            title = "Food Diary ($selectedDateLabel)",
-                            subtitle = "View, edit portions, copy or delete all entries",
-                            onClick = { showFullDiarySheet = true }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.Restaurant,
-                            title = "My Meals (${state.savedMealsWithItems.size})",
-                            subtitle = "Saved meal combos & copy previous meal",
-                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_MEALS) }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.BookmarkAdd,
-                            title = "My Recipes (${state.authoredRecipesWithIngredients.size})",
-                            subtitle = "Ingredient-based recipes, yields & Discover Recipes",
-                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_RECIPES) }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.Fastfood,
-                            title = "My Foods & Quick Add",
-                            subtitle = "Custom foods & direct macro quick-add",
-                            onClick = { pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_FOODS) }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.MonitorWeight,
-                            title = "Measurements · Weight & Photos",
-                            subtitle = "Trend chart, dated entries, photos & body targets",
-                            onClick = { onOpenBodyMetrics(MeasurementsMetric.WEIGHT) }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.DirectionsWalk,
-                            title = "Measurements · Steps",
-                            subtitle = "Sourced daily steps & manual step logging",
-                            onClick = { onOpenBodyMetrics(MeasurementsMetric.STEPS) }
-                        )
-                        MoreShortcutCard(
-                            icon = Icons.Default.BarChart,
-                            title = "Weekly Nutrition Digest",
-                            subtitle = "Selected week averages, goals & health report",
-                            onClick = onOpenWeeklyReport
-                        )
-                    }
-                }
             }
         }
 
-        if (subSection == NutritionSubSection.TODAY) {
+        if (activeDrawerTool == NutritionDrawerTool.NONE && subSection == NutritionSubSection.TODAY) {
             FloatingActionButton(
                 onClick = { showQuickAddSheet = true },
                 shape = CircleShape,
@@ -954,6 +1240,117 @@ fun NutritionScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 24.dp)
         )
+    }
+
+    if (showMenuDrawerSheet) {
+        ElectricBottomSheet(
+            onDismissRequest = { showMenuDrawerSheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Nutrition Modules",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                NutritionDrawerRow(
+                    icon = Icons.Default.Home,
+                    title = "Daily Diary & Macros",
+                    subtitle = "Calorie/protein/carbs/fat meters & today's meals",
+                    selected = activeDrawerTool == NutritionDrawerTool.NONE && subSection == NutritionSubSection.TODAY,
+                    onClick = {
+                        activeDrawerTool = NutritionDrawerTool.NONE
+                        onSelectSubSection(NutritionSubSection.TODAY)
+                        showMenuDrawerSheet = false
+                    }
+                )
+                NutritionDrawerRow(
+                    icon = Icons.Default.MonitorWeight,
+                    title = "Body Measurements & Weight Trend",
+                    subtitle = "Observed trend sparkline, body photos & steps",
+                    selected = false,
+                    onClick = {
+                        showMenuDrawerSheet = false
+                        onOpenBodyMetrics(MeasurementsMetric.WEIGHT)
+                    }
+                )
+                NutritionDrawerRow(
+                    icon = Icons.Default.Calculate,
+                    title = "BMR / TDEE & Macro Calculator",
+                    subtitle = "Interactive calorie, macro & hydration target recalculator",
+                    selected = activeDrawerTool == NutritionDrawerTool.BMR_CALCULATOR,
+                    onClick = {
+                        activeDrawerTool = NutritionDrawerTool.BMR_CALCULATOR
+                        showMenuDrawerSheet = false
+                    }
+                )
+                NutritionDrawerRow(
+                    icon = Icons.Default.WaterDrop,
+                    title = "Hydration & Water Log",
+                    subtitle = "${state.totalWaterMl} / ${targets.waterTargetMl} ml today · Electric stepper & gauge",
+                    selected = activeDrawerTool == NutritionDrawerTool.HYDRATION,
+                    onClick = {
+                        activeDrawerTool = NutritionDrawerTool.HYDRATION
+                        showMenuDrawerSheet = false
+                    }
+                )
+                NutritionDrawerRow(
+                    icon = Icons.Default.Restaurant,
+                    title = "Saved Meals & Quick-Add Foods",
+                    subtitle = "${state.savedMealsWithItems.size} saved meals · custom foods & barcode history",
+                    selected = false,
+                    onClick = {
+                        showMenuDrawerSheet = false
+                        pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_MEALS)
+                    }
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    ElectricChip(
+                        label = "Custom Foods",
+                        selected = false,
+                        onClick = {
+                            showMenuDrawerSheet = false
+                            pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_FOODS)
+                        }
+                    )
+                    ElectricChip(
+                        label = "Recipes (${state.authoredRecipesWithIngredients.size})",
+                        selected = false,
+                        onClick = {
+                            showMenuDrawerSheet = false
+                            pickerLaunchSpec = Triple(state.selectedEpochDay, defaultMealNow(), FoodPickerTab.MY_RECIPES)
+                        }
+                    )
+                    ElectricChip(
+                        label = "Full Diary",
+                        selected = false,
+                        onClick = {
+                            showMenuDrawerSheet = false
+                            showFullDiarySheet = true
+                        }
+                    )
+                    ElectricChip(
+                        label = "Progress",
+                        selected = activeDrawerTool == NutritionDrawerTool.NONE && subSection == NutritionSubSection.PROGRESS,
+                        onClick = {
+                            activeDrawerTool = NutritionDrawerTool.NONE
+                            onSelectSubSection(NutritionSubSection.PROGRESS)
+                            showMenuDrawerSheet = false
+                        }
+                    )
+                }
+            }
+        }
     }
 
     if (showQuickAddSheet) {
@@ -1104,7 +1501,7 @@ fun NutritionScreen(
         var servingsText by remember(scanned) { mutableStateOf("1.0") }
         val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.05)
 
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = onClearScannedFood,
             title = { Text(scanned.name) },
             text = {
@@ -1122,7 +1519,7 @@ fun NutritionScreen(
                             ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
                         }
                     }
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = servingsText,
                         onValueChange = { servingsText = it },
                         label = { Text("Servings") },
@@ -1152,7 +1549,7 @@ fun NutritionScreen(
         val missingCode = state.scannedNotFoundBarcode.orEmpty()
         val destDay = state.scannedFoodTargetEpochDay ?: state.selectedEpochDay
         val destMeal = state.scannedFoodTargetMeal
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = onClearScannedFood,
             title = { Text("Barcode Lookup") },
             text = {
@@ -1191,13 +1588,13 @@ fun NutritionScreen(
         var cText by remember { mutableStateOf("0") }
         var fText by remember { mutableStateOf("0") }
         val kcal = kcalText.toIntOrNull() ?: 0
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { manualBarcodeFallbackItem = null },
             title = { Text("Manual Entry (${dest.second.label})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Food Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(
+                    ElectricTextField(value = name, onValueChange = { name = it }, label = { Text("Food Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    ElectricTextField(
                         value = kcalText,
                         onValueChange = { kcalText = it.filter(Char::isDigit) },
                         label = { Text("Calories (kcal)") },
@@ -1206,9 +1603,9 @@ fun NutritionScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                     }
                 }
             },
@@ -1255,7 +1652,7 @@ fun NutritionScreen(
         val editableItems = remember(parsed) { mutableStateListOf<ParsedMealEntry>().apply { addAll(parsed.items) } }
         val hasValidItem = editableItems.any { it.name.isNotBlank() && it.calories > 0 }
 
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = onDismissParsedMeal,
             title = { Text("Confirm Meal (${parsed.sourceLabel})") },
             text = {
@@ -1290,7 +1687,7 @@ fun NutritionScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedTextField(
+                                ElectricTextField(
                                     value = item.name,
                                     onValueChange = { editableItems[idx] = item.copy(name = it) },
                                     label = { Text(if (item.isUnmatched) "Unmatched — enter food & kcal" else "Food Name") },
@@ -1298,7 +1695,7 @@ fun NutritionScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedTextField(
+                                    ElectricTextField(
                                         value = if (item.calories > 0) item.calories.toString() else "",
                                         onValueChange = { editableItems[idx] = item.copy(calories = it.filter(Char::isDigit).toIntOrNull() ?: 0) },
                                         label = { Text("kcal") },
@@ -1306,7 +1703,7 @@ fun NutritionScreen(
                                         singleLine = true,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    OutlinedTextField(
+                                    ElectricTextField(
                                         value = item.proteinG.toString(),
                                         onValueChange = { editableItems[idx] = item.copy(proteinG = it.toDoubleOrNull() ?: 0.0) },
                                         label = { Text("P(g)") },
@@ -1337,7 +1734,7 @@ fun NutritionScreen(
     if (showPhotoSourceDialog) {
         val dest = pendingPhotoDest ?: (state.selectedEpochDay to defaultMealNow())
         val hasCamPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = {
                 showPhotoSourceDialog = false
                 cameraDeniedBanner = false
@@ -1416,7 +1813,7 @@ fun NutritionScreen(
         var meal by remember(est) { mutableStateOf(est.targetMealType) }
         val kcal = calText.toIntOrNull() ?: 0
 
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = onDismissPhotoEstimate,
             title = { Text(if (est.isManualFallback) "Enter Meal Manually" else "Confirm Meal Scan") },
             text = {
@@ -1437,14 +1834,14 @@ fun NutritionScreen(
                             ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
                         }
                     }
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("Food Name (required)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    ElectricTextField(
                         value = calText,
                         onValueChange = { calText = it.filter(Char::isDigit) },
                         label = { Text("Calories (kcal, required)") },
@@ -1453,9 +1850,9 @@ fun NutritionScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = pText, onValueChange = { pText = it }, label = { Text("P (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        ElectricTextField(value = fText, onValueChange = { fText = it }, label = { Text("F (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                     }
                 }
             },
@@ -1518,7 +1915,7 @@ fun NutritionScreen(
     }
 
     if (showFeatureIndexDialog) {
-        AlertDialog(
+        ElectricDialog(
             onDismissRequest = { showFeatureIndexDialog = false },
             title = { Text("ASTRA Nutrition Features") },
             text = {
@@ -1534,6 +1931,54 @@ fun NutritionScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showFeatureIndexDialog = false }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showEditWaterTargetDialog) {
+        var targetDraft by remember(targets.waterTargetMl) { mutableStateOf(targets.waterTargetMl.toString()) }
+        ElectricDialog(
+            onDismissRequest = { showEditWaterTargetDialog = false },
+            title = { Text("Daily Water Target") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ElectricTextField(
+                        value = targetDraft,
+                        onValueChange = { targetDraft = it.filter(Char::isDigit) },
+                        label = { Text("Target (ml)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(2000, 2500, 3000, 3500, 4000).forEach { preset ->
+                            ElectricChip(
+                                label = "${preset}ml",
+                                selected = targetDraft.toIntOrNull() == preset,
+                                onClick = { targetDraft = preset.toString() }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                ElectricButton(
+                    text = "Save Target",
+                    primaryAccent = true,
+                    onClick = {
+                        val parsed = targetDraft.toIntOrNull()
+                        if (parsed != null && parsed >= 500) {
+                            onUpdateWaterTarget(parsed)
+                            showEditWaterTargetDialog = false
+                        }
+                    }
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditWaterTargetDialog = false }) { Text("Cancel") }
             }
         )
     }
@@ -1567,46 +2012,319 @@ private fun MacroMiniTrackColumn(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        LinearProgressIndicator(
-            progress = { frac },
-            color = color,
-            trackColor = AstraTheme.colors.divider,
-            drawStopIndicator = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(99.dp))
+        ElectricMeterBar(
+            label = "",
+            valueText = "",
+            progress = frac,
+            barColor = color,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
 
 @Composable
-private fun MoreShortcutCard(
+private fun NutritionDrawerRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    selected: Boolean,
     onClick: () -> Unit
 ) {
-    BentoCard(onClick = onClick, contentPadding = 14.dp) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        } else {
+            AstraTheme.colors.recessedTrack
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) AstraTheme.colors.electricBlue else AstraTheme.colors.recessedBorder
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(10.dp)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) AstraTheme.colors.electricBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BmrTdeeCalculatorView(
+    state: AstraUiState,
+    onApplyGoals: (kcal: Int, carbsPct: Int, fatPct: Int, proteinPct: Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val profile = state.profile ?: return
+    var weightText by remember(profile.currentWeightKg) { mutableStateOf(profile.currentWeightKg.toString()) }
+    var heightText by remember(profile.heightCm) { mutableStateOf(profile.heightCm.toString()) }
+    var ageText by remember(profile.age) { mutableStateOf(profile.age.toString()) }
+    var gender by remember(profile.gender) { mutableStateOf(profile.gender) }
+    var activity by remember(profile.activityLevel) { mutableStateOf(profile.activityLevel) }
+    var goal by remember(profile.goal) { mutableStateOf(profile.goal) }
+
+    val w = (weightText.toDoubleOrNull() ?: profile.currentWeightKg).coerceIn(30.0, 250.0)
+    val h = (heightText.toDoubleOrNull() ?: profile.heightCm).coerceIn(120.0, 230.0)
+    val a = (ageText.toIntOrNull() ?: profile.age).coerceIn(14, 95)
+
+    val computed = remember(w, h, a, gender, activity, goal) {
+        HealthCalculations.computePersonalizedTargets(
+            weightKg = w,
+            heightCm = h,
+            age = a,
+            gender = gender,
+            activityLevel = activity,
+            goal = goal
+        )
+    }
+
+    val pCal = computed.proteinTargetG * 4.0
+    val fCal = computed.fatTargetG * 9.0
+    val totalMacroCal = (pCal + fCal + computed.carbsTargetG * 4.0).coerceAtLeast(1.0)
+    val proteinPct = ((pCal / totalMacroCal) * 100.0).roundToInt().coerceIn(10, 60)
+    val fatPct = ((fCal / totalMacroCal) * 100.0).roundToInt().coerceIn(10, 50)
+    val carbsPct = (100 - proteinPct - fatPct).coerceIn(10, 75)
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            BentoCard(contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "BMR / TDEE & Macro Calculator",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ElectricTextField(
+                            value = weightText,
+                            onValueChange = { weightText = it },
+                            label = { Text("Weight (kg)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ElectricTextField(
+                            value = heightText,
+                            onValueChange = { heightText = it },
+                            label = { Text("Height (cm)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ElectricTextField(
+                            value = ageText,
+                            onValueChange = { ageText = it.filter(Char::isDigit) },
+                            label = { Text("Age") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text("Gender", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Gender.entries.forEach { g ->
+                            ElectricChip(label = g.label, selected = gender == g, onClick = { gender = g })
+                        }
+                    }
+                    Text("Activity Level", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActivityLevel.entries.forEach { lvl ->
+                            ElectricChip(label = lvl.label, selected = activity == lvl, onClick = { activity = lvl })
+                        }
+                    }
+                    Text("Fitness Goal", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FitnessGoal.entries.forEach { g ->
+                            ElectricChip(label = g.label, selected = goal == g, onClick = { goal = g })
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            BentoCard(contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Recommended Daily Target", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = "${computed.calorieTarget} kcal",
+                                style = MaterialTheme.typography.headlineMedium.tabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = AstraTheme.colors.electricBlue
+                            )
+                        }
+                        ElectricStatusBadge(label = "BMR ${computed.bmr} · TDEE ${computed.tdee}", active = true)
+                    }
+                    ElectricMeterBar(
+                        label = "Protein (${proteinPct}%)",
+                        valueText = "${computed.proteinTargetG}g",
+                        progress = proteinPct / 100f,
+                        barColor = AstraTheme.colors.protein
+                    )
+                    ElectricMeterBar(
+                        label = "Carbs (${carbsPct}%)",
+                        valueText = "${computed.carbsTargetG}g",
+                        progress = carbsPct / 100f,
+                        barColor = AstraTheme.colors.carbs
+                    )
+                    ElectricMeterBar(
+                        label = "Fat (${fatPct}%)",
+                        valueText = "${computed.fatTargetG}g",
+                        progress = fatPct / 100f,
+                        barColor = AstraTheme.colors.fat
+                    )
+                    Text(
+                        text = "BMI ${computed.bmi} (${computed.bmiCategory}) • Healthy Weight ${computed.idealWeightMinKg}–${computed.idealWeightMaxKg} kg • Hydration ${computed.waterTargetMl} ml",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    ElectricButton(
+                        text = "Apply Target (${computed.calorieTarget} kcal)",
+                        onClick = { onApplyGoals(computed.calorieTarget, carbsPct, fatPct, proteinPct) },
+                        modifier = Modifier.fillMaxWidth(),
+                        primaryAccent = true,
+                        animatedGlow = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HydrationToolView(
+    state: AstraUiState,
+    dateLabel: String,
+    onLogWater: (Int, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val targetMl = (state.targets?.waterTargetMl ?: 2500).coerceAtLeast(500)
+    val frac = (state.totalWaterMl.toFloat() / targetMl.toFloat()).coerceIn(0f, 1f)
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            BentoCard(contentPadding = 16.dp) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Hydration · $dateLabel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "${state.totalWaterMl} / $targetMl ml logged",
+                                style = MaterialTheme.typography.bodyMedium.tabular(),
+                                color = AstraTheme.colors.electricIceBlue
+                            )
+                        }
+                        ElectricArcGauge(
+                            progress = frac,
+                            centerText = "${(frac * 100f).roundToInt()}%",
+                            subtitle = "Water",
+                            gaugeSize = 86.dp
+                        )
+                    }
+                    ElectricStepper(
+                        valueLabel = "+250 ml",
+                        canDecrement = state.totalWaterMl >= 250,
+                        decrementDescription = "Remove 250 ml water",
+                        incrementDescription = "Add 250 ml water",
+                        onDecrement = { onLogWater(-250, "Adjust -250 ml") },
+                        onIncrement = { onLogWater(250, "Quick +250 ml") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(100, 250, 500, 750).forEach { ml ->
+                            ElectricChip(
+                                label = "+${ml} ml",
+                                selected = false,
+                                onClick = { onLogWater(ml, "Quick +${ml} ml") }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("Today's Water Entries (${state.waterLogs.size})", style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.waterLogs.isEmpty()) {
+            item {
+                BentoCard(contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "No water logged for $dateLabel yet. Tap +250 ml above to log your first glass.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            items(state.waterLogs, key = { it.id }) { entry ->
+                BentoCard(contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(entry.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = if (entry.amountMl >= 0) "+${entry.amountMl} ml" else "${entry.amountMl} ml",
+                            style = MaterialTheme.typography.labelLarge.tabular(),
+                            color = AstraTheme.colors.electricBlue,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     }
@@ -1640,7 +2358,7 @@ private fun VoiceOrTextMealDialog(
         }
     }
 
-    AlertDialog(
+    ElectricDialog(
         onDismissRequest = onDismiss,
         title = { Text("Voice / Meal Log (${destinationMeal.label})") },
         text = {
@@ -1657,7 +2375,7 @@ private fun VoiceOrTextMealDialog(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                OutlinedTextField(
+                ElectricTextField(
                     value = input,
                     onValueChange = { input = it },
                     label = { Text("What did you eat?") },

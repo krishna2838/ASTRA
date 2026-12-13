@@ -80,4 +80,30 @@ class HealthCalculationsTest {
         assertTrue(SeedData.initialExercises().size >= 20)
         assertTrue(SeedData.initialWorkoutPlans().any { it.isHomeFriendly })
     }
+
+    @Test
+    fun `weekly adherence strip computes protein water workout and sleep compliance accurately`() {
+        val endDay = 20_800L
+        val days = HealthCalculations.computeWeeklyAdherence(
+            endEpochDay = endDay,
+            proteinByDay = mapOf(endDay to 150.0, endDay - 1 to 80.0),
+            proteinTargetG = 160,
+            waterByDay = mapOf(endDay to 2600),
+            waterTargetMl = 3000,
+            workoutDays = setOf(endDay, endDay - 3),
+            sleepHoursByDay = mapOf(endDay to 7.5),
+            sleepTargetHours = 8.0
+        )
+        assertEquals(7, days.size)
+        val today = days.last()
+        assertEquals(endDay, today.epochDay)
+        assertTrue(today.proteinHit)
+        assertTrue(today.waterHit)
+        assertTrue(today.workoutHit)
+        assertTrue(today.sleepHit)
+        assertEquals(4, today.hitCount)
+
+        val yesterday = days[days.lastIndex - 1]
+        assertEquals(0, yesterday.hitCount)
+    }
 }
