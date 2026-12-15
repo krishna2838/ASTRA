@@ -136,6 +136,7 @@ import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.ElectricTopBar
 import kotlin.math.roundToInt
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.worker.TaskReminderScheduler
 import androidx.compose.foundation.horizontalScroll
@@ -570,11 +571,12 @@ fun PlanScreen(
                 }
 
                 PlanSection.MINE -> {
+                    val mineBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 24.dp)
+                            .padding(bottom = mineBottomPadding)
                     ) {
                         PlannerInsightsView(
                             tasks = state.tasks,
@@ -629,7 +631,7 @@ fun PlanScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 18.dp)
+                    .padding(end = 20.dp, bottom = LocalBottomDockClearance.current + 14.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Create task")
             }
@@ -1151,9 +1153,10 @@ private fun TasksAgendaContent(
             }
         }
 
+        val tasksBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = tasksBottomPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (groups.isEmpty()) {
@@ -1182,7 +1185,7 @@ private fun TasksAgendaContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
+                                .defaultMinSize(minHeight = 36.dp)
                                 .clickable { collapsedGroups[groupName] = !isCollapsed }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1283,7 +1286,7 @@ private fun PlannerTaskRowCard(
             } else {
                 IconButton(
                     onClick = onToggleTask,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
@@ -1410,7 +1413,7 @@ private fun PlannerTaskRowCard(
 
             IconButton(
                 onClick = onToggleFlag,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                modifier = Modifier.size(34.dp)
             ) {
                 Icon(
                     imageVector = if (task.isFlagged) Icons.Filled.Flag else Icons.Outlined.Flag,
@@ -1421,7 +1424,7 @@ private fun PlannerTaskRowCard(
             if (task.isCompleted) {
                 IconButton(
                     onClick = onDeleteTask,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
@@ -1677,9 +1680,10 @@ private fun FocusTimerContent(
 ) {
     var focusLabel by remember { mutableStateOf("Deep Focus") }
 
+    val sectionBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = sectionBottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -1812,9 +1816,10 @@ private fun GoalsContent(
     var showAddGoalDialog by remember { mutableStateOf(false) }
     var addSubTaskForGoalId by remember { mutableStateOf<Long?>(null) }
 
+    val sectionBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = sectionBottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -1992,9 +1997,10 @@ private fun WeeklyPlannerContent(state: AstraUiState) {
     val days = remember(today) { (-2L..4L).map { today + it } }
     val fmt = DateTimeFormatter.ofPattern("EEE, d MMM")
 
+    val sectionBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = sectionBottomPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -2075,9 +2081,10 @@ private fun BrainDumpContent(
 ) {
     var draft by remember { mutableStateOf("") }
 
+    val sectionBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = sectionBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

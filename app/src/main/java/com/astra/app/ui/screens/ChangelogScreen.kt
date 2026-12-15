@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.astra.app.ui.theme.LocalBottomDockClearance
 
 private data class ChangelogRelease(
     val version: String,
@@ -84,9 +85,10 @@ private val astraReleases = listOf(
 
 @Composable
 fun ChangelogScreen(modifier: Modifier = Modifier) {
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

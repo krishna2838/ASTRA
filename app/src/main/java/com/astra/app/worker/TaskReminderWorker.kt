@@ -99,6 +99,7 @@ class TaskReminderWorker(
 object TaskReminderScheduler {
 
     private const val CHANNEL_ID = "astra_task_reminders_channel"
+    private const val WORK_TAG = "astra_task_reminder"
 
     fun uniqueWorkName(taskId: Long): String = "astra_task_reminder_$taskId"
 
@@ -137,6 +138,7 @@ object TaskReminderScheduler {
         }
         val delayMs = (targetMillis - nowMillis).coerceAtLeast(1_000L)
         val request = OneTimeWorkRequestBuilder<TaskReminderWorker>()
+            .addTag(WORK_TAG)
             .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setInputData(
                 workDataOf(
@@ -154,6 +156,10 @@ object TaskReminderScheduler {
 
     fun cancelForTask(context: Context, taskId: Long) {
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(uniqueWorkName(taskId))
+    }
+
+    fun cancelAll(context: Context) {
+        WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(WORK_TAG)
     }
 
     suspend fun cancelAllAndReschedulePending(

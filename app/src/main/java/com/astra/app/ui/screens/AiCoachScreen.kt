@@ -89,6 +89,7 @@ import com.astra.app.ui.components.ExerciseDemoPlayer
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -235,7 +236,11 @@ fun AiCoachScreen(
         SmartCoachEngine.suggestSmartMeals(remCal, remProtein, state.foodCatalog)
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(bottom = LocalBottomDockClearance.current)
+    ) {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -254,7 +259,7 @@ fun AiCoachScreen(
                             if (state.aiFallbackReason.isNotBlank()) {
                                 "Offline Local Mode · ${state.aiFallbackReason}"
                             } else {
-                                "Offline Local Mode · SmartCoachEngine"
+                                "Offline Local Mode"
                             }
                         state.hasGeminiKey ->
                             "Gemini 2.5 Flash (${state.geminiApiKeyMasked})"

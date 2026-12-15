@@ -83,6 +83,7 @@ import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.electricPress
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.roundToInt
@@ -168,16 +169,17 @@ fun WorkoutsScreen(
         return
     }
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Clean Workouts header with full "Workouts" title and icon-only controls on right
         item {
             ElectricTopBar(
                 title = "Workouts",
-                subtitle = "${state.exercises.size} exercises offline · Routines & history",
+                subtitle = "Routines & history",
                 actions = {
                     AiCoachHeaderPill(onClick = onOpenAiCoach)
                     ElectricIconButton(
@@ -396,7 +398,8 @@ fun WorkoutsScreen(
                 allSets = state.allSets,
                 exercises = state.exercises,
                 onDeleteSession = onDeleteSession,
-                onSelectExerciseRecord = { selectedRecordSummary = it }
+                onSelectExerciseRecord = { selectedRecordSummary = it },
+                weightUnit = state.weightUnit
             )
         }
     }
@@ -411,7 +414,8 @@ fun WorkoutsScreen(
             summary = sum,
             onDismiss = { selectedRecordSummary = null },
             exercise = matchedCatalog,
-            onDownloadOffline = matchedCatalog?.let { ex -> { onDownloadExerciseDemo(ex) } }
+            onDownloadOffline = matchedCatalog?.let { ex -> { onDownloadExerciseDemo(ex) } },
+            weightUnit = state.weightUnit
         )
     }
 

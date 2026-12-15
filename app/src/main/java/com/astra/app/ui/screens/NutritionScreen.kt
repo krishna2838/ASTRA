@@ -152,6 +152,7 @@ import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -412,9 +413,10 @@ fun NutritionScreen(
                         state.allFoodLogs.groupBy { it.dateEpochDay }
                     }
 
+                    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -565,13 +567,14 @@ fun NutritionScreen(
                                                 onRestoreFoodLog(deleted)
                                                 lastDeletedLog = null
                                             },
-                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = 34.dp)
                                         ) {
                                             Text("Restore")
                                         }
                                         IconButton(
                                             onClick = { lastDeletedLog = null },
-                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                            modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
                                         }
@@ -588,7 +591,8 @@ fun NutritionScreen(
                                 Text(
                                     text = "Calories",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AstraTheme.colors.contrastHeroContent
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Row(
@@ -600,12 +604,13 @@ fun NutritionScreen(
                                         Text(
                                             text = "${dailyTotals.intakeKcal} cal",
                                             style = MaterialTheme.typography.headlineSmall.tabular(),
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            color = AstraTheme.colors.contrastHeroContent
                                         )
                                         Text(
                                             text = " / ${dailyTotals.goalKcal}",
                                             style = MaterialTheme.typography.bodyMedium.tabular(),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = AstraTheme.colors.contrastHeroMuted,
                                             modifier = Modifier.padding(bottom = 2.dp)
                                         )
                                     }
@@ -625,7 +630,7 @@ fun NutritionScreen(
                                     Text(
                                         text = "Exercise burned: -${dailyTotals.exerciseKcal} kcal • Net: ${dailyTotals.netKcal} kcal",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = AstraTheme.colors.contrastHeroMuted
                                     )
                                 }
                                 Spacer(Modifier.height(10.dp))
@@ -728,7 +733,7 @@ fun NutritionScreen(
                                             )
                                             IconButton(
                                                 onClick = { showEditWaterTargetDialog = true },
-                                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                modifier = Modifier.size(32.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Edit,
@@ -947,12 +952,13 @@ fun NutritionScreen(
                                         Text(
                                             text = "No meals logged for $selectedDateLabel",
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = AstraTheme.colors.contrastHeroContent
                                         )
                                         Text(
                                             text = "Search our Indian & whole-food catalog, scan a barcode, or log your first meal.",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = AstraTheme.colors.contrastHeroMuted
                                         )
                                         PrimaryActionButton(
                                             text = "Log First Meal",
@@ -1018,7 +1024,7 @@ fun NutritionScreen(
                                         Box {
                                             IconButton(
                                                 onClick = { mealOverflowOpen = mealType },
-                                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                modifier = Modifier.size(36.dp)
                                             ) {
                                                 Icon(
                                                     Icons.Default.MoreHoriz,
@@ -1167,7 +1173,7 @@ fun NutritionScreen(
                                                                 )
                                                                 electricToastMsg = "Saved ${log.foodName} to Favorites"
                                                             },
-                                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                            modifier = Modifier.size(34.dp)
                                                         ) {
                                                             Icon(
                                                                 Icons.Default.BookmarkAdd,
@@ -1181,7 +1187,7 @@ fun NutritionScreen(
                                                                 lastDeletedLog = log
                                                                 onDeleteFoodLog(log)
                                                             },
-                                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                            modifier = Modifier.size(34.dp)
                                                         ) {
                                                             Icon(
                                                                 Icons.Default.DeleteOutline,
@@ -1262,7 +1268,7 @@ fun NutritionScreen(
                 NutritionDrawerRow(
                     icon = Icons.Default.Home,
                     title = "Daily Diary & Macros",
-                    subtitle = "Calorie/protein/carbs/fat meters & today's meals",
+                    subtitle = "Calories, macros & meals",
                     selected = activeDrawerTool == NutritionDrawerTool.NONE && subSection == NutritionSubSection.TODAY,
                     onClick = {
                         activeDrawerTool = NutritionDrawerTool.NONE
@@ -1273,7 +1279,7 @@ fun NutritionScreen(
                 NutritionDrawerRow(
                     icon = Icons.Default.MonitorWeight,
                     title = "Body Measurements & Weight Trend",
-                    subtitle = "Observed trend sparkline, body photos & steps",
+                    subtitle = "Weight trend, photos & steps",
                     selected = false,
                     onClick = {
                         showMenuDrawerSheet = false
@@ -1283,7 +1289,7 @@ fun NutritionScreen(
                 NutritionDrawerRow(
                     icon = Icons.Default.Calculate,
                     title = "BMR / TDEE & Macro Calculator",
-                    subtitle = "Interactive calorie, macro & hydration target recalculator",
+                    subtitle = "Recalculate daily targets",
                     selected = activeDrawerTool == NutritionDrawerTool.BMR_CALCULATOR,
                     onClick = {
                         activeDrawerTool = NutritionDrawerTool.BMR_CALCULATOR
@@ -1293,7 +1299,7 @@ fun NutritionScreen(
                 NutritionDrawerRow(
                     icon = Icons.Default.WaterDrop,
                     title = "Hydration & Water Log",
-                    subtitle = "${state.totalWaterMl} / ${targets.waterTargetMl} ml today · Electric stepper & gauge",
+                    subtitle = "${state.totalWaterMl} / ${targets.waterTargetMl} ml today",
                     selected = activeDrawerTool == NutritionDrawerTool.HYDRATION,
                     onClick = {
                         activeDrawerTool = NutritionDrawerTool.HYDRATION
@@ -1303,7 +1309,7 @@ fun NutritionScreen(
                 NutritionDrawerRow(
                     icon = Icons.Default.Restaurant,
                     title = "Saved Meals & Quick-Add Foods",
-                    subtitle = "${state.savedMealsWithItems.size} saved meals · custom foods & barcode history",
+                    subtitle = "${state.savedMealsWithItems.size} saved meals & custom foods",
                     selected = false,
                     onClick = {
                         showMenuDrawerSheet = false
@@ -1999,7 +2005,8 @@ private fun MacroMiniTrackColumn(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = AstraTheme.colors.contrastHeroContent
         )
         Text(
             text = if (percentMode) {
@@ -2008,7 +2015,7 @@ private fun MacroMiniTrackColumn(
                 "${actualG.roundToInt()} g / $targetG"
             },
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = AstraTheme.colors.contrastHeroMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -2111,9 +2118,10 @@ private fun BmrTdeeCalculatorView(
     val fatPct = ((fCal / totalMacroCal) * 100.0).roundToInt().coerceIn(10, 50)
     val carbsPct = (100 - proteinPct - fatPct).coerceIn(10, 75)
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -2238,9 +2246,10 @@ private fun HydrationToolView(
     val targetMl = (state.targets?.waterTargetMl ?: 2500).coerceAtLeast(500)
     val frac = (state.totalWaterMl.toFloat() / targetMl.toFloat()).coerceIn(0f, 1f)
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

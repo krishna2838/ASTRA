@@ -10,6 +10,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,11 +62,14 @@ import com.astra.app.data.model.DockBadgeEventStore
 import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.model.computeDockBadges
+import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.media.InAppMusicPlayer
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
 import com.astra.app.worker.TaskReminderWorker
 import com.astra.app.ui.AstraViewModel
+import com.astra.app.ui.components.AstraAiEmblem
 import com.astra.app.ui.components.NowBarStack
 import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.WorkoutMusicSheet
@@ -75,6 +82,7 @@ import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
 import com.astra.app.ui.screens.ChangelogScreen
 import com.astra.app.ui.screens.DashboardScreen
+import com.astra.app.ui.screens.EditBodyProfileScreen
 import com.astra.app.ui.screens.ElectricExperienceScreen
 import com.astra.app.ui.screens.GamificationScreen
 import com.astra.app.ui.screens.LogWorkoutScreen
@@ -83,13 +91,22 @@ import com.astra.app.ui.screens.NutritionSubSection
 import com.astra.app.ui.screens.OnboardingScreen
 import com.astra.app.ui.screens.PlanScreen
 import com.astra.app.ui.screens.ProfileScreen
+import com.astra.app.ui.screens.ProfileSetupScreen
 import com.astra.app.ui.screens.RoutineEditorScreen
+import com.astra.app.ui.screens.SaveWorkoutScreen
 import com.astra.app.ui.screens.SettingsScreen
 import com.astra.app.ui.screens.WeeklyReportScreen
 import com.astra.app.ui.screens.WellnessScreen
+import com.astra.app.ui.screens.WorkoutCelebrationScreen
 import com.astra.app.ui.screens.WorkoutsScreen
+import com.astra.app.ui.screens.settings.AiCoachSettingsScreen
+import com.astra.app.ui.screens.settings.AppearanceSettingsScreen
+import com.astra.app.ui.screens.settings.DataAndUnitsSettingsScreen
+import com.astra.app.ui.screens.settings.MusicSettingsScreen
+import com.astra.app.ui.screens.settings.NotificationSettingsScreen
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.AstraThemeRegistry
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.widget.PlannerWidgetUpdater
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -105,6 +122,11 @@ private enum class AstraTab(val label: String, val icon: ImageVector) {
 private enum class SecondaryScreen(val title: String) {
     PROFILE("Profile"),
     SETTINGS("Settings"),
+    SETTINGS_APPEARANCE("Appearance"),
+    SETTINGS_MUSIC("Workout Music"),
+    SETTINGS_AI_COACH("AI Coach"),
+    SETTINGS_NOTIFICATIONS("Notifications"),
+    SETTINGS_DATA("Units, Backup & Data"),
     AI_COACH("AI Coach"),
     BODY_METRICS("Body & Targets"),
     WEEKLY_REPORT("Weekly Report"),
@@ -118,7 +140,8 @@ class MainActivity : ComponentActivity() {
     private var deepLinkState by mutableStateOf<PlannerWidgetUpdater.PlannerDeepLinkRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val prefs = getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+        UserSessionManager.ensureInitialized(this)
+        val prefs = UserSessionManager.scopedPrefs(this, "astra_prefs")
         val savedPref = prefs.getString("theme_mode", ThemeMode.LIGHT.name)
         val initialMode = runCatching { ThemeMode.valueOf(savedPref ?: ThemeMode.LIGHT.name) }
             .getOrDefault(ThemeMode.LIGHT)
@@ -181,6 +204,12 @@ private fun AstraRoot(
     viewModel: AstraViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val authState by viewModel.authState.collectAsStateWithLifecycle()
+    val authBusy by viewModel.authBusy.collectAsStateWithLifecycle()
+    val authError by viewModel.authError.collectAsStateWithLifecycle()
+    val profileSetupCompleted by viewModel.profileSetupCompleted.collectAsStateWithLifecycle()
+    val profileSetupResolved by viewModel.profileSetupResolved.collectAsStateWithLifecycle()
+    val celebrationSummary by viewModel.celebrationSummary.collectAsStateWithLifecycle()
     val externalNowPlaying by MediaPlaybackController.state.collectAsStateWithLifecycle()
     val inAppPlayerState by InAppMusicPlayer.state.collectAsStateWithLifecycle()
     val nowPlaying = remember(inAppPlayerState, externalNowPlaying) {
@@ -200,7 +229,9 @@ private fun AstraRoot(
     var nutritionProgressTabName by rememberSaveable { mutableStateOf(ProgressSubTab.OVERVIEW.name) }
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var isWorkoutLoggerExpanded by rememberSaveable { mutableStateOf(false) }
+    var showSaveWorkoutStep by rememberSaveable { mutableStateOf(false) }
     var showWorkoutMusicSheet by rememberSaveable { mutableStateOf(false) }
+    var signedOutToSwitch by rememberSaveable { mutableStateOf(false) }
     var prefilledCoachPrompt by rememberSaveable { mutableStateOf<String?>(null) }
     var isMiniPlayerDismissed by rememberSaveable { mutableStateOf(false) }
     var dismissedTrackSignature by rememberSaveable { mutableStateOf("") }
@@ -243,21 +274,38 @@ private fun AstraRoot(
     LaunchedEffect(state.activeSession?.id) {
         if (state.activeSession == null) {
             isWorkoutLoggerExpanded = false
+            showSaveWorkoutStep = false
         }
     }
 
-    BackHandler(enabled = editingProfile || state.routineEditorDraft != null || isWorkoutLoggerExpanded || secondaryScreen != null) {
+    BackHandler(enabled = editingProfile || state.routineEditorDraft != null || celebrationSummary != null || showSaveWorkoutStep || isWorkoutLoggerExpanded || secondaryScreen != null) {
         when {
             editingProfile -> editingProfile = false
             state.routineEditorDraft != null -> viewModel.dismissRoutineEditor()
+            celebrationSummary != null -> {
+                viewModel.dismissWorkoutCelebration()
+                showSaveWorkoutStep = false
+                isWorkoutLoggerExpanded = false
+            }
+            showSaveWorkoutStep -> showSaveWorkoutStep = false
             isWorkoutLoggerExpanded -> isWorkoutLoggerExpanded = false
             secondaryScreen == SecondaryScreen.SETTINGS -> {
                 secondaryScreen = SecondaryScreen.PROFILE
             }
+            secondaryScreen == SecondaryScreen.SETTINGS_APPEARANCE ||
+                secondaryScreen == SecondaryScreen.SETTINGS_MUSIC ||
+                secondaryScreen == SecondaryScreen.SETTINGS_AI_COACH ||
+                secondaryScreen == SecondaryScreen.SETTINGS_NOTIFICATIONS ||
+                secondaryScreen == SecondaryScreen.SETTINGS_DATA -> {
+                secondaryScreen = SecondaryScreen.SETTINGS
+            }
+            secondaryScreen == SecondaryScreen.CHANGELOG -> {
+                secondaryScreen = if (secondaryReturnToRoot) null else SecondaryScreen.SETTINGS_DATA
+                if (secondaryReturnToRoot) secondaryReturnToRoot = false
+            }
             secondaryScreen == SecondaryScreen.BODY_METRICS ||
                 secondaryScreen == SecondaryScreen.WEEKLY_REPORT ||
                 secondaryScreen == SecondaryScreen.BADGES ||
-                secondaryScreen == SecondaryScreen.CHANGELOG ||
                 secondaryScreen == SecondaryScreen.ELECTRIC_EXPERIENCE -> {
                 secondaryScreen = if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
                 if (secondaryReturnToRoot) secondaryReturnToRoot = false
@@ -293,9 +341,9 @@ private fun AstraRoot(
         }
     }
 
-    LaunchedEffect(state.profile?.themeMode) {
+    LaunchedEffect(state.profile?.themeMode, state.activeUserId) {
         val mode = state.profile?.themeMode ?: return@LaunchedEffect
-        context.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+        UserSessionManager.scopedPrefs(context, "astra_prefs", state.activeUserId)
             .edit()
             .putString("theme_mode", mode.name)
             .apply()
@@ -306,37 +354,115 @@ private fun AstraRoot(
         customThemeId = state.customThemeId ?: initialCustomThemeId
     ) {
         val scaffoldBg = if (AstraTheme.colors.hasCustomBackdrop) Color.Transparent else MaterialTheme.colorScheme.background
+        val expectedUserId = (authState as? AuthState.Authenticated)?.userId
+            ?: if (authState is AuthState.Guest) UserSessionManager.GUEST_USER_ID else null
+        val isDbSynchronized = expectedUserId != null &&
+            !state.isLoading &&
+            state.activeUserId == expectedUserId &&
+            profileSetupResolved
+
+        val rootRoute = when {
+            authState is AuthState.Loading -> "splash"
+            authState is AuthState.Unauthenticated -> "onboarding"
+            !isDbSynchronized -> "splash"
+            !profileSetupCompleted || state.profile == null -> "profile_setup"
+            editingProfile -> "edit_profile"
+            else -> "main"
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             AstraTheme.spec.backdropRenderer?.invoke()
-            when {
-                state.isLoading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        ElectricSpinner(label = "Loading ASTRA", spinnerSize = 34.dp)
+            Crossfade(
+                targetState = rootRoute,
+                animationSpec = tween(durationMillis = 320),
+                label = "astraAuthRootRoute"
+            ) { route ->
+                when (route) {
+                    "splash" -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFF0A0A0B)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                AstraAiEmblem(
+                                    sizeDp = 52.dp,
+                                    emblemTint = Color(0xFF7AC9FF)
+                                )
+                                Text(
+                                    text = "ASTRA",
+                                    color = Color(0xFFF5F5F7),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
-                }
-                state.profile == null || editingProfile -> {
-                    Scaffold(containerColor = scaffoldBg) { padding ->
+
+                    "onboarding" -> {
                         OnboardingScreen(
-                        existingProfile = state.profile,
-                        onSave = { name, age, gender, height, weight, targetWeight, bf, activity, goal ->
-                            viewModel.saveProfile(
-                                name = name,
-                                age = age,
-                                gender = gender,
-                                heightCm = height,
-                                currentWeightKg = weight,
-                                targetWeightKg = targetWeight,
-                                bodyFatPercent = bf,
-                                activityLevel = activity,
-                                goal = goal
+                            initialPage = if (signedOutToSwitch) 4 else 0,
+                            isSigningIn = authBusy,
+                            authError = authError,
+                            onContinueWithGoogle = {
+                                viewModel.signInWithGoogle(context) { res ->
+                                    if (res.isSuccess) {
+                                        signedOutToSwitch = false
+                                    }
+                                }
+                            },
+                            onContinueAsGuest = {
+                                viewModel.continueAsGuest {
+                                    signedOutToSwitch = false
+                                }
+                            }
+                        )
+                    }
+
+                    "profile_setup" -> {
+                        val setupInitialName = (authState as? AuthState.Authenticated)?.name.orEmpty()
+                        ProfileSetupScreen(
+                            initialName = setupInitialName,
+                            onCompleteSetup = { submission ->
+                                viewModel.completeProfileSetup(submission) {
+                                    secondaryScreen = null
+                                    currentTab = AstraTab.TODAY
+                                }
+                            }
+                        )
+                    }
+
+                    "edit_profile" -> {
+                        Scaffold(containerColor = scaffoldBg) { padding ->
+                            EditBodyProfileScreen(
+                                existingProfile = state.profile,
+                                weightUnit = state.weightUnit,
+                                heightUnit = state.heightUnit,
+                                onSave = { name, age, gender, height, weight, targetWeight, bf, activity, goal ->
+                                    viewModel.saveProfile(
+                                        name = name,
+                                        age = age,
+                                        gender = gender,
+                                        heightCm = height,
+                                        currentWeightKg = weight,
+                                        targetWeightKg = targetWeight,
+                                        bodyFatPercent = bf,
+                                        activityLevel = activity,
+                                        goal = goal
+                                    )
+                                    editingProfile = false
+                                },
+                                onBack = { editingProfile = false },
+                                modifier = Modifier.padding(padding)
                             )
-                            editingProfile = false
-                        },
-                        modifier = Modifier.padding(padding)
-                    )
-                }
-            }
-            else -> if (state.routineEditorDraft != null) {
+                        }
+                    }
+
+                    else -> if (state.routineEditorDraft != null) {
                 Scaffold(
                     containerColor = scaffoldBg
                 ) { padding ->
@@ -349,6 +475,52 @@ private fun AstraRoot(
                         onCreateCustomExercise = viewModel::createCustomExercise,
                         onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
                         modifier = Modifier.padding(padding)
+                    )
+                }
+            } else if (celebrationSummary != null) {
+                Scaffold(containerColor = scaffoldBg) { padding ->
+                    WorkoutCelebrationScreen(
+                        summary = celebrationSummary!!,
+                        weightUnit = state.weightUnit,
+                        onDone = {
+                            viewModel.dismissWorkoutCelebration()
+                            showSaveWorkoutStep = false
+                            isWorkoutLoggerExpanded = false
+                            secondaryScreen = null
+                            currentTab = AstraTab.WORKOUTS
+                        },
+                        onShowMessage = { msg -> toastMessage = msg },
+                        modifier = Modifier.padding(top = padding.calculateTopPadding())
+                    )
+                }
+            } else if (showSaveWorkoutStep && state.activeSession != null) {
+                Scaffold(containerColor = scaffoldBg) { padding ->
+                    SaveWorkoutScreen(
+                        session = state.activeSession!!,
+                        sessionSets = state.activeSessionSets,
+                        authState = authState,
+                        activeUserId = state.activeUserId,
+                        weightUnit = state.weightUnit,
+                        onBackToWorkout = { showSaveWorkoutStep = false },
+                        onSaveWorkout = { title, notes, completedMillis, epochDay, gymName, photoUri ->
+                            viewModel.saveAndCompleteWorkoutSession(
+                                title = title,
+                                notes = notes,
+                                completedAtMillis = completedMillis,
+                                dateEpochDay = epochDay,
+                                gymName = gymName,
+                                photoUri = photoUri
+                            ) {
+                                showSaveWorkoutStep = false
+                                isWorkoutLoggerExpanded = false
+                            }
+                        },
+                        onDiscardWorkout = {
+                            showSaveWorkoutStep = false
+                            isWorkoutLoggerExpanded = false
+                            viewModel.discardActiveWorkout()
+                        },
+                        modifier = Modifier.padding(top = padding.calculateTopPadding())
                     )
                 }
             } else if (isWorkoutLoggerExpanded && state.activeSession != null) {
@@ -369,11 +541,11 @@ private fun AstraRoot(
                         onUpdateSessionSetDraft = viewModel::updateSessionSetDraft,
                         onToggleSessionSetCompletion = viewModel::toggleSessionSetCompletion,
                         onCreateCustomExercise = viewModel::createCustomExercise,
-                        onFinishWorkout = { notes ->
-                            viewModel.finishActiveWorkout(notes)
-                            isWorkoutLoggerExpanded = false
+                        onFinishWorkout = { _ ->
+                            showSaveWorkoutStep = true
                         },
                         onDiscardWorkout = {
+                            showSaveWorkoutStep = false
                             viewModel.discardActiveWorkout()
                             isWorkoutLoggerExpanded = false
                         },
@@ -398,122 +570,40 @@ private fun AstraRoot(
                         ?: state.activeSessionSets.lastOrNull()?.exerciseName
                         ?: state.activeSession?.title.orEmpty()
                 }
-                Scaffold(
-                    containerColor = scaffoldBg,
-                    bottomBar = {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                        ) {
-                            val activeSession = state.activeSession
-                            val showNowPlayingBar = state.miniPlayerEnabled &&
-                                !inAppPlayerState.isDismissed &&
-                                nowPlaying.hasPermission &&
-                                nowPlaying.hasActiveSession &&
-                                (inAppPlayerState.currentTrack != null || !isMiniPlayerDismissed)
-                            if (activeSession != null || showNowPlayingBar) {
-                                NowBarStack(
-                                    activeSession = activeSession,
-                                    currentExerciseName = activeMiniExerciseName,
-                                    setsCount = state.activeSessionSets.size,
-                                    onExpandWorkout = { isWorkoutLoggerExpanded = true },
-                                    onDiscardWorkout = viewModel::discardActiveWorkout,
-                                    nowPlaying = nowPlaying,
-                                    showMusicBar = showNowPlayingBar,
-                                    onTogglePlayPause = {
-                                        if (inAppPlayerState.currentTrack != null) {
-                                            InAppMusicPlayer.togglePlayPause()
-                                        } else {
-                                            MediaPlaybackController.togglePlayPause()
-                                        }
-                                    },
-                                    onNextTrack = {
-                                        if (inAppPlayerState.currentTrack != null) {
-                                            InAppMusicPlayer.next()
-                                        } else {
-                                            MediaPlaybackController.skipNext()
-                                        }
-                                    },
-                                    onPreviousTrack = {
-                                        if (inAppPlayerState.currentTrack != null) {
-                                            InAppMusicPlayer.previous()
-                                        } else {
-                                            MediaPlaybackController.skipPrevious()
-                                        }
-                                    },
-                                    onGrantMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
-                                    onOpenMusicSheet = { showWorkoutMusicSheet = true },
-                                    onDismissMusic = {
-                                        if (inAppPlayerState.currentTrack != null) {
-                                            InAppMusicPlayer.stopAndClear(dismissed = true)
-                                        }
-                                        if (externalNowPlaying.hasActiveSession) {
-                                            MediaPlaybackController.pausePlayback()
-                                            dismissedTrackSignature = "${externalNowPlaying.packageName}|${externalNowPlaying.title}|${externalNowPlaying.artist}"
-                                            dismissedSawPaused = !externalNowPlaying.isPlaying
-                                        }
-                                        isMiniPlayerDismissed = true
-                                    }
-                                )
-                                Spacer(Modifier.height(8.dp))
-                            }
-                            val todayEpoch = remember { LocalDate.now().toEpochDay() }
-                            val dockEventStore = remember(context) { DockBadgeEventStore.getInstance(context) }
-                            val dockEvents by dockEventStore.events.collectAsStateWithLifecycle()
-                            val dockBadges = computeDockBadges(
-                                todayEpoch = todayEpoch,
-                                events = dockEvents,
-                                activeSession = state.activeSession,
-                                restTimerRunning = state.restTimerRunning,
-                                activeSessionHasPr = state.activeSessionSets.any { it.isPersonalRecord },
-                                tasks = state.tasks,
-                                habitStats = state.habitStats
-                            )
+                val activeSession = state.activeSession
+                val showNowPlayingBar = state.miniPlayerEnabled &&
+                    !inAppPlayerState.isDismissed &&
+                    nowPlaying.hasPermission &&
+                    nowPlaying.hasActiveSession &&
+                    (inAppPlayerState.currentTrack != null || !isMiniPlayerDismissed)
+                val hasDeck = activeSession != null && showNowPlayingBar
+                val hasSingleBar = (activeSession != null) xor showNowPlayingBar
+                val floatingStackHeight = when {
+                    hasDeck -> 148.dp
+                    hasSingleBar -> 138.dp
+                    else -> 72.dp
+                }
 
-                            ElectricFloatingDock(
-                                items = AstraTab.entries.map { tab ->
-                                    val badge = when (tab) {
-                                        AstraTab.TODAY -> null
-                                        AstraTab.NUTRITION -> if (dockBadges.nutritionActive) {
-                                            ElectricDockBadge.EventDot
-                                        } else null
-                                        AstraTab.WORKOUTS -> if (dockBadges.workoutsActive) {
-                                            ElectricDockBadge.EventDot
-                                        } else null
-                                        AstraTab.WELLNESS -> if (dockBadges.wellnessActive) {
-                                            ElectricDockBadge.EventDot
-                                        } else null
-                                        AstraTab.PLAN -> if (dockBadges.planPendingCount > 0) {
-                                            ElectricDockBadge.Counter(dockBadges.planPendingCount)
-                                        } else null
-                                    }
-                                    ElectricDockTab(
-                                        label = tab.label,
-                                        icon = tab.icon,
-                                        selected = secondaryScreen == null && currentTab == tab,
-                                        badge = badge
-                                    )
-                                },
-                                onSelect = { index ->
-                                    val chosen = AstraTab.entries[index]
-                                    if (chosen == AstraTab.NUTRITION) {
-                                        dockEventStore.dismissNutritionReminder(todayEpoch)
-                                    } else if (chosen == AstraTab.WELLNESS) {
-                                        dockEventStore.dismissWellnessEvents(todayEpoch)
-                                    }
-                                    secondaryScreen = null
-                                    currentTab = chosen
-                                }
-                            )
-                        }
-                    }
+                Scaffold(
+                    containerColor = scaffoldBg
                 ) { padding ->
-                    val contentModifier = Modifier.padding(padding)
+                    val contentModifier = Modifier.padding(top = padding.calculateTopPadding())
+                    val bottomDockClearance = padding.calculateBottomPadding() + floatingStackHeight
+                    CompositionLocalProvider(LocalBottomDockClearance provides bottomDockClearance) {
+                        Box(modifier = Modifier.fillMaxSize()) {
                     val activeSecondary = secondaryScreen
                     if (activeSecondary == SecondaryScreen.PROFILE) {
                         ProfileScreen(
                             state = state,
+                            authState = authState,
+                            onSignInWithGoogle = { viewModel.signInWithGoogle(context) },
+                            onSignOut = {
+                                signedOutToSwitch = true
+                                viewModel.signOut {
+                                    secondaryScreen = null
+                                    currentTab = AstraTab.TODAY
+                                }
+                            },
                             onBack = { secondaryScreen = null },
                             onEditProfile = { editingProfile = true },
                             onOpenSettings = {
@@ -570,25 +660,71 @@ private fun AstraRoot(
                     } else if (activeSecondary == SecondaryScreen.SETTINGS) {
                         SettingsScreen(
                             state = state,
+                            authState = authState,
+                            onSignInWithGoogle = { viewModel.signInWithGoogle(context) },
+                            onSignOut = {
+                                signedOutToSwitch = true
+                                viewModel.signOut {
+                                    secondaryScreen = null
+                                    currentTab = AstraTab.TODAY
+                                }
+                            },
                             onBack = { secondaryScreen = SecondaryScreen.PROFILE },
-                            onEditProfile = { editingProfile = true },
+                            onOpenAppearance = { secondaryScreen = SecondaryScreen.SETTINGS_APPEARANCE },
+                            onOpenMusic = { secondaryScreen = SecondaryScreen.SETTINGS_MUSIC },
+                            onOpenAiCoach = { secondaryScreen = SecondaryScreen.SETTINGS_AI_COACH },
+                            onOpenNotifications = { secondaryScreen = SecondaryScreen.SETTINGS_NOTIFICATIONS },
+                            onOpenDataAndUnits = { secondaryScreen = SecondaryScreen.SETTINGS_DATA },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.SETTINGS_APPEARANCE) {
+                        AppearanceSettingsScreen(
+                            state = state,
                             onThemeModeChange = viewModel::setThemeMode,
                             onCustomThemeChange = viewModel::setCustomThemeId,
+                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.SETTINGS_MUSIC) {
+                        MusicSettingsScreen(
+                            state = state,
+                            onToggleMiniPlayer = viewModel::setMiniPlayerEnabled,
+                            onSelectMusicProvider = viewModel::selectMusicProvider,
+                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.SETTINGS_AI_COACH) {
+                        AiCoachSettingsScreen(
+                            state = state,
+                            onAiServerStatusUpdated = viewModel::updateAiServerStatus,
+                            onSaveGeminiKey = viewModel::saveGeminiApiKey,
+                            onSaveUsdaKey = viewModel::saveUsdaApiKey,
+                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.SETTINGS_NOTIFICATIONS) {
+                        NotificationSettingsScreen(
+                            state = state,
                             onToggleHydrationReminders = viewModel::toggleHydrationReminders,
+                            onToggleMealReminders = viewModel::toggleMealReminders,
+                            onToggleWorkoutReminders = viewModel::toggleWorkoutReminders,
                             onToggleWindDownReminders = { enabled ->
                                 viewModel.updateSleepSettings(
                                     state.profile?.sleepTargetHours ?: 8.0,
                                     enabled
                                 )
                             },
-                            onToggleMiniPlayer = viewModel::setMiniPlayerEnabled,
-                            onSelectMusicProvider = viewModel::selectMusicProvider,
-                            onAiServerStatusUpdated = viewModel::updateAiServerStatus,
+                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.SETTINGS_DATA) {
+                        DataAndUnitsSettingsScreen(
+                            state = state,
+                            onWeightUnitChange = viewModel::setWeightUnit,
+                            onHeightUnitChange = viewModel::setHeightUnit,
                             onExportJson = viewModel::exportJsonString,
                             onImportJson = viewModel::importJsonBackup,
                             onExportCsv = viewModel::exportWeeklyCsvString,
-                            onSaveGeminiKey = viewModel::saveGeminiApiKey,
-                            onSaveUsdaKey = viewModel::saveUsdaApiKey,
                             onOpenChangelog = {
                                 secondaryReturnToRoot = false
                                 secondaryScreen = SecondaryScreen.CHANGELOG
@@ -598,6 +734,7 @@ private fun AstraRoot(
                                 secondaryScreen = null
                                 currentTab = AstraTab.TODAY
                             },
+                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
                             modifier = contentModifier
                         )
                     } else if (activeSecondary != null) {
@@ -614,10 +751,10 @@ private fun AstraRoot(
                                     contentDescription = "Back",
                                     onClick = {
                                         secondaryScreen = when (activeSecondary) {
+                                            SecondaryScreen.CHANGELOG -> if (secondaryReturnToRoot) null else SecondaryScreen.SETTINGS_DATA
                                             SecondaryScreen.BODY_METRICS,
                                             SecondaryScreen.WEEKLY_REPORT,
                                             SecondaryScreen.BADGES,
-                                            SecondaryScreen.CHANGELOG,
                                             SecondaryScreen.ELECTRIC_EXPERIENCE -> if (secondaryReturnToRoot) null else SecondaryScreen.PROFILE
                                             else -> null
                                         }
@@ -666,7 +803,13 @@ private fun AstraRoot(
                                 SecondaryScreen.BADGES -> GamificationScreen(state = state)
                                 SecondaryScreen.CHANGELOG -> ChangelogScreen()
                                 SecondaryScreen.ELECTRIC_EXPERIENCE -> ElectricExperienceScreen()
-                                SecondaryScreen.PROFILE, SecondaryScreen.SETTINGS -> Unit
+                                SecondaryScreen.PROFILE,
+                                SecondaryScreen.SETTINGS,
+                                SecondaryScreen.SETTINGS_APPEARANCE,
+                                SecondaryScreen.SETTINGS_MUSIC,
+                                SecondaryScreen.SETTINGS_AI_COACH,
+                                SecondaryScreen.SETTINGS_NOTIFICATIONS,
+                                SecondaryScreen.SETTINGS_DATA -> Unit
                             }
                         }
                     } else {
@@ -858,7 +1001,112 @@ private fun AstraRoot(
                             )
                         }
                     }
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(Color.Transparent)
+                                    .navigationBarsPadding()
+                            ) {
+                                if (activeSession != null || showNowPlayingBar) {
+                                    NowBarStack(
+                                        activeSession = activeSession,
+                                        currentExerciseName = activeMiniExerciseName,
+                                        setsCount = state.activeSessionSets.size,
+                                        onExpandWorkout = { isWorkoutLoggerExpanded = true },
+                                        onDiscardWorkout = viewModel::discardActiveWorkout,
+                                        nowPlaying = nowPlaying,
+                                        showMusicBar = showNowPlayingBar,
+                                        onTogglePlayPause = {
+                                            if (inAppPlayerState.currentTrack != null) {
+                                                InAppMusicPlayer.togglePlayPause()
+                                            } else {
+                                                MediaPlaybackController.togglePlayPause()
+                                            }
+                                        },
+                                        onNextTrack = {
+                                            if (inAppPlayerState.currentTrack != null) {
+                                                InAppMusicPlayer.next()
+                                            } else {
+                                                MediaPlaybackController.skipNext()
+                                            }
+                                        },
+                                        onPreviousTrack = {
+                                            if (inAppPlayerState.currentTrack != null) {
+                                                InAppMusicPlayer.previous()
+                                            } else {
+                                                MediaPlaybackController.skipPrevious()
+                                            }
+                                        },
+                                        onGrantMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                                        onOpenMusicSheet = { showWorkoutMusicSheet = true },
+                                        onDismissMusic = {
+                                            if (inAppPlayerState.currentTrack != null) {
+                                                InAppMusicPlayer.stopAndClear(dismissed = true)
+                                            }
+                                            if (externalNowPlaying.hasActiveSession) {
+                                                MediaPlaybackController.pausePlayback()
+                                                dismissedTrackSignature = "${externalNowPlaying.packageName}|${externalNowPlaying.title}|${externalNowPlaying.artist}"
+                                                dismissedSawPaused = !externalNowPlaying.isPlaying
+                                            }
+                                            isMiniPlayerDismissed = true
+                                        }
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                }
+                                val todayEpoch = remember { LocalDate.now().toEpochDay() }
+                                val dockEventStore = remember(context) { DockBadgeEventStore.getInstance(context) }
+                                val dockEvents by dockEventStore.events.collectAsStateWithLifecycle()
+                                val dockBadges = computeDockBadges(
+                                    todayEpoch = todayEpoch,
+                                    events = dockEvents,
+                                    activeSession = state.activeSession,
+                                    restTimerRunning = state.restTimerRunning,
+                                    activeSessionHasPr = state.activeSessionSets.any { it.isPersonalRecord },
+                                    tasks = state.tasks,
+                                    habitStats = state.habitStats
+                                )
+
+                                ElectricFloatingDock(
+                                    items = AstraTab.entries.map { tab ->
+                                        val badge = when (tab) {
+                                            AstraTab.TODAY -> null
+                                            AstraTab.NUTRITION -> if (dockBadges.nutritionActive) {
+                                                ElectricDockBadge.EventDot
+                                            } else null
+                                            AstraTab.WORKOUTS -> if (dockBadges.workoutsActive) {
+                                                ElectricDockBadge.EventDot
+                                            } else null
+                                            AstraTab.WELLNESS -> if (dockBadges.wellnessActive) {
+                                                ElectricDockBadge.EventDot
+                                            } else null
+                                            AstraTab.PLAN -> if (dockBadges.planPendingCount > 0) {
+                                                ElectricDockBadge.Counter(dockBadges.planPendingCount)
+                                            } else null
+                                        }
+                                        ElectricDockTab(
+                                            label = tab.label,
+                                            icon = tab.icon,
+                                            selected = secondaryScreen == null && currentTab == tab,
+                                            badge = badge
+                                        )
+                                    },
+                                    onSelect = { index ->
+                                        val chosen = AstraTab.entries[index]
+                                        if (chosen == AstraTab.NUTRITION) {
+                                            dockEventStore.dismissNutritionReminder(todayEpoch)
+                                        } else if (chosen == AstraTab.WELLNESS) {
+                                            dockEventStore.dismissWellnessEvents(todayEpoch)
+                                        }
+                                        secondaryScreen = null
+                                        currentTab = chosen
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
+            }
             }
         }
             ElectricToast(

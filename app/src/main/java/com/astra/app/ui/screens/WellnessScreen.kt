@@ -104,6 +104,7 @@ import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.ElectricWeeklyBarChart
 import com.astra.app.ui.electric.electricWell
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -286,11 +287,12 @@ private fun RecoveryTabContent(
         haptics.tick(view)
     }
 
+    val scrollBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(92.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 92.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. Compact Hero Daily Readiness & Recovery Score Card
@@ -323,6 +325,7 @@ private fun RecoveryTabContent(
                             text = "Daily Readiness Score",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.contrastHeroContent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -334,7 +337,7 @@ private fun RecoveryTabContent(
                                 else -> "Recovery debt — prioritize sleep & water."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = AstraTheme.colors.contrastHeroMuted,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -702,7 +705,7 @@ private fun ReadinessSignalPill(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = AstraTheme.colors.contrastHeroMuted,
             maxLines = 1
         )
         Text(
@@ -780,11 +783,12 @@ private fun SleepTabContent(
     val displayBed = detectedSleep?.bedtimeLabel ?: lastNightRoomLog?.bedtimeLabel ?: "--"
     val displayWake = detectedSleep?.wakeTimeLabel ?: lastNightRoomLog?.wakeTimeLabel ?: "--"
 
+    val scrollBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(92.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (!hasUsageAccess) {
@@ -838,7 +842,8 @@ private fun SleepTabContent(
                         Text(
                             text = "Last Night's Sleep",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.contrastHeroContent
                         )
                     }
                     Row(
@@ -848,11 +853,12 @@ private fun SleepTabContent(
                         Text(
                             text = "Target ${profile.sleepTargetHours.toInt()}h",
                             style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = AstraTheme.colors.contrastHeroMuted
                         )
                         TextButton(
                             onClick = { showManualSleepSheet = true },
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 34.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
@@ -876,7 +882,7 @@ private fun SleepTabContent(
                     color = if (detectedSleep != null || lastNightRoomLog != null) {
                         AstraTheme.colors.electricBlue
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        AstraTheme.colors.contrastHeroMuted
                     }
                 )
 
@@ -1120,9 +1126,10 @@ private fun HabitsTabContent(
     }
     val totalHabits = state.habitStats.size
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(92.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 92.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Compact Summary Bar + Inline + Quick Add Habit
@@ -1137,7 +1144,8 @@ private fun HabitsTabContent(
                         Text(
                             text = "Today: $doneToday/$totalHabits completed",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.contrastHeroContent
                         )
                         ElectricStatusBadge(
                             label = "Best Streak: ${bestStreak}d",
@@ -1339,12 +1347,18 @@ private fun SleepStatTile(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = AstraTheme.colors.recessedTrack,
+        contentColor = AstraTheme.colors.contrastHeroContent,
         border = BorderStroke(1.dp, AstraTheme.colors.recessedBorder),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = AstraTheme.colors.contrastHeroMuted)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium.tabular(),
+                fontWeight = FontWeight.Bold,
+                color = AstraTheme.colors.contrastHeroContent
+            )
             Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }

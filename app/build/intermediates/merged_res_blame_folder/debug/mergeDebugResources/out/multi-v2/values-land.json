@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-66:/values-land/values-land.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-71:/values-land/values-land.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/0b8d2b2b340c44928351341c14ebf4a0/transformed/appcompat-1.6.1/res/values-land/values-land.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/46802aa9c3e7495bb41b5410409c70d2/transformed/appcompat-1.6.1/res/values-land/values-land.xml",
                     "from": {
                         "startLines": "2,3,4",
                         "startColumns": "4,4,4",

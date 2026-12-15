@@ -2,6 +2,7 @@ package com.astra.app.ui.electric
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.astra.app.data.remote.UserSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,10 +87,16 @@ data class ElectricConfig(
  * spring-physics, and procedural sound experience.
  */
 class ElectricPreferences private constructor(
-    private val prefs: SharedPreferences?
+    @Volatile
+    private var prefs: SharedPreferences?
 ) {
     private val _config = MutableStateFlow(loadInitial(prefs))
     val config: StateFlow<ElectricConfig> = _config.asStateFlow()
+
+    internal fun rebindPrefs(newPrefs: SharedPreferences?) {
+        prefs = newPrefs
+        _config.value = loadInitial(newPrefs)
+    }
 
     fun setMasterEnabled(enabled: Boolean) = updateConfig { it.copy(masterEnabled = enabled) }
 
@@ -158,11 +165,44 @@ class ElectricPreferences private constructor(
         @Volatile
         private var INSTANCE: ElectricPreferences? = null
 
+        @Volatile
+        private var boundUserId: String? = null
+
         fun getInstance(context: Context): ElectricPreferences {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: ElectricPreferences(
-                    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                ).also { INSTANCE = it }
+            val activeUserId = UserSessionManager.getActiveUserId(context)
+            val existing = INSTANCE
+            if (existing != null && boundUserId == activeUserId) return existing
+            return synchronized(this) {
+                val nowUserId = UserSessionManager.getActiveUserId(context)
+                val current = INSTANCE
+                if (current != null && boundUserId == nowUserId) {
+                    current
+                } else {
+                    ElectricPreferences(
+                        UserSessionManager.scopedPrefs(context, PREFS_NAME, nowUserId)
+                    ).also {
+                        INSTANCE = it
+                        boundUserId = nowUserId
+                    }
+                }
+            }
+        }
+
+        fun reloadForUser(context: Context, userId: String): ElectricPreferences {
+            return synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                val newPrefs = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                val existing = INSTANCE
+                if (existing != null) {
+                    existing.rebindPrefs(newPrefs)
+                    boundUserId = sanitized
+                    existing
+                } else {
+                    ElectricPreferences(newPrefs).also {
+                        INSTANCE = it
+                        boundUserId = sanitized
+                    }
+                }
             }
         }
 

@@ -242,12 +242,14 @@ fun PlannerInsightsView(
                 Text(
                     text = "Annual Heatmap",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = AstraTheme.colors.contrastHeroContent
                 )
                 Box {
                     Surface(
                         shape = RoundedCornerShape(99.dp),
                         color = AstraTheme.colors.recessedTrack,
+                        contentColor = AstraTheme.colors.contrastHeroContent,
                         modifier = Modifier.clickable { showYearMenu = true }
                     ) {
                         Row(
@@ -257,7 +259,8 @@ fun PlannerInsightsView(
                             Text(
                                 text = selectedYear.toString(),
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = AstraTheme.colors.contrastHeroContent
                             )
                             Icon(
                                 imageVector = Icons.Default.ArrowDropDown,
@@ -289,7 +292,7 @@ fun PlannerInsightsView(
             Text(
                 text = "${heatmap.totalCompletions} tasks completed in $selectedYear",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = AstraTheme.colors.contrastHeroMuted
             )
         }
 

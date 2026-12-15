@@ -235,6 +235,7 @@ fun NowPlayingMiniBar(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.basicMarquee()
                         )
                         if (subtitle.isNotBlank()) {
@@ -249,41 +250,46 @@ fun NowPlayingMiniBar(
                     }
                 }
 
-                if (nowPlaying.canSkipPrevious) {
-                    ElectricIconButton(
-                        icon = Icons.Default.SkipPrevious,
-                        contentDescription = "Previous track",
-                        onClick = onPrevious,
-                        sizeDp = 32.dp
-                    )
-                }
-                if (nowPlaying.canPlayPause) {
-                    ElectricIconButton(
-                        icon = if (nowPlaying.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (nowPlaying.isPlaying) "Pause" else "Play",
-                        onClick = onTogglePlayPause,
-                        active = nowPlaying.isPlaying,
-                        sizeDp = 34.dp
-                    )
-                }
-                if (nowPlaying.canSkipNext) {
-                    ElectricIconButton(
-                        icon = Icons.Default.SkipNext,
-                        contentDescription = "Next track",
-                        onClick = onNext,
-                        sizeDp = 32.dp
-                    )
-                }
-                if (onDismiss != null) {
-                    ElectricIconButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Close music bar",
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                        },
-                        sizeDp = 32.dp
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (nowPlaying.canSkipPrevious) {
+                        ElectricIconButton(
+                            icon = Icons.Default.SkipPrevious,
+                            contentDescription = "Previous track",
+                            onClick = onPrevious,
+                            sizeDp = 32.dp
+                        )
+                    }
+                    if (nowPlaying.canPlayPause) {
+                        ElectricIconButton(
+                            icon = if (nowPlaying.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (nowPlaying.isPlaying) "Pause" else "Play",
+                            onClick = onTogglePlayPause,
+                            active = nowPlaying.isPlaying,
+                            sizeDp = 36.dp
+                        )
+                    }
+                    if (nowPlaying.canSkipNext) {
+                        ElectricIconButton(
+                            icon = Icons.Default.SkipNext,
+                            contentDescription = "Next track",
+                            onClick = onNext,
+                            sizeDp = 32.dp
+                        )
+                    }
+                    if (onDismiss != null) {
+                        ElectricIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close music bar",
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDismiss()
+                            },
+                            sizeDp = 32.dp
+                        )
+                    }
                 }
             }
 

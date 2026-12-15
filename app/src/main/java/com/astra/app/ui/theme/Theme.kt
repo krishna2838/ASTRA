@@ -217,6 +217,7 @@ internal fun bentoHeroExtendedColors(base: AstraExtendedColors): AstraExtendedCo
 
 val LocalAstraColors = staticCompositionLocalOf { LightExtendedColors }
 val LocalAstraThemeSpec = staticCompositionLocalOf { AstraThemeRegistry.bentoLightSpec }
+val LocalBottomDockClearance = staticCompositionLocalOf { 0.dp }
 
 internal val LightColors = lightColorScheme(
     primary = AstraLightPrimary,

@@ -1717,6 +1717,8 @@ fun ElectricFloatingDock(
     val selectedIndex = items.indexOfFirst { it.selected }
 
     Surface(
+        tonalElevation = 0.dp,
+        shadowElevation = 6.dp,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -2412,10 +2414,18 @@ fun ElectricIconButton(
     val resolvedTint = if (active) AstraTheme.colors.electricIceBlue else tint
     val badgeCutout = AstraTheme.colors.recessedTrack
 
+    val cornerDp = if (sizeDp <= 34.dp) 10.dp else 11.dp
+    val iconSize = if (sizeDp <= 34.dp) 17.dp else 19.dp
+
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .size(sizeDp)
+            .electricKeycap(cornerRadius = cornerDp, accentGlow = activeAccent)
+            .electricLightningBurst(
+                triggerKey = burstKey,
+                cornerRadius = cornerDp,
+                primaryColor = activeAccent ?: ElectricTokens.BlueBright
+            )
             .clickable {
                 haptics.tick(view)
                 burstKey += 1
@@ -2423,36 +2433,24 @@ fun ElectricIconButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(sizeDp)
-                .electricKeycap(cornerRadius = 11.dp, accentGlow = activeAccent)
-                .electricLightningBurst(
-                    triggerKey = burstKey,
-                    cornerRadius = 11.dp,
-                    primaryColor = activeAccent ?: ElectricTokens.BlueBright
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = resolvedTint,
-                modifier = Modifier.size(19.dp)
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = resolvedTint,
+            modifier = Modifier.size(iconSize)
+        )
+        if (badgeDot) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 5.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(badgeCutout)
+                    .padding(1.5.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFF3B30))
             )
-            if (badgeDot) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 5.dp, end = 5.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(badgeCutout)
-                        .padding(1.5.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFF3B30))
-                )
-            }
         }
     }
 }

@@ -23,9 +23,11 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -70,6 +72,7 @@ fun BentoCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = AstraTheme.colors.cardBorder,
     borderBrush: androidx.compose.ui.graphics.Brush? = null,
+    contentColor: Color = contentColorFor(containerColor),
     cornerRadius: Dp = 16.dp,
     contentPadding: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
@@ -89,6 +92,7 @@ fun BentoCard(
         modifier = baseModifier,
         shape = shape,
         color = containerColor,
+        contentColor = contentColor,
         border = if (effectiveBrush != null) BorderStroke(1.dp, effectiveBrush) else BorderStroke(1.dp, borderColor)
     ) {
         Column(
@@ -115,11 +119,17 @@ fun BentoHeroCard(
     if (!colors.bentoHeroDarkMode) {
         BentoCard(
             modifier = modifier,
+            containerColor = colors.contrastHeroCard,
+            borderColor = colors.contrastHeroBorder,
+            contentColor = colors.contrastHeroContent,
             cornerRadius = cornerRadius,
             contentPadding = contentPadding,
-            onClick = onClick,
-            content = content
-        )
+            onClick = onClick
+        ) {
+            CompositionLocalProvider(LocalContentColor provides colors.contrastHeroContent) {
+                content()
+            }
+        }
         return
     }
     val heroExtended = remember(colors) { bentoHeroExtendedColors(colors) }
@@ -137,11 +147,15 @@ fun BentoHeroCard(
         modifier = modifier,
         containerColor = colors.contrastHeroCard,
         borderColor = colors.contrastHeroBorder,
+        contentColor = colors.contrastHeroContent,
         cornerRadius = cornerRadius,
         contentPadding = contentPadding,
         onClick = onClick
     ) {
-        CompositionLocalProvider(LocalAstraColors provides heroExtended) {
+        CompositionLocalProvider(
+            LocalAstraColors provides heroExtended,
+            LocalContentColor provides colors.contrastHeroContent
+        ) {
             MaterialTheme(colorScheme = heroScheme) {
                 content()
             }
@@ -396,8 +410,10 @@ fun ProfileAvatarButton(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .size(40.dp)
             .clip(CircleShape)
+            .electricKeycap(cornerRadius = 20.dp)
+            .electricLightningBurst(burstKey)
             .clickable(onClick = {
                 burstKey += 1
                 onClick()
@@ -405,21 +421,12 @@ fun ProfileAvatarButton(
             .semantics { contentDescription = "Open profile ($initials)" },
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .electricKeycap(cornerRadius = 20.dp)
-                .electricLightningBurst(burstKey),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text(
+            text = initials,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
@@ -502,7 +509,7 @@ fun SectionHeader(
         if (actionLabel != null && onActionClick != null) {
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
+                    .defaultMinSize(minHeight = 34.dp)
                     .clickable(onClick = onActionClick)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -531,38 +538,31 @@ fun AiCoachHeaderPill(
     val rimColor = AstraTheme.colors.accentPrimary
     var burstKey by remember { mutableIntStateOf(0) }
 
-    Box(
+    Surface(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .size(40.dp)
             .semantics { contentDescription = "Open AI Coach" }
+            .electricGlow(
+                enabled = true,
+                animated = false,
+                color = AstraTheme.colors.accentPrimary,
+                glowColor = AstraTheme.colors.accentSecondary,
+                cornerRadius = 20.dp,
+                blurRadius = 10.dp,
+                borderWidth = 1.dp
+            )
+            .electricLightningBurst(burstKey)
             .clip(CircleShape)
             .clickable {
                 burstKey += 1
                 onClick()
             },
-        contentAlignment = Alignment.Center
+        shape = CircleShape,
+        color = fill,
+        border = BorderStroke(1.dp, rimColor)
     ) {
-        Surface(
-            modifier = Modifier
-                .size(40.dp)
-                .electricGlow(
-                    enabled = true,
-                    animated = false,
-                    color = AstraTheme.colors.accentPrimary,
-                    glowColor = AstraTheme.colors.accentSecondary,
-                    cornerRadius = 20.dp,
-                    blurRadius = 10.dp,
-                    borderWidth = 1.dp
-                )
-                .electricLightningBurst(burstKey)
-                .clip(CircleShape),
-            shape = CircleShape,
-            color = fill,
-            border = BorderStroke(1.dp, rimColor)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                AstraAiEmblem(emblemTint = emblemTint)
-            }
+        Box(contentAlignment = Alignment.Center) {
+            AstraAiEmblem(emblemTint = emblemTint)
         }
     }
 }

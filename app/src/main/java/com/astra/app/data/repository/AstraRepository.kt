@@ -7,6 +7,8 @@ import com.astra.app.data.local.ExerciseDatasetLoader
 import com.astra.app.data.local.SeedData
 import com.astra.app.data.remote.NutritionApiClients
 import com.astra.app.data.remote.NutritionMappers
+import com.astra.app.data.remote.PhotoSyncStatus
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.ui.components.AstraMediaHelper
 import com.astra.app.data.local.entity.AiMessageEntity
 import com.astra.app.data.local.entity.AuthoredRecipeEntity
@@ -66,6 +68,7 @@ import com.astra.app.data.model.RepMode
 import com.astra.app.data.model.RoutineEditorDraft
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.SavedMealDraft
+import com.astra.app.data.model.StarterWorkoutSplit
 import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
@@ -1213,7 +1216,8 @@ class AstraRepository(private val db: AstraDatabase) {
                 WorkoutSessionEntity(
                     dateEpochDay = epochDay,
                     title = finalTitle,
-                    sourcePlanId = routine?.plan?.id ?: planId
+                    sourcePlanId = routine?.plan?.id ?: planId,
+                    ownerUserId = UserSessionManager.activeUserId.value
                 )
             )
 
@@ -1268,23 +1272,77 @@ class AstraRepository(private val db: AstraDatabase) {
         return workoutDao.insertSession(
             WorkoutSessionEntity(
                 dateEpochDay = epochDay,
-                title = title.trim().ifEmpty { "Workout Session" }
+                title = title.trim().ifEmpty { "Workout Session" },
+                ownerUserId = UserSessionManager.activeUserId.value
             )
         )
     }
 
+    suspend fun getWorkoutSessionById(sessionId: Long): WorkoutSessionEntity? =
+        workoutDao.getSessionById(sessionId)
+
+    suspend fun hasExistingUserProfileOnce(): Boolean =
+        profileDao.getProfileOnce() != null
+
     suspend fun finishWorkoutSession(session: WorkoutSessionEntity, notes: String = session.notes) {
-        db.withTransaction {
+        finishWorkoutSessionDetails(
+            session = session,
+            title = session.title,
+            notes = notes.trim().ifEmpty { session.notes },
+            dateEpochDay = session.dateEpochDay,
+            startedAt = session.startedAt,
+            completedAt = System.currentTimeMillis(),
+            gymName = session.gymName,
+            ownerUserId = UserSessionManager.activeUserId.value
+        )
+    }
+
+    suspend fun finishWorkoutSessionDetails(
+        session: WorkoutSessionEntity,
+        title: String,
+        notes: String,
+        dateEpochDay: Long,
+        startedAt: Long,
+        completedAt: Long,
+        gymName: String?,
+        ownerUserId: String
+    ): Pair<WorkoutSessionEntity, Int> {
+        val sanitizedOwner = UserSessionManager.sanitizeUserId(ownerUserId)
+        val updated = session.copy(
+            title = title.trim().ifEmpty { session.title },
+            notes = notes.trim(),
+            dateEpochDay = dateEpochDay,
+            startedAt = startedAt,
+            completedAt = completedAt,
+            gymName = gymName?.trim()?.takeIf { it.isNotEmpty() },
+            ownerUserId = sanitizedOwner,
+            restTimerExerciseId = null,
+            restTimerDeadlineMs = null
+        )
+        val totalCompleted = db.withTransaction {
             workoutDao.deleteIncompleteSessionSets(session.id)
-            workoutDao.updateSession(
-                session.copy(
-                    completedAt = System.currentTimeMillis(),
-                    notes = notes.trim().ifEmpty { session.notes },
-                    restTimerExerciseId = null,
-                    restTimerDeadlineMs = null
-                )
-            )
+            workoutDao.updateSession(updated)
+            workoutDao.countCompletedSessions()
         }
+        return updated to totalCompleted
+    }
+
+    suspend fun updateSessionPhotoMetadata(
+        sessionId: Long,
+        ownerUserId: String,
+        photoLocalPath: String?,
+        photoRemoteUrl: String?,
+        photoSyncStatus: String
+    ) {
+        val existing = workoutDao.getSessionById(sessionId) ?: return
+        workoutDao.updateSession(
+            existing.copy(
+                ownerUserId = UserSessionManager.sanitizeUserId(ownerUserId),
+                photoLocalPath = photoLocalPath,
+                photoRemoteUrl = photoRemoteUrl ?: existing.photoRemoteUrl,
+                photoSyncStatus = photoSyncStatus.ifBlank { PhotoSyncStatus.NONE }
+            )
+        )
     }
 
     suspend fun deleteWorkoutSession(session: WorkoutSessionEntity) {
@@ -1728,6 +1786,144 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
             planId
+        }
+    }
+
+    suspend fun seedStarterSplit(split: StarterWorkoutSplit) {
+        if (split == StarterWorkoutSplit.EMPTY) return
+        val existingPlans = workoutDao.getAllWorkoutPlansOnce()
+        if (existingPlans.isNotEmpty()) return
+
+        val catalog = workoutDao.getAllExercisesOnce()
+        var nextClientId = 1L
+
+        fun buildExerciseDraft(
+            preferredNames: List<String>,
+            fallbackGroup: MuscleGroup,
+            setsCount: Int,
+            repsMin: Int,
+            repsMax: Int
+        ): com.astra.app.data.model.RoutineExerciseDraft {
+            val matched = preferredNames.firstNotNullOfOrNull { query ->
+                com.astra.app.data.model.ExerciseFuzzyMatcher.resolve(query, catalog)
+            } ?: catalog.firstOrNull { it.muscleGroup == fallbackGroup }
+
+            val name = matched?.name ?: preferredNames.first()
+            return com.astra.app.data.model.RoutineExerciseDraft(
+                clientId = nextClientId++,
+                exerciseId = matched?.id,
+                nameSnapshot = name,
+                muscleGroup = matched?.muscleGroup ?: fallbackGroup,
+                equipmentSnapshot = matched?.equipment.orEmpty(),
+                gifUrl = matched?.gifUrl.orEmpty(),
+                localGifPath = matched?.localGifPath.orEmpty(),
+                restSeconds = 90,
+                repMode = com.astra.app.data.model.RepMode.RANGE,
+                sets = (1..setsCount).map {
+                    com.astra.app.data.model.RoutineSetDraft(
+                        clientId = nextClientId++,
+                        repsMin = repsMin,
+                        repsMax = repsMax
+                    )
+                }
+            )
+        }
+
+        val drafts = when (split) {
+            StarterWorkoutSplit.PPL -> listOf(
+                RoutineEditorDraft(
+                    title = "Push Day",
+                    subtitle = "Chest, Shoulders & Triceps",
+                    scheduleDays = setOf(1, 4),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Barbell Bench Press", "Bench Press"), MuscleGroup.CHEST, 3, 6, 8),
+                        buildExerciseDraft(listOf("Incline Dumbbell Press", "Incline Bench Press"), MuscleGroup.CHEST, 3, 8, 12),
+                        buildExerciseDraft(listOf("Overhead Press", "Shoulder Press"), MuscleGroup.SHOULDERS, 3, 8, 10),
+                        buildExerciseDraft(listOf("Lateral Raise", "Dumbbell Lateral Raise"), MuscleGroup.SHOULDERS, 3, 12, 15),
+                        buildExerciseDraft(listOf("Tricep Pushdown", "Cable Tricep Pushdown"), MuscleGroup.ARMS, 3, 10, 12)
+                    )
+                ),
+                RoutineEditorDraft(
+                    title = "Pull Day",
+                    subtitle = "Back, Rear Delts & Biceps",
+                    scheduleDays = setOf(2, 5),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Lat Pulldown", "Pull Up"), MuscleGroup.BACK, 3, 8, 12),
+                        buildExerciseDraft(listOf("Barbell Row", "Seated Cable Row"), MuscleGroup.BACK, 3, 8, 10),
+                        buildExerciseDraft(listOf("Face Pull", "Rear Delt Fly"), MuscleGroup.SHOULDERS, 3, 12, 15),
+                        buildExerciseDraft(listOf("Dumbbell Curl", "Barbell Curl"), MuscleGroup.ARMS, 3, 10, 12)
+                    )
+                ),
+                RoutineEditorDraft(
+                    title = "Legs Day",
+                    subtitle = "Quads, Hamstrings & Calves",
+                    scheduleDays = setOf(3, 6),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Barbell Squat", "Squat"), MuscleGroup.LEGS, 3, 6, 8),
+                        buildExerciseDraft(listOf("Romanian Deadlift", "Stiff Leg Deadlift"), MuscleGroup.LEGS, 3, 8, 10),
+                        buildExerciseDraft(listOf("Leg Press", "Lunges"), MuscleGroup.LEGS, 3, 10, 12),
+                        buildExerciseDraft(listOf("Standing Calf Raise", "Calf Raise"), MuscleGroup.LEGS, 3, 12, 16)
+                    )
+                )
+            )
+
+            StarterWorkoutSplit.UPPER_LOWER -> listOf(
+                RoutineEditorDraft(
+                    title = "Upper Body",
+                    subtitle = "Horizontal & Vertical Push/Pull",
+                    scheduleDays = setOf(1, 4),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Barbell Bench Press", "Bench Press"), MuscleGroup.CHEST, 3, 6, 8),
+                        buildExerciseDraft(listOf("Barbell Row", "Seated Cable Row"), MuscleGroup.BACK, 3, 8, 10),
+                        buildExerciseDraft(listOf("Overhead Press", "Dumbbell Shoulder Press"), MuscleGroup.SHOULDERS, 3, 8, 10),
+                        buildExerciseDraft(listOf("Lat Pulldown", "Pull Up"), MuscleGroup.BACK, 3, 8, 12),
+                        buildExerciseDraft(listOf("Dumbbell Curl", "Tricep Pushdown"), MuscleGroup.ARMS, 3, 10, 12)
+                    )
+                ),
+                RoutineEditorDraft(
+                    title = "Lower Body",
+                    subtitle = "Squat, Hinge & Core",
+                    scheduleDays = setOf(2, 5),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Barbell Squat", "Squat"), MuscleGroup.LEGS, 3, 6, 8),
+                        buildExerciseDraft(listOf("Romanian Deadlift"), MuscleGroup.LEGS, 3, 8, 10),
+                        buildExerciseDraft(listOf("Leg Extension", "Leg Press"), MuscleGroup.LEGS, 3, 10, 12),
+                        buildExerciseDraft(listOf("Seated Leg Curl", "Lying Leg Curl"), MuscleGroup.LEGS, 3, 10, 12),
+                        buildExerciseDraft(listOf("Plank", "Hanging Leg Raise"), MuscleGroup.CORE, 3, 12, 15)
+                    )
+                )
+            )
+
+            StarterWorkoutSplit.FULL_BODY -> listOf(
+                RoutineEditorDraft(
+                    title = "Full Body A",
+                    subtitle = "Squat, Push & Pull Compounds",
+                    scheduleDays = setOf(1, 3, 5),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Barbell Squat", "Goblet Squat"), MuscleGroup.LEGS, 3, 6, 10),
+                        buildExerciseDraft(listOf("Barbell Bench Press", "Push Up"), MuscleGroup.CHEST, 3, 8, 10),
+                        buildExerciseDraft(listOf("Barbell Row", "Seated Cable Row"), MuscleGroup.BACK, 3, 8, 12),
+                        buildExerciseDraft(listOf("Dumbbell Shoulder Press"), MuscleGroup.SHOULDERS, 3, 8, 12)
+                    )
+                ),
+                RoutineEditorDraft(
+                    title = "Full Body B",
+                    subtitle = "Hinge, Pull & Conditioning",
+                    scheduleDays = setOf(2, 4, 6),
+                    exercises = listOf(
+                        buildExerciseDraft(listOf("Romanian Deadlift", "Deadlift"), MuscleGroup.LEGS, 3, 6, 8),
+                        buildExerciseDraft(listOf("Lat Pulldown", "Pull Up"), MuscleGroup.BACK, 3, 8, 12),
+                        buildExerciseDraft(listOf("Incline Dumbbell Press"), MuscleGroup.CHEST, 3, 8, 12),
+                        buildExerciseDraft(listOf("Plank", "Crunch"), MuscleGroup.CORE, 3, 12, 15)
+                    )
+                )
+            )
+
+            StarterWorkoutSplit.EMPTY -> emptyList()
+        }
+
+        drafts.forEach { draft ->
+            saveRoutineDraft(draft)
         }
     }
 
@@ -2677,6 +2873,16 @@ class AstraRepository(private val db: AstraDatabase) {
         private const val KEY_HAS_COMPLETED_INITIAL_SEED = "has_completed_initial_seed"
         private const val KEY_INITIAL_SETUP_COMPLETED = "initial_setup_completed"
 
+        private fun prefsForDb(context: Context, dbName: String?): android.content.SharedPreferences {
+            val resolvedUser = when {
+                dbName == "astra_db_guest.db" -> UserSessionManager.GUEST_USER_ID
+                dbName != null && dbName.startsWith("astra_db_") && dbName.endsWith(".db") ->
+                    dbName.removePrefix("astra_db_").removeSuffix(".db")
+                else -> UserSessionManager.getActiveUserId(context)
+            }
+            return UserSessionManager.scopedPrefs(context, PREFS_NAME, resolvedUser)
+        }
+
         private fun seedPrefKey(dbName: String?, prefix: String = KEY_HAS_COMPLETED_INITIAL_SEED): String =
             if (dbName.isNullOrBlank() || dbName == DEFAULT_DB_NAME) {
                 prefix
@@ -2685,14 +2891,13 @@ class AstraRepository(private val db: AstraDatabase) {
             }
 
         fun hasCompletedInitialSeed(context: Context, dbName: String? = DEFAULT_DB_NAME): Boolean {
-            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs = prefsForDb(context, dbName)
             return prefs.getBoolean(seedPrefKey(dbName, KEY_INITIAL_SETUP_COMPLETED), false) ||
                 prefs.getBoolean(seedPrefKey(dbName, KEY_HAS_COMPLETED_INITIAL_SEED), false)
         }
 
         fun markInitialSeedCompleted(context: Context, dbName: String? = DEFAULT_DB_NAME) {
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefsForDb(context, dbName)
                 .edit()
                 .putBoolean(seedPrefKey(dbName, KEY_INITIAL_SETUP_COMPLETED), true)
                 .putBoolean(seedPrefKey(dbName, KEY_HAS_COMPLETED_INITIAL_SEED), true)

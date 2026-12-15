@@ -2,6 +2,7 @@ package com.astra.app.data.ai
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.astra.app.data.remote.UserSessionManager
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -125,11 +126,38 @@ class AiMessagePayloadStore private constructor(
         @Volatile
         private var instance: AiMessagePayloadStore? = null
 
+        @Volatile
+        private var boundUserId: String? = null
+
         fun getInstance(context: Context): AiMessagePayloadStore {
-            return instance ?: synchronized(this) {
-                instance ?: AiMessagePayloadStore(
-                    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                ).also { instance = it }
+            val activeUserId = UserSessionManager.getActiveUserId(context)
+            val existing = instance
+            if (existing != null && boundUserId == activeUserId) return existing
+            return synchronized(this) {
+                val nowUserId = UserSessionManager.getActiveUserId(context)
+                val current = instance
+                if (current != null && boundUserId == nowUserId) {
+                    current
+                } else {
+                    AiMessagePayloadStore(
+                        UserSessionManager.scopedPrefs(context, PREFS_NAME, nowUserId)
+                    ).also {
+                        instance = it
+                        boundUserId = nowUserId
+                    }
+                }
+            }
+        }
+
+        fun reloadForUser(context: Context, userId: String): AiMessagePayloadStore {
+            return synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                AiMessagePayloadStore(
+                    UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                ).also {
+                    instance = it
+                    boundUserId = sanitized
+                }
             }
         }
     }

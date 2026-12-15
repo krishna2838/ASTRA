@@ -120,6 +120,7 @@ import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.ElectricWheelTimePicker
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -988,11 +989,12 @@ fun MonthCalendarView(
             dayTasks
         }
 
+        val calBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = calBottomPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {

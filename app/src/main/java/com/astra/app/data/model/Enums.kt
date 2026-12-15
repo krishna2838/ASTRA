@@ -25,9 +25,10 @@ enum class FitnessGoal(
     val proteinPerKg: Double,
     val fatShare: Double
 ) {
-    CUT("Lose Fat (Cut)", -450, 2.0, 0.25),
-    MAINTAIN("Maintain & Recomp", 0, 1.8, 0.28),
-    BULK("Build Muscle (Lean Bulk)", 300, 1.9, 0.25)
+    CUT("Lose Fat", -450, 2.0, 0.25),
+    BULK("Build Muscle", 300, 1.9, 0.25),
+    RECOMP("Body Recomp", -150, 2.0, 0.25),
+    MAINTAIN("Maintain", 0, 1.8, 0.28)
 }
 
 enum class MealType(val label: String) {

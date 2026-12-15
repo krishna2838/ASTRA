@@ -201,7 +201,7 @@ public class WorkoutDao_Impl(
       }
     }
     this.__insertAdapterOfWorkoutSessionEntity = object : EntityInsertAdapter<WorkoutSessionEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `workout_sessions` (`id`,`dateEpochDay`,`title`,`startedAt`,`completedAt`,`notes`,`sourcePlanId`,`restTimerExerciseId`,`restTimerDeadlineMs`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `workout_sessions` (`id`,`dateEpochDay`,`title`,`startedAt`,`completedAt`,`notes`,`sourcePlanId`,`restTimerExerciseId`,`restTimerDeadlineMs`,`ownerUserId`,`gymName`,`photoLocalPath`,`photoRemoteUrl`,`photoSyncStatus`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: WorkoutSessionEntity) {
         statement.bindLong(1, entity.id)
@@ -233,6 +233,26 @@ public class WorkoutDao_Impl(
         } else {
           statement.bindLong(9, _tmpRestTimerDeadlineMs)
         }
+        statement.bindText(10, entity.ownerUserId)
+        val _tmpGymName: String? = entity.gymName
+        if (_tmpGymName == null) {
+          statement.bindNull(11)
+        } else {
+          statement.bindText(11, _tmpGymName)
+        }
+        val _tmpPhotoLocalPath: String? = entity.photoLocalPath
+        if (_tmpPhotoLocalPath == null) {
+          statement.bindNull(12)
+        } else {
+          statement.bindText(12, _tmpPhotoLocalPath)
+        }
+        val _tmpPhotoRemoteUrl: String? = entity.photoRemoteUrl
+        if (_tmpPhotoRemoteUrl == null) {
+          statement.bindNull(13)
+        } else {
+          statement.bindText(13, _tmpPhotoRemoteUrl)
+        }
+        statement.bindText(14, entity.photoSyncStatus)
       }
     }
     this.__insertAdapterOfSessionExerciseEntity = object : EntityInsertAdapter<SessionExerciseEntity>() {
@@ -465,7 +485,7 @@ public class WorkoutDao_Impl(
       }
     }
     this.__updateAdapterOfWorkoutSessionEntity = object : EntityDeleteOrUpdateAdapter<WorkoutSessionEntity>() {
-      protected override fun createQuery(): String = "UPDATE OR ABORT `workout_sessions` SET `id` = ?,`dateEpochDay` = ?,`title` = ?,`startedAt` = ?,`completedAt` = ?,`notes` = ?,`sourcePlanId` = ?,`restTimerExerciseId` = ?,`restTimerDeadlineMs` = ? WHERE `id` = ?"
+      protected override fun createQuery(): String = "UPDATE OR ABORT `workout_sessions` SET `id` = ?,`dateEpochDay` = ?,`title` = ?,`startedAt` = ?,`completedAt` = ?,`notes` = ?,`sourcePlanId` = ?,`restTimerExerciseId` = ?,`restTimerDeadlineMs` = ?,`ownerUserId` = ?,`gymName` = ?,`photoLocalPath` = ?,`photoRemoteUrl` = ?,`photoSyncStatus` = ? WHERE `id` = ?"
 
       protected override fun bind(statement: SQLiteStatement, entity: WorkoutSessionEntity) {
         statement.bindLong(1, entity.id)
@@ -497,7 +517,27 @@ public class WorkoutDao_Impl(
         } else {
           statement.bindLong(9, _tmpRestTimerDeadlineMs)
         }
-        statement.bindLong(10, entity.id)
+        statement.bindText(10, entity.ownerUserId)
+        val _tmpGymName: String? = entity.gymName
+        if (_tmpGymName == null) {
+          statement.bindNull(11)
+        } else {
+          statement.bindText(11, _tmpGymName)
+        }
+        val _tmpPhotoLocalPath: String? = entity.photoLocalPath
+        if (_tmpPhotoLocalPath == null) {
+          statement.bindNull(12)
+        } else {
+          statement.bindText(12, _tmpPhotoLocalPath)
+        }
+        val _tmpPhotoRemoteUrl: String? = entity.photoRemoteUrl
+        if (_tmpPhotoRemoteUrl == null) {
+          statement.bindNull(13)
+        } else {
+          statement.bindText(13, _tmpPhotoRemoteUrl)
+        }
+        statement.bindText(14, entity.photoSyncStatus)
+        statement.bindLong(15, entity.id)
       }
     }
     this.__updateAdapterOfSessionExerciseEntity = object : EntityDeleteOrUpdateAdapter<SessionExerciseEntity>() {
@@ -1281,6 +1321,11 @@ public class WorkoutDao_Impl(
         val _columnIndexOfSourcePlanId: Int = getColumnIndexOrThrow(_stmt, "sourcePlanId")
         val _columnIndexOfRestTimerExerciseId: Int = getColumnIndexOrThrow(_stmt, "restTimerExerciseId")
         val _columnIndexOfRestTimerDeadlineMs: Int = getColumnIndexOrThrow(_stmt, "restTimerDeadlineMs")
+        val _columnIndexOfOwnerUserId: Int = getColumnIndexOrThrow(_stmt, "ownerUserId")
+        val _columnIndexOfGymName: Int = getColumnIndexOrThrow(_stmt, "gymName")
+        val _columnIndexOfPhotoLocalPath: Int = getColumnIndexOrThrow(_stmt, "photoLocalPath")
+        val _columnIndexOfPhotoRemoteUrl: Int = getColumnIndexOrThrow(_stmt, "photoRemoteUrl")
+        val _columnIndexOfPhotoSyncStatus: Int = getColumnIndexOrThrow(_stmt, "photoSyncStatus")
         val _result: MutableList<WorkoutSessionEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: WorkoutSessionEntity
@@ -1318,7 +1363,29 @@ public class WorkoutDao_Impl(
           } else {
             _tmpRestTimerDeadlineMs = _stmt.getLong(_columnIndexOfRestTimerDeadlineMs)
           }
-          _item = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs)
+          val _tmpOwnerUserId: String
+          _tmpOwnerUserId = _stmt.getText(_columnIndexOfOwnerUserId)
+          val _tmpGymName: String?
+          if (_stmt.isNull(_columnIndexOfGymName)) {
+            _tmpGymName = null
+          } else {
+            _tmpGymName = _stmt.getText(_columnIndexOfGymName)
+          }
+          val _tmpPhotoLocalPath: String?
+          if (_stmt.isNull(_columnIndexOfPhotoLocalPath)) {
+            _tmpPhotoLocalPath = null
+          } else {
+            _tmpPhotoLocalPath = _stmt.getText(_columnIndexOfPhotoLocalPath)
+          }
+          val _tmpPhotoRemoteUrl: String?
+          if (_stmt.isNull(_columnIndexOfPhotoRemoteUrl)) {
+            _tmpPhotoRemoteUrl = null
+          } else {
+            _tmpPhotoRemoteUrl = _stmt.getText(_columnIndexOfPhotoRemoteUrl)
+          }
+          val _tmpPhotoSyncStatus: String
+          _tmpPhotoSyncStatus = _stmt.getText(_columnIndexOfPhotoSyncStatus)
+          _item = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs,_tmpOwnerUserId,_tmpGymName,_tmpPhotoLocalPath,_tmpPhotoRemoteUrl,_tmpPhotoSyncStatus)
           _result.add(_item)
         }
         _result
@@ -1342,6 +1409,11 @@ public class WorkoutDao_Impl(
         val _columnIndexOfSourcePlanId: Int = getColumnIndexOrThrow(_stmt, "sourcePlanId")
         val _columnIndexOfRestTimerExerciseId: Int = getColumnIndexOrThrow(_stmt, "restTimerExerciseId")
         val _columnIndexOfRestTimerDeadlineMs: Int = getColumnIndexOrThrow(_stmt, "restTimerDeadlineMs")
+        val _columnIndexOfOwnerUserId: Int = getColumnIndexOrThrow(_stmt, "ownerUserId")
+        val _columnIndexOfGymName: Int = getColumnIndexOrThrow(_stmt, "gymName")
+        val _columnIndexOfPhotoLocalPath: Int = getColumnIndexOrThrow(_stmt, "photoLocalPath")
+        val _columnIndexOfPhotoRemoteUrl: Int = getColumnIndexOrThrow(_stmt, "photoRemoteUrl")
+        val _columnIndexOfPhotoSyncStatus: Int = getColumnIndexOrThrow(_stmt, "photoSyncStatus")
         val _result: WorkoutSessionEntity?
         if (_stmt.step()) {
           val _tmpId: Long
@@ -1378,7 +1450,29 @@ public class WorkoutDao_Impl(
           } else {
             _tmpRestTimerDeadlineMs = _stmt.getLong(_columnIndexOfRestTimerDeadlineMs)
           }
-          _result = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs)
+          val _tmpOwnerUserId: String
+          _tmpOwnerUserId = _stmt.getText(_columnIndexOfOwnerUserId)
+          val _tmpGymName: String?
+          if (_stmt.isNull(_columnIndexOfGymName)) {
+            _tmpGymName = null
+          } else {
+            _tmpGymName = _stmt.getText(_columnIndexOfGymName)
+          }
+          val _tmpPhotoLocalPath: String?
+          if (_stmt.isNull(_columnIndexOfPhotoLocalPath)) {
+            _tmpPhotoLocalPath = null
+          } else {
+            _tmpPhotoLocalPath = _stmt.getText(_columnIndexOfPhotoLocalPath)
+          }
+          val _tmpPhotoRemoteUrl: String?
+          if (_stmt.isNull(_columnIndexOfPhotoRemoteUrl)) {
+            _tmpPhotoRemoteUrl = null
+          } else {
+            _tmpPhotoRemoteUrl = _stmt.getText(_columnIndexOfPhotoRemoteUrl)
+          }
+          val _tmpPhotoSyncStatus: String
+          _tmpPhotoSyncStatus = _stmt.getText(_columnIndexOfPhotoSyncStatus)
+          _result = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs,_tmpOwnerUserId,_tmpGymName,_tmpPhotoLocalPath,_tmpPhotoRemoteUrl,_tmpPhotoSyncStatus)
         } else {
           _result = null
         }
@@ -1403,6 +1497,11 @@ public class WorkoutDao_Impl(
         val _columnIndexOfSourcePlanId: Int = getColumnIndexOrThrow(_stmt, "sourcePlanId")
         val _columnIndexOfRestTimerExerciseId: Int = getColumnIndexOrThrow(_stmt, "restTimerExerciseId")
         val _columnIndexOfRestTimerDeadlineMs: Int = getColumnIndexOrThrow(_stmt, "restTimerDeadlineMs")
+        val _columnIndexOfOwnerUserId: Int = getColumnIndexOrThrow(_stmt, "ownerUserId")
+        val _columnIndexOfGymName: Int = getColumnIndexOrThrow(_stmt, "gymName")
+        val _columnIndexOfPhotoLocalPath: Int = getColumnIndexOrThrow(_stmt, "photoLocalPath")
+        val _columnIndexOfPhotoRemoteUrl: Int = getColumnIndexOrThrow(_stmt, "photoRemoteUrl")
+        val _columnIndexOfPhotoSyncStatus: Int = getColumnIndexOrThrow(_stmt, "photoSyncStatus")
         val _result: WorkoutSessionEntity?
         if (_stmt.step()) {
           val _tmpId: Long
@@ -1439,7 +1538,29 @@ public class WorkoutDao_Impl(
           } else {
             _tmpRestTimerDeadlineMs = _stmt.getLong(_columnIndexOfRestTimerDeadlineMs)
           }
-          _result = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs)
+          val _tmpOwnerUserId: String
+          _tmpOwnerUserId = _stmt.getText(_columnIndexOfOwnerUserId)
+          val _tmpGymName: String?
+          if (_stmt.isNull(_columnIndexOfGymName)) {
+            _tmpGymName = null
+          } else {
+            _tmpGymName = _stmt.getText(_columnIndexOfGymName)
+          }
+          val _tmpPhotoLocalPath: String?
+          if (_stmt.isNull(_columnIndexOfPhotoLocalPath)) {
+            _tmpPhotoLocalPath = null
+          } else {
+            _tmpPhotoLocalPath = _stmt.getText(_columnIndexOfPhotoLocalPath)
+          }
+          val _tmpPhotoRemoteUrl: String?
+          if (_stmt.isNull(_columnIndexOfPhotoRemoteUrl)) {
+            _tmpPhotoRemoteUrl = null
+          } else {
+            _tmpPhotoRemoteUrl = _stmt.getText(_columnIndexOfPhotoRemoteUrl)
+          }
+          val _tmpPhotoSyncStatus: String
+          _tmpPhotoSyncStatus = _stmt.getText(_columnIndexOfPhotoSyncStatus)
+          _result = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs,_tmpOwnerUserId,_tmpGymName,_tmpPhotoLocalPath,_tmpPhotoRemoteUrl,_tmpPhotoSyncStatus)
         } else {
           _result = null
         }
@@ -1464,6 +1585,11 @@ public class WorkoutDao_Impl(
         val _columnIndexOfSourcePlanId: Int = getColumnIndexOrThrow(_stmt, "sourcePlanId")
         val _columnIndexOfRestTimerExerciseId: Int = getColumnIndexOrThrow(_stmt, "restTimerExerciseId")
         val _columnIndexOfRestTimerDeadlineMs: Int = getColumnIndexOrThrow(_stmt, "restTimerDeadlineMs")
+        val _columnIndexOfOwnerUserId: Int = getColumnIndexOrThrow(_stmt, "ownerUserId")
+        val _columnIndexOfGymName: Int = getColumnIndexOrThrow(_stmt, "gymName")
+        val _columnIndexOfPhotoLocalPath: Int = getColumnIndexOrThrow(_stmt, "photoLocalPath")
+        val _columnIndexOfPhotoRemoteUrl: Int = getColumnIndexOrThrow(_stmt, "photoRemoteUrl")
+        val _columnIndexOfPhotoSyncStatus: Int = getColumnIndexOrThrow(_stmt, "photoSyncStatus")
         val _result: MutableList<WorkoutSessionEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: WorkoutSessionEntity
@@ -1501,8 +1627,140 @@ public class WorkoutDao_Impl(
           } else {
             _tmpRestTimerDeadlineMs = _stmt.getLong(_columnIndexOfRestTimerDeadlineMs)
           }
-          _item = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs)
+          val _tmpOwnerUserId: String
+          _tmpOwnerUserId = _stmt.getText(_columnIndexOfOwnerUserId)
+          val _tmpGymName: String?
+          if (_stmt.isNull(_columnIndexOfGymName)) {
+            _tmpGymName = null
+          } else {
+            _tmpGymName = _stmt.getText(_columnIndexOfGymName)
+          }
+          val _tmpPhotoLocalPath: String?
+          if (_stmt.isNull(_columnIndexOfPhotoLocalPath)) {
+            _tmpPhotoLocalPath = null
+          } else {
+            _tmpPhotoLocalPath = _stmt.getText(_columnIndexOfPhotoLocalPath)
+          }
+          val _tmpPhotoRemoteUrl: String?
+          if (_stmt.isNull(_columnIndexOfPhotoRemoteUrl)) {
+            _tmpPhotoRemoteUrl = null
+          } else {
+            _tmpPhotoRemoteUrl = _stmt.getText(_columnIndexOfPhotoRemoteUrl)
+          }
+          val _tmpPhotoSyncStatus: String
+          _tmpPhotoSyncStatus = _stmt.getText(_columnIndexOfPhotoSyncStatus)
+          _item = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs,_tmpOwnerUserId,_tmpGymName,_tmpPhotoLocalPath,_tmpPhotoRemoteUrl,_tmpPhotoSyncStatus)
           _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun getSessionById(id: Long): WorkoutSessionEntity? {
+    val _sql: String = "SELECT * FROM workout_sessions WHERE id = ? LIMIT 1"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindLong(_argIndex, id)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
+        val _columnIndexOfTitle: Int = getColumnIndexOrThrow(_stmt, "title")
+        val _columnIndexOfStartedAt: Int = getColumnIndexOrThrow(_stmt, "startedAt")
+        val _columnIndexOfCompletedAt: Int = getColumnIndexOrThrow(_stmt, "completedAt")
+        val _columnIndexOfNotes: Int = getColumnIndexOrThrow(_stmt, "notes")
+        val _columnIndexOfSourcePlanId: Int = getColumnIndexOrThrow(_stmt, "sourcePlanId")
+        val _columnIndexOfRestTimerExerciseId: Int = getColumnIndexOrThrow(_stmt, "restTimerExerciseId")
+        val _columnIndexOfRestTimerDeadlineMs: Int = getColumnIndexOrThrow(_stmt, "restTimerDeadlineMs")
+        val _columnIndexOfOwnerUserId: Int = getColumnIndexOrThrow(_stmt, "ownerUserId")
+        val _columnIndexOfGymName: Int = getColumnIndexOrThrow(_stmt, "gymName")
+        val _columnIndexOfPhotoLocalPath: Int = getColumnIndexOrThrow(_stmt, "photoLocalPath")
+        val _columnIndexOfPhotoRemoteUrl: Int = getColumnIndexOrThrow(_stmt, "photoRemoteUrl")
+        val _columnIndexOfPhotoSyncStatus: Int = getColumnIndexOrThrow(_stmt, "photoSyncStatus")
+        val _result: WorkoutSessionEntity?
+        if (_stmt.step()) {
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpDateEpochDay: Long
+          _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
+          val _tmpTitle: String
+          _tmpTitle = _stmt.getText(_columnIndexOfTitle)
+          val _tmpStartedAt: Long
+          _tmpStartedAt = _stmt.getLong(_columnIndexOfStartedAt)
+          val _tmpCompletedAt: Long?
+          if (_stmt.isNull(_columnIndexOfCompletedAt)) {
+            _tmpCompletedAt = null
+          } else {
+            _tmpCompletedAt = _stmt.getLong(_columnIndexOfCompletedAt)
+          }
+          val _tmpNotes: String
+          _tmpNotes = _stmt.getText(_columnIndexOfNotes)
+          val _tmpSourcePlanId: Long?
+          if (_stmt.isNull(_columnIndexOfSourcePlanId)) {
+            _tmpSourcePlanId = null
+          } else {
+            _tmpSourcePlanId = _stmt.getLong(_columnIndexOfSourcePlanId)
+          }
+          val _tmpRestTimerExerciseId: Long?
+          if (_stmt.isNull(_columnIndexOfRestTimerExerciseId)) {
+            _tmpRestTimerExerciseId = null
+          } else {
+            _tmpRestTimerExerciseId = _stmt.getLong(_columnIndexOfRestTimerExerciseId)
+          }
+          val _tmpRestTimerDeadlineMs: Long?
+          if (_stmt.isNull(_columnIndexOfRestTimerDeadlineMs)) {
+            _tmpRestTimerDeadlineMs = null
+          } else {
+            _tmpRestTimerDeadlineMs = _stmt.getLong(_columnIndexOfRestTimerDeadlineMs)
+          }
+          val _tmpOwnerUserId: String
+          _tmpOwnerUserId = _stmt.getText(_columnIndexOfOwnerUserId)
+          val _tmpGymName: String?
+          if (_stmt.isNull(_columnIndexOfGymName)) {
+            _tmpGymName = null
+          } else {
+            _tmpGymName = _stmt.getText(_columnIndexOfGymName)
+          }
+          val _tmpPhotoLocalPath: String?
+          if (_stmt.isNull(_columnIndexOfPhotoLocalPath)) {
+            _tmpPhotoLocalPath = null
+          } else {
+            _tmpPhotoLocalPath = _stmt.getText(_columnIndexOfPhotoLocalPath)
+          }
+          val _tmpPhotoRemoteUrl: String?
+          if (_stmt.isNull(_columnIndexOfPhotoRemoteUrl)) {
+            _tmpPhotoRemoteUrl = null
+          } else {
+            _tmpPhotoRemoteUrl = _stmt.getText(_columnIndexOfPhotoRemoteUrl)
+          }
+          val _tmpPhotoSyncStatus: String
+          _tmpPhotoSyncStatus = _stmt.getText(_columnIndexOfPhotoSyncStatus)
+          _result = WorkoutSessionEntity(_tmpId,_tmpDateEpochDay,_tmpTitle,_tmpStartedAt,_tmpCompletedAt,_tmpNotes,_tmpSourcePlanId,_tmpRestTimerExerciseId,_tmpRestTimerDeadlineMs,_tmpOwnerUserId,_tmpGymName,_tmpPhotoLocalPath,_tmpPhotoRemoteUrl,_tmpPhotoSyncStatus)
+        } else {
+          _result = null
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun countCompletedSessions(): Int {
+    val _sql: String = "SELECT COUNT(*) FROM workout_sessions WHERE completedAt IS NOT NULL"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _result: Int
+        if (_stmt.step()) {
+          val _tmp: Int
+          _tmp = _stmt.getLong(0).toInt()
+          _result = _tmp
+        } else {
+          _result = 0
         }
         _result
       } finally {

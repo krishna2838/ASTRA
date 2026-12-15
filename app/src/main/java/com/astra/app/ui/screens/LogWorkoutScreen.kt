@@ -81,6 +81,8 @@ import com.astra.app.data.local.entity.SessionExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.UnitConverters
+import com.astra.app.data.model.WeightUnit
 import com.astra.app.data.model.WorkoutHistoryCalculator
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
@@ -97,6 +99,7 @@ import com.astra.app.ui.electric.ElectricCodeInput
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricHoldButton
+import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricKeypad
 import com.astra.app.ui.electric.ElectricSlideToConfirm
 import com.astra.app.ui.electric.ElectricStepper
@@ -283,21 +286,27 @@ fun LogWorkoutScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                ElectricIconButton(
+                    icon = Icons.Default.MusicNote,
+                    contentDescription = "Workout music",
                     onClick = onOpenMusicSheet,
+                    sizeDp = 36.dp
+                )
+                Button(
+                    onClick = { onFinishWorkout("") },
                     shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AstraTheme.colors.accentPrimary,
+                        contentColor = androidx.compose.ui.graphics.Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    modifier = Modifier.height(36.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Music",
+                        text = "Finish",
                         style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = androidx.compose.ui.graphics.Color.White,
                         maxLines = 1
                     )
                 }
@@ -334,7 +343,7 @@ fun LogWorkoutScreen(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${numberFmt.format(totalVolumeKg)} kg",
+                    text = UnitConverters.formatVolume(totalVolumeKg.toDouble(), state.weightUnit, roundWhole = true),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -706,7 +715,7 @@ fun LogWorkoutScreen(
                                         .padding(start = 10.dp)
                                 )
                                 Text(
-                                    text = "KG",
+                                    text = state.weightUnit.label.uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -727,17 +736,20 @@ fun LogWorkoutScreen(
                             orderedSets.forEachIndexed { idx, setRow ->
                                 val displayNum = idx + 1
                                 val prevForRow = previousSetsByNumber[displayNum] ?: fallbackLastSet
-                                val prevText = formatPreviousSetHint(prevForRow, sessEx.isBodyweight)
+                                val prevText = formatPreviousSetHint(prevForRow, sessEx.isBodyweight, state.weightUnit)
                                 val linkedActual = actualBySessionSetId[setRow.id]
 
-                                var kgLocal by remember(setRow.id) { mutableStateOf(setRow.draftKgText) }
+                                var kgLocal by remember(setRow.id, state.weightUnit) {
+                                    mutableStateOf(formatWeightDraftDisplay(setRow.draftKgText, state.weightUnit))
+                                }
                                 var repsLocal by remember(setRow.id) { mutableStateOf(setRow.draftRepsText) }
                                 var kgFocused by remember { mutableStateOf(false) }
                                 var repsFocused by remember { mutableStateOf(false) }
 
-                                LaunchedEffect(setRow.draftKgText) {
-                                    if (!kgFocused && setRow.draftKgText != kgLocal) {
-                                        kgLocal = setRow.draftKgText
+                                LaunchedEffect(setRow.draftKgText, state.weightUnit) {
+                                    val expectedDisplay = formatWeightDraftDisplay(setRow.draftKgText, state.weightUnit)
+                                    if (!kgFocused && expectedDisplay != kgLocal) {
+                                        kgLocal = expectedDisplay
                                     }
                                 }
                                 LaunchedEffect(setRow.draftRepsText) {
@@ -816,7 +828,9 @@ fun LogWorkoutScreen(
                                         onFocusChange = { kgFocused = it },
                                         onValueChange = { updated ->
                                             kgLocal = updated
-                                            onUpdateSessionSetDraft(setRow.id, updated, repsLocal)
+                                            toStorageKgString(updated, state.weightUnit)?.let { storageKg ->
+                                                onUpdateSessionSetDraft(setRow.id, storageKg, repsLocal)
+                                            }
                                         },
                                         modifier = Modifier.width(66.dp)
                                     )
@@ -828,7 +842,8 @@ fun LogWorkoutScreen(
                                         onFocusChange = { repsFocused = it },
                                         onValueChange = { updated ->
                                             repsLocal = updated
-                                            onUpdateSessionSetDraft(setRow.id, kgLocal, updated)
+                                            val storageKg = toStorageKgString(kgLocal, state.weightUnit) ?: setRow.draftKgText
+                                            onUpdateSessionSetDraft(setRow.id, storageKg, updated)
                                         },
                                         modifier = Modifier.width(66.dp)
                                     )
@@ -872,22 +887,27 @@ fun LogWorkoutScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             if (!sessEx.isBodyweight) {
+                                                val step = if (state.weightUnit == WeightUnit.LBS) 5.0 else 2.5
                                                 ElectricStepper(
-                                                    valueLabel = "${formatWeightInput(curKg)} kg",
-                                                    canDecrement = curKg >= 2.5,
-                                                    decrementDescription = "Decrease weight 2.5 kg",
-                                                    incrementDescription = "Increase weight 2.5 kg",
+                                                    valueLabel = "${formatWeightInput(curKg)} ${state.weightUnit.label}",
+                                                    canDecrement = curKg >= step,
+                                                    decrementDescription = "Decrease weight $step ${state.weightUnit.label}",
+                                                    incrementDescription = "Increase weight $step ${state.weightUnit.label}",
                                                     buttonSize = 28.dp,
                                                     modifier = Modifier.weight(1f),
                                                     onDecrement = {
-                                                        val next = formatWeightInput((curKg - 2.5).coerceAtLeast(0.0))
+                                                        val next = formatWeightInput((curKg - step).coerceAtLeast(0.0))
                                                         kgLocal = next
-                                                        onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                        toStorageKgString(next, state.weightUnit)?.let { storageKg ->
+                                                            onUpdateSessionSetDraft(setRow.id, storageKg, repsLocal)
+                                                        }
                                                     },
                                                     onIncrement = {
-                                                        val next = formatWeightInput(curKg + 2.5)
+                                                        val next = formatWeightInput(curKg + step)
                                                         kgLocal = next
-                                                        onUpdateSessionSetDraft(setRow.id, next, repsLocal)
+                                                        toStorageKgString(next, state.weightUnit)?.let { storageKg ->
+                                                            onUpdateSessionSetDraft(setRow.id, storageKg, repsLocal)
+                                                        }
                                                     }
                                                 )
                                             }
@@ -901,12 +921,14 @@ fun LogWorkoutScreen(
                                                 onDecrement = {
                                                     val next = (curReps - 1).coerceAtLeast(1).toString()
                                                     repsLocal = next
-                                                    onUpdateSessionSetDraft(setRow.id, kgLocal, next)
+                                                    val storageKg = toStorageKgString(kgLocal, state.weightUnit) ?: setRow.draftKgText
+                                                    onUpdateSessionSetDraft(setRow.id, storageKg, next)
                                                 },
                                                 onIncrement = {
                                                     val next = (curReps + 1).toString()
                                                     repsLocal = next
-                                                    onUpdateSessionSetDraft(setRow.id, kgLocal, next)
+                                                    val storageKg = toStorageKgString(kgLocal, state.weightUnit) ?: setRow.draftKgText
+                                                    onUpdateSessionSetDraft(setRow.id, storageKg, next)
                                                 }
                                             )
                                         }
@@ -922,10 +944,13 @@ fun LogWorkoutScreen(
                                                     keypadApplyTarget = { entered ->
                                                         if (targetIsKg) {
                                                             kgLocal = entered
-                                                            onUpdateSessionSetDraft(setRow.id, entered, repsLocal)
+                                                            toStorageKgString(entered, state.weightUnit)?.let { storageKg ->
+                                                                onUpdateSessionSetDraft(setRow.id, storageKg, repsLocal)
+                                                            }
                                                         } else {
                                                             repsLocal = entered
-                                                            onUpdateSessionSetDraft(setRow.id, kgLocal, entered)
+                                                            val storageKg = toStorageKgString(kgLocal, state.weightUnit) ?: setRow.draftKgText
+                                                            onUpdateSessionSetDraft(setRow.id, storageKg, entered)
                                                         }
                                                     }
                                                     keypadTarget = Triple(
@@ -1019,7 +1044,7 @@ fun LogWorkoutScreen(
                     )
                     ElectricSlideToConfirm(
                         label = "Slide to Finish Workout",
-                        onConfirmed = { showFinishDialog = true }
+                        onConfirmed = { onFinishWorkout("") }
                     )
                     TextButton(
                         onClick = { showDiscardDialog = true },
@@ -1061,7 +1086,8 @@ fun LogWorkoutScreen(
                 selectedRecordExercise = null
             },
             exercise = liveRecEx,
-            onDownloadOffline = liveRecEx?.let { ex -> { onDownloadExerciseDemo(ex) } }
+            onDownloadOffline = liveRecEx?.let { ex -> { onDownloadExerciseDemo(ex) } },
+            weightUnit = state.weightUnit
         )
     }
 
@@ -1073,7 +1099,7 @@ fun LogWorkoutScreen(
                 keypadTarget = null
                 keypadApplyTarget = null
             },
-            title = { Text(if (isKgMode) "Enter Weight (kg)" else "Enter Reps") },
+            title = { Text(if (isKgMode) "Enter Weight (${state.weightUnit.label})" else "Enter Reps") },
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1376,12 +1402,33 @@ private fun formatWeightInput(weightKg: Double): String {
     }
 }
 
-private fun formatPreviousSetHint(set: WorkoutSetEntity?, isBodyweight: Boolean): String {
+private fun formatWeightDraftDisplay(draftKgText: String, weightUnit: WeightUnit): String {
+    if (weightUnit == WeightUnit.KG || draftKgText.isBlank()) return draftKgText
+    val kg = draftKgText.trim().toDoubleOrNull() ?: return draftKgText
+    return UnitConverters.formatWeightNumber(kg, WeightUnit.LBS)
+}
+
+private fun toStorageKgString(displayText: String, weightUnit: WeightUnit): String? {
+    if (weightUnit == WeightUnit.KG) return displayText
+    val trimmed = displayText.trim()
+    if (trimmed.isEmpty()) return ""
+    val parsed = trimmed.toDoubleOrNull() ?: return null
+    val kg = UnitConverters.toStorageKg(parsed, WeightUnit.LBS)
+    return String.format(java.util.Locale.US, "%.2f", kg)
+        .trimEnd('0')
+        .trimEnd('.')
+}
+
+private fun formatPreviousSetHint(
+    set: WorkoutSetEntity?,
+    isBodyweight: Boolean,
+    weightUnit: WeightUnit = WeightUnit.KG
+): String {
     if (set == null) return "—"
     val weightStr = if (isBodyweight && set.weightKg <= 0.0) {
         "BW"
     } else {
-        "${formatWeightInput(set.weightKg)}kg"
+        UnitConverters.formatWeight(set.weightKg, weightUnit)
     }
     return "$weightStr × ${set.reps}"
 }

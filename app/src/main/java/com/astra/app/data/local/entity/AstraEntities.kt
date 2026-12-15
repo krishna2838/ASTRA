@@ -393,7 +393,12 @@ data class WorkoutSessionEntity(
     val notes: String = "",
     val sourcePlanId: Long? = null,
     val restTimerExerciseId: Long? = null,
-    val restTimerDeadlineMs: Long? = null
+    val restTimerDeadlineMs: Long? = null,
+    val ownerUserId: String = "guest",
+    val gymName: String? = null,
+    val photoLocalPath: String? = null,
+    val photoRemoteUrl: String? = null,
+    val photoSyncStatus: String = "NONE"
 )
 
 @Entity(

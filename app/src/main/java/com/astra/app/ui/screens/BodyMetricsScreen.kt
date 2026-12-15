@@ -39,6 +39,7 @@ import com.astra.app.data.model.MeasurementsRange
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.MeasurementsScreen
 import com.astra.app.ui.components.WeightTrendChart
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -86,9 +87,10 @@ private fun LegacyBodyMetricsScreen(
     val targets = state.targets ?: return
     var showWeightDialog by remember { mutableStateOf(false) }
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {

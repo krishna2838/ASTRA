@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.core.content.FileProvider
 import com.astra.app.data.model.NutritionCalculations
 import com.astra.app.ui.AstraUiState
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,9 +61,10 @@ fun WeeklyReportScreen(
     val fmt = DateTimeFormatter.ofPattern("d MMM")
     val rangeLabel = "${LocalDate.ofEpochDay(report.startEpochDay).format(fmt)} – ${LocalDate.ofEpochDay(report.endEpochDay).format(fmt)}"
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

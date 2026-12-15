@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,7 +77,7 @@ class TaskWidgetConfigActivity : ComponentActivity() {
         }
         val variants = PlannerWidgetVariant.forFamily(family)
         val existingConfig = WidgetPrefs.loadConfig(this, appWidgetId, variants.first())
-        val themeModeName = getSharedPreferences("astra_prefs", MODE_PRIVATE)
+        val themeModeName = UserSessionManager.scopedPrefs(this, "astra_prefs")
             .getString("theme_mode", ThemeMode.LIGHT.name)
         val themeMode = runCatching { ThemeMode.valueOf(themeModeName ?: ThemeMode.LIGHT.name) }
             .getOrDefault(ThemeMode.LIGHT)

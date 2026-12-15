@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
+import com.astra.app.data.remote.UserSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,11 +70,15 @@ fun computeDockBadges(
     )
 }
 
-class DockBadgeEventStore private constructor(context: Context) {
+class DockBadgeEventStore private constructor(
+    context: Context,
+    userId: String
+) {
 
-    private val prefs: SharedPreferences = context.applicationContext.getSharedPreferences(
-        PREFS_NAME,
-        Context.MODE_PRIVATE
+    private val prefs: SharedPreferences = UserSessionManager.scopedPrefs(
+        context = context,
+        baseName = PREFS_NAME,
+        userId = userId
     )
 
     private val _events = MutableStateFlow(readState())
@@ -138,9 +143,34 @@ class DockBadgeEventStore private constructor(context: Context) {
         @Volatile
         private var instance: DockBadgeEventStore? = null
 
+        @Volatile
+        private var boundUserId: String? = null
+
         fun getInstance(context: Context): DockBadgeEventStore {
-            return instance ?: synchronized(this) {
-                instance ?: DockBadgeEventStore(context.applicationContext).also { instance = it }
+            val activeUserId = UserSessionManager.getActiveUserId(context)
+            val existing = instance
+            if (existing != null && boundUserId == activeUserId) return existing
+            return synchronized(this) {
+                val nowUserId = UserSessionManager.getActiveUserId(context)
+                val current = instance
+                if (current != null && boundUserId == nowUserId) {
+                    current
+                } else {
+                    DockBadgeEventStore(context.applicationContext, nowUserId).also {
+                        instance = it
+                        boundUserId = nowUserId
+                    }
+                }
+            }
+        }
+
+        fun reloadForUser(context: Context, userId: String): DockBadgeEventStore {
+            return synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                DockBadgeEventStore(context.applicationContext, sanitized).also {
+                    instance = it
+                    boundUserId = sanitized
+                }
             }
         }
     }

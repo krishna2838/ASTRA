@@ -1,12 +1,19 @@
 package com.astra.app.data.ai
 
 import android.content.Context
+import com.astra.app.data.model.HeightUnit
 import com.astra.app.data.model.TaskSortOption
+import com.astra.app.data.model.WeightUnit
+import com.astra.app.data.remote.UserSessionManager
 
-class AiPreferences(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(
-        "astra_ai_prefs",
-        Context.MODE_PRIVATE
+class AiPreferences(
+    context: Context,
+    private val userId: String = UserSessionManager.getActiveUserId(context)
+) {
+    private val prefs = UserSessionManager.scopedPrefs(
+        context = context,
+        baseName = "astra_ai_prefs",
+        userId = userId
     )
 
     fun getApiKey(): String = prefs.getString(KEY_GEMINI_API_KEY, "") ?: ""
@@ -100,6 +107,71 @@ class AiPreferences(context: Context) {
         editor.apply()
     }
 
+    fun getWeightUnit(): WeightUnit {
+        val raw = prefs.getString(KEY_WEIGHT_UNIT, null)
+        return WeightUnit.entries.firstOrNull { it.name == raw } ?: WeightUnit.KG
+    }
+
+    fun setWeightUnit(unit: WeightUnit) {
+        prefs.edit().putString(KEY_WEIGHT_UNIT, unit.name).apply()
+    }
+
+    fun getHeightUnit(): HeightUnit {
+        val raw = prefs.getString(KEY_HEIGHT_UNIT, null)
+        return HeightUnit.entries.firstOrNull { it.name == raw } ?: HeightUnit.CM
+    }
+
+    fun setHeightUnit(unit: HeightUnit) {
+        prefs.edit().putString(KEY_HEIGHT_UNIT, unit.name).apply()
+    }
+
+    fun getWeeklyWorkoutTargetDays(): Int =
+        prefs.getInt(KEY_WEEKLY_WORKOUT_TARGET_DAYS, 4).coerceIn(1, 7)
+
+    fun setWeeklyWorkoutTargetDays(days: Int) {
+        prefs.edit().putInt(KEY_WEEKLY_WORKOUT_TARGET_DAYS, days.coerceIn(1, 7)).apply()
+    }
+
+    fun getCalorieTargetOverride(): Int? =
+        prefs.getInt(KEY_CALORIE_TARGET_OVERRIDE, -1).takeIf { it >= 900 }
+
+    fun setCalorieTargetOverride(value: Int?) {
+        val ed = prefs.edit()
+        if (value == null || value < 900) ed.remove(KEY_CALORIE_TARGET_OVERRIDE)
+        else ed.putInt(KEY_CALORIE_TARGET_OVERRIDE, value.coerceIn(900, 10_000))
+        ed.apply()
+    }
+
+    fun getProteinTargetOverride(): Int? =
+        prefs.getInt(KEY_PROTEIN_TARGET_OVERRIDE, -1).takeIf { it >= 30 }
+
+    fun setProteinTargetOverride(value: Int?) {
+        val ed = prefs.edit()
+        if (value == null || value < 30) ed.remove(KEY_PROTEIN_TARGET_OVERRIDE)
+        else ed.putInt(KEY_PROTEIN_TARGET_OVERRIDE, value.coerceIn(30, 500))
+        ed.apply()
+    }
+
+    fun getCarbsTargetOverride(): Int? =
+        prefs.getInt(KEY_CARBS_TARGET_OVERRIDE, -1).takeIf { it >= 20 }
+
+    fun setCarbsTargetOverride(value: Int?) {
+        val ed = prefs.edit()
+        if (value == null || value < 20) ed.remove(KEY_CARBS_TARGET_OVERRIDE)
+        else ed.putInt(KEY_CARBS_TARGET_OVERRIDE, value.coerceIn(20, 1_000))
+        ed.apply()
+    }
+
+    fun getFatTargetOverride(): Int? =
+        prefs.getInt(KEY_FAT_TARGET_OVERRIDE, -1).takeIf { it >= 15 }
+
+    fun setFatTargetOverride(value: Int?) {
+        val ed = prefs.edit()
+        if (value == null || value < 15) ed.remove(KEY_FAT_TARGET_OVERRIDE)
+        else ed.putInt(KEY_FAT_TARGET_OVERRIDE, value.coerceIn(15, 400))
+        ed.apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -117,5 +189,12 @@ class AiPreferences(context: Context) {
         private const val KEY_MEAL_REMINDERS_ENABLED = "meal_reminders_enabled"
         private const val KEY_WORKOUT_REMINDERS_ENABLED = "workout_reminders_enabled"
         private const val KEY_WATER_TARGET_OVERRIDE_ML = "water_target_override_ml"
+        private const val KEY_WEIGHT_UNIT = "weight_unit"
+        private const val KEY_HEIGHT_UNIT = "height_unit"
+        private const val KEY_WEEKLY_WORKOUT_TARGET_DAYS = "weekly_workout_target_days"
+        private const val KEY_CALORIE_TARGET_OVERRIDE = "calorie_target_override"
+        private const val KEY_PROTEIN_TARGET_OVERRIDE = "protein_target_override"
+        private const val KEY_CARBS_TARGET_OVERRIDE = "carbs_target_override"
+        private const val KEY_FAT_TARGET_OVERRIDE = "fat_target_override"
     }
 }

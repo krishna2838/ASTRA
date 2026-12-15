@@ -117,41 +117,6 @@ fun AppearanceThemeGallery(
                     onClick = { onSelectCustomTheme(spec.id) }
                 )
             }
-
-            item(key = "more_custom_themes_slot") {
-                Box(
-                    modifier = Modifier
-                        .width(156.dp)
-                        .height(142.dp)
-                        .electricWell(cornerRadius = 18.dp)
-                        .padding(14.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = AstraTheme.colors.accentSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = AstraThemeRegistry.CUSTOM_THEMES_COMING_SOON_TITLE,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = AstraThemeRegistry.CUSTOM_THEMES_COMING_SOON_SUBTITLE,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
         }
     }
 }

@@ -64,6 +64,8 @@ import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.UnitConverters
+import com.astra.app.data.model.WeightUnit
 import com.astra.app.data.model.WorkoutHistoryCalculator
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricSegmentedControl
@@ -78,10 +80,9 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private fun fmtWeightVal(kg: Double): String {
+private fun fmtWeightVal(kg: Double, unit: WeightUnit = WeightUnit.KG): String {
     if (kg <= 0.0) return "BW"
-    val r = (kg * 10.0).roundToInt() / 10.0
-    return if (abs(r - r.roundToInt()) < 0.05) "${r.roundToInt()} kg" else String.format(Locale.US, "%.1f kg", r)
+    return UnitConverters.formatWeight(kg, unit)
 }
 
 /**
@@ -92,7 +93,8 @@ fun LazyListScope.workoutHistoryFeedItems(
     allSets: List<WorkoutSetEntity>,
     exercises: List<ExerciseEntity>,
     onDeleteSession: (WorkoutSessionEntity) -> Unit,
-    onSelectExerciseRecord: (ExerciseRecordSummary) -> Unit
+    onSelectExerciseRecord: (ExerciseRecordSummary) -> Unit,
+    weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val completed = sessions.filter { it.completedAt != null }
     val exerciseSummaries = WorkoutHistoryCalculator.buildAllExerciseSummaries(allSets, completed)
@@ -116,13 +118,13 @@ fun LazyListScope.workoutHistoryFeedItems(
                         Text(
                             text = "Weekly Training Volume",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = AstraTheme.colors.contrastHeroMuted
                         )
                         Text(
-                            text = "${fmt.format(weekVolumeKg)} kg",
+                            text = UnitConverters.formatVolume(weekVolumeKg.toDouble(), weightUnit, roundWhole = true),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = AstraTheme.colors.contrastHeroContent
                         )
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -208,7 +210,7 @@ fun LazyListScope.workoutHistoryFeedItems(
                             maxLines = 1
                         )
                         Text(
-                            text = "1RM ${fmtWeightVal(summary.estimated1RmKg)}",
+                            text = "1RM ${fmtWeightVal(summary.estimated1RmKg, weightUnit)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = AstraTheme.colors.textTertiary,
                             maxLines = 1
@@ -258,7 +260,8 @@ fun LazyListScope.workoutHistoryFeedItems(
                 completedSessions = completed,
                 catalog = exercises,
                 onDeleteSession = { onDeleteSession(session) },
-                onOpenExerciseRecord = onSelectExerciseRecord
+                onOpenExerciseRecord = onSelectExerciseRecord,
+                weightUnit = weightUnit
             )
         }
     }
@@ -272,7 +275,8 @@ fun WorkoutHistoryCard(
     completedSessions: List<WorkoutSessionEntity>,
     catalog: List<ExerciseEntity>,
     onDeleteSession: (() -> Unit)?,
-    onOpenExerciseRecord: (ExerciseRecordSummary) -> Unit
+    onOpenExerciseRecord: (ExerciseRecordSummary) -> Unit,
+    weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val expandedMap = remember { mutableStateMapOf<Long, Boolean>() }
     val isExpanded = expandedMap[session.id] == true
@@ -359,7 +363,7 @@ fun WorkoutHistoryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${numberFmt.format(volKg)} kg",
+                    text = UnitConverters.formatVolume(volKg.toDouble(), weightUnit, roundWhole = true),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -483,7 +487,8 @@ fun ExerciseRecordsSheet(
     onDismiss: () -> Unit,
     exercise: ExerciseEntity? = null,
     onDownloadOffline: (() -> Unit)? = null,
-    onAddToWorkout: (() -> Unit)? = null
+    onAddToWorkout: (() -> Unit)? = null,
+    weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var trendMode by rememberSaveable { mutableStateOf("Est. 1RM") }
@@ -569,7 +574,7 @@ fun ExerciseRecordsSheet(
                     ) {
                         RecordMetricCard(
                             label = "Heaviest",
-                            value = if (summary.totalSets > 0) fmtWeightVal(summary.heaviestWeightKg) else "—",
+                            value = if (summary.totalSets > 0) fmtWeightVal(summary.heaviestWeightKg, weightUnit) else "—",
                             modifier = Modifier.weight(1f)
                         )
                         RecordMetricCard(
@@ -579,7 +584,7 @@ fun ExerciseRecordsSheet(
                         )
                         RecordMetricCard(
                             label = "Est. 1RM",
-                            value = if (summary.totalSets > 0) fmtWeightVal(summary.estimated1RmKg) else "—",
+                            value = if (summary.totalSets > 0) fmtWeightVal(summary.estimated1RmKg, weightUnit) else "—",
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -590,7 +595,8 @@ fun ExerciseRecordsSheet(
                     ExerciseTrendChartCard(
                         summary = summary,
                         trendMode = trendMode,
-                        onSelectTrendMode = { trendMode = it }
+                        onSelectTrendMode = { trendMode = it },
+                        weightUnit = weightUnit
                     )
                 }
 
@@ -651,7 +657,7 @@ fun ExerciseRecordsSheet(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Set ${s.setNumber} · ${fmtWeightVal(s.weightKg)} × ${s.reps}",
+                                        text = "Set ${s.setNumber} · ${fmtWeightVal(s.weightKg, weightUnit)} × ${s.reps}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -661,7 +667,7 @@ fun ExerciseRecordsSheet(
                                     ) {
                                         if (epley > 0.0) {
                                             Text(
-                                                text = "1RM ${fmtWeightVal(epley)}",
+                                                text = "1RM ${fmtWeightVal(epley, weightUnit)}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -720,7 +726,8 @@ fun ExerciseRecordsSheet(
 private fun ExerciseTrendChartCard(
     summary: ExerciseRecordSummary,
     trendMode: String,
-    onSelectTrendMode: (String) -> Unit
+    onSelectTrendMode: (String) -> Unit,
+    weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val chronological = remember(summary.sessions) { summary.sessions.reversed() }
     val points = remember(chronological, trendMode) {
@@ -792,7 +799,7 @@ private fun ExerciseTrendChartCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${latest.second.roundToInt()} kg",
+                    text = UnitConverters.formatWeight(latest.second, weightUnit, decimals = 0),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = lineColor

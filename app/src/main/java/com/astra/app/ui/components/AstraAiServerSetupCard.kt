@@ -118,14 +118,9 @@ fun AstraAiServerSetupCard(
                     )
                     Column {
                         Text(
-                            text = "ASTRA AI Coach",
+                            text = "ASTRA AI Server",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "On-device SmartCoachEngine · Optional server",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -175,14 +170,9 @@ fun AstraAiServerSetupCard(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Use Self-Hosted ASTRA AI",
+                                text = "Self-Hosted AI Server",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Falls back to Offline Local Mode automatically",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         ElectricToggle(

@@ -63,6 +63,7 @@ import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.HabitStats
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.HeightUnit
 import com.astra.app.data.model.MeasurementsMetric
 import com.astra.app.data.model.MeasurementsRange
 import com.astra.app.data.model.NutritionCalculations
@@ -82,7 +83,10 @@ import com.astra.app.data.model.RoutineSetDraft
 import com.astra.app.data.model.DailyReadinessSummary
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.SleepSummary
+import com.astra.app.data.model.StarterWorkoutSplit
 import com.astra.app.data.model.TaskDraftInput
+import com.astra.app.data.model.WeightUnit
+import com.astra.app.ui.screens.ProfileSetupSubmission
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
 import com.astra.app.data.model.ThemeMode
@@ -91,6 +95,13 @@ import com.astra.app.media.MusicProvider
 import com.astra.app.data.model.WeeklyReport
 import com.astra.app.data.model.WeightPoint
 import com.astra.app.data.model.WellnessCalculations
+import com.astra.app.data.model.WorkoutCelebrationFormatter
+import com.astra.app.data.model.WorkoutCelebrationSummary
+import com.astra.app.data.remote.AuthRepository
+import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.UserSessionManager
+import com.astra.app.data.remote.WorkoutPhotoStorage
+import com.astra.app.data.repository.AstraRepository
 import com.astra.app.data.repository.StartWorkoutResult
 import com.astra.app.data.repository.ToggleSessionSetResult
 import com.astra.app.data.repository.WorkoutReplaceMode
@@ -99,8 +110,10 @@ import com.astra.app.widget.AstraQuickWidgetProvider
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.widget.WidgetPrefs
 import com.astra.app.worker.HydrationReminderWorker
+import com.astra.app.worker.MealReminderWorker
 import com.astra.app.worker.TaskReminderScheduler
 import com.astra.app.worker.WindDownReminderWorker
+import com.astra.app.worker.WorkoutReminderWorker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -108,7 +121,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -212,6 +227,10 @@ data class AstraUiState(
     val aiFallbackReason: String = "",
     val aiServerSettings: AstraAiServerSettings = AstraAiServerSettings(),
     val aiMessagePayloads: Map<Long, StoredAiMessageRichData> = emptyMap(),
+    val weightUnit: WeightUnit = WeightUnit.KG,
+    val heightUnit: HeightUnit = HeightUnit.CM,
+    val weeklyWorkoutDaysTarget: Int = 4,
+    val activeUserId: String = UserSessionManager.GUEST_USER_ID,
     val bannerMessage: String? = null
 ) {
     val totalCalories: Int get() = foodLogs.sumOf { it.calories }
@@ -231,6 +250,7 @@ data class AstraUiState(
 }
 
 private data class CoreSlice(
+    val userId: String,
     val profile: UserProfileEntity?,
     val epochDay: Long,
     val foodLogs: List<FoodLogEntity>,
@@ -285,7 +305,14 @@ private data class ProductivitySlice(
     val taskSortOption: TaskSortOption,
     val showTaskSubtasks: Boolean,
     val reminderBannerDismissed: Boolean,
-    val waterTargetOverrideMl: Int? = null
+    val waterTargetOverrideMl: Int? = null,
+    val weightUnit: WeightUnit = WeightUnit.KG,
+    val heightUnit: HeightUnit = HeightUnit.CM,
+    val weeklyWorkoutDaysTarget: Int = 4,
+    val calorieTargetOverride: Int? = null,
+    val proteinTargetOverride: Int? = null,
+    val carbsTargetOverride: Int? = null,
+    val fatTargetOverride: Int? = null
 )
 
 private data class FocusTimerSlice(
@@ -350,11 +377,13 @@ private data class AiServerSlice(
 @OptIn(ExperimentalCoroutinesApi::class)
 class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repo = (application as AstraApplication).repository
-    private val aiPrefs = AiPreferences(application)
-    private val aiServerConfig = AstraAiServerConfig.getInstance(application)
-    private val aiPayloadStore = AiMessagePayloadStore.getInstance(application)
-    private val musicPrefs = com.astra.app.media.MusicPreferences.getInstance(application)
+    private val app: AstraApplication get() = getApplication()
+    private val sessionBindingFlow = app.sessionBinding
+    private val repo: AstraRepository get() = app.repository
+    private val aiPrefs: AiPreferences get() = AiPreferences(app, sessionBindingFlow.value.userId)
+    private val aiServerConfig: AstraAiServerConfig get() = AstraAiServerConfig.getInstance(app)
+    private val aiPayloadStore: AiMessagePayloadStore get() = AiMessagePayloadStore.getInstance(app)
+    private val musicPrefs: com.astra.app.media.MusicPreferences get() = com.astra.app.media.MusicPreferences.getInstance(app)
     private val selectedDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
     private val plannedQueueFlow = MutableStateFlow<List<ExerciseEntity>>(emptyList())
     private val timerRemainingFlow = MutableStateFlow(0)
@@ -377,11 +406,32 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val musicPromptDismissedFlow = MutableStateFlow(aiPrefs.isMusicPromptDismissed())
     private val preferredMusicPackageFlow = MutableStateFlow<String?>(musicPrefs.preferredProvider.value.packageName)
     private val rememberMusicChoiceFlow = MutableStateFlow(true)
-    private val customThemeIdFlow = MutableStateFlow(loadCustomThemePref())
+    val authState: StateFlow<AuthState> = AuthRepository.authState
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError
+
+    private val _celebrationSummary = MutableStateFlow<WorkoutCelebrationSummary?>(null)
+    val celebrationSummary: StateFlow<WorkoutCelebrationSummary?> = _celebrationSummary
+
+    private val _profileSetupCompleted = MutableStateFlow(true)
+    val profileSetupCompleted: StateFlow<Boolean> = _profileSetupCompleted
+    private val _profileSetupResolved = MutableStateFlow(false)
+    val profileSetupResolved: StateFlow<Boolean> = _profileSetupResolved
+
+    private val customThemeIdFlow = MutableStateFlow(loadCustomThemePref(UserSessionManager.getActiveUserId(application)))
     private val taskSortOptionFlow = MutableStateFlow(aiPrefs.getTaskSortOption())
     private val showTaskSubtasksFlow = MutableStateFlow(aiPrefs.isShowTaskSubtasks())
     private val taskReminderBannerDismissedFlow = MutableStateFlow(aiPrefs.isTaskReminderBannerDismissed())
     private val waterTargetOverrideFlow = MutableStateFlow(aiPrefs.getWaterTargetOverrideMl())
+    private val weightUnitFlow = MutableStateFlow(aiPrefs.getWeightUnit())
+    private val heightUnitFlow = MutableStateFlow(aiPrefs.getHeightUnit())
+    private val weeklyWorkoutDaysTargetFlow = MutableStateFlow(aiPrefs.getWeeklyWorkoutTargetDays())
+    private val calorieOverrideFlow = MutableStateFlow(aiPrefs.getCalorieTargetOverride())
+    private val proteinOverrideFlow = MutableStateFlow(aiPrefs.getProteinTargetOverride())
+    private val carbsOverrideFlow = MutableStateFlow(aiPrefs.getCarbsTargetOverride())
+    private val fatOverrideFlow = MutableStateFlow(aiPrefs.getFatTargetOverride())
     private val onlineFoodResultsFlow = MutableStateFlow<List<FoodItemEntity>>(emptyList())
     private val searchingOnlineFoodsFlow = MutableStateFlow(false)
     private val onlineSearchErrorFlow = MutableStateFlow<String?>(null)
@@ -417,7 +467,34 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             syncAutoDetectedSleep()
         }
         viewModelScope.launch {
-            repo.activeSession
+            AuthRepository.authState.collect { auth ->
+                when (auth) {
+                    is AuthState.Authenticated -> {
+                        syncProfileSetupForUser(auth.userId)
+                        _authError.value = null
+                    }
+                    AuthState.Guest -> {
+                        syncProfileSetupForUser(UserSessionManager.GUEST_USER_ID)
+                        _authError.value = null
+                    }
+                    AuthState.Unauthenticated, AuthState.Loading -> {
+                        _profileSetupResolved.value = false
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            sessionBindingFlow
+                .distinctUntilChangedBy { it.userId }
+                .drop(1)
+                .collect { binding ->
+                    resetInMemoryStateForUserSwitch(binding.userId)
+                    syncAutoDetectedSleep()
+                }
+        }
+        viewModelScope.launch {
+            sessionBindingFlow
+                .flatMapLatest { it.repository.activeSession }
                 .distinctUntilChangedBy { it?.id to it?.restTimerDeadlineMs }
                 .collect { session ->
                     val deadline = session?.restTimerDeadlineMs
@@ -439,17 +516,86 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private val foodLogsForDay = selectedDayFlow.flatMapLatest { day ->
-        repo.observeFoodLogsForDay(day)
+    private fun resetInMemoryStateForUserSwitch(newUserId: String) {
+        stopTimerJobOnly()
+        focusTimerJob?.cancel()
+        focusTimerJob = null
+        focusRemainingFlow.value = 0
+        focusTotalFlow.value = 25 * 60
+        focusRunningFlow.value = false
+        focusLabelFlow.value = "Deep Focus"
+        focusIsBreakFlow.value = false
+
+        val today = LocalDate.now().toEpochDay()
+        selectedDayFlow.value = today
+        plannedQueueFlow.value = emptyList()
+        timerRemainingFlow.value = 0
+        timerTotalFlow.value = 90
+        timerRunningFlow.value = false
+        timerExerciseIdFlow.value = null
+        pendingWorkoutConflictFlow.value = null
+        workoutStartingFlow.value = false
+        routineEditorDraftFlow.value = null
+        bannerFlow.value = null
+        aiBusyFlow.value = false
+        onlineFoodResultsFlow.value = emptyList()
+        searchingOnlineFoodsFlow.value = false
+        onlineSearchErrorFlow.value = null
+        scannedFoodFlow.value = null
+        scannedFoodTargetDayFlow.value = null
+        scannedFoodTargetMealFlow.value = MealType.SNACK
+        scannedFoodLookupErrorFlow.value = null
+        scannedNotFoundBarcodeFlow.value = null
+        parsedMealFlow.value = null
+        photoEstimateFlow.value = null
+        aiWeeklyInsightsFlow.value = emptyList()
+        aiStatusMessageFlow.value = ""
+        aiStreamingReplyFlow.value = ""
+        aiConnectionOnlineFlow.value = null
+        aiActiveModelFlow.value = ""
+        aiFallbackReasonFlow.value = ""
+        progressAnchorEpochDayFlow.value = today
+        progressRangeOptionFlow.value = ReportRangeOption.WEEK
+        caloriesChartModeFlow.value = CaloriesChartMode.NET
+        measurementsMetricFlow.value = MeasurementsMetric.WEIGHT
+        measurementsRangeFlow.value = MeasurementsRange.ONE_WEEK
+        measurementsAnchorEpochDayFlow.value = today
+        quickAddDedupMap.clear()
+        _celebrationSummary.value = null
+
+        val userPrefs = AiPreferences(app, newUserId)
+        val userMusic = com.astra.app.media.MusicPreferences.getInstance(app)
+        val userPayloads = AiMessagePayloadStore.getInstance(app)
+        geminiApiKeyFlow.value = userPrefs.getApiKey()
+        usdaApiKeyFlow.value = userPrefs.getUsdaApiKey()
+        miniPlayerEnabledFlow.value = userPrefs.isMiniPlayerEnabled()
+        musicPromptDismissedFlow.value = userPrefs.isMusicPromptDismissed()
+        preferredMusicPackageFlow.value = userMusic.preferredProvider.value.packageName
+        rememberMusicChoiceFlow.value = true
+        customThemeIdFlow.value = loadCustomThemePref(newUserId)
+        taskSortOptionFlow.value = userPrefs.getTaskSortOption()
+        showTaskSubtasksFlow.value = userPrefs.isShowTaskSubtasks()
+        taskReminderBannerDismissedFlow.value = userPrefs.isTaskReminderBannerDismissed()
+        waterTargetOverrideFlow.value = userPrefs.getWaterTargetOverrideMl()
+        weightUnitFlow.value = userPrefs.getWeightUnit()
+        heightUnitFlow.value = userPrefs.getHeightUnit()
+        weeklyWorkoutDaysTargetFlow.value = userPrefs.getWeeklyWorkoutTargetDays()
+        calorieOverrideFlow.value = userPrefs.getCalorieTargetOverride()
+        proteinOverrideFlow.value = userPrefs.getProteinTargetOverride()
+        carbsOverrideFlow.value = userPrefs.getCarbsTargetOverride()
+        fatOverrideFlow.value = userPrefs.getFatTargetOverride()
+        aiPayloadsFlow.value = userPayloads.getAll()
+        MediaPlaybackController.setPreferredPackage(userMusic.preferredProvider.value.packageName, app)
     }
 
-    private val waterLogsForDay = selectedDayFlow.flatMapLatest { day ->
-        repo.observeWaterLogsForDay(day)
-    }
+    private val foodLogsForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
+        .flatMapLatest { (b, day) -> b.repository.observeFoodLogsForDay(day) }
 
-    private val exerciseEnergyForDay = selectedDayFlow.flatMapLatest { day ->
-        repo.observeExerciseEnergyForDay(day)
-    }
+    private val waterLogsForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
+        .flatMapLatest { (b, day) -> b.repository.observeWaterLogsForDay(day) }
+
+    private val exerciseEnergyForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
+        .flatMapLatest { (b, day) -> b.repository.observeExerciseEnergyForDay(day) }
 
     private val progressBoundsFlow = combine(
         progressAnchorEpochDayFlow,
@@ -466,10 +612,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private val progressRangeLogsFlow = progressBoundsFlow.flatMapLatest { (option, start, end) ->
+    private val progressRangeLogsFlow = combine(sessionBindingFlow, progressBoundsFlow) { b, bounds ->
+        b to bounds
+    }.flatMapLatest { (b, bounds) ->
+        val (option, start, end) = bounds
         combine(
-            repo.observeFoodLogsInRange(start, end),
-            repo.observeExerciseEnergyInRange(start, end),
+            b.repository.observeFoodLogsInRange(start, end),
+            b.repository.observeExerciseEnergyInRange(start, end),
             caloriesChartModeFlow
         ) { foods, ex, mode ->
             listOf(option, start, end, mode, foods, ex)
@@ -482,56 +631,65 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         measurementsAnchorEpochDayFlow
     ) { m, r, a -> Triple(m, r, a) }
 
-    private val activeSessionSets = repo.activeSession.flatMapLatest { session ->
-        if (session == null) flowOf(emptyList()) else repo.observeSetsForSession(session.id)
+    private val activeSessionSets = sessionBindingFlow.flatMapLatest { b ->
+        b.repository.activeSession.flatMapLatest { session ->
+            if (session == null) flowOf(emptyList()) else b.repository.observeSetsForSession(session.id)
+        }
     }
 
-    private val activeSessionExercises = repo.activeSession.flatMapLatest { session ->
-        if (session == null) flowOf(emptyList()) else repo.observeSessionExercisesWithSets(session.id)
+    private val activeSessionExercises = sessionBindingFlow.flatMapLatest { b ->
+        b.repository.activeSession.flatMapLatest { session ->
+            if (session == null) flowOf(emptyList()) else b.repository.observeSessionExercisesWithSets(session.id)
+        }
     }
 
-    private val coreFlow = combine(
-        repo.profile,
-        selectedDayFlow,
-        foodLogsForDay,
-        repo.foodCatalog,
-        waterLogsForDay,
-        repo.allWeights
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        CoreSlice(
-            profile = values[0] as UserProfileEntity?,
-            epochDay = values[1] as Long,
-            foodLogs = values[2] as List<FoodLogEntity>,
-            foodCatalog = values[3] as List<FoodItemEntity>,
-            waterLogs = values[4] as List<WaterLogEntity>,
-            rawWeights = values[5] as List<WeightLogEntity>
-        )
+    private val coreFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.profile,
+            selectedDayFlow,
+            foodLogsForDay,
+            b.repository.foodCatalog,
+            waterLogsForDay,
+            b.repository.allWeights
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            CoreSlice(
+                userId = b.userId,
+                profile = values[0] as UserProfileEntity?,
+                epochDay = values[1] as Long,
+                foodLogs = values[2] as List<FoodLogEntity>,
+                foodCatalog = values[3] as List<FoodItemEntity>,
+                waterLogs = values[4] as List<WaterLogEntity>,
+                rawWeights = values[5] as List<WeightLogEntity>
+            )
+        }
     }
 
-    private val workoutFlow = combine(
-        repo.exercises,
-        repo.workoutPlans,
-        repo.routinesWithExercises,
-        repo.workoutSessions,
-        repo.activeSession,
-        activeSessionExercises,
-        activeSessionSets,
-        repo.allSets,
-        repo.personalRecords
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        WorkoutSlice(
-            exercises = values[0] as List<ExerciseEntity>,
-            plans = values[1] as List<WorkoutPlanEntity>,
-            routinesWithExercises = values[2] as List<RoutineWithExercises>,
-            sessions = values[3] as List<WorkoutSessionEntity>,
-            activeSession = values[4] as WorkoutSessionEntity?,
-            activeSessionExercises = values[5] as List<SessionExerciseWithSets>,
-            activeSets = values[6] as List<WorkoutSetEntity>,
-            allSets = values[7] as List<WorkoutSetEntity>,
-            personalRecords = values[8] as List<PersonalRecordEntity>
-        )
+    private val workoutFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.exercises,
+            b.repository.workoutPlans,
+            b.repository.routinesWithExercises,
+            b.repository.workoutSessions,
+            b.repository.activeSession,
+            activeSessionExercises,
+            activeSessionSets,
+            b.repository.allSets,
+            b.repository.personalRecords
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            WorkoutSlice(
+                exercises = values[0] as List<ExerciseEntity>,
+                plans = values[1] as List<WorkoutPlanEntity>,
+                routinesWithExercises = values[2] as List<RoutineWithExercises>,
+                sessions = values[3] as List<WorkoutSessionEntity>,
+                activeSession = values[4] as WorkoutSessionEntity?,
+                activeSessionExercises = values[5] as List<SessionExerciseWithSets>,
+                activeSets = values[6] as List<WorkoutSetEntity>,
+                allSets = values[7] as List<WorkoutSetEntity>,
+                personalRecords = values[8] as List<PersonalRecordEntity>
+            )
+        }
     }
 
     private val timerBannerFlow = combine(
@@ -559,24 +717,64 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private val recentFoodLogs = repo.observeFoodLogsSince(LocalDate.now().toEpochDay() - 6L)
+    private val recentFoodLogs = sessionBindingFlow.flatMapLatest { b ->
+        b.repository.observeFoodLogsSince(LocalDate.now().toEpochDay() - 6L)
+    }
 
-    private val wellnessFlow = combine(
-        repo.allMoodLogs,
-        repo.journalEntries,
-        repo.sleepLogs,
-        repo.habits,
-        repo.habitLogs,
-        recentFoodLogs
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        WellnessSlice(
-            moodLogs = values[0] as List<MoodLogEntity>,
-            journalEntries = values[1] as List<JournalEntryEntity>,
-            sleepLogs = values[2] as List<SleepLogEntity>,
-            habits = values[3] as List<HabitEntity>,
-            habitLogs = values[4] as List<HabitLogEntity>,
-            recentFoodLogs = values[5] as List<FoodLogEntity>
+    private val wellnessFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.allMoodLogs,
+            b.repository.journalEntries,
+            b.repository.sleepLogs,
+            b.repository.habits,
+            b.repository.habitLogs,
+            recentFoodLogs
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            WellnessSlice(
+                moodLogs = values[0] as List<MoodLogEntity>,
+                journalEntries = values[1] as List<JournalEntryEntity>,
+                sleepLogs = values[2] as List<SleepLogEntity>,
+                habits = values[3] as List<HabitEntity>,
+                habitLogs = values[4] as List<HabitLogEntity>,
+                recentFoodLogs = values[5] as List<FoodLogEntity>
+            )
+        }
+    }
+
+    private data class UnitAndTargetPrefsTuple(
+        val weightUnit: WeightUnit,
+        val heightUnit: HeightUnit,
+        val weeklyWorkoutDaysTarget: Int,
+        val calorieOverride: Int?,
+        val proteinOverride: Int?,
+        val carbsOverride: Int?,
+        val fatOverride: Int?
+    )
+
+    private val macroOverrideFlow = combine(
+        calorieOverrideFlow,
+        proteinOverrideFlow,
+        carbsOverrideFlow,
+        fatOverrideFlow
+    ) { cal, pro, carb, fat ->
+        listOf(cal, pro, carb, fat)
+    }
+
+    private val unitAndTargetPrefsFlow = combine(
+        weightUnitFlow,
+        heightUnitFlow,
+        weeklyWorkoutDaysTargetFlow,
+        macroOverrideFlow
+    ) { wUnit, hUnit, weeklyDays, macros ->
+        UnitAndTargetPrefsTuple(
+            weightUnit = wUnit,
+            heightUnit = hUnit,
+            weeklyWorkoutDaysTarget = weeklyDays,
+            calorieOverride = macros[0],
+            proteinOverride = macros[1],
+            carbsOverride = macros[2],
+            fatOverride = macros[3]
         )
     }
 
@@ -584,47 +782,58 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val sortOption: TaskSortOption,
         val showSubtasks: Boolean,
         val reminderBannerDismissed: Boolean,
-        val waterTargetOverrideMl: Int?
+        val waterTargetOverrideMl: Int?,
+        val unitAndTarget: UnitAndTargetPrefsTuple
     )
 
     private val plannerSettingsFlow = combine(
         taskSortOptionFlow,
         showTaskSubtasksFlow,
         taskReminderBannerDismissedFlow,
-        waterTargetOverrideFlow
-    ) { sortOpt, showSubs, dismissed, waterOverride ->
-        PlannerPrefsTuple(sortOpt, showSubs, dismissed, waterOverride)
+        waterTargetOverrideFlow,
+        unitAndTargetPrefsFlow
+    ) { sortOpt, showSubs, dismissed, waterOverride, unitPrefs ->
+        PlannerPrefsTuple(sortOpt, showSubs, dismissed, waterOverride, unitPrefs)
     }
 
-    private val productivityFlow = combine(
-        repo.taskCategories,
-        repo.tasks,
-        repo.tasksWithDetails,
-        repo.goals,
-        repo.goalSubTasks,
-        repo.focusSessions,
-        repo.quickNotes,
-        repo.allFoodLogs,
-        repo.allWaterLogs,
-        plannerSettingsFlow
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val prefs = values[9] as PlannerPrefsTuple
-        ProductivitySlice(
-            taskCategories = values[0] as List<TaskCategoryEntity>,
-            tasks = values[1] as List<TaskEntity>,
-            tasksWithDetails = values[2] as List<TaskWithDetails>,
-            goals = values[3] as List<GoalEntity>,
-            subTasks = values[4] as List<GoalSubTaskEntity>,
-            focusSessions = values[5] as List<FocusSessionEntity>,
-            quickNotes = values[6] as List<QuickNoteEntity>,
-            allFoodLogs = values[7] as List<FoodLogEntity>,
-            allWaterLogs = values[8] as List<WaterLogEntity>,
-            taskSortOption = prefs.sortOption,
-            showTaskSubtasks = prefs.showSubtasks,
-            reminderBannerDismissed = prefs.reminderBannerDismissed,
-            waterTargetOverrideMl = prefs.waterTargetOverrideMl
-        )
+    private val productivityFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.taskCategories,
+            b.repository.tasks,
+            b.repository.tasksWithDetails,
+            b.repository.goals,
+            b.repository.goalSubTasks,
+            b.repository.focusSessions,
+            b.repository.quickNotes,
+            b.repository.allFoodLogs,
+            b.repository.allWaterLogs,
+            plannerSettingsFlow
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            val prefs = values[9] as PlannerPrefsTuple
+            ProductivitySlice(
+                taskCategories = values[0] as List<TaskCategoryEntity>,
+                tasks = values[1] as List<TaskEntity>,
+                tasksWithDetails = values[2] as List<TaskWithDetails>,
+                goals = values[3] as List<GoalEntity>,
+                subTasks = values[4] as List<GoalSubTaskEntity>,
+                focusSessions = values[5] as List<FocusSessionEntity>,
+                quickNotes = values[6] as List<QuickNoteEntity>,
+                allFoodLogs = values[7] as List<FoodLogEntity>,
+                allWaterLogs = values[8] as List<WaterLogEntity>,
+                taskSortOption = prefs.sortOption,
+                showTaskSubtasks = prefs.showSubtasks,
+                reminderBannerDismissed = prefs.reminderBannerDismissed,
+                waterTargetOverrideMl = prefs.waterTargetOverrideMl,
+                weightUnit = prefs.unitAndTarget.weightUnit,
+                heightUnit = prefs.unitAndTarget.heightUnit,
+                weeklyWorkoutDaysTarget = prefs.unitAndTarget.weeklyWorkoutDaysTarget,
+                calorieTargetOverride = prefs.unitAndTarget.calorieOverride,
+                proteinTargetOverride = prefs.unitAndTarget.proteinOverride,
+                carbsTargetOverride = prefs.unitAndTarget.carbsOverride,
+                fatTargetOverride = prefs.unitAndTarget.fatOverride
+            )
+        }
     }
 
     private val focusTimerFlow = combine(
@@ -637,58 +846,62 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         FocusTimerSlice(rem, total, running, label, isBreak)
     }
 
-    private val aiFlow = combine(
-        repo.aiMessages,
-        aiBusyFlow,
-        geminiApiKeyFlow,
-        usdaApiKeyFlow,
-        miniPlayerEnabledFlow,
-        musicPromptDismissedFlow,
-        preferredMusicPackageFlow,
-        rememberMusicChoiceFlow,
-        parsedMealFlow,
-        photoEstimateFlow,
-        aiWeeklyInsightsFlow,
-        customThemeIdFlow
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        AiSlice(
-            messages = values[0] as List<AiMessageEntity>,
-            busy = values[1] as Boolean,
-            apiKey = values[2] as String,
-            usdaKey = values[3] as String,
-            miniPlayerEnabled = values[4] as Boolean,
-            musicPromptDismissed = values[5] as Boolean,
-            preferredMusicPackage = values[6] as String?,
-            rememberMusicChoice = values[7] as Boolean,
-            parsedMeal = values[8] as ParsedMealResult?,
-            photoEstimate = values[9] as PhotoFoodEstimate?,
-            weeklyInsights = values[10] as List<String>,
-            customThemeId = values[11] as String?
-        )
+    private val aiFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.aiMessages,
+            aiBusyFlow,
+            geminiApiKeyFlow,
+            usdaApiKeyFlow,
+            miniPlayerEnabledFlow,
+            musicPromptDismissedFlow,
+            preferredMusicPackageFlow,
+            rememberMusicChoiceFlow,
+            parsedMealFlow,
+            photoEstimateFlow,
+            aiWeeklyInsightsFlow,
+            customThemeIdFlow
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            AiSlice(
+                messages = values[0] as List<AiMessageEntity>,
+                busy = values[1] as Boolean,
+                apiKey = values[2] as String,
+                usdaKey = values[3] as String,
+                miniPlayerEnabled = values[4] as Boolean,
+                musicPromptDismissed = values[5] as Boolean,
+                preferredMusicPackage = values[6] as String?,
+                rememberMusicChoice = values[7] as Boolean,
+                parsedMeal = values[8] as ParsedMealResult?,
+                photoEstimate = values[9] as PhotoFoodEstimate?,
+                weeklyInsights = values[10] as List<String>,
+                customThemeId = values[11] as String?
+            )
+        }
     }
 
-    private val nutritionMetaFlow = combine(
-        repo.savedMealsWithItems,
-        repo.authoredRecipesWithIngredients,
-        exerciseEnergyForDay,
-        repo.allExerciseEnergy,
-        repo.nutritionGoalHistory,
-        repo.allStepsLogs,
-        progressRangeLogsFlow,
-        measurementsStateFlow
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        arrayOf(
-            values[0] as List<SavedMealWithItems>,
-            values[1] as List<AuthoredRecipeWithIngredients>,
-            values[2] as List<ExerciseEnergyEntity>,
-            values[3] as List<ExerciseEnergyEntity>,
-            values[4] as List<NutritionGoalHistoryEntity>,
-            values[5] as List<StepsLogEntity>,
-            values[6] as List<Any>,
-            values[7] as Triple<MeasurementsMetric, MeasurementsRange, Long>
-        )
+    private val nutritionMetaFlow = sessionBindingFlow.flatMapLatest { b ->
+        combine(
+            b.repository.savedMealsWithItems,
+            b.repository.authoredRecipesWithIngredients,
+            exerciseEnergyForDay,
+            b.repository.allExerciseEnergy,
+            b.repository.nutritionGoalHistory,
+            b.repository.allStepsLogs,
+            progressRangeLogsFlow,
+            measurementsStateFlow
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            arrayOf(
+                values[0] as List<SavedMealWithItems>,
+                values[1] as List<AuthoredRecipeWithIngredients>,
+                values[2] as List<ExerciseEnergyEntity>,
+                values[3] as List<ExerciseEnergyEntity>,
+                values[4] as List<NutritionGoalHistoryEntity>,
+                values[5] as List<StepsLogEntity>,
+                values[6] as List<Any>,
+                values[7] as Triple<MeasurementsMetric, MeasurementsRange, Long>
+            )
+        }
     }
 
     private val nutritionSearchFlow = combine(
@@ -736,25 +949,27 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private val aiServerFlow = combine(
-        aiStatusMessageFlow,
-        aiStreamingReplyFlow,
-        aiConnectionOnlineFlow,
-        aiActiveModelFlow,
-        aiFallbackReasonFlow,
-        aiServerConfig.settings,
-        aiPayloadsFlow
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        AiServerSlice(
-            statusMessage = values[0] as String,
-            streamingReply = values[1] as String,
-            connectionOnline = values[2] as Boolean?,
-            activeModel = values[3] as String,
-            fallbackReason = values[4] as String,
-            serverSettings = values[5] as AstraAiServerSettings,
-            payloads = values[6] as Map<Long, StoredAiMessageRichData>
-        )
+    private val aiServerFlow = sessionBindingFlow.flatMapLatest { _ ->
+        combine(
+            aiStatusMessageFlow,
+            aiStreamingReplyFlow,
+            aiConnectionOnlineFlow,
+            aiActiveModelFlow,
+            aiFallbackReasonFlow,
+            AstraAiServerConfig.getInstance(app).settings,
+            aiPayloadsFlow
+        ) { values ->
+            @Suppress("UNCHECKED_CAST")
+            AiServerSlice(
+                statusMessage = values[0] as String,
+                streamingReply = values[1] as String,
+                connectionOnline = values[2] as Boolean?,
+                activeModel = values[3] as String,
+                fallbackReason = values[4] as String,
+                serverSettings = values[5] as AstraAiServerSettings,
+                payloads = values[6] as Map<Long, StoredAiMessageRichData>
+            )
+        }
     }
 
     val uiState: StateFlow<AstraUiState> = combine(
@@ -788,8 +1003,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 activityLevel = it.activityLevel,
                 goal = it.goal
             )
-            val customWater = prod.waterTargetOverrideMl
-            if (customWater != null) base.copy(waterTargetMl = customWater) else base
+            base.copy(
+                calorieTarget = prod.calorieTargetOverride ?: base.calorieTarget,
+                proteinTargetG = prod.proteinTargetOverride ?: base.proteinTargetG,
+                carbsTargetG = prod.carbsTargetOverride ?: base.carbsTargetG,
+                fatTargetG = prod.fatTargetOverride ?: base.fatTargetG,
+                waterTargetMl = prod.waterTargetOverrideMl ?: base.waterTargetMl
+            )
         }
         val smoothed = HealthCalculations.smoothWeightSeries(
             core.rawWeights.map { it.dateEpochDay to it.weightKg }
@@ -951,6 +1171,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             aiFallbackReason = aiServer.fallbackReason,
             aiServerSettings = aiServer.serverSettings,
             aiMessagePayloads = aiServer.payloads,
+            weightUnit = prod.weightUnit,
+            heightUnit = prod.heightUnit,
+            weeklyWorkoutDaysTarget = prod.weeklyWorkoutDaysTarget,
+            activeUserId = core.userId,
             bannerMessage = tb.banner
         )
     }.stateIn(
@@ -1006,9 +1230,155 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 windDownMinute = existing?.windDownMinute ?: 0
             )
             repo.saveProfile(profile, recordWeightIfEmpty = existing == null)
+            UserSessionManager.markOnboardingCompleted(app, sessionBindingFlow.value.userId)
             persistThemePref(profile.themeMode)
             bannerFlow.value = "Personalized targets updated"
         }
+    }
+
+    fun clearAuthError() {
+        _authError.value = null
+    }
+
+    fun signInWithGoogle(
+        activityContext: android.content.Context,
+        onComplete: (Result<AuthState.Authenticated>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authError.value = null
+            val result = AuthRepository.signInWithGoogle(activityContext)
+            result.onSuccess { authUser ->
+                syncProfileSetupForUser(authUser.userId)
+                bannerFlow.value = "Signed in as ${authUser.name}"
+            }.onFailure { err ->
+                val msg = err.message ?: "Google Sign-In failed"
+                _authError.value = msg
+                bannerFlow.value = msg
+            }
+            _authBusy.value = false
+            onComplete(result)
+        }
+    }
+
+    fun continueAsGuest(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authError.value = null
+            AuthRepository.continueAsGuest(app)
+            syncProfileSetupForUser(UserSessionManager.GUEST_USER_ID)
+            _authBusy.value = false
+            onDone()
+        }
+    }
+
+    fun signOut(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            _authError.value = null
+            _profileSetupResolved.value = false
+            AuthRepository.signOut(app)
+            onDone()
+        }
+    }
+
+    fun setWeightUnit(unit: WeightUnit) {
+        aiPrefs.setWeightUnit(unit)
+        weightUnitFlow.value = unit
+    }
+
+    fun setHeightUnit(unit: HeightUnit) {
+        aiPrefs.setHeightUnit(unit)
+        heightUnitFlow.value = unit
+    }
+
+    fun completeProfileSetup(submission: ProfileSetupSubmission, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val userId = sessionBindingFlow.value.userId
+            val currentPrefs = AiPreferences(app, userId)
+            val existing = uiState.value.profile
+            val profile = UserProfileEntity(
+                name = submission.name.trim().ifEmpty { "Athlete" },
+                age = submission.age.coerceIn(13, 100),
+                gender = submission.gender,
+                heightCm = submission.heightCm.coerceIn(100.0, 250.0),
+                currentWeightKg = submission.currentWeightKg.coerceIn(25.0, 300.0),
+                targetWeightKg = submission.targetWeightKg.coerceIn(25.0, 300.0),
+                bodyFatPercent = existing?.bodyFatPercent,
+                activityLevel = submission.activityLevel,
+                goal = submission.goal,
+                themeMode = existing?.themeMode ?: ThemeMode.LIGHT,
+                hydrationRemindersEnabled = existing?.hydrationRemindersEnabled ?: false,
+                sleepTargetHours = existing?.sleepTargetHours ?: 8.0,
+                windDownRemindersEnabled = existing?.windDownRemindersEnabled ?: false,
+                windDownHour = existing?.windDownHour ?: 22,
+                windDownMinute = existing?.windDownMinute ?: 0
+            )
+            repo.saveProfile(profile, recordWeightIfEmpty = true)
+
+            currentPrefs.setWeightUnit(submission.weightUnit)
+            currentPrefs.setHeightUnit(submission.heightUnit)
+            currentPrefs.setWeeklyWorkoutTargetDays(submission.weeklyWorkoutDaysTarget)
+            currentPrefs.setCalorieTargetOverride(submission.calorieTargetOverride)
+            currentPrefs.setProteinTargetOverride(submission.proteinTargetOverride)
+            currentPrefs.setCarbsTargetOverride(submission.carbsTargetOverride)
+            currentPrefs.setFatTargetOverride(submission.fatTargetOverride)
+            currentPrefs.setWaterTargetOverrideMl(submission.waterTargetOverrideMl)
+
+            weightUnitFlow.value = submission.weightUnit
+            heightUnitFlow.value = submission.heightUnit
+            weeklyWorkoutDaysTargetFlow.value = submission.weeklyWorkoutDaysTarget.coerceIn(1, 7)
+            calorieOverrideFlow.value = submission.calorieTargetOverride
+            proteinOverrideFlow.value = submission.proteinTargetOverride
+            carbsOverrideFlow.value = submission.carbsTargetOverride
+            fatOverrideFlow.value = submission.fatTargetOverride
+            waterTargetOverrideFlow.value = submission.waterTargetOverrideMl
+
+            if (submission.starterSplit != StarterWorkoutSplit.EMPTY) {
+                repo.seedStarterSplit(submission.starterSplit)
+            }
+
+            UserSessionManager.markOnboardingCompleted(app, userId)
+            UserSessionManager.setProfileSetupCompleted(app, userId, true)
+            persistThemePref(profile.themeMode, userId)
+            _profileSetupCompleted.value = true
+            _profileSetupResolved.value = true
+            bannerFlow.value = "Personalized plan ready"
+            onDone()
+        }
+    }
+
+    fun retryWorkoutPhotoUpload(sessionId: Long) {
+        viewModelScope.launch {
+            val userId = sessionBindingFlow.value.userId
+            val res = WorkoutPhotoStorage.retryPendingUpload(repo, userId, sessionId)
+            bannerFlow.value = res.fold(
+                onSuccess = { outcome ->
+                    if (outcome.syncStatus == com.astra.app.data.remote.PhotoSyncStatus.UPLOADED) {
+                        "Workout photo backed up to Supabase"
+                    } else {
+                        "Photo saved locally (${outcome.syncStatus})"
+                    }
+                },
+                onFailure = { it.message ?: "Photo upload retry failed" }
+            )
+        }
+    }
+
+    private suspend fun syncProfileSetupForUser(userId: String) {
+        _profileSetupResolved.value = false
+        val currentBinding = app.switchActiveUser(userId)
+        UserSessionManager.markOnboardingCompleted(app, userId)
+        val completed = if (UserSessionManager.hasProfileSetupPreferenceSet(app, userId)) {
+            UserSessionManager.isProfileSetupCompleted(app, userId)
+        } else {
+            val hasExistingProfile = currentBinding.repository.hasExistingUserProfileOnce()
+            if (hasExistingProfile) {
+                UserSessionManager.setProfileSetupCompleted(app, userId, true)
+            }
+            hasExistingProfile
+        }
+        _profileSetupCompleted.value = completed
+        _profileSetupResolved.value = true
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -1025,17 +1395,20 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         persistCustomThemePref(cleaned)
     }
 
-    private fun loadCustomThemePref(): String? {
-        return getApplication<AstraApplication>()
-            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+    private fun loadCustomThemePref(
+        userId: String = sessionBindingFlow.value.userId
+    ): String? {
+        return UserSessionManager.scopedPrefs(app, "astra_prefs", userId)
             .getString("custom_theme_id", null)
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
     }
 
-    private fun persistCustomThemePref(themeId: String?) {
-        getApplication<AstraApplication>()
-            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+    private fun persistCustomThemePref(
+        themeId: String?,
+        userId: String = sessionBindingFlow.value.userId
+    ) {
+        UserSessionManager.scopedPrefs(app, "astra_prefs", userId)
             .edit()
             .apply {
                 if (themeId == null) remove("custom_theme_id") else putString("custom_theme_id", themeId)
@@ -1043,9 +1416,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             .apply()
     }
 
-    private fun persistThemePref(mode: ThemeMode) {
-        getApplication<AstraApplication>()
-            .getSharedPreferences("astra_prefs", android.content.Context.MODE_PRIVATE)
+    private fun persistThemePref(
+        mode: ThemeMode,
+        userId: String = sessionBindingFlow.value.userId
+    ) {
+        UserSessionManager.scopedPrefs(app, "astra_prefs", userId)
             .edit()
             .putString("theme_mode", mode.name)
             .apply()
@@ -1057,11 +1432,33 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val app = getApplication<AstraApplication>()
             if (enabled) {
                 HydrationReminderWorker.schedule(app)
-                bannerFlow.value = "Hydration reminders enabled (every 2 hrs, 8 AM–9 PM)"
+                bannerFlow.value = "Hydration reminders enabled"
             } else {
                 HydrationReminderWorker.cancel(app)
                 bannerFlow.value = "Hydration reminders turned off"
             }
+        }
+    }
+
+    fun toggleMealReminders(enabled: Boolean) {
+        aiPrefs.setMealRemindersEnabled(enabled)
+        if (enabled) {
+            MealReminderWorker.schedule(app)
+            bannerFlow.value = "Meal reminders enabled"
+        } else {
+            MealReminderWorker.cancel(app)
+            bannerFlow.value = "Meal reminders turned off"
+        }
+    }
+
+    fun toggleWorkoutReminders(enabled: Boolean) {
+        aiPrefs.setWorkoutRemindersEnabled(enabled)
+        if (enabled) {
+            WorkoutReminderWorker.scheduleDaily(app, hour = 18, minute = 0)
+            bannerFlow.value = "Workout reminders enabled"
+        } else {
+            WorkoutReminderWorker.cancel(app)
+            bannerFlow.value = "Workout reminders turned off"
         }
     }
 
@@ -1805,6 +2202,106 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun dismissWorkoutCelebration() {
+        _celebrationSummary.value = null
+    }
+
+    fun saveAndCompleteWorkoutSession(
+        title: String,
+        notes: String,
+        completedAtMillis: Long,
+        dateEpochDay: Long,
+        gymName: String?,
+        photoUri: android.net.Uri?,
+        onSavedTransition: () -> Unit = {}
+    ) {
+        val snapshotState = uiState.value
+        val session = snapshotState.activeSession ?: return
+        val sessionSetsSnapshot = snapshotState.activeSessionSets
+        val userId = sessionBindingFlow.value.userId
+        val activeRepo = repo
+        val currentAuth = authState.value
+
+        viewModelScope.launch {
+            val (savedSession, totalCompletedCount) = activeRepo.finishWorkoutSessionDetails(
+                session = session,
+                title = title,
+                notes = notes,
+                dateEpochDay = dateEpochDay,
+                startedAt = session.startedAt,
+                completedAt = completedAtMillis,
+                gymName = gymName,
+                ownerUserId = userId
+            )
+
+            plannedQueueFlow.value = emptyList()
+            stopTimerJobOnly()
+
+            val totalVolumeKg = sessionSetsSnapshot.sumOf { it.weightKg * it.reps }
+            val durationMinutes = ((completedAtMillis - savedSession.startedAt) / 60_000L)
+                .toInt()
+                .coerceAtLeast(1)
+            val topExerciseLabel = sessionSetsSnapshot
+                .groupBy { it.exerciseName }
+                .maxByOrNull { (_, sets) -> sets.sumOf { it.weightKg * it.reps } }
+                ?.let { (name, sets) ->
+                    val best = sets.maxByOrNull { it.weightKg * it.reps }
+                    if (best != null && best.weightKg > 0.0) {
+                        "$name · ${best.weightKg} kg × ${best.reps}"
+                    } else {
+                        "$name · ${sets.size} sets"
+                    }
+                }
+            val prSets = sessionSetsSnapshot.filter { it.isPersonalRecord }
+            val prHighlights = prSets.map { s ->
+                if (s.prDetail.isNotBlank()) "${s.exerciseName} (${s.prDetail})" else s.exerciseName
+            }.distinct()
+
+            val authName = (currentAuth as? AuthState.Authenticated)?.name
+                ?: snapshotState.profile?.name
+                ?: "ASTRA"
+            val authEmail = (currentAuth as? AuthState.Authenticated)?.email
+            val handle = WorkoutCelebrationFormatter.deriveUserHandle(authName, authEmail)
+
+            _celebrationSummary.value = WorkoutCelebrationSummary(
+                sessionId = savedSession.id,
+                title = savedSession.title,
+                notes = savedSession.notes,
+                durationMinutes = durationMinutes,
+                totalVolumeKg = totalVolumeKg,
+                totalSets = sessionSetsSnapshot.size,
+                completedWorkoutsCount = totalCompletedCount.coerceAtLeast(1),
+                gymName = savedSession.gymName,
+                photoLocalPath = null,
+                photoUriString = photoUri?.toString(),
+                topExerciseLabel = topExerciseLabel,
+                prCount = prSets.size,
+                prHighlights = prHighlights,
+                handle = handle,
+                completedAtMillis = completedAtMillis
+            )
+            onSavedTransition()
+
+            if (photoUri != null) {
+                viewModelScope.launch {
+                    val uploadRes = WorkoutPhotoStorage.saveAndUploadWorkoutPhoto(
+                        context = app,
+                        repository = activeRepo,
+                        userId = userId,
+                        sessionId = savedSession.id,
+                        sourceUri = photoUri
+                    )
+                    uploadRes.onSuccess { outcome ->
+                        val cur = _celebrationSummary.value
+                        if (cur != null && cur.sessionId == savedSession.id) {
+                            _celebrationSummary.value = cur.copy(photoLocalPath = outcome.localPath)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fun finishActiveWorkout(notes: String = "") {
         val session = uiState.value.activeSession ?: return
         viewModelScope.launch {
@@ -2318,7 +2815,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             repo.addAiMessage("user", trimmed)
             aiBusyFlow.value = true
             aiStreamingReplyFlow.value = ""
-            aiStatusMessageFlow.value = "Checking your Room logs..."
+            aiStatusMessageFlow.value = "Analyzing your data..."
             aiFallbackReasonFlow.value = ""
             try {
                 val serverCfg = aiServerConfig.settings.value
@@ -2653,6 +3150,18 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             taskSortOptionFlow.value = TaskSortOption.DUE_DATE
             showTaskSubtasksFlow.value = true
             taskReminderBannerDismissedFlow.value = false
+            waterTargetOverrideFlow.value = null
+            weightUnitFlow.value = WeightUnit.KG
+            heightUnitFlow.value = HeightUnit.CM
+            weeklyWorkoutDaysTargetFlow.value = 4
+            calorieOverrideFlow.value = null
+            proteinOverrideFlow.value = null
+            carbsOverrideFlow.value = null
+            fatOverrideFlow.value = null
+            val currentUserId = sessionBindingFlow.value.userId
+            UserSessionManager.setProfileSetupCompleted(app, currentUserId, false)
+            _profileSetupCompleted.value = false
+            _profileSetupResolved.value = true
             MediaPlaybackController.setPreferredPackage(null, app)
             onlineFoodResultsFlow.value = emptyList()
             onlineSearchErrorFlow.value = null
@@ -2661,6 +3170,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             scannedNotFoundBarcodeFlow.value = null
             com.astra.app.ui.components.AstraMediaHelper.clearCachedMedia(app)
             HydrationReminderWorker.cancel(app)
+            MealReminderWorker.cancel(app)
+            WorkoutReminderWorker.cancel(app)
             WindDownReminderWorker.cancel(app)
             val today = LocalDate.now().toEpochDay()
             progressAnchorEpochDayFlow.value = today

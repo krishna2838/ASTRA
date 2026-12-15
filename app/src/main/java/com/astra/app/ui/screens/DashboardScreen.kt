@@ -112,6 +112,7 @@ import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.electricPress
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -235,9 +236,10 @@ fun DashboardScreen(
         AstraDailyBriefingBuilder.build(state)
     }
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Header: ElectricTopBar with full "Hey <Name>" + Date/streak subtitle on left, icon-only AI + Avatar on right
@@ -256,7 +258,7 @@ fun DashboardScreen(
                         )
                         IconButton(
                             onClick = { onShiftDay(-1) },
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 Icons.Default.ChevronLeft,
@@ -267,7 +269,7 @@ fun DashboardScreen(
                         }
                         IconButton(
                             onClick = { onShiftDay(1) },
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 Icons.Default.ChevronRight,
@@ -378,7 +380,8 @@ fun DashboardScreen(
                                     }
                                     pendingUndoWaterMl = null
                                 },
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.defaultMinSize(minHeight = 34.dp)
                             ) {
                                 Text("Undo", fontWeight = FontWeight.Bold)
                             }
@@ -435,19 +438,19 @@ fun DashboardScreen(
                             Text(
                                 text = "Calories left today",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = AstraTheme.colors.contrastHeroMuted
                             )
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text(
                                     text = numberFmt.format(remainingCals),
                                     style = MaterialTheme.typography.displaySmall.tabular(),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = AstraTheme.colors.contrastHeroContent
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "/ ${numberFmt.format(targets.calorieTarget)} kcal",
                                     style = MaterialTheme.typography.bodyMedium.tabular(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = AstraTheme.colors.contrastHeroMuted,
                                     modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             }
@@ -860,8 +863,12 @@ fun DashboardScreen(
 
                 ElectricStatCard(
                     title = "7-Day Training Volume",
-                    value = if (totalWeekVolKg > 0) "${numberFmt.format(totalWeekVolKg)} kg" else "0 kg",
-                    deltaText = if (totalWeekVolKg > 0) "Real Room logs" else "No workouts yet",
+                    value = com.astra.app.data.model.UnitConverters.formatVolume(
+                        volumeKg = totalWeekVolKg.toDouble(),
+                        unit = state.weightUnit,
+                        roundWhole = true
+                    ),
+                    deltaText = if (totalWeekVolKg > 0) "7-day total" else "No workouts yet",
                     positiveDelta = totalWeekVolKg > 0,
                     contrastHero = true,
                     sparklinePoints = volume7dPoints,
@@ -927,7 +934,7 @@ fun DashboardScreen(
                             }
                             IconButton(
                                 onClick = { insightDismissed = true },
-                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -950,8 +957,7 @@ fun DashboardScreen(
                         ) {
                             if (ctaLabel != "Ask Coach") {
                                 TextButton(
-                                    onClick = { onAskAstraWithContext(briefing.suggestedPrompt) },
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                    onClick = { onAskAstraWithContext(briefing.suggestedPrompt) }
                                 ) {
                                     Text("Ask Coach")
                                 }
@@ -1342,7 +1348,7 @@ private fun QuickLogActionPill(
 ) {
     Surface(
         modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 36.dp)
             .semantics { contentDescription = label }
             .electricPress(cornerRadius = 24.dp, onClick = onClick),
         shape = CircleShape,
@@ -1350,7 +1356,7 @@ private fun QuickLogActionPill(
         border = BorderStroke(1.dp, AstraTheme.colors.cardBorder)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {

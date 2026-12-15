@@ -388,6 +388,12 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions ORDER BY dateEpochDay DESC, startedAt DESC")
     suspend fun getAllSessionsOnce(): List<WorkoutSessionEntity>
 
+    @Query("SELECT * FROM workout_sessions WHERE id = :id LIMIT 1")
+    suspend fun getSessionById(id: Long): WorkoutSessionEntity?
+
+    @Query("SELECT COUNT(*) FROM workout_sessions WHERE completedAt IS NOT NULL")
+    suspend fun countCompletedSessions(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: WorkoutSessionEntity): Long
 

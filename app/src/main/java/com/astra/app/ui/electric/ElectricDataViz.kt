@@ -201,7 +201,7 @@ fun ElectricStatCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (contrastHero) AstraTheme.colors.contrastHeroMuted else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (deltaText.isNotBlank()) {
                     Text(
@@ -220,7 +220,7 @@ fun ElectricStatCard(
                     text = value,
                     style = MaterialTheme.typography.headlineMedium.tabular(),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (contrastHero) AstraTheme.colors.contrastHeroContent else MaterialTheme.colorScheme.onSurface
                 )
                 if (sparklinePoints.size >= 2) {
                     val sparkStart = AstraTheme.colors.accentPrimary

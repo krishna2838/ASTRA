@@ -1,7 +1,7 @@
 package com.astra.app.ui.screens
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,10 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,12 +39,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.astra.app.data.model.AchievementBadge
 import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.data.model.UnitConverters
+import com.astra.app.data.remote.AuthState
 import com.astra.app.media.MusicProvider
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
@@ -54,11 +60,14 @@ import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
 import com.astra.app.ui.components.WorkoutHistoryCard
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -74,13 +83,29 @@ private fun parseBadgeProgressFraction(badge: AchievementBadge): Float {
     return 0f
 }
 
+private fun compactBadgeTitle(badge: AchievementBadge): String = when (badge.id) {
+    "first_workout" -> "First Rep"
+    "seven_day_streak" -> "7-Day Streak"
+    "hydration_hero" -> "Hydration"
+    "pr_breaker" -> "PR Breaker"
+    "deep_focus" -> "Deep Focus"
+    "mindful_checkin" -> "Mindful"
+    "sleep_guardian" -> "Sleep"
+    "goal_crusher" -> "Goal Done"
+    else -> badge.title
+}
+
 /**
- * Athlete Profile screen focused cleanly on user identity, body metrics & nutrition targets,
- * weekly consistency snapshot, workout history, and milestone badges, with a top-right Settings gear.
+ * Athlete Profile screen unified around a single Profile Hero card, combined Body & Daily Targets
+ * summary, weekly consistency cards, workout history, compact badges, and single Settings entry.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ProfileScreen(
     state: AstraUiState,
+    authState: AuthState = AuthState.Guest,
+    onSignInWithGoogle: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     onBack: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit = {},
@@ -109,6 +134,8 @@ fun ProfileScreen(
     val report = state.weeklyReport
     val gamification = state.gamification
     var selectedExerciseRecord by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+
     val completedSessions = remember(state.workoutSessions) {
         state.workoutSessions.filter { it.completedAt != null }
     }
@@ -122,13 +149,13 @@ fun ProfileScreen(
         .ifEmpty { "A" }
 
     val numberFmt = remember { NumberFormat.getIntegerInstance() }
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Top Header with Settings Gear Icon
         item {
             ElectricTopBar(
                 title = "Profile",
@@ -157,23 +184,25 @@ fun ProfileScreen(
             )
         }
 
-        // Profile Header BentoCard
+        // Unified Profile Hero Card (replaces old separate Account + Profile Hero cards)
         item {
+            val isGoogleUser = authState is AuthState.Authenticated
+            val avatarUrl = (authState as? AuthState.Authenticated)?.avatarUrl
+            val emailText = (authState as? AuthState.Authenticated)?.email.orEmpty()
+            val bestStreak = state.habitStats.maxOfOrNull { it.forgivingStreakDays } ?: 0
+
             BentoCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.size(62.dp)
+                            border = BorderStroke(1.dp, AstraTheme.colors.cardBorder),
+                            modifier = Modifier.size(58.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -181,10 +210,23 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
+                                if (!avatarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = avatarUrl,
+                                        contentDescription = profile.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(58.dp)
+                                            .clip(CircleShape)
+                                    )
+                                }
                             }
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Text(
                                 text = profile.name,
                                 style = MaterialTheme.typography.titleLarge,
@@ -192,45 +234,127 @@ fun ProfileScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = "${profile.goal.label} · ${profile.currentWeightKg} kg → ${profile.targetWeightKg} kg",
-                                style = MaterialTheme.typography.bodyMedium.tabular(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (targets != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isGoogleUser) Color(0xFF22C55E) else AstraTheme.colors.textTertiary
+                                        )
+                                )
                                 Text(
-                                    text = "${targets.calorieTarget} kcal · ${targets.proteinTargetG}g protein target",
-                                    style = MaterialTheme.typography.labelMedium.tabular(),
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = if (isGoogleUser && emailText.isNotBlank()) {
+                                        emailText
+                                    } else if (isGoogleUser) {
+                                        "Synced"
+                                    } else {
+                                        "Guest"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(Modifier.height(2.dp))
-                            val bestStreak = state.habitStats.maxOfOrNull { it.forgivingStreakDays } ?: 0
                             PillChip(
-                                text = "Level ${gamification?.level ?: 1} · ${bestStreak}d best streak",
+                                text = "Lvl ${gamification?.level ?: 1} · ${bestStreak}d streak · ${profile.goal.label}",
                                 leadingIcon = Icons.Default.EmojiEvents,
                                 leadingTint = AstraTheme.colors.prAccent
                             )
                         }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, AstraTheme.colors.divider),
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .clickable(onClick = onEditProfile)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "Edit Stats",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                        ProfileHeroActionPill(
+                            label = "Edit Stats",
+                            onClick = onEditProfile,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ProfileHeroActionPill(
+                            label = if (isGoogleUser) "Switch / Sign Out" else "Sign in with Google",
+                            onClick = {
+                                if (isGoogleUser) {
+                                    showSignOutConfirm = true
+                                } else {
+                                    onSignInWithGoogle()
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Unified Body & Daily Targets Card
+        if (targets != null) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = "Body & Daily Targets",
+                        actionLabel = "Weight trend ›",
+                        onActionClick = onOpenBodyMetrics
+                    )
+                    BentoCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = 14.dp,
+                        onClick = onOpenBodyMetrics
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                BodyQuickCol(
+                                    label = "Weight",
+                                    value = UnitConverters.formatWeight(profile.currentWeightKg, state.weightUnit),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "Target",
+                                    value = UnitConverters.formatWeight(profile.targetWeightKg, state.weightUnit),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "Height",
+                                    value = UnitConverters.formatHeight(profile.heightCm, state.heightUnit),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "BMI",
+                                    value = "${targets.bmi}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            HorizontalDivider(color = AstraTheme.colors.divider)
+
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                BodyQuickCol(
+                                    label = "Calories",
+                                    value = "${targets.calorieTarget}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "Protein",
+                                    value = "${targets.proteinTargetG}g",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "TDEE",
+                                    value = "${targets.tdee}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BodyQuickCol(
+                                    label = "Water",
+                                    value = "${targets.waterTargetMl}ml",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -255,7 +379,6 @@ fun ProfileScreen(
                         "0 kcal"
                     }
                     val workoutCount = report?.workoutSessionsCount ?: 0
-                    val workoutsStr = "$workoutCount"
                     val sleepStr = if (report != null && report.sleepSummary.loggedNightsLast7Days > 0) {
                         val totalMins = (report.sleepSummary.avgHoursLast7Days * 60.0).roundToInt().coerceAtLeast(0)
                         "${totalMins / 60}h ${totalMins % 60}m"
@@ -265,39 +388,22 @@ fun ProfileScreen(
 
                     WeeklyStatMiniCard(
                         value = avgCalStr,
-                        label = "avg kcal",
+                        label = "Avg kcal",
                         onClick = onOpenWeeklyReport,
                         modifier = Modifier.weight(1f)
                     )
                     WeeklyStatMiniCard(
-                        value = workoutsStr,
-                        label = "workouts (7d)",
+                        value = "$workoutCount",
+                        label = "Workouts",
                         onClick = onOpenWeeklyReport,
                         modifier = Modifier.weight(1f)
                     )
                     WeeklyStatMiniCard(
                         value = sleepStr,
-                        label = "avg sleep",
+                        label = "Avg sleep",
                         onClick = onOpenWeeklyReport,
                         modifier = Modifier.weight(1f)
                     )
-                }
-                val hasWeeklyLogs = (report?.loggedNutritionDays ?: 0) > 0 ||
-                    (report?.workoutSessionsCount ?: 0) > 0 ||
-                    (report?.sleepSummary?.loggedNightsLast7Days ?: 0) > 0
-                if (!hasWeeklyLogs) {
-                    BentoCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 14.dp,
-                        contentPadding = 12.dp,
-                        onClick = onOpenWeeklyReport
-                    ) {
-                        Text(
-                            text = "No activity logged this week yet — log a meal, workout, or night of sleep to populate your 7-day report.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
         }
@@ -307,25 +413,20 @@ fun ProfileScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(
                     title = "Workout History (${completedSessions.size})",
-                    actionLabel = "All workouts ›",
+                    actionLabel = "All ›",
                     onActionClick = onOpenWorkouts
                 )
                 if (completedSessions.isEmpty()) {
                     BentoCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 16.dp,
-                        contentPadding = 16.dp,
+                        contentPadding = 14.dp,
                         onClick = onOpenWorkouts
                     ) {
                         Text(
                             text = "No completed workouts yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Complete a workout session to display Date, Duration, Total Volume, PR count, and exercise breakdown here.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -339,7 +440,8 @@ fun ProfileScreen(
                                 completedSessions = completedSessions,
                                 catalog = state.exercises,
                                 onDeleteSession = null,
-                                onOpenExerciseRecord = { selectedExerciseRecord = it }
+                                onOpenExerciseRecord = { selectedExerciseRecord = it },
+                                weightUnit = state.weightUnit
                             )
                         }
                     }
@@ -347,35 +449,7 @@ fun ProfileScreen(
             }
         }
 
-        // Body Metrics Compact Row (opens full BodyMetricsScreen)
-        if (targets != null) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(
-                        title = "Body metrics",
-                        actionLabel = "Weight trend ›",
-                        onActionClick = onOpenBodyMetrics
-                    )
-                    BentoCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = 14.dp,
-                        onClick = onOpenBodyMetrics
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            BodyQuickCol("BMR", "${targets.bmr}")
-                            BodyQuickCol("TDEE", "${targets.tdee}")
-                            BodyQuickCol("BMI", "${targets.bmi}")
-                            BodyQuickCol("Water", "${targets.waterTargetMl}ml")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Badges Preview 4-Column Grid with Previews & Progress Bars
+        // Badges Preview 2x2 Grid (crisp short titles, zero truncation)
         item {
             val previewBadges = (gamification?.badges ?: emptyList()).take(4)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -384,57 +458,66 @@ fun ProfileScreen(
                     actionLabel = "View all ›",
                     onActionClick = onOpenBadges
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    previewBadges.forEachIndexed { idx, badge ->
-                        val bg = if (badge.unlocked) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surface
-                        val border = if (badge.unlocked) AstraTheme.colors.aiNudgeBorder else AstraTheme.colors.cardBorder
-                        val icon = when {
-                            !badge.unlocked -> Icons.Default.Lock
-                            idx == 0 -> Icons.Default.AutoAwesome
-                            else -> Icons.Default.EmojiEvents
-                        }
-                        val tint = when {
-                            !badge.unlocked -> MaterialTheme.colorScheme.onSurfaceVariant
-                            idx == 0 -> AstraTheme.colors.aiNudgeContent
-                            else -> AstraTheme.colors.prAccent
-                        }
-                        val fraction = parseBadgeProgressFraction(badge)
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = bg,
-                            border = BorderStroke(1.dp, border),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(onClick = onOpenBadges)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    previewBadges.chunked(2).forEach { rowBadges ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = badge.title,
-                                    tint = tint,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = badge.title,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (badge.unlocked) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (badge.unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                ElectricMeterBar(
-                                    label = "",
-                                    valueText = "${(fraction * 100f).roundToInt()}%",
-                                    progress = fraction,
-                                    barColor = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.primary
-                                )
+                            rowBadges.forEach { badge ->
+                                val isFirst = badge.id == "first_workout"
+                                val bg = if (badge.unlocked) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surface
+                                val border = if (badge.unlocked) AstraTheme.colors.aiNudgeBorder else AstraTheme.colors.cardBorder
+                                val icon = when {
+                                    !badge.unlocked -> Icons.Default.Lock
+                                    isFirst -> Icons.Default.AutoAwesome
+                                    else -> Icons.Default.EmojiEvents
+                                }
+                                val tint = when {
+                                    !badge.unlocked -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    isFirst -> AstraTheme.colors.aiNudgeContent
+                                    else -> AstraTheme.colors.prAccent
+                                }
+                                val fraction = parseBadgeProgressFraction(badge)
+
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = bg,
+                                    border = BorderStroke(1.dp, border),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(onClick = onOpenBadges)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = badge.title,
+                                                tint = tint,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                text = compactBadgeTitle(badge),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (badge.unlocked) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (badge.unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        ElectricMeterBar(
+                                            label = "",
+                                            valueText = "${(fraction * 100f).roundToInt()}%",
+                                            progress = fraction,
+                                            barColor = if (badge.unlocked) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -442,28 +525,18 @@ fun ProfileScreen(
             }
         }
 
-        // Quick Links to Body Trends & App Settings
+        // Single Settings Row
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(title = "Preferences & Body Trends")
-                BentoCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = 0.dp
-                ) {
-                    SettingsListRow(
-                        icon = Icons.Default.MonitorWeight,
-                        label = "Body stats & weight history",
-                        subtitle = "${profile.heightCm.roundToInt()} cm · ${profile.currentWeightKg} kg",
-                        onClick = onOpenBodyMetrics
-                    )
-                    HorizontalDivider(color = AstraTheme.colors.divider)
-                    SettingsListRow(
-                        icon = Icons.Default.Tune,
-                        label = "App Settings",
-                        subtitle = "Theme, haptics, music integrations, reminders & backup",
-                        onClick = onOpenSettings
-                    )
-                }
+            BentoCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = 0.dp
+            ) {
+                SettingsListRow(
+                    icon = Icons.Default.Tune,
+                    label = "Settings",
+                    subtitle = "Appearance, music, AI coach, reminders & units",
+                    onClick = onOpenSettings
+                )
             }
         }
     }
@@ -475,8 +548,64 @@ fun ProfileScreen(
             exercise = state.exercises.firstOrNull {
                 (summary.exerciseId > 0L && it.id == summary.exerciseId) ||
                     it.name.equals(summary.exerciseName, ignoreCase = true)
+            },
+            weightUnit = state.weightUnit
+        )
+    }
+
+    if (showSignOutConfirm && authState is AuthState.Authenticated) {
+        ElectricDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            title = { Text("Switch Account?") },
+            text = {
+                Text(
+                    text = "Sign out of ${authState.email.ifBlank { authState.name }}? Your local logs stay saved."
+                )
+            },
+            confirmButton = {
+                ElectricButton(
+                    text = "Sign Out",
+                    icon = Icons.AutoMirrored.Filled.Logout,
+                    primaryAccent = true,
+                    onClick = {
+                        showSignOutConfirm = false
+                        onSignOut()
+                    }
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text("Cancel")
+                }
             }
         )
+    }
+}
+
+@Composable
+private fun ProfileHeroActionPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, AstraTheme.colors.divider),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -501,31 +630,41 @@ private fun WeeklyStatMiniCard(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.tabular(),
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = AstraTheme.colors.contrastHeroContent
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = AstraTheme.colors.contrastHeroMuted
             )
         }
     }
 }
 
 @Composable
-private fun BodyQuickCol(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun BodyQuickCol(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.tabular(),
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
         )
     }
 }

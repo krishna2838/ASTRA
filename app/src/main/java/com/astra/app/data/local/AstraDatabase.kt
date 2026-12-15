@@ -51,6 +51,7 @@ import com.astra.app.data.local.entity.WeightLogEntity
 import com.astra.app.data.local.entity.WorkoutPlanEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
+import com.astra.app.data.remote.UserSessionManager
 
 @Database(
     entities = [
@@ -89,7 +90,7 @@ import com.astra.app.data.local.entity.WorkoutSetEntity
         QuickNoteEntity::class,
         AiMessageEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -106,6 +107,9 @@ abstract class AstraDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AstraDatabase? = null
+
+        @Volatile
+        private var INSTANCE_USER_ID: String? = null
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -850,26 +854,84 @@ abstract class AstraDatabase : RoomDatabase() {
             }
         }
 
-        fun getInstance(context: Context): AstraDatabase {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE workout_sessions ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT 'guest'"
+                )
+                db.execSQL(
+                    "ALTER TABLE workout_sessions ADD COLUMN gymName TEXT"
+                )
+                db.execSQL(
+                    "ALTER TABLE workout_sessions ADD COLUMN photoLocalPath TEXT"
+                )
+                db.execSQL(
+                    "ALTER TABLE workout_sessions ADD COLUMN photoRemoteUrl TEXT"
+                )
+                db.execSQL(
+                    "ALTER TABLE workout_sessions ADD COLUMN photoSyncStatus TEXT NOT NULL DEFAULT 'NONE'"
+                )
+            }
+        }
+
+        fun allMigrations(): Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+            MIGRATION_10_11
+        )
+
+        fun getInstance(
+            context: Context,
+            userId: String = UserSessionManager.getActiveUserId(context)
+        ): AstraDatabase {
+            val sanitizedUser = UserSessionManager.sanitizeUserId(userId)
+            val existing = INSTANCE
+            if (existing != null && INSTANCE_USER_ID == sanitizedUser && existing.isOpen) {
+                return existing
+            }
+            return synchronized(this) {
+                val current = INSTANCE
+                if (current != null && INSTANCE_USER_ID == sanitizedUser && current.isOpen) {
+                    return current
+                }
+                if (current != null) {
+                    runCatching { current.close() }
+                    INSTANCE = null
+                    INSTANCE_USER_ID = null
+                }
+                val dbName = UserSessionManager.databaseNameForUser(sanitizedUser)
+                Room.databaseBuilder(
                     context.applicationContext,
                     AstraDatabase::class.java,
-                    "astra_local.db"
+                    dbName
                 )
-                    .addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_2_3,
-                        MIGRATION_3_4,
-                        MIGRATION_4_5,
-                        MIGRATION_5_6,
-                        MIGRATION_6_7,
-                        MIGRATION_7_8,
-                        MIGRATION_8_9,
-                        MIGRATION_9_10
-                    )
+                    .addMigrations(*allMigrations())
                     .build()
-                    .also { INSTANCE = it }
+                    .also {
+                        INSTANCE = it
+                        INSTANCE_USER_ID = sanitizedUser
+                    }
+            }
+        }
+
+        fun switchDatabaseForUser(context: Context, userId: String): AstraDatabase {
+            return getInstance(context, userId)
+        }
+
+        fun closeActiveInstance() {
+            synchronized(this) {
+                INSTANCE?.let { db ->
+                    runCatching { db.close() }
+                }
+                INSTANCE = null
+                INSTANCE_USER_ID = null
             }
         }
     }

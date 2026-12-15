@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import kotlin.math.roundToInt
 
 @Composable
@@ -40,9 +41,10 @@ fun GamificationScreen(
     val g = state.gamification ?: return
     val levelProgress = if (g.xpPerLevel > 0) g.xpIntoLevel.toFloat() / g.xpPerLevel.toFloat() else 0f
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {

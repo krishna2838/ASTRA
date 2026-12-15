@@ -19,7 +19,8 @@ enum class ElectricHapticEvent {
  * without long or buzzy vibrator calls.
  */
 class ElectricHaptics private constructor(
-    private val preferences: ElectricPreferences
+    private val preferences: ElectricPreferences,
+    private val appContext: Context? = null
 ) {
     fun tick(view: View? = null, hapticFeedback: HapticFeedback? = null) =
         perform(ElectricHapticEvent.TICK, view, hapticFeedback)
@@ -38,19 +39,19 @@ class ElectricHaptics private constructor(
         view: View? = null,
         hapticFeedback: HapticFeedback? = null
     ) {
-        val cfg = preferences.config.value
+        val cfg = (appContext?.let { ElectricPreferences.getInstance(it) } ?: preferences).config.value
         if (!cfg.effectiveHapticsEnabled) return
         if (event == ElectricHapticEvent.PR_CELEBRATION && !cfg.effectivePrCelebrationsEnabled) return
 
-        val composeType = composeTypeFor(event)
-        if (hapticFeedback != null) {
-            runCatching { hapticFeedback.performHapticFeedback(composeType) }
+        val composeType = composeTypeFor(event, cfg.hapticIntensity)
+        if (view != null) {
+            val viewConstant = viewConstantFor(event, cfg.hapticIntensity)
+            runCatching { view.performHapticFeedback(viewConstant) }
             return
         }
 
-        if (view != null) {
-            val viewConstant = viewConstantFor(event)
-            runCatching { view.performHapticFeedback(viewConstant) }
+        if (hapticFeedback != null) {
+            runCatching { hapticFeedback.performHapticFeedback(composeType) }
         }
     }
 
@@ -59,18 +60,56 @@ class ElectricHaptics private constructor(
         private var INSTANCE: ElectricHaptics? = null
 
         fun getInstance(context: Context): ElectricHaptics {
+            val appCtx = context.applicationContext
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: ElectricHaptics(
-                    preferences = ElectricPreferences.getInstance(context)
+                    preferences = ElectricPreferences.getInstance(appCtx),
+                    appContext = appCtx
                 ).also { INSTANCE = it }
             }
         }
 
-        internal fun composeTypeFor(event: ElectricHapticEvent): HapticFeedbackType = when (event) {
-            ElectricHapticEvent.TICK -> HapticFeedbackType.TextHandleMove
-            ElectricHapticEvent.CONFIRM,
-            ElectricHapticEvent.HEAVY_IMPACT,
-            ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackType.LongPress
+        internal fun composeTypeFor(
+            event: ElectricHapticEvent,
+            strength: HapticStrength = HapticStrength.MEDIUM
+        ): HapticFeedbackType = when (strength) {
+            HapticStrength.LIGHT -> when (event) {
+                ElectricHapticEvent.TICK,
+                ElectricHapticEvent.CONFIRM -> HapticFeedbackType.TextHandleMove
+                ElectricHapticEvent.HEAVY_IMPACT,
+                ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackType.LongPress
+            }
+            HapticStrength.MEDIUM -> when (event) {
+                ElectricHapticEvent.TICK -> HapticFeedbackType.TextHandleMove
+                ElectricHapticEvent.CONFIRM,
+                ElectricHapticEvent.HEAVY_IMPACT,
+                ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackType.LongPress
+            }
+            HapticStrength.STRONG -> HapticFeedbackType.LongPress
+        }
+
+        private fun viewConstantFor(
+            event: ElectricHapticEvent,
+            strength: HapticStrength = HapticStrength.MEDIUM
+        ): Int = when (strength) {
+            HapticStrength.LIGHT -> when (event) {
+                ElectricHapticEvent.TICK -> HapticFeedbackConstants.CLOCK_TICK
+                ElectricHapticEvent.CONFIRM -> HapticFeedbackConstants.KEYBOARD_TAP
+                ElectricHapticEvent.HEAVY_IMPACT,
+                ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackConstants.LONG_PRESS
+            }
+            HapticStrength.MEDIUM -> when (event) {
+                ElectricHapticEvent.TICK -> HapticFeedbackConstants.KEYBOARD_TAP
+                ElectricHapticEvent.CONFIRM,
+                ElectricHapticEvent.HEAVY_IMPACT,
+                ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackConstants.LONG_PRESS
+            }
+            HapticStrength.STRONG -> when (event) {
+                ElectricHapticEvent.TICK -> HapticFeedbackConstants.CONTEXT_CLICK
+                ElectricHapticEvent.CONFIRM,
+                ElectricHapticEvent.HEAVY_IMPACT,
+                ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackConstants.LONG_PRESS
+            }
         }
 
         internal fun viewConstantFor(event: ElectricHapticEvent): Int = when (event) {
