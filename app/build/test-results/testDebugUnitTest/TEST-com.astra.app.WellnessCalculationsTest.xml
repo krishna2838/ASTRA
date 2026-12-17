@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.WellnessCalculationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:14:50.850Z" hostname="Mac.bwrouter" time="0.001">
+<testsuite name="com.astra.app.WellnessCalculationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:27:54.747Z" hostname="Mac.bwrouter" time="0.002">
   <properties/>
-  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="seed habits and journal prompts are populated" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="habit completion stays scoped to its dateKey so next day starts fresh" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
-  <testcase name="daily readiness scores day-wise sleep strain hydration and habits cleanly" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="daily readiness scores day-wise sleep strain hydration and habits cleanly" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
   <testcase name="sleep debt calculates hours owed against target" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="forgiving habit streak preserves streak across a single missed day" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="forgiving habit streak resets after two consecutive missed days" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>

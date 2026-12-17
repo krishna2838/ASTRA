@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.NutritionPhase07Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:14:50.804Z" hostname="Mac.bwrouter" time="0.006">
+<testsuite name="com.astra.app.NutritionPhase07Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:27:54.702Z" hostname="Mac.bwrouter" time="0.006">
   <properties/>
-  <testcase name="blankWeek_hasZeroAveragesAndNoExampleFoodsOrDivByZero" classname="com.astra.app.NutritionPhase07Test" time="0.002"/>
-  <testcase name="fixturesJsonNutritionWeek_matchesEveryArithmeticFieldAndRanking" classname="com.astra.app.NutritionPhase07Test" time="0.0"/>
+  <testcase name="blankWeek_hasZeroAveragesAndNoExampleFoodsOrDivByZero" classname="com.astra.app.NutritionPhase07Test" time="0.001"/>
+  <testcase name="fixturesJsonNutritionWeek_matchesEveryArithmeticFieldAndRanking" classname="com.astra.app.NutritionPhase07Test" time="0.001"/>
   <testcase name="measurementsWeightAndSteps_handleSparseObservationsAndExports" classname="com.astra.app.NutritionPhase07Test" time="0.004"/>
   <testcase name="historicGoals_applyByEffectiveDateWithoutMutatingEarlierDates" classname="com.astra.app.NutritionPhase07Test" time="0.0"/>
   <testcase name="nutrientTable_distinguishesUnknownPartialKnownAndMissingGoals" classname="com.astra.app.NutritionPhase07Test" time="0.0"/>

@@ -84,8 +84,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,7 +116,8 @@ private val CobaltStageBottom = Color(0xFF0047B3)
 private val OctagonSurfaceBlack = Color(0xFF000000)
 private val OctagonEdgeHighlight = Color(0xFFE8EEF8)
 private val OctagonInnerGlowBlue = Color(0xFF3E8EF7)
-private val OctagonCopySecondary = Color(0xFFB8BCC6)
+private val OctagonHeadlineAccent = Color(0xFF7AC9FF)
+private val OctagonCopySecondary = Color(0xFFB8BDC8)
 private val OctagonDotInactive = Color(0xFF34353E)
 
 private const val VIDEO_CROSSFADE_MS = 600
@@ -121,24 +126,28 @@ private const val REGULAR_OCTAGON_CHAMFER_RATIO = 0.29289322f // 1 / (2 + sqrt(2
 
 private data class OnboardingVideoStep(
     @param:RawRes val videoResId: Int,
-    val headline: String,
+    val headlineLead: String,
+    val headlineAccent: String,
     val subtitle: String
 )
 
 private val onboardingSteps = listOf(
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a1,
-        headline = "Welcome to the ultimate shift.",
+        headlineLead = "Welcome to the\n",
+        headlineAccent = "ultimate shift.",
         subtitle = "Your comfort zone won't build who you want to become."
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a2,
-        headline = "Do it anyway.",
+        headlineLead = "Do it ",
+        headlineAccent = "anyway.",
         subtitle = "No excuses, no waiting—show up and outwork yesterday."
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a3,
-        headline = "Become your best version.",
+        headlineLead = "Become your\n",
+        headlineAccent = "best version.",
         subtitle = "Every rep and habit compounds—sync your progress across every device."
     )
 )
@@ -318,8 +327,8 @@ fun OnboardingScreen(
         val stageWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val stageWidthDp = maxWidth
 
-        // Size the regular octagon so only its upper half (~308dp + navBarBottomDp) protrudes at bottom
-        val visibleUpperHalfDp = maxOf(stageWidthDp * 0.78f, 308.dp + navBarBottomDp)
+        // Size the regular octagon so only its upper half (~302dp + navBarBottomDp) protrudes at bottom
+        val visibleUpperHalfDp = maxOf(stageWidthDp * 0.76f, 302.dp + navBarBottomDp)
         val octagonSideDp = visibleUpperHalfDp * 2f
         val halfSidePx = with(density) { visibleUpperHalfDp.toPx() }
 
@@ -588,7 +597,7 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .height(visibleUpperHalfDp)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
@@ -636,7 +645,8 @@ fun OnboardingScreen(
                     OnboardingStepContent(
                         stepIndex = stepIndex,
                         stepCount = stepCount,
-                        headline = step.headline,
+                        headlineLead = step.headlineLead,
+                        headlineAccent = step.headlineAccent,
                         subtitle = step.subtitle,
                         isFinalStep = isFinalStep,
                         isSigningIn = isSigningIn,
@@ -656,7 +666,8 @@ fun OnboardingScreen(
 private fun OnboardingStepContent(
     stepIndex: Int,
     stepCount: Int,
-    headline: String,
+    headlineLead: String,
+    headlineAccent: String,
     subtitle: String,
     isFinalStep: Boolean,
     isSigningIn: Boolean,
@@ -666,96 +677,94 @@ private fun OnboardingStepContent(
     onContinueWithGoogle: () -> Unit,
     onContinueAsGuest: () -> Unit
 ) {
+    val styledHeadline: AnnotatedString = remember(headlineLead, headlineAccent) {
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.ExtraBold)) {
+                append(headlineLead)
+            }
+            withStyle(SpanStyle(color = OctagonHeadlineAccent, fontWeight = FontWeight.Black)) {
+                append(headlineAccent)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(stepCount) { idx ->
-                    val active = idx == stepIndex
-                    val pillWidth by animateDpAsState(
-                        targetValue = if (active) 24.dp else 6.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "onboardingStepDot_$idx"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .height(5.dp)
-                            .width(pillWidth)
-                            .clip(CircleShape)
-                            .background(if (active) Color.White else OctagonDotInactive)
-                    )
-                }
+            repeat(stepCount) { idx ->
+                val active = idx == stepIndex
+                val pillWidth by animateDpAsState(
+                    targetValue = if (active) 24.dp else 6.dp,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "onboardingStepDot_$idx"
+                )
+                Box(
+                    modifier = Modifier
+                        .height(5.dp)
+                        .width(pillWidth)
+                        .clip(CircleShape)
+                        .background(if (active) Color.White else OctagonDotInactive)
+                )
             }
-
-            Spacer(Modifier.height(16.dp))
-
-            Text(
-                text = headline,
-                color = Color.White,
-                fontSize = 24.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-                textAlign = TextAlign.Center,
-                maxLines = 2
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            Text(
-                text = subtitle,
-                color = OctagonCopySecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
         }
 
+        Spacer(Modifier.height(14.dp))
+
+        Text(
+            text = styledHeadline,
+            fontSize = 29.sp,
+            lineHeight = 34.sp,
+            letterSpacing = (-0.6).sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = subtitle,
+            color = OctagonCopySecondary,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        Spacer(Modifier.height(22.dp))
+
         if (!isFinalStep) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Button(
+                onClick = onNext,
+                enabled = !isTransitioning,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = Color.Black,
+                    disabledContainerColor = Color.White,
+                    disabledContentColor = Color.Black
+                ),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
-                Button(
-                    onClick = onNext,
-                    enabled = !isTransitioning,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color.Black,
-                        disabledContainerColor = Color.White,
-                        disabledContentColor = Color.Black
-                    ),
-                    contentPadding = PaddingValues(vertical = 14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = "NEXT",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp,
-                        color = Color.Black
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "NEXT",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
+                    color = Color.Black
+                )
             }
         } else {
             Column(
@@ -822,7 +831,7 @@ private fun OnboardingStepContent(
                 TextButton(
                     onClick = onContinueAsGuest,
                     enabled = !isSigningIn && !isTransitioning,
-                    modifier = Modifier.height(38.dp)
+                    modifier = Modifier.height(36.dp)
                 ) {
                     Text(
                         text = "Continue as Guest",
