@@ -68,12 +68,16 @@ int id water_progress 0x0
 int id water_root 0x0
 int id water_title 0x0
 int id water_value_text 0x0
+int layout view_onboarding_player 0x0
 int layout widget_daily_snapshot 0x0
 int layout widget_quick_actions 0x0
 int layout widget_today_tasks 0x0
 int layout widget_water 0x0
 int mipmap ic_launcher 0x0
 int mipmap ic_launcher_round 0x0
+int raw onboarding_a1 0x0
+int raw onboarding_a2 0x0
+int raw onboarding_a3 0x0
 int string app_name 0x0
 int string widget_desc_daily_snapshot 0x0
 int string widget_desc_quick_actions 0x0

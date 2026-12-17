@@ -534,7 +534,7 @@ private fun AstraRoot(
 
                     "onboarding" -> {
                         OnboardingScreen(
-                            initialPage = if (signedOutToSwitch) 4 else 0,
+                            initialPage = if (signedOutToSwitch) 2 else 0,
                             isSigningIn = authBusy,
                             authError = authError,
                             onContinueWithGoogle = {

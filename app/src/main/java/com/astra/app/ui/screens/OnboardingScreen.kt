@@ -1,6 +1,12 @@
 package com.astra.app.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.view.LayoutInflater
+import androidx.annotation.RawRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -9,116 +15,152 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.astra.app.ui.components.AstraBrandLockup
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.astra.app.R
 import com.astra.app.ui.components.AstraLogoMark
 import com.astra.app.ui.components.AstraWordmark
-import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
-private val OnboardingBg = Color(0xFF0A0A0B)
-private val OnboardingCard = Color(0xFF141416)
-private val OnboardingBorder = Color(0xFF232327)
-private val OnboardingPrimaryText = Color(0xFFF5F5F7)
-private val OnboardingSecondaryText = Color(0xFF8E8E98)
-private val OnboardingElectricBlue = Color(0xFF3E8EF7)
-private val OnboardingIceBlue = Color(0xFF7AC9FF)
-private val OnboardingGold = Color(0xFFF59E0B)
-private val OnboardingEmerald = Color(0xFF22C55E)
+private val CobaltStageTop = Color(0xFF004CC7)
+private val CobaltStageBottom = Color(0xFF0047B3)
+private val OctagonSurfaceBlack = Color(0xFF000000)
+private val OctagonEdgeHighlight = Color(0xFFE8EEF8)
+private val OctagonInnerGlowBlue = Color(0xFF3E8EF7)
+private val OctagonCopySecondary = Color(0xFFB8BCC6)
+private val OctagonDotInactive = Color(0xFF34353E)
 
-private val CritSpringFloat = spring<Float>(dampingRatio = 0.85f, stiffness = 320f)
-private val CritSpringDp = spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.85f, stiffness = 320f)
+private const val VIDEO_CROSSFADE_MS = 600
+private const val OCTAGON_TURN_MS = 700
+private const val REGULAR_OCTAGON_CHAMFER_RATIO = 0.29289322f // 1 / (2 + sqrt(2))
 
-private data class OnboardingSlideCopy(
-    val title: String,
+private data class OnboardingVideoStep(
+    @param:RawRes val videoResId: Int,
+    val headline: String,
     val subtitle: String
 )
 
-private val slideCopies = listOf(
-    OnboardingSlideCopy(
-        title = "Precision fitness,\ndesigned for clarity.",
-        subtitle = "Workouts, nutrition, sleep, and daily execution unified in one fast obsidian space."
+private val onboardingSteps = listOf(
+    OnboardingVideoStep(
+        videoResId = R.raw.onboarding_a1,
+        headline = "Precision fitness, built for clarity.",
+        subtitle = "Workouts, nutrition, and sleep unified in one fast obsidian space."
     ),
-    OnboardingSlideCopy(
-        title = "Every calorie and\nmacro, effortlessly clear.",
-        subtitle = "Instant barcode scanning, whole-food catalog, and adaptive targets that move with you."
+    OnboardingVideoStep(
+        videoResId = R.raw.onboarding_a2,
+        headline = "Every rep and macro, tracked.",
+        subtitle = "Progressive sets, automatic PR detection, and instant meal logging."
     ),
-    OnboardingSlideCopy(
-        title = "Lift with intent.\nBreak your records.",
-        subtitle = "Real-time set progression, automatic PR detection, and isolated session history."
-    ),
-    OnboardingSlideCopy(
-        title = "Weekly trends that\nguide your recovery.",
-        subtitle = "Track training volume, sleep consistency, and daily readiness at a glance."
-    ),
-    OnboardingSlideCopy(
-        title = "Your training,\nsynced everywhere",
-        subtitle = "Sign in with Google to bind your isolated cloud vault and back up workout photos."
+    OnboardingVideoStep(
+        videoResId = R.raw.onboarding_a3,
+        headline = "Your data, synced everywhere.",
+        subtitle = "Sign in with Google to back up your workouts, photos, and targets."
     )
 )
+
+/**
+ * True square regular octagon (W == H, chamfer = W * 0.29289322).
+ * Rotating around TransformOrigin.Center by -90f per step (0 -> -90 -> -180)
+ * brings an identical flat top edge and 45-degree angled bevel shoulders back into place.
+ */
+private fun createRegularOctagonShape(): Shape = GenericShape { size, _ ->
+    val s = minOf(size.width, size.height)
+    val c = s * REGULAR_OCTAGON_CHAMFER_RATIO
+    moveTo(0f, c)
+    lineTo(c, 0f)
+    lineTo(s - c, 0f)
+    lineTo(s, c)
+    lineTo(s, s - c)
+    lineTo(s - c, s)
+    lineTo(c, s)
+    lineTo(0f, s - c)
+    close()
+}
 
 @Composable
 fun OnboardingScreen(
@@ -129,790 +171,480 @@ fun OnboardingScreen(
     onContinueAsGuest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val pageCount = 5
-    val pagerState = rememberPagerState(
-        initialPage = initialPage.coerceIn(0, pageCount - 1),
-        pageCount = { pageCount }
-    )
-    val scope = rememberCoroutineScope()
+    val stepCount = onboardingSteps.size
+    val initialClamped = initialPage.coerceIn(0, stepCount - 1)
 
-    LaunchedEffect(initialPage) {
-        val target = initialPage.coerceIn(0, pageCount - 1)
-        if (pagerState.currentPage != target && target == pageCount - 1) {
-            pagerState.scrollToPage(target)
+    var currentStep by rememberSaveable { mutableIntStateOf(initialClamped) }
+    var outgoingVideoStep by remember { mutableIntStateOf(-1) }
+    var transitionDirection by remember { mutableIntStateOf(1) } // +1 forward, -1 backward
+    var isTransitioning by remember { mutableStateOf(false) }
+    var liveDragOffsetPx by remember { mutableFloatStateOf(0f) }
+
+    // Rotate the half-octagon wheel by -90f on each forward step (0f -> -90f -> -180f)
+    val octagonRotationZ = remember { Animatable(initialClamped * -90f) }
+
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isInspection = LocalInspectionMode.current
+    val density = LocalDensity.current
+
+    val latestStep by rememberUpdatedState(currentStep)
+    val latestOutgoingVideoStep by rememberUpdatedState(outgoingVideoStep)
+    val latestIsSigningIn by rememberUpdatedState(isSigningIn)
+    val latestIsTransitioning by rememberUpdatedState(isTransitioning)
+
+    val firstFrameRendered = remember {
+        mutableStateListOf<Boolean>().apply {
+            repeat(stepCount) { add(false) }
+        }
+    }
+    var isResumed by remember { mutableStateOf(true) }
+
+    // Start preparing R.raw.onboarding_a1 immediately with exclusive decoder priority (zero blue flash)
+    val players = remember(context, isInspection) {
+        if (isInspection) {
+            emptyList()
+        } else {
+            onboardingSteps.mapIndexed { index, step ->
+                createMutedLoopingPlayer(
+                    context = context,
+                    rawResId = step.videoResId,
+                    autoPlay = index == initialClamped
+                ).also { player ->
+                    player.addListener(object : Player.Listener {
+                        override fun onRenderedFirstFrame() {
+                            if (index in firstFrameRendered.indices) {
+                                firstFrameRendered[index] = true
+                            }
+                            if (index != latestStep && index != latestOutgoingVideoStep) {
+                                player.playWhenReady = false
+                                player.pause()
+                            }
+                        }
+                    })
+                }
+            }
         }
     }
 
-    Box(
+    // Pre-buffer steps 2 & 3 once primary video has rendered its first frame
+    LaunchedEffect(players, firstFrameRendered[initialClamped]) {
+        if (players.isNotEmpty() && firstFrameRendered[initialClamped]) {
+            players.forEachIndexed { index, player ->
+                if (index != currentStep && !firstFrameRendered[index]) {
+                    player.playWhenReady = true
+                    player.play()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(players, currentStep, outgoingVideoStep, isResumed) {
+        players.forEachIndexed { index, player ->
+            val prewarmAfterPrimary = index != currentStep &&
+                firstFrameRendered[initialClamped] &&
+                !firstFrameRendered[index]
+            val shouldPlay = isResumed && (index == currentStep || index == outgoingVideoStep || prewarmAfterPrimary)
+            player.volume = 0f
+            player.playWhenReady = shouldPlay
+            if (shouldPlay && !player.isPlaying) {
+                player.play()
+            } else if (!shouldPlay && player.isPlaying) {
+                player.pause()
+            }
+        }
+    }
+
+    LaunchedEffect(currentStep) {
+        if (outgoingVideoStep >= 0 && outgoingVideoStep != currentStep) {
+            delay(VIDEO_CROSSFADE_MS + 60L)
+            outgoingVideoStep = -1
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, players) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    isResumed = false
+                    players.forEach { player ->
+                        player.playWhenReady = false
+                        player.pause()
+                    }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    isResumed = true
+                    players.forEachIndexed { index, player ->
+                        val active = index == latestStep
+                        player.playWhenReady = active
+                        if (active) {
+                            player.play()
+                        } else {
+                            player.pause()
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            players.forEach { player ->
+                runCatching { player.release() }
+            }
+        }
+    }
+
+    val cobaltBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(CobaltStageTop, CobaltStageBottom)
+        )
+    }
+    val swipeThresholdPx = with(density) { 48.dp.toPx() }
+    val settledDragOffsetPx by animateFloatAsState(
+        targetValue = liveDragOffsetPx,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 300f),
+        label = "onboardingLiveDragSpring"
+    )
+    val navBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(OnboardingBg)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .background(cobaltBrush)
     ) {
-        // Subtle atmospheric top radial glow on Slide 1 and Slide 5
-        val glowAlpha by animateFloatAsState(
-            targetValue = when (pagerState.currentPage) {
-                0, 4 -> 0.24f
-                else -> 0.12f
-            },
-            animationSpec = CritSpringFloat,
-            label = "onboardingTopGlow"
-        )
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        OnboardingElectricBlue.copy(alpha = glowAlpha),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.16f),
-                    radius = size.width * 0.78f
-                ),
-                radius = size.width * 0.78f,
-                center = Offset(size.width * 0.5f, size.height * 0.16f)
-            )
-        }
+        val stageWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val stageWidthDp = maxWidth
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-        ) {
-            // Top bar: minimal ASTRA mark left, Skip > right on Slides 1–4
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AstraBrandLockup(
-                    markSize = 20.dp,
-                    wordmarkWidth = 74.dp,
-                    spacing = 8.dp,
-                    tint = Color.White
-                )
-                if (pagerState.currentPage < pageCount - 1) {
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(enabled = !isSigningIn) {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(
-                                        page = pageCount - 1,
-                                        animationSpec = CritSpringFloat
-                                    )
-                                }
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Skip",
-                            color = OnboardingSecondaryText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+        // Size the regular octagon so only its upper half (~308dp + navBarBottomDp) protrudes at bottom
+        val visibleUpperHalfDp = maxOf(stageWidthDp * 0.78f, 308.dp + navBarBottomDp)
+        val octagonSideDp = visibleUpperHalfDp * 2f
+        val halfSidePx = with(density) { visibleUpperHalfDp.toPx() }
+
+        val navigateToStep: (Int) -> Unit = { rawTarget ->
+            val target = rawTarget.coerceIn(0, stepCount - 1)
+            if (target != latestStep && !latestIsTransitioning && !latestIsSigningIn) {
+                val startStep = latestStep
+                val dir = if (target > startStep) 1 else -1
+                transitionDirection = dir
+                outgoingVideoStep = startStep
+                currentStep = target
+
+                players.getOrNull(target)?.let { incoming ->
+                    incoming.seekTo(0L)
+                    incoming.volume = 0f
+                    incoming.playWhenReady = true
+                    incoming.play()
+                }
+
+                isTransitioning = true
+                scope.launch {
+                    try {
+                        octagonRotationZ.animateTo(
+                            targetValue = target * -90f,
+                            animationSpec = tween(
+                                durationMillis = OCTAGON_TURN_MS,
+                                easing = FastOutSlowInEasing
+                            )
                         )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Skip onboarding",
-                            tint = OnboardingSecondaryText,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    } finally {
+                        isTransitioning = false
                     }
                 }
             }
+        }
 
-            // Visual showcase pager
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = !isSigningIn,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) { page ->
-                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-                val absOffset = pageOffset.absoluteValue.coerceIn(0f, 1f)
-                val isFocused = pagerState.currentPage == page
+        // Sync initialPage if caller jumps to final page after sign-out
+        LaunchedEffect(initialPage) {
+            val target = initialPage.coerceIn(0, stepCount - 1)
+            if (target != currentStep && !isTransitioning) {
+                outgoingVideoStep = -1
+                currentStep = target
+                octagonRotationZ.snapTo(target * -90f)
+            }
+        }
 
+        val gestureModifier = Modifier.pointerInput(stepCount) {
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    liveDragOffsetPx = 0f
+                },
+                onHorizontalDrag = { change, dragAmount ->
+                    if (!latestIsSigningIn && !latestIsTransitioning) {
+                        change.consume()
+                        val nextDrag = liveDragOffsetPx + dragAmount
+                        liveDragOffsetPx = when {
+                            nextDrag < 0f && latestStep >= stepCount - 1 -> nextDrag * 0.16f
+                            nextDrag > 0f && latestStep <= 0 -> nextDrag * 0.16f
+                            else -> nextDrag
+                        }
+                    }
+                },
+                onDragEnd = {
+                    val dx = liveDragOffsetPx
+                    liveDragOffsetPx = 0f
+                    if (!latestIsSigningIn && !latestIsTransitioning) {
+                        when {
+                            dx <= -swipeThresholdPx && latestStep < stepCount - 1 -> {
+                                navigateToStep(latestStep + 1)
+                            }
+                            dx >= swipeThresholdPx && latestStep > 0 -> {
+                                navigateToStep(latestStep - 1)
+                            }
+                        }
+                    }
+                },
+                onDragCancel = {
+                    liveDragOffsetPx = 0f
+                }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(gestureModifier)
+        ) {
+            // 1. Blue Video Stage: immediate Step 0 rendering & 600ms smooth crossfades across all 3 videos
+            val activeDisplayStep = when {
+                firstFrameRendered[currentStep] -> currentStep
+                outgoingVideoStep in 0 until stepCount && firstFrameRendered[outgoingVideoStep] -> outgoingVideoStep
+                else -> currentStep
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                onboardingSteps.forEachIndexed { index, _ ->
+                    val isActive = index == activeDisplayStep
+                    val isOutgoing = index == outgoingVideoStep
+                    val zOrder = when {
+                        isActive -> 3f
+                        isOutgoing -> 2f
+                        else -> 0f
+                    }
+
+                    val layerAlpha by animateFloatAsState(
+                        targetValue = if (isActive) 1f else 0f,
+                        animationSpec = tween(
+                            durationMillis = VIDEO_CROSSFADE_MS,
+                            easing = FastOutSlowInEasing
+                        ),
+                        label = "videoCrossfadeAlpha_$index"
+                    )
+                    val layerScale by animateFloatAsState(
+                        targetValue = when {
+                            isActive -> 1f
+                            index < activeDisplayStep -> 0.97f
+                            else -> 1.05f
+                        },
+                        animationSpec = tween(
+                            durationMillis = VIDEO_CROSSFADE_MS,
+                            easing = FastOutSlowInEasing
+                        ),
+                        label = "videoCrossfadeScale_$index"
+                    )
+                    val layerDriftX by animateFloatAsState(
+                        targetValue = when {
+                            isActive -> 0f
+                            index < activeDisplayStep -> -stageWidthPx * 0.05f * transitionDirection
+                            else -> stageWidthPx * 0.05f * transitionDirection
+                        },
+                        animationSpec = tween(
+                            durationMillis = VIDEO_CROSSFADE_MS,
+                            easing = FastOutSlowInEasing
+                        ),
+                        label = "videoCrossfadeDrift_$index"
+                    )
+
+                    val effectiveAlpha = if (index == initialClamped && outgoingVideoStep < 0 && isActive) {
+                        1f
+                    } else if (!firstFrameRendered[index] && index != activeDisplayStep) {
+                        0.005f
+                    } else {
+                        layerAlpha
+                    }
+
+                    val player = players.getOrNull(index)
+                    if (player != null) {
+                        OnboardingTextureVideoLayer(
+                            player = player,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .zIndex(zOrder)
+                                .graphicsLayer {
+                                    alpha = effectiveAlpha
+                                    scaleX = layerScale
+                                    scaleY = layerScale
+                                    translationX = layerDriftX + if (isActive) settledDragOffsetPx * 0.05f else 0f
+                                }
+                        )
+                    }
+                }
+
+                // Subtle cobalt atmospheric scrim keeping the white brand lockup sharp
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer {
-                            translationX = -pageOffset * 36.dp.toPx()
-                            alpha = 1f - absOffset * 0.45f
-                            val scale = 1f - absOffset * 0.05f
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    when (page) {
-                        0 -> SlideBrandReveal(isFocused = isFocused)
-                        1 -> SlideNutritionMacros(isFocused = isFocused)
-                        2 -> SlideWorkoutProgression(isFocused = isFocused)
-                        3 -> SlideWeeklyTrends(isFocused = isFocused)
-                        4 -> SlideAuthShowcase(isFocused = isFocused)
-                    }
-                }
-            }
-
-            // Bottom-left editorial copy + page indicator + white pill CTA
-            val copy = slideCopies[pagerState.currentPage]
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = copy.title,
-                        color = OnboardingPrimaryText,
-                        fontSize = 28.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
-                    )
-                    Text(
-                        text = copy.subtitle,
-                        color = OnboardingSecondaryText,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp
-                    )
-                }
-
-                // Horizontal pill page indicator
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(pageCount) { index ->
-                        val active = index == pagerState.currentPage
-                        val pillWidth by animateDpAsState(
-                            targetValue = if (active) 24.dp else 7.dp,
-                            animationSpec = CritSpringDp,
-                            label = "pagePill_$index"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .height(6.dp)
-                                .width(pillWidth)
-                                .clip(CircleShape)
-                                .background(if (active) OnboardingPrimaryText else Color(0xFF2C2C32))
-                        )
-                    }
-                }
-
-                if (pagerState.currentPage < pageCount - 1) {
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(
-                                    page = (pagerState.currentPage + 1).coerceAtMost(pageCount - 1),
-                                    animationSpec = CritSpringFloat
-                                )
-                            }
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = OnboardingBg
-                        ),
-                        contentPadding = PaddingValues(vertical = 16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                    ) {
-                        Text(
-                            text = "Continue",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = OnboardingBg
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (!authError.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF2B1215),
-                                border = BorderStroke(1.dp, Color(0xFF7F1D1D)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = authError,
-                                    color = Color(0xFFFCA5A5),
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = onContinueWithGoogle,
-                            enabled = !isSigningIn,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = OnboardingBg,
-                                disabledContainerColor = Color.White.copy(alpha = 0.85f),
-                                disabledContentColor = OnboardingBg
-                            ),
-                            contentPadding = PaddingValues(vertical = 15.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                        ) {
-                            if (isSigningIn) {
-                                CircularProgressIndicator(
-                                    color = OnboardingBg,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = "Signing in...",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = OnboardingBg
-                                )
-                            } else {
-                                GoogleMarkBadge()
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = "Continue with Google",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = OnboardingBg
-                                )
-                            }
-                        }
-
-                        TextButton(
-                            onClick = onContinueAsGuest,
-                            enabled = !isSigningIn,
-                            modifier = Modifier.height(40.dp)
-                        ) {
-                            Text(
-                                text = "Continue offline as Guest",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = OnboardingSecondaryText
+                        .zIndex(4f)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to CobaltStageTop.copy(alpha = 0.42f),
+                                0.30f to CobaltStageBottom.copy(alpha = 0.12f),
+                                0.72f to CobaltStageBottom.copy(alpha = 0.22f),
+                                1.0f to CobaltStageBottom.copy(alpha = 0.48f)
                             )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SlideBrandReveal(isFocused: Boolean) {
-    val scaleAnim = remember { Animatable(0.88f) }
-    val glowAnim = remember { Animatable(0f) }
-    val taglineAlpha = remember { Animatable(0f) }
-
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            scaleAnim.snapTo(0.88f)
-            glowAnim.snapTo(0f)
-            taglineAlpha.snapTo(0f)
-            launch { scaleAnim.animateTo(1f, CritSpringFloat) }
-            launch { glowAnim.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
-            delay(180)
-            taglineAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
-        }
-    }
-
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.size(260.dp)) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        OnboardingElectricBlue.copy(alpha = 0.28f * glowAnim.value),
-                        OnboardingIceBlue.copy(alpha = 0.12f * glowAnim.value),
-                        Color.Transparent
-                    )
-                ),
-                radius = size.minDimension / 2f
-            )
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            modifier = Modifier.graphicsLayer {
-                scaleX = scaleAnim.value
-                scaleY = scaleAnim.value
-            }
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                OnboardingElectricBlue.copy(alpha = 0.28f),
-                                Color.Transparent
-                            )
-                        ),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                AstraLogoMark(
-                    size = 76.dp,
-                    tint = Color.White
+                        )
                 )
             }
+
+            // 2. Centered Transparent Official Brand Lockup in Upper Blue Stage
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.alpha(taglineAlpha.value)
-            ) {
-                AstraWordmark(
-                    modifier = Modifier.width(188.dp),
-                    tint = Color.White
-                )
-                Text(
-                    text = "PERSONAL PERFORMANCE OS",
-                    color = OnboardingIceBlue,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 2.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SlideNutritionMacros(isFocused: Boolean) {
-    val ringSweep = remember { Animatable(0f) }
-    var showCard by remember { mutableStateOf(false) }
-    var showProtein by remember { mutableStateOf(false) }
-    var showCarbs by remember { mutableStateOf(false) }
-    var showFat by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            showCard = false
-            showProtein = false
-            showCarbs = false
-            showFat = false
-            ringSweep.snapTo(0f)
-            showCard = true
-            delay(100)
-            launch { ringSweep.animateTo(0.78f, tween(780, easing = FastOutSlowInEasing)) }
-            delay(160)
-            showProtein = true
-            delay(90)
-            showCarbs = true
-            delay(90)
-            showFat = true
-        }
-    }
-
-    AnimatedVisibility(
-        visible = showCard,
-        enter = fadeIn(tween(260)) + scaleIn(initialScale = 0.94f, animationSpec = CritSpringFloat)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = OnboardingCard,
-            border = BorderStroke(1.dp, OnboardingBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 12.dp.toPx()
-                        val diameter = size.minDimension - strokePx
-                        val topLeft = Offset(strokePx / 2f, strokePx / 2f)
-                        val arcSize = Size(diameter, diameter)
-                        drawArc(
-                            color = Color(0xFF1F1F23),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                listOf(OnboardingElectricBlue, OnboardingIceBlue, OnboardingElectricBlue)
-                            ),
-                            startAngle = -90f,
-                            sweepAngle = 360f * ringSweep.value,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${(ringSweep.value * 2400).toInt()}",
-                            color = OnboardingPrimaryText,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.headlineMedium.tabular()
-                        )
-                        Text(
-                            text = "of 2,400 kcal",
-                            color = OnboardingSecondaryText,
-                            fontSize = 12.sp,
-                            style = MaterialTheme.typography.labelMedium.tabular()
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showProtein,
-                            enter = fadeIn(tween(240)) + slideInVertically(animationSpec = tween(260)) { it / 3 }
-                        ) {
-                            MacroPreviewPill("Protein", "148g", OnboardingElectricBlue)
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showCarbs,
-                            enter = fadeIn(tween(240)) + slideInVertically(animationSpec = tween(260)) { it / 3 }
-                        ) {
-                            MacroPreviewPill("Carbs", "210g", OnboardingIceBlue)
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showFat,
-                            enter = fadeIn(tween(240)) + slideInVertically(animationSpec = tween(260)) { it / 3 }
-                        ) {
-                            MacroPreviewPill("Fat", "58g", OnboardingGold)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MacroPreviewPill(label: String, value: String, dotColor: Color) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF0E0E10),
-        border = BorderStroke(1.dp, Color(0xFF1F1F23)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(dotColor)
-                )
-                Text(label, color = OnboardingSecondaryText, fontSize = 11.sp)
-            }
-            Text(
-                text = value,
-                color = OnboardingPrimaryText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium.tabular()
-            )
-        }
-    }
-}
-
-@Composable
-private fun SlideWorkoutProgression(isFocused: Boolean) {
-    var row1 by remember { mutableStateOf(false) }
-    var row2 by remember { mutableStateOf(false) }
-    var row3 by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            row1 = false
-            row2 = false
-            row3 = false
-            delay(80)
-            row1 = true
-            delay(170)
-            row2 = true
-            delay(170)
-            row3 = true
-        }
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AnimatedVisibility(
-            visible = row1,
-            enter = fadeIn(tween(260)) + slideInVertically(animationSpec = tween(280)) { it / 3 }
-        ) {
-            MilestoneRowCard(
-                title = "Bench Press · 80 kg × 8",
-                subtitle = "Completed 4 working sets",
-                accentColor = OnboardingElectricBlue,
-                isPr = false
-            )
-        }
-        AnimatedVisibility(
-            visible = row2,
-            enter = fadeIn(tween(260)) + scaleIn(initialScale = 0.92f, animationSpec = CritSpringFloat)
-        ) {
-            MilestoneRowCard(
-                title = "New PR Detected",
-                subtitle = "1RM climbed to 101.3 kg (+3.8 kg)",
-                accentColor = OnboardingGold,
-                isPr = true
-            )
-        }
-        AnimatedVisibility(
-            visible = row3,
-            enter = fadeIn(tween(260)) + slideInVertically(animationSpec = tween(280)) { it / 3 }
-        ) {
-            MilestoneRowCard(
-                title = "Volume +12% this week",
-                subtitle = "Consistent progressive overload",
-                accentColor = OnboardingEmerald,
-                isPr = false
-            )
-        }
-    }
-}
-
-@Composable
-private fun MilestoneRowCard(
-    title: String,
-    subtitle: String,
-    accentColor: Color,
-    isPr: Boolean
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = OnboardingCard,
-        border = BorderStroke(1.dp, if (isPr) OnboardingGold.copy(alpha = 0.6f) else OnboardingBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (isPr) Icons.Default.EmojiEvents else Icons.Default.Check,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    color = OnboardingPrimaryText,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = subtitle,
-                    color = OnboardingSecondaryText,
-                    fontSize = 12.sp
-                )
-            }
-            if (isPr) {
-                Surface(
-                    shape = CircleShape,
-                    color = OnboardingGold.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, OnboardingGold.copy(alpha = 0.5f))
-                ) {
-                    Text(
-                        text = "PR",
-                        color = OnboardingGold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SlideWeeklyTrends(isFocused: Boolean) {
-    val pathProgress = remember { Animatable(0f) }
-    var showCallouts by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            showCallouts = false
-            pathProgress.snapTo(0f)
-            delay(100)
-            pathProgress.animateTo(1f, tween(850, easing = FastOutSlowInEasing))
-            showCallouts = true
-        }
-    }
-
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = OnboardingCard,
-        border = BorderStroke(1.dp, OnboardingBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                        contentDescription = null,
-                        tint = OnboardingElectricBlue,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Consistency Index",
-                        color = OnboardingPrimaryText,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(
-                    text = "Last 7 Days",
-                    color = OnboardingSecondaryText,
-                    fontSize = 12.sp
-                )
-            }
-
-            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
+                    .statusBarsPadding()
+                    .padding(top = 44.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AstraLogoMark(
+                    size = 44.dp,
+                    tint = Color.White,
+                    contentDescription = "ASTRA"
+                )
+                AstraWordmark(
+                    modifier = Modifier.width(148.dp),
+                    tint = Color.White,
+                    contentScale = ContentScale.Fit,
+                    contentDescription = "ASTRA"
+                )
+            }
+
+            // 3. Lower Rotating Half-Octagon Wheel (Pivot at bottom-center edge, -90f per step: 0 -> -90 -> -180)
+            val dragTilt = if (!isTransitioning) {
+                ((settledDragOffsetPx / stageWidthPx).coerceIn(-0.35f, 0.35f)) * 18f
+            } else {
+                0f
+            }
+            val octagonShape = remember { createRegularOctagonShape() }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset { IntOffset(0, halfSidePx.roundToInt()) }
+                    .requiredSize(octagonSideDp)
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin.Center
+                        rotationZ = octagonRotationZ.value + dragTilt
+                    }
+                    .clip(octagonShape)
+                    .background(OctagonSurfaceBlack)
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val points = listOf(
-                        Offset(0f, h * 0.78f),
-                        Offset(w * 0.18f, h * 0.66f),
-                        Offset(w * 0.36f, h * 0.70f),
-                        Offset(w * 0.56f, h * 0.42f),
-                        Offset(w * 0.76f, h * 0.32f),
-                        Offset(w * 0.96f, h * 0.16f)
+                    val s = minOf(size.width, size.height)
+                    val c = s * REGULAR_OCTAGON_CHAMFER_RATIO
+
+                    // Subtle blue ambient glow along the outer ring of the octagon wheel
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                OctagonInnerGlowBlue.copy(alpha = 0.10f)
+                            ),
+                            center = center,
+                            radius = s * 0.5f
+                        )
                     )
 
-                    // Subtle grid lines
-                    for (i in 1..3) {
-                        val y = h * (i / 4f)
-                        drawLine(
-                            color = Color(0xFF1F1F24),
-                            start = Offset(0f, y),
-                            end = Offset(w, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
+                    val strokePx = 1.5.dp.toPx()
+                    val inset = strokePx * 0.5f
+                    val perimeterPath = Path().apply {
+                        moveTo(inset, c)
+                        lineTo(c, inset)
+                        lineTo(s - c, inset)
+                        lineTo(s - inset, c)
+                        lineTo(s - inset, s - c)
+                        lineTo(s - c, s - inset)
+                        lineTo(c, s - inset)
+                        lineTo(inset, s - c)
+                        close()
                     }
-
-                    val fullPath = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        for (i in 1 until points.size) {
-                            val prev = points[i - 1]
-                            val cur = points[i]
-                            val midX = (prev.x + cur.x) / 2f
-                            cubicTo(midX, prev.y, midX, cur.y, cur.x, cur.y)
-                        }
-                    }
-
-                    val measure = PathMeasure().apply { setPath(fullPath, false) }
-                    val drawn = Path()
-                    measure.getSegment(0f, measure.length * pathProgress.value, drawn, true)
-
                     drawPath(
-                        path = drawn,
-                        color = OnboardingElectricBlue.copy(alpha = 0.25f),
-                        style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                    drawPath(
-                        path = drawn,
-                        brush = Brush.horizontalGradient(listOf(OnboardingElectricBlue, OnboardingIceBlue)),
-                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-
-                    if (pathProgress.value > 0.05f) {
-                        val pos = measure.getPosition(measure.length * pathProgress.value)
-                        drawCircle(
-                            color = OnboardingIceBlue.copy(alpha = 0.35f),
-                            radius = 9.dp.toPx(),
-                            center = pos
+                        path = perimeterPath,
+                        color = OctagonEdgeHighlight.copy(alpha = 0.90f),
+                        style = Stroke(
+                            width = strokePx,
+                            cap = StrokeCap.Butt,
+                            join = StrokeJoin.Miter
                         )
-                        drawCircle(
-                            color = Color.White,
-                            radius = 4.5.dp.toPx(),
-                            center = pos
-                        )
-                    }
+                    )
                 }
             }
 
-            AnimatedVisibility(
-                visible = showCallouts,
-                enter = fadeIn(tween(320)) + slideInVertically(animationSpec = tween(300)) { it / 4 }
+            // 4. Upright Step Content & Controls Safely Inside the Visible Upper Half of the Octagon
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(visibleUpperHalfDp)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TrendCalloutPill(
-                        label = "7-Day Streak",
-                        value = "100%",
-                        accent = OnboardingElectricBlue,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TrendCalloutPill(
-                        label = "Readiness",
-                        value = "92%",
-                        accent = OnboardingEmerald,
-                        modifier = Modifier.weight(1f)
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = {
+                        val dir = if (targetState >= initialState) 1 else -1
+                        val enterSpec = tween<Float>(
+                            durationMillis = 360,
+                            delayMillis = 220,
+                            easing = FastOutSlowInEasing
+                        )
+                        val enterSlideSpec = tween<IntOffset>(
+                            durationMillis = 400,
+                            delayMillis = 200,
+                            easing = FastOutSlowInEasing
+                        )
+                        val exitSpec = tween<Float>(
+                            durationMillis = 240,
+                            easing = FastOutSlowInEasing
+                        )
+                        val exitSlideSpec = tween<IntOffset>(
+                            durationMillis = 260,
+                            easing = FastOutSlowInEasing
+                        )
+
+                        val enter = fadeIn(animationSpec = enterSpec) +
+                            slideInHorizontally(animationSpec = enterSlideSpec) { width ->
+                                (dir * width * 0.14f).roundToInt()
+                            } +
+                            scaleIn(initialScale = 0.96f, animationSpec = enterSpec)
+
+                        val exit = fadeOut(animationSpec = exitSpec) +
+                            slideOutHorizontally(animationSpec = exitSlideSpec) { width ->
+                                (-dir * width * 0.14f).roundToInt()
+                            } +
+                            scaleOut(targetScale = 0.96f, animationSpec = exitSpec)
+
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
+                    },
+                    label = "onboardingUprightContentReveal"
+                ) { stepIndex ->
+                    val step = onboardingSteps[stepIndex.coerceIn(0, stepCount - 1)]
+                    val isFinalStep = stepIndex == stepCount - 1
+
+                    OnboardingStepContent(
+                        stepIndex = stepIndex,
+                        stepCount = stepCount,
+                        headline = step.headline,
+                        subtitle = step.subtitle,
+                        isFinalStep = isFinalStep,
+                        isSigningIn = isSigningIn,
+                        isTransitioning = isTransitioning,
+                        authError = authError,
+                        onNext = { navigateToStep(currentStep + 1) },
+                        onContinueWithGoogle = onContinueWithGoogle,
+                        onContinueAsGuest = onContinueAsGuest
                     )
                 }
             }
@@ -921,115 +653,235 @@ private fun SlideWeeklyTrends(isFocused: Boolean) {
 }
 
 @Composable
-private fun TrendCalloutPill(
-    label: String,
-    value: String,
-    accent: Color,
+private fun OnboardingStepContent(
+    stepIndex: Int,
+    stepCount: Int,
+    headline: String,
+    subtitle: String,
+    isFinalStep: Boolean,
+    isSigningIn: Boolean,
+    isTransitioning: Boolean,
+    authError: String?,
+    onNext: () -> Unit,
+    onContinueWithGoogle: () -> Unit,
+    onContinueAsGuest: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(stepCount) { idx ->
+                    val active = idx == stepIndex
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (active) 24.dp else 6.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "onboardingStepDot_$idx"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .height(5.dp)
+                            .width(pillWidth)
+                            .clip(CircleShape)
+                            .background(if (active) Color.White else OctagonDotInactive)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = headline,
+                color = Color.White,
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = subtitle,
+                color = OctagonCopySecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
+
+        if (!isFinalStep) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Button(
+                    onClick = onNext,
+                    enabled = !isTransitioning,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color.Black,
+                        disabledContainerColor = Color.White,
+                        disabledContentColor = Color.Black
+                    ),
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = "NEXT",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp,
+                        color = Color.Black
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!authError.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF2B1215),
+                        border = BorderStroke(1.dp, Color(0xFF7F1D1D)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = authError,
+                            color = Color(0xFFFCA5A5),
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onContinueWithGoogle,
+                    enabled = !isSigningIn && !isTransitioning,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color.Black,
+                        disabledContainerColor = Color.White.copy(alpha = 0.85f),
+                        disabledContentColor = Color.Black
+                    ),
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    if (isSigningIn) {
+                        CircularProgressIndicator(
+                            color = Color.Black,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Signing in...",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                    } else {
+                        GoogleMarkBadge()
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Continue with Google",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onContinueAsGuest,
+                    enabled = !isSigningIn && !isTransitioning,
+                    modifier = Modifier.height(38.dp)
+                ) {
+                    Text(
+                        text = "Continue as Guest",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = OctagonCopySecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("InflateParams")
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun OnboardingTextureVideoLayer(
+    player: ExoPlayer,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF0E0E10),
-        border = BorderStroke(1.dp, Color(0xFF1F1F23)),
+    AndroidView(
+        factory = { ctx ->
+            val inflated = LayoutInflater.from(ctx)
+                .inflate(R.layout.view_onboarding_player, null, false) as PlayerView
+            inflated.apply {
+                keepScreenOn = false
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setKeepContentOnPlayerReset(true)
+                this.player = player
+            }
+        },
+        update = { playerView ->
+            playerView.keepScreenOn = false
+            if (playerView.player !== player) {
+                playerView.player = player
+            }
+        },
+        onRelease = { playerView ->
+            playerView.player = null
+        },
         modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, color = OnboardingSecondaryText, fontSize = 12.sp)
-            Text(
-                text = value,
-                color = accent,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleSmall.tabular()
-            )
-        }
-    }
+    )
 }
 
-@Composable
-private fun SlideAuthShowcase(isFocused: Boolean) {
-    val scaleAnim = remember { Animatable(0.9f) }
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            scaleAnim.snapTo(0.9f)
-            scaleAnim.animateTo(1f, CritSpringFloat)
-        }
-    }
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scaleAnim.value
-                scaleY = scaleAnim.value
-            }
-    ) {
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            OnboardingElectricBlue.copy(alpha = 0.24f),
-                            Color.Transparent
-                        )
-                    ),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            AstraLogoMark(size = 52.dp, tint = OnboardingIceBlue)
-        }
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = OnboardingCard,
-            border = BorderStroke(1.dp, OnboardingBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                VaultCheckRow("Isolated personal SQLite vault per account")
-                VaultCheckRow("Instant Google account switching & sign-out")
-                VaultCheckRow("Offline-first workout photos backed up to Supabase")
-            }
-        }
-    }
-}
-
-@Composable
-private fun VaultCheckRow(label: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(OnboardingElectricBlue.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = OnboardingIceBlue,
-                modifier = Modifier.size(13.dp)
-            )
-        }
-        Text(
-            text = label,
-            color = OnboardingPrimaryText,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Start
-        )
+private fun createMutedLoopingPlayer(
+    context: Context,
+    @RawRes rawResId: Int,
+    autoPlay: Boolean
+): ExoPlayer {
+    val appContext = context.applicationContext
+    val videoUri = Uri.parse("android.resource://${appContext.packageName}/$rawResId")
+    return ExoPlayer.Builder(appContext).build().apply {
+        repeatMode = Player.REPEAT_MODE_ONE
+        volume = 0f
+        playWhenReady = autoPlay
+        setMediaItem(MediaItem.fromUri(videoUri))
+        prepare()
     }
 }
 

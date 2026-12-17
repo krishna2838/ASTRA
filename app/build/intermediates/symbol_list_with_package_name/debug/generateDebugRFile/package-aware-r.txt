@@ -69,12 +69,16 @@ id water_progress
 id water_root
 id water_title
 id water_value_text
+layout view_onboarding_player
 layout widget_daily_snapshot
 layout widget_quick_actions
 layout widget_today_tasks
 layout widget_water
 mipmap ic_launcher
 mipmap ic_launcher_round
+raw onboarding_a1
+raw onboarding_a2
+raw onboarding_a3
 string app_name
 string widget_desc_daily_snapshot
 string widget_desc_quick_actions

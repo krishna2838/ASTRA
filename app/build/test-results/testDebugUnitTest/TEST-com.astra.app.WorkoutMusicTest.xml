@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.WorkoutMusicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T07:47:01.920Z" hostname="Mac.bwrouter" time="0.008">
+<testsuite name="com.astra.app.WorkoutMusicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T13:47:52.925Z" hostname="Mac.bwrouter" time="0.003">
   <properties/>
   <testcase name="missingMetadataNoTrackAndRevokedPermissionStatesAreAccurate" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
-  <testcase name="playSearchInBackgroundNeverForcesBrowserUriWhenUnhandled" classname="com.astra.app.WorkoutMusicTest" time="0.002"/>
+  <testcase name="playSearchInBackgroundNeverForcesBrowserUriWhenUnhandled" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="searchAndPlayTargetsInstalledProviderAndFallsBackCleanly" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
-  <testcase name="seekArithmeticClampsWithinTrackBoundsAndParsesSearchResults" classname="com.astra.app.WorkoutMusicTest" time="0.002"/>
-  <testcase name="bothInstalledLaunchesChosenProviderWithoutPermissions" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
+  <testcase name="seekArithmeticClampsWithinTrackBoundsAndParsesSearchResults" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
+  <testcase name="bothInstalledLaunchesChosenProviderWithoutPermissions" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="stopAndClearMarksInAppPlayerDismissedAndClearDismissedResetsFlag" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="competingMediaSessionsPreferChosenProviderAndRespectCapabilities" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
-  <testcase name="missingProviderFallsBackToStoreOrWebAndRecoversWhenNoHandler" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
+  <testcase name="missingProviderFallsBackToStoreOrWebAndRecoversWhenNoHandler" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
