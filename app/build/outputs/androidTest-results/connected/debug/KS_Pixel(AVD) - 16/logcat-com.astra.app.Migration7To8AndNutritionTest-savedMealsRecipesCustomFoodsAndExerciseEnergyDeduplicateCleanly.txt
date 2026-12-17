@@ -1,2 +1,0 @@
-12-08 11:28:59.864 27770 27786 I TestRunner: started: savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly(com.astra.app.Migration7To8AndNutritionTest)
-12-08 11:28:59.935 27770 27786 I TestRunner: finished: savedMealsRecipesCustomFoodsAndExerciseEnergyDeduplicateCleanly(com.astra.app.Migration7To8AndNutritionTest)

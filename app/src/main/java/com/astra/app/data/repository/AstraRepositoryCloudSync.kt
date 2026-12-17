@@ -1716,6 +1716,7 @@ suspend fun AstraRepository.applyCloudSnapshotImpl(
                 MusicPreferences.applyCloudProvider(context, sanitizedUserId, provider)
             }
         }
+        aiPrefs.setRememberMusicProvider(prefs.musicPreferences?.rememberMusicProvider ?: prefs.rememberMusicProvider)
 
         prefs.aiCoachConfig?.let { ac ->
             AstraAiServerConfig.applyCloudSettings(
@@ -1737,6 +1738,9 @@ suspend fun AstraRepository.applyCloudSnapshotImpl(
 
         val shouldMarkSetupComplete = prefs.profileSetupCompleted || snapshot.profile != null
         UserSessionManager.setProfileSetupCompleted(context, sanitizedUserId, shouldMarkSetupComplete)
+        if (shouldMarkSetupComplete) {
+            UserSessionManager.markOnboardingCompleted(context, sanitizedUserId)
+        }
 
         if (PermissionHelper.isNotificationGranted(context)) {
             val hydrationEnabled = reminderPrefs?.hydrationRemindersEnabled
@@ -1770,6 +1774,7 @@ suspend fun AstraRepository.applyCloudSnapshotImpl(
     } ?: run {
         if (snapshot.profile != null) {
             UserSessionManager.setProfileSetupCompleted(context, sanitizedUserId, true)
+            UserSessionManager.markOnboardingCompleted(context, sanitizedUserId)
         }
     }
 

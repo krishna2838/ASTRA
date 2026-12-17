@@ -1,2 +1,0 @@
-12-08 11:29:36.769 27770 27786 I TestRunner: started: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)
-12-08 11:29:36.771 27770 27786 I TestRunner: finished: rememberedMusicPreferencePersistsAndClearsCleanly(com.astra.app.WorkoutMusicInstrumentedTest)

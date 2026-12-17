@@ -9,6 +9,7 @@ import com.astra.app.data.ai.AiMessagePayloadStore
 import com.astra.app.data.ai.AstraAiServerConfig
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.model.DockBadgeEventStore
+import com.astra.app.data.remote.AuthMode
 import com.astra.app.data.remote.AuthRepository
 import com.astra.app.data.remote.CloudSyncManager
 import com.astra.app.data.remote.UserSessionManager
@@ -82,10 +83,15 @@ class AstraApplication : Application() {
             try {
                 val bootBinding = sessionBinding.value
                 bootBinding.repository.ensureSeeded(this@AstraApplication)
-                val nights = SleepInferenceManager.syncRecentNights(this@AstraApplication, daysBack = 8)
-                val activeBinding = sessionBinding.value
-                if (nights.isNotEmpty()) {
-                    activeBinding.repository.upsertAutoDetectedNights(nights)
+                val canSyncAutoSleepOnBoot =
+                    UserSessionManager.getLastAuthMode(this@AstraApplication) == AuthMode.GUEST ||
+                        UserSessionManager.getLastCloudSyncedAtMillis(this@AstraApplication, bootBinding.userId) > 0L
+                if (canSyncAutoSleepOnBoot) {
+                    val nights = SleepInferenceManager.syncRecentNights(this@AstraApplication, daysBack = 8)
+                    val activeBinding = sessionBinding.value
+                    if (nights.isNotEmpty() && activeBinding.userId == bootBinding.userId) {
+                        activeBinding.repository.upsertAutoDetectedNights(nights)
+                    }
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t

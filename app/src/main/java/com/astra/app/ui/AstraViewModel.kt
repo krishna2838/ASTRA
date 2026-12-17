@@ -97,8 +97,11 @@ import com.astra.app.data.model.WeightPoint
 import com.astra.app.data.model.WellnessCalculations
 import com.astra.app.data.model.WorkoutCelebrationFormatter
 import com.astra.app.data.model.WorkoutCelebrationSummary
+import com.astra.app.data.remote.AuthMode
 import com.astra.app.data.remote.AuthRepository
 import com.astra.app.data.remote.AuthState
+import com.astra.app.media.MusicPreferences
+import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.data.remote.CloudSyncManager
 import com.astra.app.data.remote.CloudSyncStatus
 import com.astra.app.data.remote.LivePlaybackSyncManager
@@ -485,37 +488,52 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 val binding = sessionBindingFlow.value
                 binding.repository.ensureSeeded(getApplication())
-                syncAutoDetectedSleep()
+                val allowBootAutoSleep =
+                    UserSessionManager.getLastAuthMode(app) == AuthMode.GUEST ||
+                        UserSessionManager.getLastCloudSyncedAtMillis(app, binding.userId) > 0L
+                if (allowBootAutoSleep) {
+                    syncAutoDetectedSleep()
+                }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
                 android.util.Log.w("AstraViewModel", "Startup seed/sleep sync skipped", err)
             }
         }
         viewModelScope.launch {
+            var resolvedAuthUserId: String? = null
             AuthRepository.authState.collect { auth ->
                 when (auth) {
                     is AuthState.Authenticated -> {
+                        val isSameAlreadyResolved = resolvedAuthUserId == auth.userId &&
+                            _cloudSyncOnSignInResolved.value &&
+                            sessionBindingFlow.value.userId == auth.userId
+                        if (isSameAlreadyResolved) {
+                            return@collect
+                        }
                         _cloudSyncOnSignInResolved.value = false
                         _profileSetupResolved.value = false
                         _authError.value = null
                         val activeBinding = app.switchActiveUser(auth.userId)
-                        withTimeoutOrNull(6_000L) {
+                        withTimeoutOrNull(25_000L) {
                             CloudSyncManager.syncOnSignIn(app, auth.userId, activeBinding.repository)
                         }
                         reloadUserPreferenceFlows(auth.userId)
                         syncProfileSetupForUser(auth.userId)
+                        resolvedAuthUserId = auth.userId
                         _cloudSyncOnSignInResolved.value = true
                         syncAutoDetectedSleep()
                         retryPendingWorkoutPhotoUploads()
                         LivePlaybackSyncManager.startPublishingForUser(app, auth.userId)
                     }
                     AuthState.Guest -> {
+                        resolvedAuthUserId = null
                         LivePlaybackSyncManager.stopAndClearSession()
                         _cloudSyncOnSignInResolved.value = true
                         syncProfileSetupForUser(UserSessionManager.GUEST_USER_ID)
                         _authError.value = null
                     }
                     AuthState.Unauthenticated, AuthState.Loading -> {
+                        resolvedAuthUserId = null
                         LivePlaybackSyncManager.stopAndClearSession()
                         _profileSetupResolved.value = false
                         _cloudSyncOnSignInResolved.value = false
@@ -621,8 +639,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun reloadUserPreferenceFlows(userId: String) {
+        ElectricPreferences.reloadForUser(app, userId)
+        AstraAiServerConfig.reloadForUser(app, userId)
+        MusicPreferences.reloadForUser(app, userId)
         val userPrefs = AiPreferences(app, userId)
-        val userMusic = com.astra.app.media.MusicPreferences.getInstance(app)
+        val userMusic = MusicPreferences.getInstance(app)
         val userPayloads = AiMessagePayloadStore.getInstance(app)
         geminiApiKeyFlow.value = userPrefs.getApiKey()
         usdaApiKeyFlow.value = userPrefs.getUsdaApiKey()
@@ -1399,10 +1420,20 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncCloudOnResume() {
         val auth = authState.value as? AuthState.Authenticated ?: return
+        if (!_cloudSyncOnSignInResolved.value) return
         val binding = sessionBindingFlow.value
         if (binding.userId != auth.userId) return
         app.applicationScope.launch {
             runCatching {
+                val lastSyncedAt = UserSessionManager.getLastCloudSyncedAtMillis(app, auth.userId)
+                if (lastSyncedAt <= 0L) {
+                    val synced = CloudSyncManager.syncOnSignIn(app, auth.userId, binding.repository)
+                    if (synced) {
+                        reloadUserPreferenceFlows(auth.userId)
+                        syncProfileSetupForUser(auth.userId)
+                    }
+                    return@launch
+                }
                 if (UserSessionManager.hasPendingLocalChanges(app, auth.userId)) {
                     CloudSyncManager.cancelDebouncedPush(auth.userId)
                     CloudSyncManager.pushNow(app, auth.userId, binding.repository)
@@ -1422,6 +1453,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun flushCloudSyncIfPending() {
         val auth = authState.value as? AuthState.Authenticated ?: return
+        if (!_cloudSyncOnSignInResolved.value) return
+        if (UserSessionManager.getLastCloudSyncedAtMillis(app, auth.userId) <= 0L) return
         val binding = sessionBindingFlow.value
         if (binding.userId != auth.userId) return
         if (!UserSessionManager.hasPendingLocalChanges(app, auth.userId)) return
@@ -1439,6 +1472,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncCloudIfNewerInForeground() {
         val auth = authState.value as? AuthState.Authenticated ?: return
+        if (!_cloudSyncOnSignInResolved.value) return
         val binding = sessionBindingFlow.value
         if (binding.userId != auth.userId) return
         app.applicationScope.launch {
@@ -2700,6 +2734,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun syncAutoDetectedSleep(daysBack: Int = 8) {
+        if (authState.value is AuthState.Authenticated && !_cloudSyncOnSignInResolved.value) {
+            return
+        }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val app = getApplication<AstraApplication>()

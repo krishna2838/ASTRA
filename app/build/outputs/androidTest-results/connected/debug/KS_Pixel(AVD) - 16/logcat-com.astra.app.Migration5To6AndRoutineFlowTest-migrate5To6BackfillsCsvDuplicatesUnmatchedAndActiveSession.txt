@@ -1,8 +1,0 @@
-12-08 11:28:58.933 27770 27786 I TestRunner: started: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)
-12-08 11:28:59.100 27819 27819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
-12-08 11:28:59.132 27819 27819 D ViewRootImpl: Skipping stats log for color mode
-12-08 11:28:59.190  1166  1166 D RecentsView: onTaskRemoved: 999, not handling task stack changes
-12-08 11:28:59.191  1166  1166 D RecentsView: onTaskRemoved: 999, not handling task stack changes
-12-08 11:28:59.191  1166  1166 D b/417220811: invalidateLoadedTasks - previous requestLoadId: -1
-12-08 11:28:59.282   720   954 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
-12-08 11:28:59.344 27770 27786 I TestRunner: finished: migrate5To6BackfillsCsvDuplicatesUnmatchedAndActiveSession(com.astra.app.Migration5To6AndRoutineFlowTest)

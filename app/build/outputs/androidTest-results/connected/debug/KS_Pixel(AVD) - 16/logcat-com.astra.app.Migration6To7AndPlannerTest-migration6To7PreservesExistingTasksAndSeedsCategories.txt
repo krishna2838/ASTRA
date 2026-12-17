@@ -1,2 +1,0 @@
-12-08 11:28:59.712 27770 27786 I TestRunner: started: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)
-12-08 11:28:59.860 27770 27786 I TestRunner: finished: migration6To7PreservesExistingTasksAndSeedsCategories(com.astra.app.Migration6To7AndPlannerTest)

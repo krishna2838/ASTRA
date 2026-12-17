@@ -668,4 +668,144 @@ class MultiDeviceSyncTest {
             )
         )
     }
+
+    @Test
+    fun `clear data wipe with zero sync timestamp restores all modules and preferences without overwriting cloud`() = runBlocking {
+        val t0 = 1_765_800_000_000L
+        val remotePhoto = "user-krishna/workout_42_1765800000000.jpg"
+        val originalCloudSnapshot = AstraCloudSnapshot(
+            schemaVersion = 1,
+            exportedAtMillis = t0,
+            deviceId = "pixel-9-original",
+            preferences = CloudUserPreferences(
+                preferredWeightUnit = "LBS",
+                preferredHeightUnit = "FT_IN",
+                themeMode = "DARK",
+                profileSetupCompleted = true,
+                waterTargetOverrideMl = 3500,
+                calorieTargetOverride = 2550,
+                proteinTargetOverride = 180,
+                electricPreferences = CloudElectricPreferences(
+                    masterEnabled = true,
+                    hapticsEnabled = true,
+                    hapticIntensity = "STRONG",
+                    sparkParticlesEnabled = true
+                ),
+                musicPreferences = CloudMusicPreferences(
+                    preferredProvider = "YOUTUBE_MUSIC",
+                    miniPlayerEnabled = true,
+                    rememberMusicProvider = true
+                ),
+                reminderPreferences = CloudReminderPreferences(
+                    hydrationRemindersEnabled = true,
+                    mealRemindersEnabled = true,
+                    workoutRemindersEnabled = true,
+                    windDownRemindersEnabled = true,
+                    windDownHour = 22,
+                    windDownMinute = 15
+                ),
+                aiCoachConfig = CloudAiCoachConfig(
+                    useSelfHostedAi = true,
+                    serverBaseUrl = "https://coach.example.trycloudflare.com"
+                )
+            ),
+            profile = CloudUserProfile(name = "Krishna", age = 26, heightCm = 178.0, currentWeightKg = 74.0, updatedAt = t0),
+            foodLogs = listOf(CloudFoodLog(dateEpochDay = 20438L, mealType = "DINNER", foodName = "Paneer Tikka", calories = 420, proteinG = 32.0, loggedAt = t0)),
+            waterLogs = listOf(CloudWaterLog(dateEpochDay = 20438L, amountMl = 1000, loggedAt = t0)),
+            routines = listOf(CloudWorkoutPlan(id = 1L, name = "Pull Power")),
+            workoutSessions = listOf(
+                CloudWorkoutSession(
+                    id = 42L,
+                    dateEpochDay = 20438L,
+                    title = "Pull Power",
+                    startedAt = t0 - 3_600_000L,
+                    completedAt = t0,
+                    ownerUserId = "user-krishna",
+                    photoRemoteUrl = remotePhoto,
+                    photoSyncStatus = "UPLOADED"
+                )
+            ),
+            personalRecords = listOf(CloudPersonalRecord(exerciseName = "Pull Up", weightKg = 25.0, reps = 8, achievedAt = t0)),
+            sleepLogs = listOf(CloudSleepLog(dateEpochDay = 20438L, durationHours = 7.5, dateKey = "2026-12-17", loggedAt = t0)),
+            habits = listOf(CloudHabit(id = 3L, title = "Creatine 5g", routineTime = "MORNING", createdAt = t0)),
+            tasks = listOf(CloudTask(id = 7L, title = "Pack Gym Bag", priority = "HIGH", createdAt = t0)),
+            aiMessages = listOf(CloudAiMessage(role = "assistant", content = "Ready for Pull Power.", createdAt = t0))
+        )
+
+        var cloudVault: UserCloudVaultRow? = UserCloudVaultRow(
+            userId = "user-krishna",
+            schemaVersion = 1,
+            snapshot = originalCloudSnapshot,
+            lastDeviceId = "pixel-9-original",
+            updatedAt = Instant.ofEpochMilli(t0).toString()
+        )
+
+        // Simulate Android "Clear Data": local DB is wiped, preferences reset, lastCloudSyncedAtMillis = 0L
+        var localSnapshot = AstraCloudSnapshot()
+        var localLastSyncedAtMillis = 0L
+        var localProfileSetupCompleted = false
+        var cloudPushAttempts = 0
+
+        val postClearDataAdapter = object : SignInSyncAdapter {
+            override suspend fun fetchCloudVault(): UserCloudVaultRow? = cloudVault
+            override suspend fun hasMeaningfulLocalData(): Boolean = localSnapshot.hasMeaningfulData()
+            override suspend fun applyCloudSnapshot(snapshot: AstraCloudSnapshot, mergeWithLocal: Boolean) {
+                assertFalse("Fresh post-Clear-Data restore must replace empty local state cleanly", mergeWithLocal)
+                localSnapshot = snapshot
+            }
+            override suspend fun exportLocalSnapshot(): AstraCloudSnapshot = localSnapshot
+            override suspend fun pushCloudVault(snapshot: AstraCloudSnapshot, updatedAtIso: String) {
+                cloudPushAttempts++
+                cloudVault = cloudVault?.copy(snapshot = snapshot, updatedAt = updatedAtIso)
+            }
+            override fun markProfileSetupCompleted(completed: Boolean) {
+                localProfileSetupCompleted = completed
+            }
+            override fun markSynced(timestampMillis: Long) {
+                localLastSyncedAtMillis = timestampMillis
+            }
+        }
+
+        val restored = executeSignInSyncPlan(postClearDataAdapter, nowMillis = { t0 + 10_000L })
+
+        // Verify full restoration and ZERO empty overwrites to cloud
+        assertTrue(restored)
+        assertEquals(0, cloudPushAttempts)
+        assertEquals(t0, localLastSyncedAtMillis)
+        assertTrue(localProfileSetupCompleted)
+        assertEquals("Krishna", localSnapshot.profile?.name)
+        assertEquals("LBS", localSnapshot.preferences?.preferredWeightUnit)
+        assertEquals("DARK", localSnapshot.preferences?.themeMode)
+        assertEquals("YOUTUBE_MUSIC", localSnapshot.preferences?.musicPreferences?.preferredProvider)
+        assertEquals(1, localSnapshot.foodLogs.size)
+        assertEquals(1, localSnapshot.waterLogs.size)
+        assertEquals(1, localSnapshot.routines.size)
+        assertEquals(remotePhoto, localSnapshot.workoutSessions.single().photoRemoteUrl)
+        assertEquals(1, localSnapshot.personalRecords.size)
+        assertEquals(1, localSnapshot.sleepLogs.size)
+        assertEquals(1, localSnapshot.habits.size)
+        assertEquals(1, localSnapshot.tasks.size)
+        assertEquals(1, localSnapshot.aiMessages.size)
+        assertEquals(originalCloudSnapshot, cloudVault?.snapshot)
+
+        // Also verify completely brand-new user with no cloud vault & empty local DB does NOT push an empty vault
+        cloudVault = null
+        localSnapshot = AstraCloudSnapshot()
+        var emptyUserPushCount = 0
+        val emptyNewUserSynced = executeSignInSyncPlan(
+            object : SignInSyncAdapter {
+                override suspend fun fetchCloudVault(): UserCloudVaultRow? = null
+                override suspend fun hasMeaningfulLocalData(): Boolean = false
+                override suspend fun applyCloudSnapshot(snapshot: AstraCloudSnapshot, mergeWithLocal: Boolean) = Unit
+                override suspend fun exportLocalSnapshot(): AstraCloudSnapshot = AstraCloudSnapshot()
+                override suspend fun pushCloudVault(snapshot: AstraCloudSnapshot, updatedAtIso: String) {
+                    emptyUserPushCount++
+                }
+                override fun markProfileSetupCompleted(completed: Boolean) = Unit
+                override fun markSynced(timestampMillis: Long) = Unit
+            }
+        )
+        assertFalse(emptyNewUserSynced)
+        assertEquals(0, emptyUserPushCount)
+    }
 }

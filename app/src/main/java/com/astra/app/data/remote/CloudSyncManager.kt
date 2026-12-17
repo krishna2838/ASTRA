@@ -112,6 +112,8 @@ object CloudSyncManager {
     private val fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
     private val debounceJobs = ConcurrentHashMap<String, Job>()
+    private val inFlightSignInSyncUsers = ConcurrentHashMap.newKeySet<String>()
+    private val completedSignInSyncUsers = ConcurrentHashMap.newKeySet<String>()
 
     private val _syncState = MutableStateFlow<CloudSyncStatus>(CloudSyncStatus.Idle)
     val syncState: StateFlow<CloudSyncStatus> = _syncState.asStateFlow()
@@ -123,12 +125,30 @@ object CloudSyncManager {
         postSyncPhotoDownloader = handler
     }
 
+    fun isInitialSignInSyncCompleted(userId: String): Boolean =
+        UserSessionManager.sanitizeUserId(userId) in completedSignInSyncUsers
+
     private fun appScopeFor(context: Context): CoroutineScope =
         (context.applicationContext as? AstraApplication)?.applicationScope ?: fallbackScope
+
+    private fun isAuthenticatedMatchingSession(
+        appContext: Context,
+        sanitizedUserId: String
+    ): Boolean {
+        if (sanitizedUserId == UserSessionManager.GUEST_USER_ID || sanitizedUserId.isBlank()) return false
+        val auth = AuthRepository.authState.value as? AuthState.Authenticated ?: return false
+        if (UserSessionManager.sanitizeUserId(auth.userId) != sanitizedUserId) return false
+        val activeLocalUser = UserSessionManager.getActiveUserId(appContext)
+        if (UserSessionManager.sanitizeUserId(activeLocalUser) != sanitizedUserId) return false
+        val supaUid = SupabaseManager.clientOrNull()?.auth?.currentUserOrNull()?.id ?: return false
+        return UserSessionManager.sanitizeUserId(supaUid) == sanitizedUserId
+    }
 
     private suspend fun resolveAuthenticatedUid(userId: String): String? {
         val sanitized = UserSessionManager.sanitizeUserId(userId)
         if (sanitized == UserSessionManager.GUEST_USER_ID || sanitized.isBlank()) return null
+        val auth = AuthRepository.authState.value as? AuthState.Authenticated ?: return null
+        if (UserSessionManager.sanitizeUserId(auth.userId) != sanitized) return null
         val client = SupabaseManager.clientOrNull() ?: return null
         runCatching { client.auth.awaitInitialization() }
         val authUid = client.auth.currentUserOrNull()?.id ?: return null
@@ -141,6 +161,8 @@ object CloudSyncManager {
         expectedSanitizedUserId: String,
         expectedAuthUid: String
     ): Boolean {
+        val auth = AuthRepository.authState.value as? AuthState.Authenticated ?: return false
+        if (UserSessionManager.sanitizeUserId(auth.userId) != expectedSanitizedUserId) return false
         val currentSessionUser = SupabaseManager.clientOrNull()?.auth?.currentUserOrNull()?.id ?: return false
         if (currentSessionUser != expectedAuthUid) return false
         val activeLocalUser = UserSessionManager.getActiveUserId(appContext)
@@ -153,7 +175,79 @@ object CloudSyncManager {
     }
 
     fun cancelPendingSyncForUser(userId: String) {
-        cancelDebouncedPush(userId)
+        val sanitized = UserSessionManager.sanitizeUserId(userId)
+        cancelDebouncedPush(sanitized)
+        completedSignInSyncUsers.remove(sanitized)
+        inFlightSignInSyncUsers.remove(sanitized)
+    }
+
+    private fun buildSignInAdapter(
+        appContext: Context,
+        sanitizedUserId: String,
+        authUid: String,
+        client: io.github.jan.supabase.SupabaseClient,
+        deviceId: String,
+        repository: AstraRepository,
+        onPulledCloudData: () -> Unit
+    ): SignInSyncAdapter = object : SignInSyncAdapter {
+        override suspend fun fetchCloudVault(): UserCloudVaultRow? {
+            return client.postgrest
+                .from(VAULT_TABLE)
+                .select {
+                    filter { eq("user_id", authUid) }
+                }
+                .decodeSingleOrNull<UserCloudVaultRow>()
+        }
+
+        override suspend fun hasMeaningfulLocalData(): Boolean =
+            repository.hasMeaningfulLocalData()
+
+        override suspend fun applyCloudSnapshot(
+            snapshot: AstraCloudSnapshot,
+            mergeWithLocal: Boolean
+        ) {
+            onPulledCloudData()
+            repository.applyCloudSnapshot(
+                context = appContext,
+                userId = sanitizedUserId,
+                snapshot = snapshot,
+                mergeWithLocal = mergeWithLocal
+            )
+        }
+
+        override suspend fun exportLocalSnapshot(): AstraCloudSnapshot =
+            repository.exportFullUserSnapshot(appContext, sanitizedUserId, deviceId)
+
+        override suspend fun pushCloudVault(
+            snapshot: AstraCloudSnapshot,
+            updatedAtIso: String
+        ) {
+            val row = UserCloudVaultRow(
+                userId = authUid,
+                schemaVersion = snapshot.schemaVersion,
+                snapshot = snapshot,
+                lastDeviceId = deviceId,
+                updatedAt = updatedAtIso
+            )
+            client.postgrest
+                .from(VAULT_TABLE)
+                .upsert(row) {
+                    onConflict = "user_id"
+                }
+        }
+
+        override fun markProfileSetupCompleted(completed: Boolean) {
+            if (completed) {
+                UserSessionManager.setProfileSetupCompleted(appContext, sanitizedUserId, true)
+                UserSessionManager.markOnboardingCompleted(appContext, sanitizedUserId)
+            }
+        }
+
+        override fun markSynced(timestampMillis: Long) {
+            UserSessionManager.setLastCloudSyncedAtMillis(appContext, sanitizedUserId, timestampMillis)
+            UserSessionManager.setPendingLocalChanges(appContext, sanitizedUserId, false)
+            _syncState.value = CloudSyncStatus.Synced(timestampMillis)
+        }
     }
 
     suspend fun syncOnSignIn(
@@ -167,89 +261,45 @@ object CloudSyncManager {
         val client = SupabaseManager.clientOrNull() ?: return false
         val deviceId = UserSessionManager.getOrCreateDeviceId(appContext)
 
-        return syncMutex.withLock {
-            if (!isStillActiveAuthenticatedSession(appContext, sanitizedUserId, authUid)) {
-                return@withLock false
+        inFlightSignInSyncUsers.add(sanitizedUserId)
+        return try {
+            syncMutex.withLock {
+                if (!isStillActiveAuthenticatedSession(appContext, sanitizedUserId, authUid)) {
+                    return@withLock false
+                }
+                _syncState.value = CloudSyncStatus.Syncing
+                try {
+                    var pulledCloudData = false
+                    val adapter = buildSignInAdapter(
+                        appContext = appContext,
+                        sanitizedUserId = sanitizedUserId,
+                        authUid = authUid,
+                        client = client,
+                        deviceId = deviceId,
+                        repository = repository,
+                        onPulledCloudData = { pulledCloudData = true }
+                    )
+
+                    val synced = executeSignInSyncPlan(adapter)
+                    completedSignInSyncUsers.add(sanitizedUserId)
+                    if (!synced) {
+                        val lastTs = UserSessionManager.getLastCloudSyncedAtMillis(appContext, sanitizedUserId)
+                        _syncState.value = if (lastTs > 0L) CloudSyncStatus.Synced(lastTs) else CloudSyncStatus.Idle
+                    }
+                    if (pulledCloudData) {
+                        triggerRemotePhotoDownloadAsync(appContext, sanitizedUserId, repository)
+                        runCatching { PlannerWidgetUpdater.refreshAll(appContext) }
+                    }
+                    synced
+                } catch (t: Throwable) {
+                    if (t is CancellationException) throw t
+                    Log.e(TAG, "syncOnSignIn failed", t)
+                    _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud sync failed")
+                    false
+                }
             }
-            _syncState.value = CloudSyncStatus.Syncing
-            try {
-                var pulledCloudData = false
-                val adapter = object : SignInSyncAdapter {
-                    override suspend fun fetchCloudVault(): UserCloudVaultRow? {
-                        return client.postgrest
-                            .from(VAULT_TABLE)
-                            .select {
-                                filter { eq("user_id", authUid) }
-                            }
-                            .decodeSingleOrNull<UserCloudVaultRow>()
-                    }
-
-                    override suspend fun hasMeaningfulLocalData(): Boolean =
-                        repository.hasMeaningfulLocalData()
-
-                    override suspend fun applyCloudSnapshot(
-                        snapshot: AstraCloudSnapshot,
-                        mergeWithLocal: Boolean
-                    ) {
-                        pulledCloudData = true
-                        repository.applyCloudSnapshot(
-                            context = appContext,
-                            userId = sanitizedUserId,
-                            snapshot = snapshot,
-                            mergeWithLocal = mergeWithLocal
-                        )
-                    }
-
-                    override suspend fun exportLocalSnapshot(): AstraCloudSnapshot =
-                        repository.exportFullUserSnapshot(appContext, sanitizedUserId, deviceId)
-
-                    override suspend fun pushCloudVault(
-                        snapshot: AstraCloudSnapshot,
-                        updatedAtIso: String
-                    ) {
-                        val row = UserCloudVaultRow(
-                            userId = authUid,
-                            schemaVersion = snapshot.schemaVersion,
-                            snapshot = snapshot,
-                            lastDeviceId = deviceId,
-                            updatedAt = updatedAtIso
-                        )
-                        client.postgrest
-                            .from(VAULT_TABLE)
-                            .upsert(row) {
-                                onConflict = "user_id"
-                            }
-                    }
-
-                    override fun markProfileSetupCompleted(completed: Boolean) {
-                        if (completed) {
-                            UserSessionManager.setProfileSetupCompleted(appContext, sanitizedUserId, true)
-                        }
-                    }
-
-                    override fun markSynced(timestampMillis: Long) {
-                        UserSessionManager.setLastCloudSyncedAtMillis(appContext, sanitizedUserId, timestampMillis)
-                        UserSessionManager.setPendingLocalChanges(appContext, sanitizedUserId, false)
-                        _syncState.value = CloudSyncStatus.Synced(timestampMillis)
-                    }
-                }
-
-                val synced = executeSignInSyncPlan(adapter)
-                if (!synced) {
-                    val lastTs = UserSessionManager.getLastCloudSyncedAtMillis(appContext, sanitizedUserId)
-                    _syncState.value = if (lastTs > 0L) CloudSyncStatus.Synced(lastTs) else CloudSyncStatus.Idle
-                }
-                if (pulledCloudData) {
-                    triggerRemotePhotoDownloadAsync(appContext, sanitizedUserId, repository)
-                    runCatching { PlannerWidgetUpdater.refreshAll(appContext) }
-                }
-                synced
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                Log.e(TAG, "syncOnSignIn failed", t)
-                _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud sync failed")
-                false
-            }
+        } finally {
+            inFlightSignInSyncUsers.remove(sanitizedUserId)
         }
     }
 
@@ -260,8 +310,12 @@ object CloudSyncManager {
     ) {
         val appContext = context.applicationContext
         val sanitizedUserId = UserSessionManager.sanitizeUserId(userId)
-        if (sanitizedUserId == UserSessionManager.GUEST_USER_ID || sanitizedUserId.isBlank()) return
         if (!SupabaseManager.hasValidConfig()) return
+        if (!isAuthenticatedMatchingSession(appContext, sanitizedUserId)) return
+        // Never queue blank/startup pushes while initial sign-in restore hasn't completed for a fresh device
+        if (sanitizedUserId in inFlightSignInSyncUsers) return
+        val prevSyncedAt = UserSessionManager.getLastCloudSyncedAtMillis(appContext, sanitizedUserId)
+        if (prevSyncedAt <= 0L && sanitizedUserId !in completedSignInSyncUsers) return
 
         UserSessionManager.setPendingLocalChanges(appContext, sanitizedUserId, true)
         debounceJobs[sanitizedUserId]?.cancel()
@@ -293,6 +347,39 @@ object CloudSyncManager {
                 Log.d(TAG, "Skipping pushNow: local DB is empty and never synced")
                 UserSessionManager.setPendingLocalChanges(appContext, sanitizedUserId, false)
                 return@withLock false
+            }
+
+            // Reconcile against any existing cloud vault first if this device has never synced this user yet
+            if (prevSyncedAt <= 0L && sanitizedUserId !in completedSignInSyncUsers) {
+                _syncState.value = CloudSyncStatus.Syncing
+                return@withLock try {
+                    var pulledCloudData = false
+                    val adapter = buildSignInAdapter(
+                        appContext = appContext,
+                        sanitizedUserId = sanitizedUserId,
+                        authUid = authUid,
+                        client = client,
+                        deviceId = deviceId,
+                        repository = repository,
+                        onPulledCloudData = { pulledCloudData = true }
+                    )
+                    val synced = executeSignInSyncPlan(adapter)
+                    completedSignInSyncUsers.add(sanitizedUserId)
+                    if (!synced) {
+                        UserSessionManager.setPendingLocalChanges(appContext, sanitizedUserId, false)
+                        _syncState.value = CloudSyncStatus.Idle
+                    }
+                    if (pulledCloudData) {
+                        triggerRemotePhotoDownloadAsync(appContext, sanitizedUserId, repository)
+                        runCatching { PlannerWidgetUpdater.refreshAll(appContext) }
+                    }
+                    synced
+                } catch (t: Throwable) {
+                    if (t is CancellationException) throw t
+                    Log.e(TAG, "pushNow initial cloud reconciliation failed", t)
+                    _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud sync failed")
+                    false
+                }
             }
 
             _syncState.value = CloudSyncStatus.Syncing
@@ -352,8 +439,9 @@ object CloudSyncManager {
                 val cloudMs = parseIsoTimestampMillis(meta.updatedAt)
                 val localLastSyncedMs = UserSessionManager.getLastCloudSyncedAtMillis(appContext, sanitizedUserId)
                 val fromOtherDevice = meta.lastDeviceId.isNotBlank() && meta.lastDeviceId != deviceId
-                val shouldPull = cloudMs > localLastSyncedMs || (localLastSyncedMs == 0L && fromOtherDevice)
+                val shouldPull = cloudMs > localLastSyncedMs || localLastSyncedMs <= 0L
                 if (!shouldPull) {
+                    completedSignInSyncUsers.add(sanitizedUserId)
                     if (localLastSyncedMs > 0L && _syncState.value is CloudSyncStatus.Idle) {
                         _syncState.value = CloudSyncStatus.Synced(localLastSyncedMs)
                     }
@@ -381,6 +469,7 @@ object CloudSyncManager {
                 )
                 val syncedTs = cloudMs.takeIf { it > 0L } ?: System.currentTimeMillis()
                 UserSessionManager.setLastCloudSyncedAtMillis(appContext, sanitizedUserId, syncedTs)
+                completedSignInSyncUsers.add(sanitizedUserId)
                 _syncState.value = CloudSyncStatus.Synced(syncedTs)
                 triggerRemotePhotoDownloadAsync(appContext, sanitizedUserId, repository)
                 runCatching { PlannerWidgetUpdater.refreshAll(appContext) }
@@ -399,7 +488,10 @@ object CloudSyncManager {
         userId: String,
         repository: AstraRepository
     ) {
-        val downloader = postSyncPhotoDownloader ?: return
+        val downloader: suspend (Context, String, AstraRepository) -> Unit =
+            postSyncPhotoDownloader ?: { ctx, uid, repo ->
+                WorkoutPhotoStorage.downloadMissingRemotePhotos(ctx, uid, repo)
+            }
         appScopeFor(appContext).launch {
             runCatching {
                 downloader(appContext, userId, repository)
@@ -414,6 +506,8 @@ object CloudSyncManager {
     fun resetStateForSignOut() {
         debounceJobs.values.forEach { it.cancel() }
         debounceJobs.clear()
+        inFlightSignInSyncUsers.clear()
+        completedSignInSyncUsers.clear()
         _syncState.value = CloudSyncStatus.Idle
     }
 }
