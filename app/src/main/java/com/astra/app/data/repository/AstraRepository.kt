@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.ExerciseDatasetLoader
 import com.astra.app.data.local.SeedData
+import com.astra.app.data.remote.AstraCloudSnapshot
 import com.astra.app.data.remote.NutritionApiClients
 import com.astra.app.data.remote.NutritionMappers
 import com.astra.app.data.remote.PhotoSyncStatus
@@ -53,6 +54,7 @@ import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.BarcodeLookupOutcome
 import com.astra.app.data.model.CustomFoodDraft
+import com.astra.app.data.wellness.DetectedSleepEstimate
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
@@ -72,6 +74,7 @@ import com.astra.app.data.model.StarterWorkoutSplit
 import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
+import com.astra.app.data.remote.CloudSyncTombstones
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -104,7 +107,16 @@ sealed interface ToggleSessionSetResult {
     data object InvalidInput : ToggleSessionSetResult
 }
 
+data class ActiveWorkoutDraftSnapshot(
+    val session: WorkoutSessionEntity,
+    val exercises: List<Pair<SessionExerciseEntity, List<SessionSetEntity>>>,
+    val loggedSets: List<WorkoutSetEntity>
+)
+
 class AstraRepository(private val db: AstraDatabase) {
+
+    val database: AstraDatabase
+        get() = db
 
     private val seedMutex = Mutex()
     private var inMemoryInitialSeedDone = false
@@ -118,14 +130,51 @@ class AstraRepository(private val db: AstraDatabase) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<FoodItemEntity>>?): Boolean = size > 32
     }
 
-    private val profileDao = db.profileDao()
-    private val weightDao = db.weightDao()
-    private val nutritionDao = db.nutritionDao()
-    private val hydrationDao = db.hydrationDao()
-    private val workoutDao = db.workoutDao()
-    private val wellnessDao = db.wellnessDao()
-    private val productivityDao = db.productivityDao()
-    private val aiDao = db.aiDao()
+    internal val profileDao = db.profileDao()
+    internal val weightDao = db.weightDao()
+    internal val nutritionDao = db.nutritionDao()
+    internal val hydrationDao = db.hydrationDao()
+    internal val workoutDao = db.workoutDao()
+    internal val wellnessDao = db.wellnessDao()
+    internal val productivityDao = db.productivityDao()
+    internal val aiDao = db.aiDao()
+
+    @Volatile
+    private var onUserDataMutated: (() -> Unit)? = null
+
+    @Volatile
+    private var onRecordDeleted: ((String, Long) -> Unit)? = null
+
+    @Volatile
+    private var onRecordRestored: ((String) -> Unit)? = null
+
+    internal fun setOnUserDataMutated(listener: (() -> Unit)?) {
+        onUserDataMutated = listener
+    }
+
+    internal fun setOnRecordDeleted(listener: ((String, Long) -> Unit)?) {
+        onRecordDeleted = listener
+    }
+
+    internal fun setOnRecordRestored(listener: ((String) -> Unit)?) {
+        onRecordRestored = listener
+    }
+
+    private fun notifyUserDataMutated() {
+        onUserDataMutated?.invoke()
+    }
+
+    private fun recordDeletedTombstone(key: String) {
+        if (key.isNotBlank()) {
+            onRecordDeleted?.invoke(key, System.currentTimeMillis())
+        }
+    }
+
+    private fun clearDeletedTombstone(key: String) {
+        if (key.isNotBlank()) {
+            onRecordRestored?.invoke(key)
+        }
+    }
 
     val profile: Flow<UserProfileEntity?> = profileDao.observeProfile()
     val allWeights: Flow<List<WeightLogEntity>> = weightDao.observeAllWeights()
@@ -359,11 +408,13 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             )
         }
+        notifyUserDataMutated()
     }
 
     suspend fun updateThemeMode(mode: ThemeMode) {
         val current = profileDao.getProfileOnce() ?: return
         profileDao.upsertProfile(current.copy(themeMode = mode, updatedAt = System.currentTimeMillis()))
+        notifyUserDataMutated()
     }
 
     suspend fun updateHydrationReminders(enabled: Boolean) {
@@ -371,6 +422,7 @@ class AstraRepository(private val db: AstraDatabase) {
         profileDao.upsertProfile(
             current.copy(hydrationRemindersEnabled = enabled, updatedAt = System.currentTimeMillis())
         )
+        notifyUserDataMutated()
     }
 
     suspend fun updateSleepSettings(targetHours: Double, windDownEnabled: Boolean) {
@@ -382,6 +434,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 updatedAt = System.currentTimeMillis()
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun logMood(
@@ -400,10 +453,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 note = note.trim()
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteMoodLog(log: MoodLogEntity) {
         wellnessDao.deleteMoodLog(log)
+        notifyUserDataMutated()
     }
 
     suspend fun saveJournalEntry(
@@ -421,10 +476,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 content = content.trim()
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteJournalEntry(entry: JournalEntryEntity) {
         wellnessDao.deleteJournalEntry(entry)
+        notifyUserDataMutated()
     }
 
     suspend fun logSleep(
@@ -436,6 +493,7 @@ class AstraRepository(private val db: AstraDatabase) {
         factors: List<String>,
         note: String
     ) {
+        val dateKey = LocalDate.ofEpochDay(epochDay).toString()
         wellnessDao.insertSleepLog(
             SleepLogEntity(
                 dateEpochDay = epochDay,
@@ -444,28 +502,99 @@ class AstraRepository(private val db: AstraDatabase) {
                 bedtimeLabel = bedtimeLabel.trim().ifEmpty { "11:00 PM" },
                 wakeTimeLabel = wakeTimeLabel.trim().ifEmpty { "07:00 AM" },
                 factorsCsv = factors.joinToString(", "),
-                note = note.trim()
+                note = note.trim(),
+                dateKey = dateKey
             )
         )
+        notifyUserDataMutated()
+    }
+
+    suspend fun upsertAutoDetectedNights(estimates: List<DetectedSleepEstimate>): Int {
+        if (estimates.isEmpty()) return 0
+        var updatedCount = 0
+        db.withTransaction {
+            val allExisting = wellnessDao.getAllSleepLogsOnce()
+            val byDay = allExisting.groupBy { it.dateEpochDay }
+            for (est in estimates) {
+                val epochDay = est.targetEpochDay
+                if (epochDay <= 0L) continue
+                val dateKey = est.dateKey.ifBlank { LocalDate.ofEpochDay(epochDay).toString() }
+                val normalizedDuration = est.durationHours.coerceIn(0.5, 18.0)
+                val cleanBed = est.bedtimeLabel.trim().ifEmpty { "11:00 PM" }
+                val cleanWake = est.wakeTimeLabel.trim().ifEmpty { "07:00 AM" }
+                val autoNote = "Auto-detected from nighttime phone inactivity"
+
+                val existingForDay = byDay[epochDay].orEmpty()
+                val existingAuto = existingForDay.firstOrNull { it.note.startsWith("Auto-detected") }
+                if (existingAuto != null) {
+                    val unchanged = kotlin.math.abs(existingAuto.durationHours - normalizedDuration) < 0.05 &&
+                        existingAuto.bedtimeLabel == cleanBed &&
+                        existingAuto.wakeTimeLabel == cleanWake &&
+                        existingAuto.dateKey == dateKey &&
+                        existingAuto.bedtimeMillis == est.bedtimeMillis &&
+                        existingAuto.wakeTimeMillis == est.wakeTimeMillis
+                    if (!unchanged) {
+                        wellnessDao.insertSleepLog(
+                            existingAuto.copy(
+                                durationHours = normalizedDuration,
+                                bedtimeLabel = cleanBed,
+                                wakeTimeLabel = cleanWake,
+                                note = autoNote,
+                                dateKey = dateKey,
+                                bedtimeMillis = est.bedtimeMillis,
+                                wakeTimeMillis = est.wakeTimeMillis
+                            )
+                        )
+                        updatedCount++
+                    }
+                } else if (existingForDay.isEmpty()) {
+                    wellnessDao.insertSleepLog(
+                        SleepLogEntity(
+                            dateEpochDay = epochDay,
+                            durationHours = normalizedDuration,
+                            qualityRating = 4,
+                            bedtimeLabel = cleanBed,
+                            wakeTimeLabel = cleanWake,
+                            factorsCsv = "",
+                            note = autoNote,
+                            dateKey = dateKey,
+                            bedtimeMillis = est.bedtimeMillis,
+                            wakeTimeMillis = est.wakeTimeMillis
+                        )
+                    )
+                    updatedCount++
+                }
+            }
+        }
+        if (updatedCount > 0) {
+            notifyUserDataMutated()
+        }
+        return updatedCount
     }
 
     suspend fun upsertAutoDetectedSleep(
         epochDay: Long,
         durationHours: Double,
         bedtimeLabel: String,
-        wakeTimeLabel: String
+        wakeTimeLabel: String,
+        bedtimeMillis: Long? = null,
+        wakeTimeMillis: Long? = null
     ): Boolean {
+        val dateKey = LocalDate.ofEpochDay(epochDay).toString()
         val normalizedDuration = durationHours.coerceIn(0.5, 18.0)
         val cleanBed = bedtimeLabel.trim().ifEmpty { "11:00 PM" }
         val cleanWake = wakeTimeLabel.trim().ifEmpty { "07:00 AM" }
         val autoNote = "Auto-detected from nighttime phone inactivity"
 
-        val existingForDay = wellnessDao.getAllSleepLogsOnce().filter { it.dateEpochDay == epochDay }
+        val existingForDay = wellnessDao.getAllSleepLogsOnce().filter {
+            it.dateEpochDay == epochDay || (it.dateKey.isNotBlank() && it.dateKey == dateKey)
+        }
         val existingAuto = existingForDay.firstOrNull { it.note.startsWith("Auto-detected") }
         if (existingAuto != null) {
             if (kotlin.math.abs(existingAuto.durationHours - normalizedDuration) < 0.05 &&
                 existingAuto.bedtimeLabel == cleanBed &&
-                existingAuto.wakeTimeLabel == cleanWake
+                existingAuto.wakeTimeLabel == cleanWake &&
+                existingAuto.dateKey == dateKey
             ) {
                 return false
             }
@@ -474,9 +603,13 @@ class AstraRepository(private val db: AstraDatabase) {
                     durationHours = normalizedDuration,
                     bedtimeLabel = cleanBed,
                     wakeTimeLabel = cleanWake,
-                    note = autoNote
+                    note = autoNote,
+                    dateKey = dateKey,
+                    bedtimeMillis = bedtimeMillis ?: existingAuto.bedtimeMillis,
+                    wakeTimeMillis = wakeTimeMillis ?: existingAuto.wakeTimeMillis
                 )
             )
+            notifyUserDataMutated()
             return true
         }
         if (existingForDay.isNotEmpty()) return false
@@ -489,14 +622,19 @@ class AstraRepository(private val db: AstraDatabase) {
                 bedtimeLabel = cleanBed,
                 wakeTimeLabel = cleanWake,
                 factorsCsv = "",
-                note = autoNote
+                note = autoNote,
+                dateKey = dateKey,
+                bedtimeMillis = bedtimeMillis,
+                wakeTimeMillis = wakeTimeMillis
             )
         )
+        notifyUserDataMutated()
         return true
     }
 
     suspend fun deleteSleepLog(log: SleepLogEntity) {
         wellnessDao.deleteSleepLog(log)
+        notifyUserDataMutated()
     }
 
     suspend fun addHabit(title: String, routineTime: RoutineTime, stackAnchor: String) {
@@ -508,22 +646,35 @@ class AstraRepository(private val db: AstraDatabase) {
                 stackAnchor = stackAnchor.trim()
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteHabit(habit: HabitEntity) {
         wellnessDao.deleteLogsForHabit(habit.id)
         wellnessDao.deleteHabit(habit)
+        recordDeletedTombstone(
+            CloudSyncTombstones.habitKey(habit.title, habit.routineTime.name, habit.createdAt)
+        )
+        notifyUserDataMutated()
     }
 
     suspend fun toggleHabitForDay(habitId: Long, epochDay: Long) {
-        val existing = wellnessDao.findHabitLogForDay(habitId, epochDay)
+        val dateKey = LocalDate.ofEpochDay(epochDay).toString()
+        val existing = wellnessDao.findHabitLogForDateKey(habitId, dateKey)
+            ?: wellnessDao.findHabitLogForDay(habitId, epochDay)
         if (existing != null) {
             wellnessDao.deleteHabitLog(existing)
         } else {
             wellnessDao.insertHabitLog(
-                HabitLogEntity(habitId = habitId, dateEpochDay = epochDay)
+                HabitLogEntity(
+                    habitId = habitId,
+                    dateEpochDay = epochDay,
+                    dateKey = dateKey,
+                    completed = true
+                )
             )
         }
+        notifyUserDataMutated()
     }
 
     suspend fun logWeight(
@@ -541,6 +692,7 @@ class AstraRepository(private val db: AstraDatabase) {
             )
         )
         syncCurrentWeightWithLatest()
+        notifyUserDataMutated()
         return rowId
     }
 
@@ -576,6 +728,7 @@ class AstraRepository(private val db: AstraDatabase) {
             )
         )
         syncCurrentWeightWithLatest()
+        notifyUserDataMutated()
     }
 
     suspend fun deleteWeight(log: WeightLogEntity) {
@@ -583,7 +736,11 @@ class AstraRepository(private val db: AstraDatabase) {
             runCatching { java.io.File(log.photoPath).delete() }
         }
         weightDao.deleteWeight(log)
+        recordDeletedTombstone(
+            CloudSyncTombstones.weightKey(log.dateEpochDay, log.loggedAt, log.weightKg)
+        )
         syncCurrentWeightWithLatest()
+        notifyUserDataMutated()
     }
 
     private suspend fun syncCurrentWeightWithLatest() {
@@ -635,15 +792,17 @@ class AstraRepository(private val db: AstraDatabase) {
                 localPhotoPath = item.localPhotoPath
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun updateFoodLogPortion(log: FoodLogEntity, newServings: Double, newMealType: MealType = log.mealType) {
         val scaled = NutritionCalculations.scaleFoodLogPortion(log, newServings).copy(mealType = newMealType)
         nutritionDao.updateFoodLog(scaled)
+        notifyUserDataMutated()
     }
 
     suspend fun restoreFoodLog(log: FoodLogEntity): Long =
-        nutritionDao.insertFoodLog(log.copy(id = 0))
+        nutritionDao.insertFoodLog(log.copy(id = 0)).also { notifyUserDataMutated() }
 
     suspend fun copyMealToDestination(
         sourceEpochDay: Long,
@@ -667,11 +826,26 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
             sourceRows.size
+        }.also { count ->
+            if (count > 0) notifyUserDataMutated()
         }
     }
 
     suspend fun clearMealForDay(epochDay: Long, mealType: MealType) {
+        val cleared = nutritionDao.getFoodLogsForDayAndMealOnce(epochDay, mealType)
         nutritionDao.deleteFoodLogsForDayAndMeal(epochDay, mealType)
+        cleared.forEach { log ->
+            recordDeletedTombstone(
+                CloudSyncTombstones.foodKey(
+                    dateEpochDay = log.dateEpochDay,
+                    mealType = log.mealType.name,
+                    foodName = log.foodName,
+                    loggedAt = log.loggedAt,
+                    calories = log.calories
+                )
+            )
+        }
+        notifyUserDataMutated()
     }
 
     suspend fun saveSavedMeal(draft: SavedMealDraft): Long {
@@ -716,7 +890,7 @@ class AstraRepository(private val db: AstraDatabase) {
             }
             nutritionDao.insertSavedMealItems(lines)
             mealId
-        }
+        }.also { notifyUserDataMutated() }
     }
 
     suspend fun logSavedMeal(
@@ -760,11 +934,14 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
             lines.size
+        }.also { count ->
+            if (count > 0) notifyUserDataMutated()
         }
     }
 
     suspend fun deleteSavedMeal(meal: SavedMealEntity) {
         nutritionDao.deleteSavedMeal(meal)
+        notifyUserDataMutated()
     }
 
     suspend fun saveAuthoredRecipe(draft: AuthoredRecipeDraft): FoodItemEntity {
@@ -874,7 +1051,7 @@ class AstraRepository(private val db: AstraDatabase) {
             }
             nutritionDao.insertRecipeIngredients(ingRows)
             catalogItemBase.copy(id = catalogId)
-        }
+        }.also { notifyUserDataMutated() }
     }
 
     suspend fun deleteAuthoredRecipe(recipeWithIngredients: AuthoredRecipeWithIngredients) {
@@ -887,6 +1064,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 }
             }
         }
+        notifyUserDataMutated()
     }
 
     suspend fun saveCustomFood(draft: CustomFoodDraft): FoodItemEntity {
@@ -933,6 +1111,7 @@ class AstraRepository(private val db: AstraDatabase) {
         } else {
             nutritionDao.insertFoodItem(entity)
         }
+        notifyUserDataMutated()
         return entity.copy(id = id)
     }
 
@@ -958,15 +1137,16 @@ class AstraRepository(private val db: AstraDatabase) {
                 workoutSessionId = workoutSessionId,
                 originKey = cleanOrigin
             )
-        )
+        ).also { notifyUserDataMutated() }
     }
 
     suspend fun deleteExerciseEnergy(entry: ExerciseEnergyEntity) {
         nutritionDao.deleteExerciseEnergy(entry)
+        notifyUserDataMutated()
     }
 
     suspend fun saveNutritionGoalHistory(entry: NutritionGoalHistoryEntity): Long =
-        nutritionDao.upsertNutritionGoalHistory(entry)
+        nutritionDao.upsertNutritionGoalHistory(entry).also { notifyUserDataMutated() }
 
     suspend fun logManualSteps(epochDay: Long, steps: Int) {
         nutritionDao.upsertSteps(
@@ -977,10 +1157,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 updatedAt = System.currentTimeMillis()
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun clearStepsForDay(epochDay: Long) {
         nutritionDao.deleteStepsForDay(epochDay)
+        notifyUserDataMutated()
     }
 
     suspend fun cacheFoodItem(item: FoodItemEntity): Long {
@@ -1114,6 +1296,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 fatG = fatG.coerceAtLeast(0.0)
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun saveCustomRecipe(
@@ -1145,17 +1328,28 @@ class AstraRepository(private val db: AstraDatabase) {
                 source = "CUSTOM_RECIPE",
                 localPhotoPath = localPhotoPath
             )
-        )
+        ).also { notifyUserDataMutated() }
     }
 
     suspend fun deleteCustomFoodItem(item: FoodItemEntity) {
         if (item.isCustomRecipe || item.isCustomFood) {
             nutritionDao.deleteFoodItem(item)
+            notifyUserDataMutated()
         }
     }
 
     suspend fun deleteFoodLog(log: FoodLogEntity) {
         nutritionDao.deleteFoodLog(log)
+        recordDeletedTombstone(
+            CloudSyncTombstones.foodKey(
+                dateEpochDay = log.dateEpochDay,
+                mealType = log.mealType.name,
+                foodName = log.foodName,
+                loggedAt = log.loggedAt,
+                calories = log.calories
+            )
+        )
+        notifyUserDataMutated()
     }
 
     suspend fun logWater(amountMl: Int, label: String, epochDay: Long) {
@@ -1167,10 +1361,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 label = label
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteWaterLog(log: WaterLogEntity) {
         hydrationDao.deleteWaterLog(log)
+        notifyUserDataMutated()
     }
 
     suspend fun startWorkoutTransaction(
@@ -1324,15 +1520,30 @@ class AstraRepository(private val db: AstraDatabase) {
             workoutDao.updateSession(updated)
             workoutDao.countCompletedSessions()
         }
+        notifyUserDataMutated()
         return updated to totalCompleted
     }
+
+    suspend fun getPendingPhotoSessions(): List<WorkoutSessionEntity> =
+        db.workoutDao().getAllSessionsOnce().filter { session ->
+            !session.photoLocalPath.isNullOrBlank() &&
+                (session.photoSyncStatus == PhotoSyncStatus.PENDING ||
+                    session.photoSyncStatus == PhotoSyncStatus.FAILED)
+        }
+
+    suspend fun getSessionsMissingLocalPhoto(): List<WorkoutSessionEntity> =
+        db.workoutDao().getAllSessionsOnce().filter { session ->
+            !session.photoRemoteUrl.isNullOrBlank() &&
+                (session.photoLocalPath.isNullOrBlank() || !java.io.File(session.photoLocalPath).exists())
+        }
 
     suspend fun updateSessionPhotoMetadata(
         sessionId: Long,
         ownerUserId: String,
         photoLocalPath: String?,
         photoRemoteUrl: String?,
-        photoSyncStatus: String
+        photoSyncStatus: String,
+        notifyCloudSync: Boolean = true
     ) {
         val existing = workoutDao.getSessionById(sessionId) ?: return
         workoutDao.updateSession(
@@ -1343,11 +1554,77 @@ class AstraRepository(private val db: AstraDatabase) {
                 photoSyncStatus = photoSyncStatus.ifBlank { PhotoSyncStatus.NONE }
             )
         )
+        if (notifyCloudSync) {
+            notifyUserDataMutated()
+        }
     }
 
     suspend fun deleteWorkoutSession(session: WorkoutSessionEntity) {
         db.withTransaction {
             workoutDao.deleteSessionAndSets(session)
+        }
+        recordDeletedTombstone(
+            CloudSyncTombstones.workoutKey(session.startedAt, session.title, session.dateEpochDay)
+        )
+        notifyUserDataMutated()
+    }
+
+    suspend fun exportActiveWorkoutDraft(): ActiveWorkoutDraftSnapshot? {
+        val active = workoutDao.getActiveSessionOnce() ?: return null
+        val exercises = workoutDao.getSessionExercisesOnce(active.id)
+        val exWithSets = exercises.map { ex ->
+            ex to workoutDao.getSessionSetsOnce(ex.id)
+        }
+        val sets = workoutDao.getAllSetsOnce().filter { it.sessionId == active.id }
+        return ActiveWorkoutDraftSnapshot(
+            session = active,
+            exercises = exWithSets,
+            loggedSets = sets
+        )
+    }
+
+    suspend fun importActiveWorkoutDraft(
+        draft: ActiveWorkoutDraftSnapshot,
+        newOwnerUserId: String
+    ): Long {
+        val sanitizedOwner = UserSessionManager.sanitizeUserId(newOwnerUserId)
+        return db.withTransaction {
+            val existingActive = workoutDao.getActiveSessionOnce()
+            if (existingActive != null) {
+                workoutDao.deleteSessionAndSets(existingActive)
+            }
+            val newSessionId = workoutDao.insertSession(
+                draft.session.copy(
+                    id = 0L,
+                    ownerUserId = sanitizedOwner,
+                    photoLocalPath = null,
+                    photoRemoteUrl = null,
+                    photoSyncStatus = PhotoSyncStatus.NONE
+                )
+            )
+            val oldSetIdToNewSetId = mutableMapOf<Long, Long>()
+            for ((ex, sets) in draft.exercises) {
+                val newExId = workoutDao.insertSessionExercise(
+                    ex.copy(id = 0L, sessionId = newSessionId)
+                )
+                for (set in sets) {
+                    val newSetId = workoutDao.insertSessionSet(
+                        set.copy(id = 0L, sessionExerciseId = newExId)
+                    )
+                    oldSetIdToNewSetId[set.id] = newSetId
+                }
+            }
+            for (ws in draft.loggedSets) {
+                val mappedSetId = ws.sessionSetId?.let { oldSetIdToNewSetId[it] }
+                workoutDao.insertSet(
+                    ws.copy(
+                        id = 0L,
+                        sessionId = newSessionId,
+                        sessionSetId = mappedSetId
+                    )
+                )
+            }
+            newSessionId
         }
     }
 
@@ -1381,6 +1658,8 @@ class AstraRepository(private val db: AstraDatabase) {
                     isCompleted = false
                 )
             )
+        }.also {
+            notifyUserDataMutated()
         }
     }
 
@@ -1392,6 +1671,7 @@ class AstraRepository(private val db: AstraDatabase) {
             workoutDao.deleteSessionExercise(target)
             reindexSessionExercises(sessionId)
         }
+        notifyUserDataMutated()
     }
 
     suspend fun moveSessionExercise(sessionId: Long, sessionExerciseId: Long, delta: Int) {
@@ -1425,11 +1705,13 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun updateSessionExerciseRest(sessionExerciseId: Long, restSeconds: Int?) {
         val ex = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return
         workoutDao.updateSessionExercise(ex.copy(restSeconds = restSeconds))
+        notifyUserDataMutated()
     }
 
     suspend fun updateSessionExerciseNote(sessionExerciseId: Long, note: String) {
         val ex = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return
         workoutDao.updateSessionExercise(ex.copy(note = note))
+        notifyUserDataMutated()
     }
 
     suspend fun addSetToSessionExercise(sessionExerciseId: Long) {
@@ -1457,6 +1739,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             )
         }
+        notifyUserDataMutated()
     }
 
     suspend fun deleteSessionSetRow(sessionSetId: Long) {
@@ -1477,6 +1760,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 }
             }
         }
+        notifyUserDataMutated()
     }
 
     suspend fun updateSessionSetDraft(
@@ -1511,6 +1795,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 }
             }
         }
+        notifyUserDataMutated()
     }
 
     suspend fun toggleSessionSetCompletion(
@@ -1603,6 +1888,10 @@ class AstraRepository(private val db: AstraDatabase) {
                 exerciseName = exRow.nameSnapshot,
                 prDetail = prEval.detailLabel
             )
+        }.also { res ->
+            if (res is ToggleSessionSetResult.Completed || res == ToggleSessionSetResult.Unchecked) {
+                notifyUserDataMutated()
+            }
         }
     }
 
@@ -1654,6 +1943,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 prDetail = prEval.detailLabel
             )
         )
+        notifyUserDataMutated()
         return prEval.isPersonalRecord
     }
 
@@ -1700,10 +1990,12 @@ class AstraRepository(private val db: AstraDatabase) {
 
     suspend fun updateWorkoutSet(set: WorkoutSetEntity) {
         workoutDao.updateSet(set)
+        notifyUserDataMutated()
     }
 
     suspend fun deleteWorkoutSet(set: WorkoutSetEntity) {
         workoutDao.deleteSet(set)
+        notifyUserDataMutated()
     }
 
     suspend fun saveRoutineDraft(draft: RoutineEditorDraft): Long {
@@ -1786,6 +2078,9 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
             planId
+        }.also {
+            clearDeletedTombstone(CloudSyncTombstones.routineKey(draft.title))
+            notifyUserDataMutated()
         }
     }
 
@@ -1961,6 +2256,7 @@ class AstraRepository(private val db: AstraDatabase) {
             isBodyweight = isBw
         )
         val id = workoutDao.insertExercise(entity)
+        notifyUserDataMutated()
         return entity.copy(id = id)
     }
 
@@ -1996,6 +2292,8 @@ class AstraRepository(private val db: AstraDatabase) {
 
     suspend fun deleteWorkoutPlan(plan: WorkoutPlanEntity) {
         workoutDao.deleteWorkoutPlan(plan)
+        recordDeletedTombstone(CloudSyncTombstones.routineKey(plan.name))
+        notifyUserDataMutated()
     }
 
     private fun formatKgString(weightKg: Double): String =
@@ -2616,7 +2914,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 )
             }
             entity
-        }
+        }.also { notifyUserDataMutated() }
     }
 
     suspend fun toggleTask(task: TaskEntity): TaskEntity {
@@ -2626,19 +2924,24 @@ class AstraRepository(private val db: AstraDatabase) {
             completedAt = if (nextDone) System.currentTimeMillis() else null
         )
         productivityDao.updateTask(updated)
+        notifyUserDataMutated()
         return updated
     }
 
     suspend fun toggleTaskFlag(task: TaskEntity) {
         productivityDao.updateTask(task.copy(isFlagged = !task.isFlagged))
+        notifyUserDataMutated()
     }
 
     suspend fun deleteTask(task: TaskEntity) {
         productivityDao.deleteTask(task)
+        recordDeletedTombstone(CloudSyncTombstones.taskKey(task.title, task.createdAt))
+        notifyUserDataMutated()
     }
 
     suspend fun toggleTaskSubTask(subTask: TaskSubTaskEntity) {
         productivityDao.updateTaskSubTask(subTask.copy(isCompleted = !subTask.isCompleted))
+        notifyUserDataMutated()
     }
 
     suspend fun addTaskSubTask(taskId: Long, title: String) {
@@ -2652,10 +2955,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 position = existingCount
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteTaskSubTask(subTask: TaskSubTaskEntity) {
         productivityDao.deleteTaskSubTask(subTask)
+        notifyUserDataMutated()
     }
 
     suspend fun bulkCompleteTasks(taskIds: List<Long>, completed: Boolean): List<Long> {
@@ -2664,6 +2969,7 @@ class AstraRepository(private val db: AstraDatabase) {
         db.withTransaction {
             productivityDao.setTasksCompletedByIds(taskIds, completed, now)
         }
+        notifyUserDataMutated()
         return taskIds
     }
 
@@ -2672,6 +2978,7 @@ class AstraRepository(private val db: AstraDatabase) {
         db.withTransaction {
             productivityDao.setTasksFlaggedByIds(taskIds, flagged)
         }
+        notifyUserDataMutated()
     }
 
     suspend fun bulkMoveTasksCategory(taskIds: List<Long>, categoryId: Long?) {
@@ -2679,13 +2986,20 @@ class AstraRepository(private val db: AstraDatabase) {
         db.withTransaction {
             productivityDao.setTasksCategoryByIds(taskIds, categoryId)
         }
+        notifyUserDataMutated()
     }
 
     suspend fun bulkDeleteTasks(taskIds: List<Long>) {
         if (taskIds.isEmpty()) return
-        db.withTransaction {
+        val deletedTasks = db.withTransaction {
+            val targets = productivityDao.getAllTasksOnce().filter { it.id in taskIds }
             productivityDao.deleteTasksByIds(taskIds)
+            targets
         }
+        deletedTasks.forEach { task ->
+            recordDeletedTombstone(CloudSyncTombstones.taskKey(task.title, task.createdAt))
+        }
+        notifyUserDataMutated()
     }
 
     suspend fun createTaskCategory(name: String, colorHex: String = "#006AB9"): TaskCategoryEntity? {
@@ -2703,6 +3017,7 @@ class AstraRepository(private val db: AstraDatabase) {
             isSystemSeed = false
         )
         val id = productivityDao.insertTaskCategory(cat)
+        notifyUserDataMutated()
         return if (id > 0L) cat.copy(id = id) else productivityDao.getAllTaskCategoriesOnce()
             .firstOrNull { it.name.equals(cleaned, ignoreCase = true) }
     }
@@ -2711,6 +3026,7 @@ class AstraRepository(private val db: AstraDatabase) {
         val cleaned = newName.trim()
         if (cleaned.isEmpty()) return
         productivityDao.updateTaskCategory(category.copy(name = cleaned))
+        notifyUserDataMutated()
     }
 
     suspend fun deleteTaskCategory(categoryId: Long, reassignToCategoryId: Long?) {
@@ -2718,6 +3034,7 @@ class AstraRepository(private val db: AstraDatabase) {
             productivityDao.reassignTaskCategory(categoryId, reassignToCategoryId)
             productivityDao.deleteTaskCategoryById(categoryId)
         }
+        notifyUserDataMutated()
     }
 
     suspend fun addGoal(
@@ -2741,11 +3058,13 @@ class AstraRepository(private val db: AstraDatabase) {
                 GoalSubTaskEntity(goalId = goalId, title = sub.trim())
             )
         }
+        notifyUserDataMutated()
     }
 
     suspend fun deleteGoal(goal: GoalEntity) {
         productivityDao.deleteSubTasksForGoal(goal.id)
         productivityDao.deleteGoal(goal)
+        notifyUserDataMutated()
     }
 
     suspend fun addGoalSubTask(goalId: Long, title: String) {
@@ -2753,14 +3072,17 @@ class AstraRepository(private val db: AstraDatabase) {
         productivityDao.insertGoalSubTask(
             GoalSubTaskEntity(goalId = goalId, title = title.trim())
         )
+        notifyUserDataMutated()
     }
 
     suspend fun toggleGoalSubTask(subTask: GoalSubTaskEntity) {
         productivityDao.updateGoalSubTask(subTask.copy(isCompleted = !subTask.isCompleted))
+        notifyUserDataMutated()
     }
 
     suspend fun deleteGoalSubTask(subTask: GoalSubTaskEntity) {
         productivityDao.deleteGoalSubTask(subTask)
+        notifyUserDataMutated()
     }
 
     suspend fun logFocusSession(epochDay: Long, label: String, durationMinutes: Int) {
@@ -2771,23 +3093,28 @@ class AstraRepository(private val db: AstraDatabase) {
                 durationMinutes = durationMinutes.coerceAtLeast(1)
             )
         )
+        notifyUserDataMutated()
     }
 
     suspend fun deleteFocusSession(session: FocusSessionEntity) {
         productivityDao.deleteFocusSession(session)
+        notifyUserDataMutated()
     }
 
     suspend fun addQuickNote(content: String) {
         if (content.isBlank()) return
         productivityDao.insertQuickNote(QuickNoteEntity(content = content.trim()))
+        notifyUserDataMutated()
     }
 
     suspend fun togglePinQuickNote(note: QuickNoteEntity) {
         productivityDao.updateQuickNote(note.copy(isPinned = !note.isPinned))
+        notifyUserDataMutated()
     }
 
     suspend fun deleteQuickNote(note: QuickNoteEntity) {
         productivityDao.deleteQuickNote(note)
+        notifyUserDataMutated()
     }
 
     suspend fun addAiMessage(role: String, content: String, sourceLabel: String = ""): Long {
@@ -2798,11 +3125,12 @@ class AstraRepository(private val db: AstraDatabase) {
                 content = content.trim(),
                 sourceLabel = sourceLabel
             )
-        )
+        ).also { notifyUserDataMutated() }
     }
 
     suspend fun clearAiMessages() {
         aiDao.clearMessages()
+        notifyUserDataMutated()
     }
 
     suspend fun exportWeeklySummaryCsv(todayEpochDay: Long): String {
@@ -2829,6 +3157,24 @@ class AstraRepository(private val db: AstraDatabase) {
             )
         }
         return sb.toString()
+    }
+
+    suspend fun hasMeaningfulLocalData(): Boolean =
+        hasMeaningfulLocalDataImpl()
+
+    suspend fun exportFullUserSnapshot(
+        context: Context,
+        userId: String,
+        deviceId: String = UserSessionManager.getOrCreateDeviceId(context)
+    ): AstraCloudSnapshot = exportFullUserSnapshotImpl(context, userId, deviceId)
+
+    suspend fun applyCloudSnapshot(
+        context: Context,
+        userId: String,
+        snapshot: AstraCloudSnapshot,
+        mergeWithLocal: Boolean
+    ) {
+        applyCloudSnapshotImpl(context, userId, snapshot, mergeWithLocal)
     }
 
     suspend fun wipeAllUserData() {

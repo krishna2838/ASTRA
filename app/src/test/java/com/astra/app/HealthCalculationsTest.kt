@@ -1,13 +1,19 @@
 package com.astra.app
 
 import com.astra.app.data.local.SeedData
+import com.astra.app.data.local.entity.UserProfileEntity
+import com.astra.app.data.local.entity.WeightLogEntity
 import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
+import com.astra.app.data.model.GoalRoadmapCalculator
 import com.astra.app.data.model.HealthCalculations
+import com.astra.app.data.model.RoadmapTrack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import kotlin.math.abs
 
 class HealthCalculationsTest {
 
@@ -105,5 +111,90 @@ class HealthCalculationsTest {
 
         val yesterday = days[days.lastIndex - 1]
         assertEquals(0, yesterday.hitCount)
+    }
+
+    @Test
+    fun `goal roadmap builds achievable steps and accurate macro sums across all 4 body tracks`() {
+        val today = LocalDate.of(2026, 12, 16)
+
+        // 1. Skinny -> Lean Bulk (54 kg -> 65 kg)
+        val skinnyProfile = UserProfileEntity(
+            name = "Aarav",
+            age = 22,
+            gender = Gender.MALE,
+            heightCm = 178.0,
+            currentWeightKg = 54.0,
+            targetWeightKg = 65.0,
+            activityLevel = ActivityLevel.MODERATE,
+            goal = FitnessGoal.BULK
+        )
+        val bulkPlan = GoalRoadmapCalculator.buildRoadmap(skinnyProfile, 54.0, emptyList(), today)
+        assertEquals(RoadmapTrack.LEAN_BULK, bulkPlan.track)
+        assertTrue(bulkPlan.dailyCalories > bulkPlan.tdee)
+        assertTrue(bulkPlan.weeklyPaceKg > 0.0)
+        assertTrue(bulkPlan.steps.size >= 4)
+        assertEquals(65.0, bulkPlan.steps.last().targetWeightKg, 0.2)
+        val bulkMacroCal = bulkPlan.proteinG * 4 + bulkPlan.carbsG * 4 + bulkPlan.fatG * 9
+        assertTrue(abs(bulkMacroCal - bulkPlan.dailyCalories) <= 60)
+
+        // 2. Overweight -> Fat Loss (92 kg -> 76 kg, safe floor & diet break)
+        val cutProfile = UserProfileEntity(
+            name = "Priya",
+            age = 30,
+            gender = Gender.FEMALE,
+            heightCm = 164.0,
+            currentWeightKg = 92.0,
+            targetWeightKg = 76.0,
+            activityLevel = ActivityLevel.LIGHT,
+            goal = FitnessGoal.CUT
+        )
+        val cutPlan = GoalRoadmapCalculator.buildRoadmap(cutProfile, 92.0, emptyList(), today)
+        assertEquals(RoadmapTrack.FAT_LOSS, cutPlan.track)
+        assertTrue(cutPlan.dailyCalories >= 1200)
+        assertTrue(cutPlan.dailyCalories < cutPlan.tdee)
+        assertTrue(cutPlan.weeklyPaceKg < 0.0)
+        assertTrue(cutPlan.steps.any { it.isDietBreak })
+        assertEquals(76.0, cutPlan.steps.last().targetWeightKg, 0.2)
+        val cutMacroCal = cutPlan.proteinG * 4 + cutPlan.carbsG * 4 + cutPlan.fatG * 9
+        assertTrue(abs(cutMacroCal - cutPlan.dailyCalories) <= 60)
+
+        // 3. Body Recomposition
+        val recompProfile = skinnyProfile.copy(currentWeightKg = 72.0, targetWeightKg = 72.0, goal = FitnessGoal.RECOMP)
+        val recompPlan = GoalRoadmapCalculator.buildRoadmap(recompProfile, 72.0, emptyList(), today)
+        assertEquals(RoadmapTrack.RECOMP, recompPlan.track)
+        assertEquals(3, recompPlan.steps.size)
+        val recompMacroCal = recompPlan.proteinG * 4 + recompPlan.carbsG * 4 + recompPlan.fatG * 9
+        assertTrue(abs(recompMacroCal - recompPlan.dailyCalories) <= 60)
+
+        // 4. Maintenance
+        val maintainProfile = skinnyProfile.copy(currentWeightKg = 72.0, targetWeightKg = 72.0, goal = FitnessGoal.MAINTAIN)
+        val maintainPlan = GoalRoadmapCalculator.buildRoadmap(maintainProfile, 72.0, emptyList(), today)
+        assertEquals(RoadmapTrack.MAINTENANCE, maintainPlan.track)
+        assertEquals(maintainPlan.tdee, maintainPlan.dailyCalories)
+        assertEquals(3, maintainPlan.steps.size)
+        val maintMacroCal = maintainPlan.proteinG * 4 + maintainPlan.carbsG * 4 + maintainPlan.fatG * 9
+        assertTrue(abs(maintMacroCal - maintainPlan.dailyCalories) <= 60)
+    }
+
+    @Test
+    fun `small 2kg fat loss cut folds micro remainder into 1 clean 4-week phase`() {
+        val today = LocalDate.of(2026, 12, 17)
+        val profile = UserProfileEntity(
+            name = "Krishna",
+            age = 24,
+            gender = Gender.MALE,
+            heightCm = 175.0,
+            currentWeightKg = 72.0,
+            targetWeightKg = 70.0,
+            activityLevel = ActivityLevel.MODERATE,
+            goal = FitnessGoal.CUT
+        )
+        val plan = GoalRoadmapCalculator.buildRoadmap(profile, 72.0, emptyList(), today)
+        assertEquals(RoadmapTrack.FAT_LOSS, plan.track)
+        assertEquals(1, plan.steps.size)
+        val onlyStep = plan.steps.first()
+        assertEquals(72.0, onlyStep.startWeightKg, 0.05)
+        assertEquals(70.0, onlyStep.targetWeightKg, 0.05)
+        assertEquals("Weeks 1–4", onlyStep.weekRangeLabel)
     }
 }

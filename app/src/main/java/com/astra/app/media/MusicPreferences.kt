@@ -103,5 +103,30 @@ class MusicPreferences private constructor(
                 }
             }
         }
+
+        fun getForUser(context: Context, userId: String): MusicProvider {
+            val sanitized = UserSessionManager.sanitizeUserId(userId)
+            val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+            val savedName = scoped.getString(KEY_PREFERRED_PROVIDER, null)
+            val parsed = MusicProvider.entries.firstOrNull { it.name == savedName }
+            if (parsed != null) return parsed
+            val legacyPkg = AiPreferences(context, sanitized).getPreferredMusicPackage()
+            return MusicProvider.fromPackageName(legacyPkg) ?: MusicProvider.SPOTIFY
+        }
+
+        fun applyCloudProvider(context: Context, userId: String, provider: MusicProvider) {
+            synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                scoped.edit().putString(KEY_PREFERRED_PROVIDER, provider.name).apply()
+                AiPreferences(context, sanitized).apply {
+                    setPreferredMusicPackage(provider.packageName)
+                    setRememberMusicProvider(true)
+                }
+                if (boundUserId == sanitized) {
+                    instance?.rebindUser(sanitized)
+                }
+            }
+        }
     }
 }

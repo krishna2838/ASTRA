@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="astra_window_bg">#EFF3F6</color>
+    <color name="astra_splash_bg">#0A0A0B</color>
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_stroke">#D8E1E7</color>
     <color name="widget_title">#006AB9</color>

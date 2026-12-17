@@ -73,7 +73,9 @@ import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.ExerciseThumbnail
 import com.astra.app.ui.components.MultiSelectExercisePicker
 import com.astra.app.ui.components.PrimaryActionButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraActionTag
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
 import com.astra.app.ui.electric.ElectricDaySelector
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricReorderList
@@ -249,9 +251,9 @@ fun RoutineEditorScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (draft.exercises.size > 1) {
-                    ElectricChip(
+                    AstraActionTag(
                         label = if (reorderMode) "Done Reordering" else "Reorder (${draft.exercises.size})",
-                        selected = reorderMode,
+                        isActive = reorderMode,
                         onClick = { reorderMode = !reorderMode }
                     )
                 }
@@ -793,24 +795,20 @@ fun RoutineEditorScreen(
                 onDismissRequest = { restEditorExClientId = null },
                 title = { Text("Rest Timer — ${exDraft.nameSnapshot}") },
                 text = {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf<Int?>(null, 30, 60, 90, 120, 180).forEach { sec ->
-                            val label = sec?.let { formatRoutineRest(it) } ?: "OFF"
-                            ElectricChip(
-                                label = label,
-                                selected = exDraft.restSeconds == sec,
-                                onClick = {
-                                    val newList = draft.exercises.toMutableList()
-                                    newList[targetIndex] = exDraft.copy(restSeconds = sec)
-                                    onDraftChange(draft.copy(exercises = newList))
-                                    restEditorExClientId = null
-                                }
-                            )
-                        }
-                    }
+                    AstraFilterTabs(
+                        items = listOf<Int?>(null, 30, 60, 90, 120, 180).map { sec ->
+                            AstraFilterTabItem(sec, sec?.let { formatRoutineRest(it) } ?: "OFF")
+                        },
+                        selectedValue = exDraft.restSeconds,
+                        onSelect = { sec ->
+                            val newList = draft.exercises.toMutableList()
+                            newList[targetIndex] = exDraft.copy(restSeconds = sec)
+                            onDraftChange(draft.copy(exercises = newList))
+                            restEditorExClientId = null
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 },
                 confirmButton = {
                     TextButton(onClick = { restEditorExClientId = null }) { Text("Close") }

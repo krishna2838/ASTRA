@@ -1,13 +1,16 @@
 package com.astra.app.data.model
 
 import com.astra.app.data.local.entity.FocusSessionEntity
+import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class DonutPeriod(val label: String, val days: Int?) {
@@ -60,6 +63,25 @@ data class DonutBreakdown(
     val completedCount: Int,
     val pendingCount: Int,
     val totalCount: Int
+)
+
+data class CategoryTaskSummary(
+    val categoryId: Long?,
+    val name: String,
+    val colorHex: String,
+    val completedCount: Int,
+    val totalCount: Int
+)
+
+data class CompactPlannerInsights(
+    val doneToday: Int,
+    val pendingTotal: Int,
+    val sevenDayRatePct: Int,
+    val dailyBarsLast7Days: List<DailyCompletionBar>,
+    val categoryBreakdowns: List<CategoryTaskSummary>,
+    val onTimePct: Int?,
+    val streakDays: Int,
+    val totalTasks: Int
 )
 
 object PlannerStatistics {
@@ -211,6 +233,100 @@ object PlannerStatistics {
             mostProductiveLabel = bestLabel,
             dailyFocusBars = dailyFocusBars,
             totalFocusMinutes = dailyFocusBars.sumOf { it.minutes }
+        )
+    }
+
+    fun computeCompactInsights(
+        tasks: List<TaskEntity>,
+        categories: List<TaskCategoryEntity>,
+        today: LocalDate = LocalDate.now(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): CompactPlannerInsights {
+        val windowStart = today.minusDays(6)
+        val windowStartEpoch = windowStart.toEpochDay()
+        val todayEpoch = today.toEpochDay()
+
+        val completionsByDate = mutableMapOf<LocalDate, Int>()
+        var doneToday = 0
+        var dueOrDoneLast7Total = 0
+        var dueOrDoneLast7Completed = 0
+        var withDueCompletedCount = 0
+        var onTimeCount = 0
+
+        for (t in tasks) {
+            val doneDate = completedLocalDate(t, zoneId)
+            if (doneDate != null) {
+                completionsByDate[doneDate] = (completionsByDate[doneDate] ?: 0) + 1
+                if (doneDate == today) doneToday++
+                if (t.dueEpochDay != null) {
+                    withDueCompletedCount++
+                    if (doneDate.toEpochDay() <= t.dueEpochDay) {
+                        onTimeCount++
+                    }
+                }
+            }
+            val dueEpoch = t.dueEpochDay
+            val doneInWindow = doneDate != null && doneDate.toEpochDay() in windowStartEpoch..todayEpoch
+            val dueInWindow = dueEpoch != null && dueEpoch in windowStartEpoch..todayEpoch
+            if (doneInWindow || dueInWindow) {
+                dueOrDoneLast7Total++
+                if (t.isCompleted) dueOrDoneLast7Completed++
+            }
+        }
+
+        val sevenDayRatePct = if (dueOrDoneLast7Total > 0) {
+            ((dueOrDoneLast7Completed * 100.0) / dueOrDoneLast7Total.toDouble()).roundToInt().coerceIn(0, 100)
+        } else 0
+
+        val dailyBars = (0..6).map { offset ->
+            val d = windowStart.plusDays(offset.toLong())
+            DailyCompletionBar(
+                date = d,
+                dayLabel = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US),
+                count = completionsByDate[d] ?: 0
+            )
+        }
+
+        // Consecutive days streak with >= 1 completion (anchored at today or yesterday)
+        var streak = 0
+        var cursor = if ((completionsByDate[today] ?: 0) > 0) today else today.minusDays(1)
+        while ((completionsByDate[cursor] ?: 0) > 0) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+
+        val catById = categories.associateBy { it.id }
+        val groupedByCat = tasks.groupBy { t ->
+            val cid = t.categoryId
+            if (cid != null && cid in catById) cid else null
+        }
+        val categorySummaries = groupedByCat.entries
+            .filter { it.value.isNotEmpty() }
+            .map { (cid, list) ->
+                val cat = cid?.let { catById[it] }
+                CategoryTaskSummary(
+                    categoryId = cid,
+                    name = cat?.name ?: "Uncategorized",
+                    colorHex = cat?.colorHex ?: "#3E8EF7",
+                    completedCount = list.count { it.isCompleted },
+                    totalCount = list.size
+                )
+            }
+            .sortedByDescending { it.totalCount }
+
+        val onTimePct = if (withDueCompletedCount > 0) {
+            ((onTimeCount * 100.0) / withDueCompletedCount.toDouble()).roundToInt().coerceIn(0, 100)
+        } else null
+
+        return CompactPlannerInsights(
+            doneToday = doneToday,
+            pendingTotal = tasks.count { !it.isCompleted },
+            sevenDayRatePct = sevenDayRatePct,
+            dailyBarsLast7Days = dailyBars,
+            categoryBreakdowns = categorySummaries,
+            onTimePct = onTimePct,
+            streakDays = streak,
+            totalTasks = tasks.size
         )
     }
 }

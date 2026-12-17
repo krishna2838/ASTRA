@@ -36,7 +36,7 @@ class WorkoutReminderWorker(
         ensureChannel(applicationContext)
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_astra_launcher)
+            .setSmallIcon(R.drawable.ic_stat_astra)
             .setContentTitle("Training Session")
             .setContentText("Ready to train? Open ASTRA to start or log today's workout.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -2,6 +2,7 @@ package com.astra.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,10 +23,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
@@ -67,7 +72,12 @@ import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.UnitConverters
 import com.astra.app.data.model.WeightUnit
 import com.astra.app.data.model.WorkoutHistoryCalculator
+import com.astra.app.data.remote.PhotoSyncStatus
+import com.astra.app.data.remote.SupabaseManager
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.ui.electric.ElectricBottomSheet
+import com.astra.app.ui.electric.ElectricSpinner
+import io.github.jan.supabase.storage.storage
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.theme.AstraTheme
 import kotlinx.coroutines.delay
@@ -94,6 +104,7 @@ fun LazyListScope.workoutHistoryFeedItems(
     exercises: List<ExerciseEntity>,
     onDeleteSession: (WorkoutSessionEntity) -> Unit,
     onSelectExerciseRecord: (ExerciseRecordSummary) -> Unit,
+    onRetryPhotoUpload: ((Long) -> Unit)? = null,
     weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val completed = sessions.filter { it.completedAt != null }
@@ -261,6 +272,7 @@ fun LazyListScope.workoutHistoryFeedItems(
                 catalog = exercises,
                 onDeleteSession = { onDeleteSession(session) },
                 onOpenExerciseRecord = onSelectExerciseRecord,
+                onRetryPhotoUpload = onRetryPhotoUpload,
                 weightUnit = weightUnit
             )
         }
@@ -276,6 +288,7 @@ fun WorkoutHistoryCard(
     catalog: List<ExerciseEntity>,
     onDeleteSession: (() -> Unit)?,
     onOpenExerciseRecord: (ExerciseRecordSummary) -> Unit,
+    onRetryPhotoUpload: ((Long) -> Unit)? = null,
     weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val expandedMap = remember { mutableStateMapOf<Long, Boolean>() }
@@ -390,6 +403,80 @@ fun WorkoutHistoryCard(
                         fontWeight = FontWeight.Bold,
                         color = if (prCount > 0) AstraTheme.colors.prAccent else MaterialTheme.colorScheme.onSurface
                     )
+                }
+            }
+        }
+
+        val isGuestSession = UserSessionManager.sanitizeUserId(session.ownerUserId) == UserSessionManager.GUEST_USER_ID
+        val localPhotoFile = remember(session.photoLocalPath) {
+            session.photoLocalPath?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.exists() }
+        }
+        val remotePhotoModel = remember(session.photoRemoteUrl) {
+            val raw = session.photoRemoteUrl?.takeIf { it.isNotBlank() } ?: return@remember null
+            if (raw.startsWith("http", ignoreCase = true)) {
+                raw
+            } else {
+                runCatching {
+                    SupabaseManager.clientOrNull()
+                        ?.storage
+                        ?.from(SupabaseManager.WORKOUT_PHOTOS_BUCKET)
+                        ?.publicUrl(raw)
+                }.getOrNull()
+            }
+        }
+        val hasWorkoutPhoto = !isGuestSession && (localPhotoFile != null || remotePhotoModel != null)
+        if (hasWorkoutPhoto) {
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(152.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(AstraTheme.colors.recessedTrack)
+            ) {
+                if (localPhotoFile == null) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(152.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ElectricSpinner(spinnerSize = 24.dp, label = "Loading workout photo")
+                    }
+                }
+                AsyncImage(
+                    model = localPhotoFile ?: remotePhotoModel,
+                    contentDescription = "Workout photo for ${session.title}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(152.dp)
+                )
+
+                val isFailed = session.photoSyncStatus == PhotoSyncStatus.FAILED
+                if (isFailed && onRetryPhotoUpload != null) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.92f),
+                        contentColor = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .clickable { onRetryPhotoUpload(session.id) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Retry",
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "Retry",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }

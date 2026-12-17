@@ -5,9 +5,11 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import android.util.Log
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -36,12 +38,15 @@ data class DetectedSleepEstimate(
     val wakeTimeLabel: String,
     val durationHours: Double,
     val durationMinutes: Int,
-    val durationFormatted: String
+    val durationFormatted: String,
+    val targetEpochDay: Long = 0L,
+    val dateKey: String = ""
 )
 
 /**
  * Infers overnight sleep windows purely on-device via Android UsageStatsManager
- * screen-off / keyguard inactivity gaps (9:00 PM previous night -> 12:00 PM today).
+ * screen-off / keyguard inactivity gaps merged with local ScreenStateReceiver timestamps
+ * across recent nights (19:00 previous evening -> 12:00 noon target date).
  */
 object SleepInferenceManager {
 
@@ -68,10 +73,51 @@ object SleepInferenceManager {
     }
 
     fun openUsageAccessSettings(context: Context) {
-        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+        val packageIntent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(intent) }
+        val launched = runCatching { context.startActivity(packageIntent) }.isSuccess
+        if (!launched) {
+            val fallback = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(fallback) }
+        }
+    }
+
+    /**
+     * Queries UsageStatsManager + local ScreenStateReceiver history across the past [daysBack]
+     * nights (default 8 nights) and returns one DetectedSleepEstimate per night that shows an
+     * inactivity gap >= 210 minutes.
+     */
+    fun syncRecentNights(
+        context: Context,
+        daysBack: Int = 8,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<DetectedSleepEstimate> {
+        val safeDays = daysBack.coerceIn(1, 14)
+        val today = LocalDate.now(zoneId)
+        val earliestNightStart = today.minusDays(safeDays.toLong()).atTime(19, 0)
+            .atZone(zoneId).toInstant().toEpochMilli()
+        val endBound = minOf(
+            today.atTime(12, 0).atZone(zoneId).toInstant().toEpochMilli(),
+            nowMillis
+        ).coerceAtLeast(earliestNightStart)
+
+        val mergedEvents = collectMergedScreenEvents(
+            context = context,
+            rangeStartMs = earliestNightStart,
+            rangeEndMs = endBound
+        )
+        return inferMultipleNights(
+            events = mergedEvents,
+            today = today,
+            daysBack = safeDays,
+            zoneId = zoneId,
+            nowMillis = nowMillis
+        )
     }
 
     fun detectLastNightSleep(
@@ -79,55 +125,86 @@ object SleepInferenceManager {
         zoneId: ZoneId = ZoneId.systemDefault(),
         nowMillis: Long = System.currentTimeMillis()
     ): DetectedSleepEstimate? {
-        val today = LocalDate.now(zoneId)
-        val windowStartMs = today.minusDays(1).atTime(19, 0).atZone(zoneId).toInstant().toEpochMilli()
-        val windowEndMs = minOf(
-            today.atTime(12, 0).atZone(zoneId).toInstant().toEpochMilli(),
-            nowMillis
-        )
-        if (windowEndMs <= windowStartMs) return null
+        return syncRecentNights(
+            context = context,
+            daysBack = 1,
+            zoneId = zoneId,
+            nowMillis = nowMillis
+        ).firstOrNull()
+    }
 
-        val usageEventsList = mutableListOf<SleepScreenEvent>()
+    private fun collectMergedScreenEvents(
+        context: Context,
+        rangeStartMs: Long,
+        rangeEndMs: Long
+    ): List<SleepScreenEvent> {
+        if (rangeEndMs <= rangeStartMs) return emptyList()
+        val combined = mutableListOf<SleepScreenEvent>()
+
         if (hasUsageAccess(context)) {
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             val usageEvents = usm?.let {
-                runCatching { it.queryEvents(windowStartMs, windowEndMs) }.getOrNull()
+                runCatching { it.queryEvents(rangeStartMs, rangeEndMs) }.getOrNull()
             }
             if (usageEvents != null) {
-                val event = UsageEvents.Event()
-                while (usageEvents.hasNextEvent()) {
-                    if (!usageEvents.getNextEvent(event)) break
-                    val kind = mapUsageEventType(event.eventType)
-                    if (kind != null) {
-                        usageEventsList.add(SleepScreenEvent(event.timeStamp, kind))
+                runCatching {
+                    val event = UsageEvents.Event()
+                    while (usageEvents.hasNextEvent()) {
+                        if (!usageEvents.getNextEvent(event)) break
+                        val kind = mapUsageEventType(event.eventType)
+                        if (kind != null) {
+                            combined.add(SleepScreenEvent(event.timeStamp, kind))
+                        }
                     }
+                }.onFailure { err ->
+                    Log.w("SleepInferenceManager", "UsageEvents iteration skipped", err)
                 }
             }
         }
 
-        val primaryEstimate = if (usageEventsList.isNotEmpty()) {
-            inferNightSleepGap(
-                events = usageEventsList,
+        combined.addAll(SleepScreenEventStore.readEventsBetween(context, rangeStartMs, rangeEndMs))
+        return combined.sortedBy { it.timestampMs }
+    }
+
+    /**
+     * Pure multi-night scanner exposed for deterministic JVM unit tests:
+     * iterates `0 until daysBack` from [today] backwards and detects each night's longest
+     * overnight inactivity gap (`19:00` prior evening to `12:00` noon targetDate).
+     */
+    fun inferMultipleNights(
+        events: List<SleepScreenEvent>,
+        today: LocalDate,
+        daysBack: Int = 8,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<DetectedSleepEstimate> {
+        if (events.isEmpty() || daysBack <= 0) return emptyList()
+        val sortedAll = events.sortedBy { it.timestampMs }
+        val results = mutableListOf<DetectedSleepEstimate>()
+
+        for (offset in 0 until daysBack) {
+            val targetDate = today.minusDays(offset.toLong())
+            val windowStartMs = targetDate.minusDays(1).atTime(19, 0)
+                .atZone(zoneId).toInstant().toEpochMilli()
+            val windowNoonMs = targetDate.atTime(12, 0)
+                .atZone(zoneId).toInstant().toEpochMilli()
+            val windowEndMs = if (offset == 0) minOf(windowNoonMs, nowMillis) else windowNoonMs
+            if (windowEndMs <= windowStartMs) continue
+
+            val estimate = inferNightSleepGap(
+                events = sortedAll,
                 windowStartMs = windowStartMs,
                 windowEndMs = windowEndMs,
                 minGapMinutes = MIN_SLEEP_GAP_MINUTES,
-                zoneId = zoneId
+                zoneId = zoneId,
+                targetDate = targetDate,
+                allowTrailingOpenGap = offset > 0 || nowMillis >= windowNoonMs
             )
-        } else null
-
-        if (primaryEstimate != null) return primaryEstimate
-
-        // Backup source: ScreenStateReceiver timestamps recorded locally across lock/unlock
-        val localEvents = SleepScreenEventStore.readEventsBetween(context, windowStartMs, windowEndMs)
-        if (localEvents.isEmpty()) return null
-
-        return inferNightSleepGap(
-            events = localEvents,
-            windowStartMs = windowStartMs,
-            windowEndMs = windowEndMs,
-            minGapMinutes = MIN_SLEEP_GAP_MINUTES,
-            zoneId = zoneId
-        )
+            if (estimate != null) {
+                results.add(estimate)
+            }
+        }
+        return results
     }
 
     internal fun mapUsageEventType(eventType: Int): ScreenEventKind? {
@@ -151,7 +228,9 @@ object SleepInferenceManager {
         windowStartMs: Long,
         windowEndMs: Long,
         minGapMinutes: Long = MIN_SLEEP_GAP_MINUTES,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        targetDate: LocalDate? = null,
+        allowTrailingOpenGap: Boolean = true
     ): DetectedSleepEstimate? {
         if (windowEndMs <= windowStartMs) return null
         val sorted = events
@@ -159,7 +238,17 @@ object SleepInferenceManager {
             .sortedBy { it.timestampMs }
         if (sorted.isEmpty()) return null
 
-        var inactiveSinceMs: Long? = null
+        val lastBefore = events
+            .filter { it.timestampMs < windowStartMs }
+            .maxByOrNull { it.timestampMs }
+        var inactiveSinceMs: Long? = if (
+            lastBefore?.kind == ScreenEventKind.INTERACTIVE_END &&
+            (windowStartMs - lastBefore.timestampMs) <= 2L * 3_600_000L
+        ) {
+            lastBefore.timestampMs
+        } else {
+            null
+        }
         var bestStartMs = 0L
         var bestEndMs = 0L
         var bestDurationMs = 0L
@@ -186,14 +275,15 @@ object SleepInferenceManager {
             }
         }
 
-        // Handle case where user hasn't touched phone yet up to windowEndMs or woke up before a late query
-        val trailingStart = inactiveSinceMs
-        if (trailingStart != null && windowEndMs > trailingStart) {
-            val gap = windowEndMs - trailingStart
-            if (gap > bestDurationMs) {
-                bestDurationMs = gap
-                bestStartMs = trailingStart
-                bestEndMs = windowEndMs
+        if (allowTrailingOpenGap) {
+            val trailingStart = inactiveSinceMs
+            if (trailingStart != null && windowEndMs > trailingStart) {
+                val gap = windowEndMs - trailingStart
+                if (gap > bestDurationMs) {
+                    bestDurationMs = gap
+                    bestStartMs = trailingStart
+                    bestEndMs = windowEndMs
+                }
             }
         }
 
@@ -208,6 +298,7 @@ object SleepInferenceManager {
 
         val bedTime = Instant.ofEpochMilli(bestStartMs).atZone(zoneId).toLocalTime()
         val wakeTime = Instant.ofEpochMilli(bestEndMs).atZone(zoneId).toLocalTime()
+        val resolvedDate = targetDate ?: Instant.ofEpochMilli(windowEndMs).atZone(zoneId).toLocalDate()
 
         return DetectedSleepEstimate(
             bedtimeMillis = bestStartMs,
@@ -220,7 +311,9 @@ object SleepInferenceManager {
             wakeTimeLabel = wakeTime.format(clockFormatter),
             durationHours = hours,
             durationMinutes = totalMinutes,
-            durationFormatted = formatted
+            durationFormatted = formatted,
+            targetEpochDay = resolvedDate.toEpochDay(),
+            dateKey = resolvedDate.toString()
         )
     }
 }

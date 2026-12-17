@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,12 +48,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Share
@@ -103,8 +106,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.astra.app.data.local.entity.NutritionGoalHistoryEntity
+import com.astra.app.data.local.entity.UserProfileEntity
 import com.astra.app.data.local.entity.WeightLogEntity
 import com.astra.app.data.model.CaloriesChartMode
+import com.astra.app.data.model.EffectiveNutritionGoals
+import com.astra.app.data.model.GoalRoadmapCalculator
+import com.astra.app.data.model.GoalRoadmapPlan
 import com.astra.app.data.model.MacroFocus
 import com.astra.app.data.model.MeasurementsMetric
 import com.astra.app.data.model.MeasurementsRange
@@ -114,6 +121,7 @@ import com.astra.app.data.model.NutritionCalculations
 import com.astra.app.data.model.NutritionPeriodReport
 import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ReportRangeOption
+import com.astra.app.data.model.RoadmapTrack
 import com.astra.app.data.model.StepDayStatus
 import com.astra.app.data.model.WeightSummary
 import com.astra.app.ui.AstraUiState
@@ -126,6 +134,7 @@ import com.astra.app.ui.electric.ElectricSlider
 import com.astra.app.ui.electric.ElectricStatCard
 import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.tabular
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.NumberFormat
@@ -150,25 +159,6 @@ private fun formatRangeTitle(startEpochDay: Long, endEpochDay: Long): String {
     val s = LocalDate.ofEpochDay(startEpochDay).format(fmt)
     val e = LocalDate.ofEpochDay(endEpochDay).format(fmt)
     return if (startEpochDay == endEpochDay) s else "$s - $e"
-}
-
-private fun shareTextOrCsvViaFileProvider(
-    context: Context,
-    fileName: String,
-    mimeType: String,
-    content: String,
-    chooserTitle: String
-) {
-    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val outFile = File(dir, fileName).apply { writeText(content) }
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TEXT, content.lineSequence().take(18).joinToString("\n"))
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(shareIntent, chooserTitle))
 }
 
 private fun shareSingleWeightEntry(context: Context, entry: WeightLogEntity) {
@@ -228,12 +218,12 @@ fun NutritionProgressSection(
         satFatG: Double?,
         cholesterolMg: Double?
     ) -> Unit,
-    onExportCsv: () -> String,
     onOpenMeasurements: (MeasurementsMetric) -> Unit,
     onOpenWeeklyDigest: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenNutritionPdf: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onExportCsv: () -> String = { "" },
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     var selectedMacroName by rememberSaveable { mutableStateOf(MacroFocus.CARBS.name) }
     val selectedMacro = MacroFocus.valueOf(selectedMacroName)
     var showManageGoalsSheet by remember { mutableStateOf(false) }
@@ -270,22 +260,6 @@ fun NutritionProgressSection(
                         fontWeight = FontWeight.Bold
                     )
                 }
-            }
-            IconButton(
-                onClick = {
-                    val csv = onExportCsv()
-                    if (csv.isNotBlank()) {
-                        shareTextOrCsvViaFileProvider(
-                            context = context,
-                            fileName = "astra_nutrition_${state.progressStartEpochDay}_${state.progressEndEpochDay}.csv",
-                            mimeType = "text/csv",
-                            content = csv,
-                            chooserTitle = "Export Nutrition Report"
-                        )
-                    }
-                }
-            ) {
-                Icon(Icons.Default.FileUpload, contentDescription = "Export nutrition progress")
             }
         }
 
@@ -336,6 +310,8 @@ fun NutritionProgressSection(
             when (activeTab) {
                 ProgressSubTab.OVERVIEW -> {
                     ProgressOverviewContent(
+                        profile = state.profile,
+                        effectiveGoals = state.effectiveDayGoals,
                         report = report,
                         weightLogs = state.rawWeights,
                         weightSummary = weightSummary,
@@ -343,7 +319,25 @@ fun NutritionProgressSection(
                         onOpenWeight = { onOpenMeasurements(MeasurementsMetric.WEIGHT) },
                         onOpenMacros = { onSelectTab(ProgressSubTab.MACROS) },
                         onOpenManageGoals = { showManageGoalsSheet = true },
-                        onOpenWeeklyDigest = onOpenWeeklyDigest
+                        onOpenWeeklyDigest = onOpenWeeklyDigest,
+                        onApplyRoadmapTargets = { roadmap ->
+                            val totalCal = (roadmap.proteinG * 4 + roadmap.carbsG * 4 + roadmap.fatG * 9).coerceAtLeast(1)
+                            val pPct = ((roadmap.proteinG * 400.0) / totalCal).roundToInt().coerceIn(10, 60)
+                            val fPct = ((roadmap.fatG * 900.0) / totalCal).roundToInt().coerceIn(15, 50)
+                            val cPct = (100 - pPct - fPct).coerceAtLeast(10)
+                            onSaveGoalForDay(
+                                LocalDate.now().toEpochDay(),
+                                roadmap.dailyCalories,
+                                cPct,
+                                fPct,
+                                pPct,
+                                roadmap.fiberG.toDouble(),
+                                null,
+                                null,
+                                null,
+                                null
+                            )
+                        }
                     )
                 }
 
@@ -402,6 +396,8 @@ fun NutritionProgressSection(
 
 @Composable
 private fun ProgressOverviewContent(
+    profile: UserProfileEntity?,
+    effectiveGoals: EffectiveNutritionGoals,
     report: NutritionPeriodReport,
     weightLogs: List<WeightLogEntity>,
     weightSummary: WeightSummary,
@@ -409,7 +405,8 @@ private fun ProgressOverviewContent(
     onOpenWeight: () -> Unit,
     onOpenMacros: () -> Unit,
     onOpenManageGoals: () -> Unit,
-    onOpenWeeklyDigest: () -> Unit
+    onOpenWeeklyDigest: () -> Unit,
+    onApplyRoadmapTargets: (GoalRoadmapPlan) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -418,6 +415,15 @@ private fun ProgressOverviewContent(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (profile != null) {
+            GoalRoadmapCard(
+                profile = profile,
+                effectiveGoals = effectiveGoals,
+                weightLogs = weightLogs,
+                onApplyRoadmapTargets = onApplyRoadmapTargets
+            )
+        }
+
         // N06: Calories Overview Card
         BentoCard(
             contentPadding = 16.dp,
@@ -1551,7 +1557,7 @@ fun MeasurementsScreen(
     onDeleteWeight: (WeightLogEntity) -> Unit,
     onLogSteps: (Long, Int) -> Unit,
     onClearSteps: (Long) -> Unit,
-    onExportCsv: () -> String,
+    @Suppress("UNUSED_PARAMETER") onExportCsv: () -> String = { "" },
     onEditProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1651,22 +1657,6 @@ fun MeasurementsScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            val csv = onExportCsv()
-                            if (csv.isNotBlank()) {
-                                shareTextOrCsvViaFileProvider(
-                                    context = context,
-                                    fileName = "astra_${metric.name.lowercase()}_${startDay}_${endDay}.csv",
-                                    mimeType = "text/csv",
-                                    content = csv,
-                                    chooserTitle = "Export ${metric.label}"
-                                )
-                            }
-                        }
-                    ) {
-                        Icon(Icons.Default.FileUpload, contentDescription = "Export ${metric.label}")
-                    }
                     IconButton(
                         onClick = {
                             if (metric == MeasurementsMetric.WEIGHT) {
@@ -1771,22 +1761,6 @@ fun MeasurementsScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    IconButton(
-                        onClick = {
-                            val csv = onExportCsv()
-                            if (csv.isNotBlank()) {
-                                shareTextOrCsvViaFileProvider(
-                                    context = context,
-                                    fileName = "astra_weight_entries_${startDay}_${endDay}.csv",
-                                    mimeType = "text/csv",
-                                    content = csv,
-                                    chooserTitle = "Share Weight Entries"
-                                )
-                            }
-                        }
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = "Share weight history")
-                    }
                 }
             }
 
@@ -2398,5 +2372,333 @@ private fun StepsEntryDialog(
             onDismiss = { showDatePicker = false },
             title = "Select Steps Date"
         )
+    }
+}
+
+@Composable
+private fun GoalRoadmapCard(
+    profile: UserProfileEntity,
+    effectiveGoals: EffectiveNutritionGoals,
+    weightLogs: List<WeightLogEntity>,
+    onApplyRoadmapTargets: (GoalRoadmapPlan) -> Unit
+) {
+    val roadmap = remember(profile, weightLogs) {
+        GoalRoadmapCalculator.buildRoadmap(
+            profile = profile,
+            currentWeightKg = profile.currentWeightKg,
+            recentWeightLogs = weightLogs
+        )
+    }
+    var expanded by rememberSaveable(roadmap.steps.size) { mutableStateOf(roadmap.steps.size <= 1) }
+    var showMetabolicDetails by rememberSaveable { mutableStateOf(false) }
+    val needsRecalibration = abs(effectiveGoals.calorieTarget - roadmap.dailyCalories) >= 50
+    val dateFmt = remember { DateTimeFormatter.ofPattern("MMM yyyy", Locale.US) }
+
+    BentoHeroCard(cornerRadius = 18.dp, contentPadding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Header row: Bold "Goal Roadmap" + subtle track pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Goal Roadmap",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = AstraTheme.colors.contrastHeroContent
+                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = AstraTheme.colors.accentPrimary.copy(alpha = 0.18f)
+                ) {
+                    Text(
+                        text = roadmap.track.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AstraTheme.colors.accentSecondary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // 3-Column Clean Weight Strip + Progress Bar + Pace Caption
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "Start",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AstraTheme.colors.contrastHeroMuted
+                        )
+                        Text(
+                            text = "${fmtOneDec(roadmap.startWeightKg)} kg",
+                            style = MaterialTheme.typography.titleSmall.tabular(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = AstraTheme.colors.contrastHeroContent
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "Current",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AstraTheme.colors.contrastHeroMuted
+                        )
+                        Text(
+                            text = "${fmtOneDec(roadmap.currentWeightKg)} kg",
+                            style = MaterialTheme.typography.titleSmall.tabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.accentSecondary
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "Target",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AstraTheme.colors.contrastHeroMuted
+                        )
+                        Text(
+                            text = "${fmtOneDec(roadmap.targetWeightKg)} kg",
+                            style = MaterialTheme.typography.titleSmall.tabular(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = AstraTheme.colors.contrastHeroContent
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(AstraTheme.colors.contrastHeroContent.copy(alpha = 0.14f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(roadmap.overallProgressFraction)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(AstraTheme.colors.accentPrimary)
+                    )
+                }
+
+                val paceText = when {
+                    roadmap.weeklyPaceKg > 0.0 -> "+${fmtOneDec(roadmap.weeklyPaceKg)} kg/wk"
+                    roadmap.weeklyPaceKg < 0.0 -> "${fmtOneDec(roadmap.weeklyPaceKg)} kg/wk"
+                    else -> "Maintenance pace"
+                }
+                Text(
+                    text = "$paceText · Est. ${roadmap.projectedCompletionDate.format(dateFmt)}",
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = AstraTheme.colors.contrastHeroMuted
+                )
+            }
+
+            // 4 Crisp Daily Target Mini Stat Cells
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "${fmtNum(roadmap.dailyCalories)} kcal",
+                    "${roadmap.proteinG}g P",
+                    "${roadmap.carbsG}g C",
+                    "${roadmap.fatG}g F"
+                ).forEach { chipText ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AstraTheme.colors.contrastHeroContent.copy(alpha = 0.08f),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = chipText,
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = AstraTheme.colors.contrastHeroContent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(horizontal = 6.dp, vertical = 7.dp)
+                                .fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            // Subtle Inline Recalibrate Action Pill (only when target differs by >= 50 kcal)
+            if (needsRecalibration) {
+                Surface(
+                    onClick = { onApplyRoadmapTargets(roadmap) },
+                    shape = RoundedCornerShape(999.dp),
+                    color = AstraTheme.colors.accentPrimary.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, AstraTheme.colors.accentPrimary.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        text = "Apply ${fmtNum(roadmap.dailyCalories)} kcal target",
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = AstraTheme.colors.accentSecondary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
+
+            // Simplified Milestones Section (collapsed by default when > 1 step)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { expanded = !expanded }
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Milestones (${roadmap.steps.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AstraTheme.colors.contrastHeroContent
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (expanded) "Collapse milestones" else "Expand milestones",
+                        tint = AstraTheme.colors.contrastHeroMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                if (expanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        roadmap.steps.forEach { step ->
+                            val stepBg = if (step.isCurrent) {
+                                AstraTheme.colors.accentPrimary.copy(alpha = 0.16f)
+                            } else {
+                                AstraTheme.colors.contrastHeroContent.copy(alpha = 0.06f)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = stepBg,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (step.isCompleted) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Completed step",
+                                            tint = AstraTheme.colors.success,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (step.isCurrent) AstraTheme.colors.accentPrimary
+                                                    else AstraTheme.colors.contrastHeroContent.copy(alpha = 0.22f)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = step.stepNumber.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = step.title,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (step.isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                                color = AstraTheme.colors.contrastHeroContent,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = step.weekRangeLabel,
+                                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                                color = AstraTheme.colors.contrastHeroMuted
+                                            )
+                                        }
+                                        val stepSubtitle = when {
+                                            step.isDietBreak -> "Maintenance refeed · ${fmtNum(step.dailyCalories)} kcal"
+                                            roadmap.track == RoadmapTrack.RECOMP || roadmap.track == RoadmapTrack.MAINTENANCE ->
+                                                step.focusSummary
+                                            else -> "${fmtOneDec(step.startWeightKg)} → ${fmtOneDec(step.targetWeightKg)} kg"
+                                        }
+                                        Text(
+                                            text = stepSubtitle,
+                                            style = MaterialTheme.typography.bodySmall.tabular(),
+                                            color = AstraTheme.colors.contrastHeroMuted
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Expandable Metabolic Details Footer (BMR / TDEE / Fiber / Water)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMetabolicDetails = !showMetabolicDetails }
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Metabolic Details",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AstraTheme.colors.contrastHeroMuted
+                    )
+                    Icon(
+                        imageVector = if (showMetabolicDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (showMetabolicDetails) "Hide metabolic details" else "Show metabolic details",
+                        tint = AstraTheme.colors.contrastHeroMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                if (showMetabolicDetails) {
+                    Text(
+                        text = "BMR ${fmtNum(roadmap.bmr)} kcal · TDEE ${fmtNum(roadmap.tdee)} kcal · Fiber ${roadmap.fiberG}g · Water ${fmtNum(roadmap.waterMl)} ml",
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = AstraTheme.colors.contrastHeroMuted
+                    )
+                }
+            }
+        }
     }
 }

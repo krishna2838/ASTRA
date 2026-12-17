@@ -44,7 +44,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
@@ -87,13 +86,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.astra.app.R
 import com.astra.app.data.model.VolumeIllustrationTier
 import com.astra.app.data.model.WeightUnit
 import com.astra.app.data.model.WorkoutCelebrationFormatter
 import com.astra.app.data.model.WorkoutCelebrationSummary
-import com.astra.app.ui.components.AstraAiEmblem
+import com.astra.app.ui.components.AstraBrandLockup
+import com.astra.app.ui.components.AstraLogoMark
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.Dispatchers
@@ -218,11 +220,10 @@ fun WorkoutCelebrationScreen(
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "Workout celebration",
+                        AstraLogoMark(
+                            size = 19.dp,
                             tint = AstraTheme.colors.accentPrimary,
-                            modifier = Modifier.size(19.dp)
+                            contentDescription = "Workout celebration"
                         )
                     }
                 }
@@ -564,16 +565,13 @@ private fun PhotoOverlayShareCard(
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AstraAiEmblem(emblemTint = Color(0xFF7AC9FF), sizeDp = 14.dp)
-                            Text(
-                                text = "ASTRA",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp
+                            AstraBrandLockup(
+                                markSize = 14.dp,
+                                wordmarkWidth = 54.dp,
+                                spacing = 6.dp,
+                                tint = Color.White
                             )
                         }
                     }
@@ -799,19 +797,12 @@ private fun ShareCardFooter(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            AstraAiEmblem(emblemTint = accent, sizeDp = 16.dp)
-            Text(
-                text = "ASTRA",
-                color = primaryText,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp
-            )
-        }
+        AstraBrandLockup(
+            markSize = 16.dp,
+            wordmarkWidth = 62.dp,
+            spacing = 6.dp,
+            tint = primaryText
+        )
         Text(
             text = handle,
             color = secondaryText,
@@ -1219,18 +1210,33 @@ private fun renderShareCardBitmap(
     }
 
     // Footer branding left & @handle right
-    val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = textPrimary
-        textSize = 36f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        textAlign = Paint.Align.LEFT
+    val brandTint = if (kind == CelebrationCardKind.PHOTO_OVERLAY || style != ShareCardBackgroundStyle.LIGHT) {
+        android.graphics.Color.WHITE
+    } else {
+        android.graphics.Color.parseColor("#0E0E10")
+    }
+    val markSizePx = 42
+    val markLeft = 76
+    val markTop = height - 116
+    ContextCompat.getDrawable(context, R.drawable.ic_astra_logo_mark)?.mutate()?.apply {
+        setTint(brandTint)
+        setBounds(markLeft, markTop, markLeft + markSizePx, markTop + markSizePx)
+        draw(canvas)
+    }
+    val wordmarkHeight = 32
+    val wordmarkWidth = (wordmarkHeight * (525f / 100f)).toInt()
+    val wmLeft = markLeft + markSizePx + 14
+    val wmTop = markTop + (markSizePx - wordmarkHeight) / 2
+    ContextCompat.getDrawable(context, R.drawable.ic_astra_wordmark)?.mutate()?.apply {
+        setTint(brandTint)
+        setBounds(wmLeft, wmTop, wmLeft + wordmarkWidth, wmTop + wordmarkHeight)
+        draw(canvas)
     }
     val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textMuted
         textSize = 34f
         textAlign = Paint.Align.RIGHT
     }
-    canvas.drawText("ASTRA", 76f, height - 86f, brandPaint)
     canvas.drawText(summary.handle, width - 76f, height - 86f, handlePaint)
     return bitmap
 }

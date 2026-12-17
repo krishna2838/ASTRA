@@ -73,7 +73,7 @@ import com.astra.app.data.local.entity.FoodLogEntity
 import com.astra.app.data.model.MealType
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricDatePickerDialog
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricStepper
@@ -472,20 +472,22 @@ fun EditFoodLogDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MealType.entries.forEach { m ->
-                        ElectricChip(label = m.label, selected = meal == m, onClick = { meal = m })
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5, 1.0, 1.5, 2.0, 3.0).forEach { preset ->
-                        ElectricChip(
-                            label = "${preset}x",
-                            selected = kotlin.math.abs(newServings - preset) < 0.01,
-                            onClick = { servingsText = preset.toString() }
-                        )
-                    }
-                }
+                AstraSegmentedPicker(
+                    options = MealType.entries,
+                    selectedOption = meal,
+                    optionLabel = { it.label },
+                    onSelect = { meal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                AstraSegmentedPicker(
+                    options = listOf(0.5, 1.0, 1.5, 2.0, 3.0),
+                    selectedOption = listOf(0.5, 1.0, 1.5, 2.0, 3.0).firstOrNull {
+                        kotlin.math.abs(newServings - it) < 0.01
+                    },
+                    optionLabel = { "${it}x" },
+                    onSelect = { servingsText = it.toString() },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ElectricStepper(
                     valueLabel = "${String.format("%.2f", newServings)}x",
                     canDecrement = newServings > 0.25,
@@ -627,15 +629,13 @@ fun QuickWaterLogDialog(
         title = { Text("Log Water · $dateLabel") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(100, 250, 500, 750).forEach { ml ->
-                        ElectricChip(
-                            label = "+${ml}ml",
-                            selected = customMl == ml.toString(),
-                            onClick = { customMl = ml.toString() }
-                        )
-                    }
-                }
+                AstraSegmentedPicker(
+                    options = listOf(100, 250, 500, 750),
+                    selectedOption = customMl.toIntOrNull()?.takeIf { it in listOf(100, 250, 500, 750) },
+                    optionLabel = { "+${it}ml" },
+                    onSelect = { customMl = it.toString() },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ElectricStepper(
                     valueLabel = "${customMl.toIntOrNull() ?: 250} ml",
                     canDecrement = (customMl.toIntOrNull() ?: 250) > 50,

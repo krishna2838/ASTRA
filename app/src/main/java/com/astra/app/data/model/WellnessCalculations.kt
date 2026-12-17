@@ -20,7 +20,8 @@ data class HabitStats(
     val completedToday: Boolean,
     val forgivingStreakDays: Int,
     val resiliencePercent: Int,
-    val missedYesterdayPreserved: Boolean
+    val missedYesterdayPreserved: Boolean,
+    val consecutiveStreakDays: Int = forgivingStreakDays
 )
 
 data class SleepSummary(
@@ -30,14 +31,32 @@ data class SleepSummary(
     val loggedNightsLast7Days: Int
 )
 
+enum class ReadinessTier(val label: String, val directive: String) {
+    PEAK("Peak Readiness", "Cleared for heavy lifts & PR attempts"),
+    STEADY("Steady Readiness", "Balanced recovery — ready for today"),
+    RECOVERY("Recovery Focus", "Prioritize rest & early sleep tonight")
+}
+
+enum class ReadinessActionKind {
+    ADD_WATER,
+    CALM_BREATHING,
+    START_WORKOUT
+}
+
 data class DailyReadinessSummary(
     val score: Int = 0,
     val hasAnyRealData: Boolean = false,
     val sleepScore: Int = 0,
+    val sleepMinutes: Int = 0,
+    val strainRecoveryScore: Int = 92,
     val strainLoadKg: Int = 0,
     val strainSessionTitle: String = "",
     val hydrationPercent: Int = 0,
-    val stressScoreToday: Int? = null,
+    val habitAdherencePercent: Int = 75,
+    val hasCustomHabits: Boolean = false,
+    val tier: ReadinessTier = ReadinessTier.RECOVERY,
+    val primaryActionLabel: String = "1-Min Calm Breathing",
+    val primaryActionKind: ReadinessActionKind = ReadinessActionKind.CALM_BREATHING,
     val recommendations: List<String> = emptyList()
 )
 
@@ -116,12 +135,26 @@ object WellnessCalculations {
             !completedEpochDays.contains(todayEpochDay - 1) &&
             completedEpochDays.contains(todayEpochDay - 2)
 
+        var strictCursor = when {
+            completedToday -> todayEpochDay
+            completedEpochDays.contains(todayEpochDay - 1) -> todayEpochDay - 1
+            else -> Long.MIN_VALUE
+        }
+        var strictStreak = 0
+        if (strictCursor != Long.MIN_VALUE) {
+            while (completedEpochDays.contains(strictCursor)) {
+                strictStreak += 1
+                strictCursor -= 1
+            }
+        }
+
         return HabitStats(
             habit = habit,
             completedToday = completedToday,
             forgivingStreakDays = streak,
             resiliencePercent = resilience,
-            missedYesterdayPreserved = missedYesterdayPreserved
+            missedYesterdayPreserved = missedYesterdayPreserved,
+            consecutiveStreakDays = strictStreak
         )
     }
 
@@ -293,126 +326,133 @@ object WellnessCalculations {
     }
 
     /**
-     * Computes actionable 0–100 Daily Readiness from real Room workout strain, sleep,
-     * hydration completion %, and today's stress check-in. Returns score = 0 and
-     * hasAnyRealData = false when the user has not logged any inputs yet.
+     * Computes actionable 0–100 Day-Wise Readiness strictly from day-scoped Room data:
+     * 1. Last Night's Sleep (35%)
+     * 2. Yesterday's Training Strain Recovery (25%)
+     * 3. Day's Hydration % (20%)
+     * 4. Day's Habits Adherence % (20%, neutral 75% baseline when no habits exist)
      */
     fun computeDailyReadiness(
         epochDay: Long,
         sleepTargetHours: Double,
         waterTargetMl: Int,
         sleepLogs: List<SleepLogEntity>,
-        moodLogs: List<MoodLogEntity>,
         workoutSessions: List<WorkoutSessionEntity>,
         workoutSets: List<WorkoutSetEntity>,
-        waterLogsForDay: List<WaterLogEntity>
+        waterLogsForDay: List<WaterLogEntity>,
+        habits: List<HabitEntity> = emptyList(),
+        habitLogs: List<HabitLogEntity> = emptyList()
     ): DailyReadinessSummary {
         val yesterdayDay = epochDay - 1L
-        val completedSessions = workoutSessions.filter { it.completedAt != null }
-        val yesterdaySessions = completedSessions.filter { it.dateEpochDay == yesterdayDay }
-        val recentSessions = if (yesterdaySessions.isNotEmpty()) {
-            yesterdaySessions
-        } else {
-            completedSessions.filter { it.dateEpochDay == epochDay }
-        }
-        val strainIds = recentSessions.map { it.id }.toSet()
-        val strainVolumeKg = workoutSets.filter { it.sessionId in strainIds }
-            .sumOf { it.weightKg * it.reps }
-            .roundToInt()
-        val strainTitle = recentSessions.lastOrNull()?.title.orEmpty()
+        val targetDateKey = LocalDate.ofEpochDay(epochDay).toString()
 
-        val recentSleep = sleepLogs.firstOrNull { it.dateEpochDay == epochDay }
-            ?: sleepLogs.firstOrNull { it.dateEpochDay == yesterdayDay }
-        val sleepScore = if (recentSleep != null) {
-            val durRatio = (recentSleep.durationHours / max(4.0, sleepTargetHours)).coerceIn(0.0, 1.15)
-            val qualRatio = (recentSleep.qualityRating / 5.0).coerceIn(0.2, 1.0)
-            (((durRatio * 0.7) + (qualRatio * 0.3)) * 100.0).roundToInt().coerceIn(10, 100)
+        // 1. Sleep (35%)
+        val sleepForDay = sleepLogs.firstOrNull {
+            it.dateEpochDay == epochDay || (it.dateKey.isNotBlank() && it.dateKey == targetDateKey)
+        }
+        val targetSleepMinutes = (max(4.0, sleepTargetHours) * 60.0).roundToInt()
+        val sleepMinutes = sleepForDay?.let { (it.durationHours * 60.0).roundToInt().coerceAtLeast(0) } ?: 0
+        val sleepScore = if (sleepForDay != null) {
+            ((sleepMinutes.toDouble() / targetSleepMinutes.toDouble()) * 100.0)
+                .roundToInt()
+                .coerceIn(0, 100)
         } else 0
 
+        // 2. Yesterday's Training Strain Recovery (25%)
+        val completedSessions = workoutSessions.filter { it.completedAt != null }
+        val yesterdaySessions = completedSessions.filter { it.dateEpochDay == yesterdayDay }
+        val strainIds = yesterdaySessions.map { it.id }.toSet()
+        val yesterdaySets = workoutSets.filter { it.sessionId in strainIds }
+        val strainVolumeKg = yesterdaySets.sumOf { it.weightKg * it.reps }.roundToInt()
+        val strainSetsCount = yesterdaySets.size
+        val strainTitle = yesterdaySessions.lastOrNull()?.title.orEmpty()
+        val hasYesterdayStrain = yesterdaySessions.isNotEmpty()
+        val strainRecoveryScore = when {
+            !hasYesterdayStrain -> 92
+            strainVolumeKg >= 8_000 || strainSetsCount >= 24 -> 58
+            strainVolumeKg >= 4_500 || strainSetsCount >= 16 -> 70
+            else -> 82
+        }
+
+        // 3. Today's Hydration (20%)
         val totalWaterMl = waterLogsForDay.sumOf { it.amountMl }
         val hydrationPercent = if (waterTargetMl > 0) {
             ((totalWaterMl.toDouble() / waterTargetMl.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
         } else 0
 
-        val todayMood = moodLogs.firstOrNull { it.dateEpochDay == epochDay }
-        val hasSleep = recentSleep != null
-        val hasHydration = waterLogsForDay.isNotEmpty()
-        val hasStrain = recentSessions.isNotEmpty()
-        val hasMood = todayMood != null
-        val hasAnyRealData = hasSleep || hasHydration || hasStrain || hasMood
+        // 4. Today's Habits Adherence (20%)
+        val completedHabitIdsForDay = habitLogs
+            .filter {
+                it.completed && (it.dateKey == targetDateKey || (it.dateKey.isBlank() && it.dateEpochDay == epochDay))
+            }
+            .map { it.habitId }
+            .toSet()
+        val hasCustomHabits = habits.isNotEmpty()
+        val completedHabitsCount = if (hasCustomHabits) {
+            habits.count { it.id in completedHabitIdsForDay }
+        } else 0
+        val habitAdherencePercent = if (hasCustomHabits) {
+            ((completedHabitsCount.toDouble() / habits.size.toDouble()) * 100.0)
+                .roundToInt()
+                .coerceIn(0, 100)
+        } else 75
+
+        val hasSleep = sleepForDay != null
+        val hasHydration = totalWaterMl > 0
+        val hasHabitLog = completedHabitsCount > 0
+        val hasAnyRealData = hasSleep || hasHydration || hasYesterdayStrain || hasHabitLog
 
         val totalScore = if (!hasAnyRealData) {
             0
         } else {
-            var weightedSum = 0.0
-            var weightTotal = 0.0
-            if (hasSleep) {
-                weightedSum += sleepScore * 0.40
-                weightTotal += 0.40
-            }
-            if (hasHydration) {
-                weightedSum += hydrationPercent * 0.20
-                weightTotal += 0.20
-            }
-            if (hasStrain) {
-                val strainRecovery = when {
-                    strainVolumeKg >= 8_000 -> 62.0
-                    strainVolumeKg >= 4_500 -> 74.0
-                    strainVolumeKg > 0 -> 86.0
-                    else -> 88.0
-                }
-                weightedSum += strainRecovery * 0.20
-                weightTotal += 0.20
-            }
-            if (hasMood) {
-                val stressFactor = ((6 - todayMood!!.stressLevel.coerceIn(1, 5)) / 5.0) * 100.0
-                val energyFactor = (todayMood.energyLevel.coerceIn(1, 5) / 5.0) * 100.0
-                val moodReadiness = stressFactor * 0.55 + energyFactor * 0.45
-                weightedSum += moodReadiness * 0.20
-                weightTotal += 0.20
-            }
-            (weightedSum / max(0.01, weightTotal)).roundToInt().coerceIn(0, 100)
+            (sleepScore * 0.35 +
+                strainRecoveryScore * 0.25 +
+                hydrationPercent * 0.20 +
+                habitAdherencePercent * 0.20)
+                .roundToInt()
+                .coerceIn(0, 100)
+        }
+
+        val tier = when {
+            totalScore >= 80 -> ReadinessTier.PEAK
+            totalScore >= 60 -> ReadinessTier.STEADY
+            else -> ReadinessTier.RECOVERY
+        }
+
+        val (actionKind, actionLabel) = when {
+            !hasAnyRealData || tier == ReadinessTier.RECOVERY || (hasSleep && sleepScore < 65) ->
+                ReadinessActionKind.CALM_BREATHING to "1-Min Calm Breathing"
+            else ->
+                ReadinessActionKind.START_WORKOUT to "Start Workout"
         }
 
         val recommendations = buildList {
             if (!hasAnyRealData) {
-                add("Log last night's sleep to unlock recovery readiness")
-                add("Drag the Stress × Energy pad and save a check-in")
-                add("Track daily water to calibrate readiness hydration")
+                add("Enable Usage Access in Sleep to track automatically")
+                add("Yesterday's training strain is factored automatically")
+                add("Check off today's habits or start Calm Breathing")
             } else {
-                if (hasStrain && strainVolumeKg >= 3_500) {
-                    add("Heavy $strainTitle yesterday (${strainVolumeKg} kg) → prioritize ${sleepTargetHours}h sleep & +500ml water")
-                } else if (hasStrain && strainTitle.isNotBlank()) {
-                    add("Fresh from $strainTitle → progressive overload cleared today")
-                } else if (!hasSleep) {
-                    add("Log last night's sleep to complete recovery scoring")
-                }
-
                 if (hasSleep) {
-                    val s = recentSleep!!
-                    if (s.durationHours < sleepTargetHours - 1.0) {
-                        add("Sleep deficit (${s.durationHours}h vs ${sleepTargetHours}h) → run 10m NSDR or early wind-down")
+                    val hrsStr = String.format(Locale.US, "%.1f", sleepMinutes / 60.0)
+                    if (sleepScore >= 85) {
+                        add("${hrsStr}h sleep hit target ($sleepScore%)")
                     } else {
-                        add("${s.durationHours}h sleep logged (${s.qualityRating}/5) → strong neural recovery")
+                        add("${hrsStr}h sleep vs ${sleepTargetHours.toInt()}h target ($sleepScore%)")
                     }
-                }
-
-                if (hydrationPercent < 60) {
-                    val topUp = (waterTargetMl - totalWaterMl).coerceIn(250, 750)
-                    add("Hydration at $hydrationPercent% → add +${topUp}ml water today")
-                } else if ((todayMood?.stressLevel ?: 0) >= 4) {
-                    add("High stress (${todayMood!!.stressLevel}/5) → do 2 cycles of 4-7-8 breathing")
-                } else if (totalScore >= 75) {
-                    add("High readiness ($totalScore%) → cleared for heavy compound PRs")
                 } else {
-                    add("Steady baseline ($totalScore%) → focus on crisp form & hydration")
+                    add("No sleep logged for this night yet")
                 }
 
-                if (size < 3 && !hasMood) {
-                    add("Log today's Stress × Energy check-in for full Readiness accuracy")
+                if (hasYesterdayStrain) {
+                    add("Yesterday: $strainTitle (${strainVolumeKg} kg)")
+                } else {
+                    add("Rested yesterday — low fatigue load")
                 }
-                if (size < 3 && hydrationPercent >= 60 && totalScore < 75) {
-                    add("Hydration on track ($hydrationPercent%) — keep electrolytes steady")
+
+                if (hasCustomHabits) {
+                    add("Habits today: $completedHabitsCount / ${habits.size} (${habitAdherencePercent}%)")
+                } else {
+                    add("Ready for today")
                 }
             }
         }.take(3)
@@ -421,10 +461,16 @@ object WellnessCalculations {
             score = totalScore,
             hasAnyRealData = hasAnyRealData,
             sleepScore = sleepScore,
+            sleepMinutes = sleepMinutes,
+            strainRecoveryScore = strainRecoveryScore,
             strainLoadKg = strainVolumeKg,
             strainSessionTitle = strainTitle,
             hydrationPercent = hydrationPercent,
-            stressScoreToday = todayMood?.stressLevel,
+            habitAdherencePercent = habitAdherencePercent,
+            hasCustomHabits = hasCustomHabits,
+            tier = tier,
+            primaryActionLabel = actionLabel,
+            primaryActionKind = actionKind,
             recommendations = recommendations
         )
     }

@@ -37,7 +37,7 @@ class WindDownReminderWorker(
         ensureChannel(applicationContext)
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_astra_launcher)
+            .setSmallIcon(R.drawable.ic_stat_astra)
             .setContentTitle("Evening Wind-Down")
             .setContentText("Dim screens, log today's mood or gratitude, and protect your sleep target.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

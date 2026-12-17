@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.astra.app.media.NowPlayingState
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
@@ -71,6 +72,8 @@ import kotlin.math.abs
 fun NowPlayingMiniBar(
     nowPlaying: NowPlayingState,
     onTogglePlayPause: () -> Unit,
+    onPlay: (() -> Unit)? = null,
+    onPause: (() -> Unit)? = null,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onGrantAccess: () -> Unit = {},
@@ -200,6 +203,15 @@ fun NowPlayingMiniBar(
                                 .size(36.dp)
                                 .clip(CircleShape)
                         )
+                    } else if (!nowPlaying.artworkUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = nowPlaying.artworkUrl,
+                            contentDescription = "Album art",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                        )
                     } else {
                         Box(
                             modifier = Modifier
@@ -266,7 +278,13 @@ fun NowPlayingMiniBar(
                         ElectricIconButton(
                             icon = if (nowPlaying.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (nowPlaying.isPlaying) "Pause" else "Play",
-                            onClick = onTogglePlayPause,
+                            onClick = {
+                                if (nowPlaying.isPlaying) {
+                                    (onPause ?: onTogglePlayPause)()
+                                } else {
+                                    (onPlay ?: onTogglePlayPause)()
+                                }
+                            },
                             active = nowPlaying.isPlaying,
                             sizeDp = 36.dp
                         )

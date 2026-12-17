@@ -1183,6 +1183,58 @@ public class WorkoutDao_Impl(
     }
   }
 
+  public override suspend fun getAllRoutineExercisesOnce(): List<RoutineExerciseEntity> {
+    val _sql: String = "SELECT * FROM routine_exercise ORDER BY planId ASC, position ASC"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfPlanId: Int = getColumnIndexOrThrow(_stmt, "planId")
+        val _columnIndexOfExerciseId: Int = getColumnIndexOrThrow(_stmt, "exerciseId")
+        val _columnIndexOfNameSnapshot: Int = getColumnIndexOrThrow(_stmt, "nameSnapshot")
+        val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
+        val _columnIndexOfRestSeconds: Int = getColumnIndexOrThrow(_stmt, "restSeconds")
+        val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
+        val _columnIndexOfRepMode: Int = getColumnIndexOrThrow(_stmt, "repMode")
+        val _result: MutableList<RoutineExerciseEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: RoutineExerciseEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpPlanId: Long
+          _tmpPlanId = _stmt.getLong(_columnIndexOfPlanId)
+          val _tmpExerciseId: Long?
+          if (_stmt.isNull(_columnIndexOfExerciseId)) {
+            _tmpExerciseId = null
+          } else {
+            _tmpExerciseId = _stmt.getLong(_columnIndexOfExerciseId)
+          }
+          val _tmpNameSnapshot: String
+          _tmpNameSnapshot = _stmt.getText(_columnIndexOfNameSnapshot)
+          val _tmpPosition: Int
+          _tmpPosition = _stmt.getLong(_columnIndexOfPosition).toInt()
+          val _tmpRestSeconds: Int?
+          if (_stmt.isNull(_columnIndexOfRestSeconds)) {
+            _tmpRestSeconds = null
+          } else {
+            _tmpRestSeconds = _stmt.getLong(_columnIndexOfRestSeconds).toInt()
+          }
+          val _tmpNote: String
+          _tmpNote = _stmt.getText(_columnIndexOfNote)
+          val _tmpRepMode: RepMode
+          val _tmp: String
+          _tmp = _stmt.getText(_columnIndexOfRepMode)
+          _tmpRepMode = __converters.toRepMode(_tmp)
+          _item = RoutineExerciseEntity(_tmpId,_tmpPlanId,_tmpExerciseId,_tmpNameSnapshot,_tmpPosition,_tmpRestSeconds,_tmpNote,_tmpRepMode)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override suspend fun getUnlinkedRoutineExercisesOnce(): List<RoutineExerciseEntity> {
     val _sql: String = "SELECT * FROM routine_exercise WHERE exerciseId IS NULL"
     return performSuspending(__db, true, false) { _connection ->
@@ -1264,6 +1316,54 @@ public class WorkoutDao_Impl(
       try {
         var _argIndex: Int = 1
         _stmt.bindLong(_argIndex, routineExerciseId)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfRoutineExerciseId: Int = getColumnIndexOrThrow(_stmt, "routineExerciseId")
+        val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
+        val _columnIndexOfKg: Int = getColumnIndexOrThrow(_stmt, "kg")
+        val _columnIndexOfRepsMin: Int = getColumnIndexOrThrow(_stmt, "repsMin")
+        val _columnIndexOfRepsMax: Int = getColumnIndexOrThrow(_stmt, "repsMax")
+        val _result: MutableList<RoutineSetEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: RoutineSetEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpRoutineExerciseId: Long
+          _tmpRoutineExerciseId = _stmt.getLong(_columnIndexOfRoutineExerciseId)
+          val _tmpPosition: Int
+          _tmpPosition = _stmt.getLong(_columnIndexOfPosition).toInt()
+          val _tmpKg: Double?
+          if (_stmt.isNull(_columnIndexOfKg)) {
+            _tmpKg = null
+          } else {
+            _tmpKg = _stmt.getDouble(_columnIndexOfKg)
+          }
+          val _tmpRepsMin: Int?
+          if (_stmt.isNull(_columnIndexOfRepsMin)) {
+            _tmpRepsMin = null
+          } else {
+            _tmpRepsMin = _stmt.getLong(_columnIndexOfRepsMin).toInt()
+          }
+          val _tmpRepsMax: Int?
+          if (_stmt.isNull(_columnIndexOfRepsMax)) {
+            _tmpRepsMax = null
+          } else {
+            _tmpRepsMax = _stmt.getLong(_columnIndexOfRepsMax).toInt()
+          }
+          _item = RoutineSetEntity(_tmpId,_tmpRoutineExerciseId,_tmpPosition,_tmpKg,_tmpRepsMin,_tmpRepsMax)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun getAllRoutineSetsOnce(): List<RoutineSetEntity> {
+    val _sql: String = "SELECT * FROM routine_set ORDER BY routineExerciseId ASC, position ASC"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
         val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
         val _columnIndexOfRoutineExerciseId: Int = getColumnIndexOrThrow(_stmt, "routineExerciseId")
         val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
@@ -1919,6 +2019,71 @@ public class WorkoutDao_Impl(
     }
   }
 
+  public override suspend fun getAllSessionExercisesOnce(): List<SessionExerciseEntity> {
+    val _sql: String = "SELECT * FROM session_exercise ORDER BY sessionId ASC, position ASC"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfSessionId: Int = getColumnIndexOrThrow(_stmt, "sessionId")
+        val _columnIndexOfExerciseId: Int = getColumnIndexOrThrow(_stmt, "exerciseId")
+        val _columnIndexOfNameSnapshot: Int = getColumnIndexOrThrow(_stmt, "nameSnapshot")
+        val _columnIndexOfMuscleGroup: Int = getColumnIndexOrThrow(_stmt, "muscleGroup")
+        val _columnIndexOfEquipmentSnapshot: Int = getColumnIndexOrThrow(_stmt, "equipmentSnapshot")
+        val _columnIndexOfIsBodyweight: Int = getColumnIndexOrThrow(_stmt, "isBodyweight")
+        val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
+        val _columnIndexOfRestSeconds: Int = getColumnIndexOrThrow(_stmt, "restSeconds")
+        val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
+        val _columnIndexOfRepMode: Int = getColumnIndexOrThrow(_stmt, "repMode")
+        val _result: MutableList<SessionExerciseEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: SessionExerciseEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpSessionId: Long
+          _tmpSessionId = _stmt.getLong(_columnIndexOfSessionId)
+          val _tmpExerciseId: Long?
+          if (_stmt.isNull(_columnIndexOfExerciseId)) {
+            _tmpExerciseId = null
+          } else {
+            _tmpExerciseId = _stmt.getLong(_columnIndexOfExerciseId)
+          }
+          val _tmpNameSnapshot: String
+          _tmpNameSnapshot = _stmt.getText(_columnIndexOfNameSnapshot)
+          val _tmpMuscleGroup: MuscleGroup
+          val _tmp: String
+          _tmp = _stmt.getText(_columnIndexOfMuscleGroup)
+          _tmpMuscleGroup = __converters.toMuscleGroup(_tmp)
+          val _tmpEquipmentSnapshot: String
+          _tmpEquipmentSnapshot = _stmt.getText(_columnIndexOfEquipmentSnapshot)
+          val _tmpIsBodyweight: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfIsBodyweight).toInt()
+          _tmpIsBodyweight = _tmp_1 != 0
+          val _tmpPosition: Int
+          _tmpPosition = _stmt.getLong(_columnIndexOfPosition).toInt()
+          val _tmpRestSeconds: Int?
+          if (_stmt.isNull(_columnIndexOfRestSeconds)) {
+            _tmpRestSeconds = null
+          } else {
+            _tmpRestSeconds = _stmt.getLong(_columnIndexOfRestSeconds).toInt()
+          }
+          val _tmpNote: String
+          _tmpNote = _stmt.getText(_columnIndexOfNote)
+          val _tmpRepMode: RepMode
+          val _tmp_2: String
+          _tmp_2 = _stmt.getText(_columnIndexOfRepMode)
+          _tmpRepMode = __converters.toRepMode(_tmp_2)
+          _item = SessionExerciseEntity(_tmpId,_tmpSessionId,_tmpExerciseId,_tmpNameSnapshot,_tmpMuscleGroup,_tmpEquipmentSnapshot,_tmpIsBodyweight,_tmpPosition,_tmpRestSeconds,_tmpNote,_tmpRepMode)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override suspend fun getSessionExerciseById(id: Long): SessionExerciseEntity? {
     val _sql: String = "SELECT * FROM session_exercise WHERE id = ? LIMIT 1"
     return performSuspending(__db, true, false) { _connection ->
@@ -1993,6 +2158,65 @@ public class WorkoutDao_Impl(
       try {
         var _argIndex: Int = 1
         _stmt.bindLong(_argIndex, sessionExerciseId)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfSessionExerciseId: Int = getColumnIndexOrThrow(_stmt, "sessionExerciseId")
+        val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
+        val _columnIndexOfTargetKg: Int = getColumnIndexOrThrow(_stmt, "targetKg")
+        val _columnIndexOfTargetRepsMin: Int = getColumnIndexOrThrow(_stmt, "targetRepsMin")
+        val _columnIndexOfTargetRepsMax: Int = getColumnIndexOrThrow(_stmt, "targetRepsMax")
+        val _columnIndexOfDraftKgText: Int = getColumnIndexOrThrow(_stmt, "draftKgText")
+        val _columnIndexOfDraftRepsText: Int = getColumnIndexOrThrow(_stmt, "draftRepsText")
+        val _columnIndexOfIsCompleted: Int = getColumnIndexOrThrow(_stmt, "isCompleted")
+        val _result: MutableList<SessionSetEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: SessionSetEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpSessionExerciseId: Long
+          _tmpSessionExerciseId = _stmt.getLong(_columnIndexOfSessionExerciseId)
+          val _tmpPosition: Int
+          _tmpPosition = _stmt.getLong(_columnIndexOfPosition).toInt()
+          val _tmpTargetKg: Double?
+          if (_stmt.isNull(_columnIndexOfTargetKg)) {
+            _tmpTargetKg = null
+          } else {
+            _tmpTargetKg = _stmt.getDouble(_columnIndexOfTargetKg)
+          }
+          val _tmpTargetRepsMin: Int?
+          if (_stmt.isNull(_columnIndexOfTargetRepsMin)) {
+            _tmpTargetRepsMin = null
+          } else {
+            _tmpTargetRepsMin = _stmt.getLong(_columnIndexOfTargetRepsMin).toInt()
+          }
+          val _tmpTargetRepsMax: Int?
+          if (_stmt.isNull(_columnIndexOfTargetRepsMax)) {
+            _tmpTargetRepsMax = null
+          } else {
+            _tmpTargetRepsMax = _stmt.getLong(_columnIndexOfTargetRepsMax).toInt()
+          }
+          val _tmpDraftKgText: String
+          _tmpDraftKgText = _stmt.getText(_columnIndexOfDraftKgText)
+          val _tmpDraftRepsText: String
+          _tmpDraftRepsText = _stmt.getText(_columnIndexOfDraftRepsText)
+          val _tmpIsCompleted: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfIsCompleted).toInt()
+          _tmpIsCompleted = _tmp != 0
+          _item = SessionSetEntity(_tmpId,_tmpSessionExerciseId,_tmpPosition,_tmpTargetKg,_tmpTargetRepsMin,_tmpTargetRepsMax,_tmpDraftKgText,_tmpDraftRepsText,_tmpIsCompleted)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun getAllSessionSetsOnce(): List<SessionSetEntity> {
+    val _sql: String = "SELECT * FROM session_set ORDER BY sessionExerciseId ASC, position ASC"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
         val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
         val _columnIndexOfSessionExerciseId: Int = getColumnIndexOrThrow(_stmt, "sessionExerciseId")
         val _columnIndexOfPosition: Int = getColumnIndexOrThrow(_stmt, "position")
@@ -2584,6 +2808,61 @@ public class WorkoutDao_Impl(
   public override fun observePersonalRecords(): Flow<List<PersonalRecordEntity>> {
     val _sql: String = "SELECT * FROM personal_records ORDER BY achievedAt DESC"
     return createFlow(__db, false, arrayOf("personal_records")) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfExerciseId: Int = getColumnIndexOrThrow(_stmt, "exerciseId")
+        val _columnIndexOfExerciseName: Int = getColumnIndexOrThrow(_stmt, "exerciseName")
+        val _columnIndexOfSessionId: Int = getColumnIndexOrThrow(_stmt, "sessionId")
+        val _columnIndexOfWeightKg: Int = getColumnIndexOrThrow(_stmt, "weightKg")
+        val _columnIndexOfReps: Int = getColumnIndexOrThrow(_stmt, "reps")
+        val _columnIndexOfEstimatedOneRmKg: Int = getColumnIndexOrThrow(_stmt, "estimatedOneRmKg")
+        val _columnIndexOfVolumeKg: Int = getColumnIndexOrThrow(_stmt, "volumeKg")
+        val _columnIndexOfPrDetail: Int = getColumnIndexOrThrow(_stmt, "prDetail")
+        val _columnIndexOfAchievedAt: Int = getColumnIndexOrThrow(_stmt, "achievedAt")
+        val _columnIndexOfSessionSetId: Int = getColumnIndexOrThrow(_stmt, "sessionSetId")
+        val _result: MutableList<PersonalRecordEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: PersonalRecordEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpExerciseId: Long
+          _tmpExerciseId = _stmt.getLong(_columnIndexOfExerciseId)
+          val _tmpExerciseName: String
+          _tmpExerciseName = _stmt.getText(_columnIndexOfExerciseName)
+          val _tmpSessionId: Long
+          _tmpSessionId = _stmt.getLong(_columnIndexOfSessionId)
+          val _tmpWeightKg: Double
+          _tmpWeightKg = _stmt.getDouble(_columnIndexOfWeightKg)
+          val _tmpReps: Int
+          _tmpReps = _stmt.getLong(_columnIndexOfReps).toInt()
+          val _tmpEstimatedOneRmKg: Double
+          _tmpEstimatedOneRmKg = _stmt.getDouble(_columnIndexOfEstimatedOneRmKg)
+          val _tmpVolumeKg: Double
+          _tmpVolumeKg = _stmt.getDouble(_columnIndexOfVolumeKg)
+          val _tmpPrDetail: String
+          _tmpPrDetail = _stmt.getText(_columnIndexOfPrDetail)
+          val _tmpAchievedAt: Long
+          _tmpAchievedAt = _stmt.getLong(_columnIndexOfAchievedAt)
+          val _tmpSessionSetId: Long?
+          if (_stmt.isNull(_columnIndexOfSessionSetId)) {
+            _tmpSessionSetId = null
+          } else {
+            _tmpSessionSetId = _stmt.getLong(_columnIndexOfSessionSetId)
+          }
+          _item = PersonalRecordEntity(_tmpId,_tmpExerciseId,_tmpExerciseName,_tmpSessionId,_tmpWeightKg,_tmpReps,_tmpEstimatedOneRmKg,_tmpVolumeKg,_tmpPrDetail,_tmpAchievedAt,_tmpSessionSetId)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun getAllPersonalRecordsOnce(): List<PersonalRecordEntity> {
+    val _sql: String = "SELECT * FROM personal_records ORDER BY achievedAt DESC"
+    return performSuspending(__db, true, false) { _connection ->
       val _stmt: SQLiteStatement = _connection.prepare(_sql)
       try {
         val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")

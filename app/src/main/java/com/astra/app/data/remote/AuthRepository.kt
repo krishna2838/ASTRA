@@ -1,13 +1,15 @@
 package com.astra.app.data.remote
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.util.Log
+import androidx.activity.ComponentActivity
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import com.astra.app.AstraApplication
 import com.astra.app.BuildConfig
 import com.astra.app.worker.HydrationReminderWorker
@@ -16,12 +18,14 @@ import com.astra.app.worker.WindDownReminderWorker
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +34,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -62,25 +70,171 @@ private data class SupabaseProfileUpsert(
     @SerialName("updated_at") val updatedAt: String
 )
 
+internal class AuthSessionStateMachine(
+    private val getPersistedMode: () -> AuthMode,
+    private val setPersistedMode: (AuthMode) -> Unit,
+    private val clearPersistedGoogleSession: () -> Unit,
+    private val onSwitchUserDb: suspend (String) -> Unit
+) {
+    private val _state = MutableStateFlow<AuthState>(AuthState.Loading)
+    val state: StateFlow<AuthState> = _state.asStateFlow()
+    private val mutex = Mutex()
+
+    suspend fun onAuthenticated(authenticated: AuthState.Authenticated) = mutex.withLock {
+        setPersistedMode(AuthMode.GOOGLE)
+        onSwitchUserDb(authenticated.userId)
+        _state.value = authenticated
+    }
+
+    suspend fun continueAsGuest(): AuthState.Guest = mutex.withLock {
+        // Persist GUEST BEFORE updating state so any concurrent sessionStatus emission sees GUEST immediately
+        setPersistedMode(AuthMode.GUEST)
+        onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+        val guest = AuthState.Guest
+        _state.value = guest
+        guest
+    }
+
+    suspend fun signOut(
+        cancelWorkers: () -> Unit = {},
+        localSignOut: suspend () -> Unit = {},
+        clearCredentials: suspend () -> Unit = {}
+    ) {
+        mutex.withLock {
+            clearPersistedGoogleSession()
+            setPersistedMode(AuthMode.NONE)
+            onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+            _state.value = AuthState.Unauthenticated
+        }
+
+        cancelWorkers()
+        runCatching {
+            withTimeout(1_500L) {
+                localSignOut()
+            }
+        }
+        runCatching {
+            withTimeout(1_500L) {
+                clearCredentials()
+            }
+        }
+    }
+
+    suspend fun handleSessionStatus(
+        status: SessionStatus,
+        onSupabaseUser: suspend (UserInfo) -> AuthState.Authenticated,
+        onOfflineFallback: suspend () -> AuthState
+    ) {
+        when (status) {
+            is SessionStatus.Initializing -> mutex.withLock {
+                val current = _state.value
+                val mode = getPersistedMode()
+                if (current !is AuthState.Authenticated && current !is AuthState.Guest && mode != AuthMode.GUEST) {
+                    _state.value = AuthState.Loading
+                }
+            }
+
+            is SessionStatus.Authenticated -> {
+                val user = status.session.user
+                if (user != null) {
+                    val authed = onSupabaseUser(user)
+                    mutex.withLock {
+                        setPersistedMode(AuthMode.GOOGLE)
+                        onSwitchUserDb(authed.userId)
+                        _state.value = authed
+                    }
+                } else {
+                    val fallback = onOfflineFallback()
+                    mutex.withLock {
+                        if (_state.value is AuthState.Guest || getPersistedMode() == AuthMode.GUEST) {
+                            onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+                            _state.value = AuthState.Guest
+                        } else {
+                            _state.value = fallback
+                        }
+                    }
+                }
+            }
+
+            is SessionStatus.RefreshFailure -> mutex.withLock {
+                if (_state.value is AuthState.Guest || getPersistedMode() == AuthMode.GUEST) {
+                    onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+                    _state.value = AuthState.Guest
+                } else {
+                    _state.value = onOfflineFallback()
+                }
+            }
+
+            is SessionStatus.NotAuthenticated -> mutex.withLock {
+                val mode = getPersistedMode()
+                if (_state.value is AuthState.Guest || mode == AuthMode.GUEST) {
+                    // Protect explicit Guest choice even when a delayed NotAuthenticated(isSignOut = true) arrives
+                    onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+                    _state.value = AuthState.Guest
+                } else {
+                    val fallback = onOfflineFallback()
+                    if (fallback !is AuthState.Guest) {
+                        _state.value = AuthState.Unauthenticated
+                    }
+                }
+            }
+        }
+    }
+
+    suspend fun applyOfflineFallback(resolve: suspend () -> AuthState) = mutex.withLock {
+        if (_state.value is AuthState.Guest || getPersistedMode() == AuthMode.GUEST) {
+            onSwitchUserDb(UserSessionManager.GUEST_USER_ID)
+            _state.value = AuthState.Guest
+        } else {
+            _state.value = resolve()
+        }
+    }
+}
+
 object AuthRepository {
 
+    private const val TAG = "AuthRepository"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
-    val authState: StateFlow<AuthState> = _authState.asStateFlow()
+    @Volatile
+    private var appContextRef: Context? = null
+
+    private val stateMachine = AuthSessionStateMachine(
+        getPersistedMode = {
+            appContextRef?.let { UserSessionManager.getLastAuthMode(it) } ?: AuthMode.NONE
+        },
+        setPersistedMode = { mode ->
+            appContextRef?.let { ctx ->
+                when (mode) {
+                    AuthMode.GUEST -> UserSessionManager.saveGuestMode(ctx)
+                    AuthMode.NONE -> UserSessionManager.clearSessionOnSignOut(ctx)
+                    AuthMode.GOOGLE -> Unit // Full Google user metadata saved via UserSessionManager.saveGoogleSession
+                }
+            }
+        },
+        clearPersistedGoogleSession = {
+            appContextRef?.let { UserSessionManager.clearSessionOnSignOut(it) }
+        },
+        onSwitchUserDb = { userId ->
+            appContextRef?.let { switchAppUser(it, userId) }
+        }
+    )
+
+    val authState: StateFlow<AuthState> = stateMachine.state
 
     @Volatile
     private var observerJob: Job? = null
 
     fun initialize(context: Context) {
         val appContext = context.applicationContext
+        appContextRef = appContext
         UserSessionManager.ensureInitialized(appContext)
 
         if (observerJob?.isActive == true) return
         val client = SupabaseManager.clientOrNull()
         if (client == null) {
             scope.launch {
-                resolveOfflineFallbackState(appContext)
+                stateMachine.applyOfflineFallback { resolveOfflineFallbackState(appContext) }
             }
             return
         }
@@ -88,92 +242,106 @@ object AuthRepository {
         observerJob = scope.launch {
             client.auth.sessionStatus.collect { status ->
                 when (status) {
-                    is SessionStatus.Initializing -> {
-                        if (_authState.value !is AuthState.Authenticated && _authState.value !is AuthState.Guest) {
-                            _authState.value = AuthState.Loading
+                    is SessionStatus.NotAuthenticated -> {
+                        val activeNow = if (
+                            authState.value !is AuthState.Guest &&
+                            UserSessionManager.getLastAuthMode(appContext) != AuthMode.GUEST
+                        ) {
+                            client.auth.currentUserOrNull()
+                        } else {
+                            null
+                        }
+                        if (activeNow != null) {
+                            val authed = buildAndActivateSupabaseUser(
+                                appContext = appContext,
+                                user = activeNow,
+                                fallbackName = null,
+                                fallbackAvatar = null
+                            )
+                            stateMachine.onAuthenticated(authed)
+                        } else {
+                            stateMachine.handleSessionStatus(
+                                status = status,
+                                onSupabaseUser = { user ->
+                                    buildAndActivateSupabaseUser(appContext, user, null, null)
+                                },
+                                onOfflineFallback = { resolveOfflineFallbackState(appContext) }
+                            )
                         }
                     }
 
                     is SessionStatus.Authenticated -> {
                         val user = status.session.user ?: client.auth.currentUserOrNull()
                         if (user != null) {
-                            activateSupabaseUser(
+                            val authed = buildAndActivateSupabaseUser(
                                 appContext = appContext,
                                 user = user,
                                 fallbackName = null,
                                 fallbackAvatar = null
                             )
+                            stateMachine.onAuthenticated(authed)
                         } else {
-                            resolveOfflineFallbackState(appContext)
+                            stateMachine.applyOfflineFallback { resolveOfflineFallbackState(appContext) }
                         }
                     }
 
-                    is SessionStatus.RefreshFailure -> {
-                        // Keep returning Google users signed into their cached profile if offline
-                        resolveOfflineFallbackState(appContext)
-                    }
-
-                    is SessionStatus.NotAuthenticated -> {
-                        val lastMode = UserSessionManager.getLastAuthMode(appContext)
-                        val activeNow = client.auth.currentUserOrNull()
-                        if (activeNow != null) {
-                            activateSupabaseUser(
-                                appContext = appContext,
-                                user = activeNow,
-                                fallbackName = null,
-                                fallbackAvatar = null
-                            )
-                        } else if (lastMode == AuthMode.GUEST && !status.isSignOut) {
-                            switchAppUser(appContext, UserSessionManager.GUEST_USER_ID)
-                            _authState.value = AuthState.Guest
-                        } else {
-                            _authState.value = AuthState.Unauthenticated
-                        }
+                    else -> {
+                        stateMachine.handleSessionStatus(
+                            status = status,
+                            onSupabaseUser = { user ->
+                                buildAndActivateSupabaseUser(appContext, user, null, null)
+                            },
+                            onOfflineFallback = { resolveOfflineFallbackState(appContext) }
+                        )
                     }
                 }
             }
         }
     }
 
-    private suspend fun resolveOfflineFallbackState(appContext: Context) {
-        when (UserSessionManager.getLastAuthMode(appContext)) {
+    private suspend fun resolveOfflineFallbackState(appContext: Context): AuthState {
+        return when (UserSessionManager.getLastAuthMode(appContext)) {
             AuthMode.GOOGLE -> {
                 val cached = UserSessionManager.getCachedGoogleUser(appContext)
                 if (cached != null) {
                     switchAppUser(appContext, cached.userId)
-                    _authState.value = AuthState.Authenticated(
+                    AuthState.Authenticated(
                         userId = cached.userId,
                         email = cached.email,
                         name = cached.name,
                         avatarUrl = cached.avatarUrl
                     )
                 } else {
-                    _authState.value = AuthState.Unauthenticated
+                    AuthState.Unauthenticated
                 }
             }
 
             AuthMode.GUEST -> {
                 UserSessionManager.saveGuestMode(appContext)
                 switchAppUser(appContext, UserSessionManager.GUEST_USER_ID)
-                _authState.value = AuthState.Guest
+                AuthState.Guest
             }
 
             AuthMode.NONE -> {
-                _authState.value = AuthState.Unauthenticated
+                AuthState.Unauthenticated
             }
         }
     }
 
     suspend fun signInWithGoogle(activityContext: Context): Result<AuthState.Authenticated> {
-        val appContext = activityContext.applicationContext
-        val client = SupabaseManager.clientOrNull()
-            ?: return Result.failure(IllegalStateException("Supabase is not configured in local.properties."))
-        val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim().removeSurrounding("\"")
-        if (webClientId.isBlank()) {
-            return Result.failure(IllegalStateException("GOOGLE_WEB_CLIENT_ID is missing in local.properties."))
-        }
+        return try {
+            val appContext = activityContext.applicationContext
+            val hostActivity = activityContext.findComponentActivity()
+                ?: return Result.failure(
+                    IllegalStateException("Google Sign-In requires an active screen (ComponentActivity).")
+                )
+            val client = SupabaseManager.clientOrNull()
+                ?: return Result.failure(IllegalStateException("Supabase is not configured in local.properties."))
+            val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim().removeSurrounding("\"")
+            if (webClientId.isBlank()) {
+                return Result.failure(IllegalStateException("GOOGLE_WEB_CLIENT_ID is missing in local.properties."))
+            }
 
-        return runCatching {
             val rawNonce = UUID.randomUUID().toString()
             val hashedNonce = sha256Hex(rawNonce)
 
@@ -188,11 +356,12 @@ object AuthRepository {
                 .addCredentialOption(googleIdOption)
                 .build()
 
-            val credentialManager = CredentialManager.create(activityContext)
+            val credentialManager = CredentialManager.create(hostActivity)
+            var usedRawNonce: String? = rawNonce
             val result = try {
                 withContext(Dispatchers.Main) {
                     credentialManager.getCredential(
-                        context = activityContext,
+                        context = hostActivity,
                         request = credentialRequest
                     )
                 }
@@ -200,17 +369,36 @@ object AuthRepository {
                 if (primaryErr is GetCredentialCancellationException) {
                     throw primaryErr
                 }
-                val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
-                    .setNonce(hashedNonce)
-                    .build()
-                val fallbackRequest = GetCredentialRequest.Builder()
-                    .addCredentialOption(signInWithGoogleOption)
-                    .build()
-                withContext(Dispatchers.Main) {
-                    credentialManager.getCredential(
-                        context = activityContext,
-                        request = fallbackRequest
-                    )
+                Log.w(TAG, "Primary GoogleIdOption failed, falling back to GetSignInWithGoogleOption", primaryErr)
+                try {
+                    val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
+                        .setNonce(hashedNonce)
+                        .build()
+                    val fallbackRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(signInWithGoogleOption)
+                        .build()
+                    withContext(Dispatchers.Main) {
+                        credentialManager.getCredential(
+                            context = hostActivity,
+                            request = fallbackRequest
+                        )
+                    }
+                } catch (nonceErr: GetCredentialException) {
+                    if (nonceErr is GetCredentialCancellationException) {
+                        throw nonceErr
+                    }
+                    Log.w(TAG, "Fallback with nonce failed, retrying GetSignInWithGoogleOption without nonce", nonceErr)
+                    usedRawNonce = null
+                    val plainOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+                    val plainRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(plainOption)
+                        .build()
+                    withContext(Dispatchers.Main) {
+                        credentialManager.getCredential(
+                            context = hostActivity,
+                            request = plainRequest
+                        )
+                    }
                 }
             }
 
@@ -227,7 +415,9 @@ object AuthRepository {
             client.auth.signInWith(IDToken) {
                 this.idToken = idToken
                 this.provider = Google
-                this.nonce = rawNonce
+                if (usedRawNonce != null) {
+                    this.nonce = usedRawNonce
+                }
             }
 
             val user = client.auth.currentUserOrNull()
@@ -242,7 +432,7 @@ object AuthRepository {
                 fallbackAvatar = googleAvatar
             )
 
-            // Upsert distinct cloud profile row for this user
+            // Upsert distinct cloud profile row for this user (non-fatal)
             runCatching {
                 client.postgrest["profiles"].upsert(
                     SupabaseProfileUpsert(
@@ -253,52 +443,80 @@ object AuthRepository {
                         updatedAt = Instant.now().toString()
                     )
                 )
+            }.onFailure { profileErr ->
+                Log.w(TAG, "Profile upsert skipped/failed (non-fatal)", profileErr)
             }
 
-            authUser
-        }.recoverCatching { err ->
-            val msg = when (err) {
+            Result.success(authUser)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            Log.e(TAG, "Google Sign-In failed: ${t.javaClass.simpleName}: ${t.message}", t)
+            val msg = when (t) {
                 is GetCredentialCancellationException -> "Google Sign-In was cancelled."
-                else -> "${err.javaClass.simpleName}: ${err.message ?: "Google Sign-In failed."}"
+                else -> "${t.javaClass.simpleName}: ${t.message ?: "Google Sign-In failed."}"
             }
-            throw IllegalStateException(msg, err)
+            Result.failure(IllegalStateException(msg, t))
         }
     }
 
     suspend fun continueAsGuest(context: Context): AuthState.Guest {
         val appContext = context.applicationContext
-        UserSessionManager.saveGuestMode(appContext)
-        switchAppUser(appContext, UserSessionManager.GUEST_USER_ID)
-        val guest = AuthState.Guest
-        _authState.value = guest
-        return guest
+        appContextRef = appContext
+        return stateMachine.continueAsGuest()
     }
 
     suspend fun signOut(context: Context) {
         val appContext = context.applicationContext
+        appContextRef = appContext
 
-        // 1. Cancel user-specific WorkManager jobs cleanly before switching database
-        runCatching { HydrationReminderWorker.cancel(appContext) }
-        runCatching { WindDownReminderWorker.cancel(appContext) }
-        runCatching { TaskReminderScheduler.cancelAll(appContext) }
-
-        // 2. Sign out from Supabase Auth
-        runCatching {
-            SupabaseManager.clientOrNull()?.auth?.signOut()
+        val currentAuth = authState.value
+        if (currentAuth is AuthState.Authenticated) {
+            CloudSyncManager.cancelPendingSyncForUser(currentAuth.userId)
+            val app = appContext as? AstraApplication
+            if (app != null && UserSessionManager.hasPendingLocalChanges(appContext, currentAuth.userId)) {
+                runCatching {
+                    withTimeoutOrNull(3_000L) {
+                        CloudSyncManager.pushNow(appContext, currentAuth.userId, app.repository)
+                    }
+                }
+            }
         }
+        CloudSyncManager.resetStateForSignOut()
+        LivePlaybackSyncManager.stopAndClearSession()
 
-        // 3. Clear Android Credential Manager state so next login always opens account chooser
-        runCatching {
-            CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
-        }
-
-        // 4. Reset session mode and switch database container away from previous user
-        UserSessionManager.clearSessionOnSignOut(appContext)
-        switchAppUser(appContext, UserSessionManager.GUEST_USER_ID)
-        _authState.value = AuthState.Unauthenticated
+        stateMachine.signOut(
+            cancelWorkers = {
+                runCatching { HydrationReminderWorker.cancel(appContext) }
+                runCatching { WindDownReminderWorker.cancel(appContext) }
+                runCatching { TaskReminderScheduler.cancelAll(appContext) }
+            },
+            localSignOut = {
+                SupabaseManager.clientOrNull()?.auth?.signOut(SignOutScope.LOCAL)
+            },
+            clearCredentials = {
+                CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
+            }
+        )
     }
 
     private suspend fun activateSupabaseUser(
+        appContext: Context,
+        user: UserInfo,
+        fallbackName: String?,
+        fallbackAvatar: String?
+    ): AuthState.Authenticated {
+        appContextRef = appContext
+        val authenticated = buildAndActivateSupabaseUser(
+            appContext = appContext,
+            user = user,
+            fallbackName = fallbackName,
+            fallbackAvatar = fallbackAvatar
+        )
+        stateMachine.onAuthenticated(authenticated)
+        return authenticated
+    }
+
+    private suspend fun buildAndActivateSupabaseUser(
         appContext: Context,
         user: UserInfo,
         fallbackName: String?,
@@ -315,6 +533,13 @@ object AuthRepository {
             ?: meta?.stringField("picture")
             ?: fallbackAvatar?.takeIf { it.isNotBlank() }
 
+        val prevUserId = UserSessionManager.getActiveUserId(appContext)
+        if (prevUserId != UserSessionManager.sanitizeUserId(user.id) &&
+            prevUserId != UserSessionManager.GUEST_USER_ID
+        ) {
+            CloudSyncManager.cancelPendingSyncForUser(prevUserId)
+            LivePlaybackSyncManager.stopAndClearSession()
+        }
         UserSessionManager.saveGoogleSession(
             context = appContext,
             userId = user.id,
@@ -331,8 +556,27 @@ object AuthRepository {
             name = fullName,
             avatarUrl = avatarUrl
         )
-        _authState.value = authenticated
+
+        val app = appContext as? AstraApplication
+        if (app != null) {
+            app.applicationScope.launch {
+                runCatching {
+                    WorkoutPhotoStorage.retryPendingUploads(
+                        repository = app.repository,
+                        activeUserId = user.id
+                    )
+                }.onFailure { err ->
+                    Log.w(TAG, "Background photo retry skipped/failed", err)
+                }
+            }
+        }
         return authenticated
+    }
+
+    private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+        is ComponentActivity -> this
+        is ContextWrapper -> baseContext.findComponentActivity()
+        else -> null
     }
 
     private suspend fun switchAppUser(appContext: Context, userId: String) {

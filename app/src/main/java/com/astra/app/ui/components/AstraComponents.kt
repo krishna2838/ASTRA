@@ -435,11 +435,12 @@ fun ProfileAvatarButton(
  */
 @Composable
 fun SettingsListRow(
-    icon: ImageVector,
+    icon: ImageVector? = null,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null
+    subtitle: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -454,12 +455,17 @@ fun SettingsListRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
+            when {
+                leadingContent != null -> Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                    leadingContent()
+                }
+                icon != null -> Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(
@@ -521,105 +527,5 @@ fun SectionHeader(
                 )
             }
         }
-    }
-}
-
-/**
- * Icon-only 40.dp circular ASTRA AI obsidian trigger button (#18181D surface,
- * 1.dp #3E8EF7 luminous border, subtle blue glow, 20.dp custom vector prism/spark emblem).
- */
-@Composable
-fun AiCoachHeaderPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val fill = if (AstraTheme.colors.isDark) Color(0xFF18181D) else Color(0xFFFFFFFF)
-    val emblemTint = AstraTheme.colors.accentPrimary
-    val rimColor = AstraTheme.colors.accentPrimary
-    var burstKey by remember { mutableIntStateOf(0) }
-
-    Surface(
-        modifier = modifier
-            .size(40.dp)
-            .semantics { contentDescription = "Open AI Coach" }
-            .electricGlow(
-                enabled = true,
-                animated = false,
-                color = AstraTheme.colors.accentPrimary,
-                glowColor = AstraTheme.colors.accentSecondary,
-                cornerRadius = 20.dp,
-                blurRadius = 10.dp,
-                borderWidth = 1.dp
-            )
-            .electricLightningBurst(burstKey)
-            .clip(CircleShape)
-            .clickable {
-                burstKey += 1
-                onClick()
-            },
-        shape = CircleShape,
-        color = fill,
-        border = BorderStroke(1.dp, rimColor)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            AstraAiEmblem(emblemTint = emblemTint)
-        }
-    }
-}
-
-@Composable
-fun AstraAiEmblem(
-    modifier: Modifier = Modifier,
-    sizeDp: androidx.compose.ui.unit.Dp = 20.dp,
-    emblemTint: Color = AstraTheme.colors.accentPrimary
-) {
-    Canvas(modifier = modifier.size(sizeDp)) {
-        val w = size.width
-        val h = size.height
-        val cx = w / 2f
-        val cy = h / 2f
-
-        // Outer orbital spark ring arc
-        drawCircle(
-            color = emblemTint.copy(alpha = 0.28f),
-            radius = min(w, h) * 0.44f,
-            style = Stroke(width = 1.3.dp.toPx())
-        )
-
-        // ASTRA 4-point geometric prism / star emblem
-        val rOuter = min(w, h) * 0.45f
-        val rInner = min(w, h) * 0.14f
-        val prismPath = Path().apply {
-            moveTo(cx, cy - rOuter)
-            lineTo(cx + rInner, cy - rInner)
-            lineTo(cx + rOuter, cy)
-            lineTo(cx + rInner, cy + rInner)
-            lineTo(cx, cy + rOuter)
-            lineTo(cx - rInner, cy + rInner)
-            lineTo(cx - rOuter, cy)
-            lineTo(cx - rInner, cy - rInner)
-            close()
-        }
-        drawPath(
-            path = prismPath,
-            brush = Brush.linearGradient(
-                listOf(Color.White, emblemTint)
-            ),
-            style = Stroke(
-                width = 1.5.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-        drawPath(
-            path = prismPath,
-            color = emblemTint.copy(alpha = 0.45f)
-        )
-        // Inner core node
-        drawCircle(
-            color = Color.White,
-            radius = rInner * 0.55f,
-            center = Offset(cx, cy)
-        )
     }
 }

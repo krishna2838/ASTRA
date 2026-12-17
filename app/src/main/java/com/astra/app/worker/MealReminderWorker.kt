@@ -45,7 +45,7 @@ class MealReminderWorker(
         }
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_astra_launcher)
+            .setSmallIcon(R.drawable.ic_stat_astra)
             .setContentTitle("$mealLabel Check-In")
             .setContentText("Log your $mealLabel to keep calories and protein on track.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

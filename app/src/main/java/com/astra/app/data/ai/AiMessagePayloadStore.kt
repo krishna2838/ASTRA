@@ -26,11 +26,31 @@ class AiMessagePayloadStore private constructor(
         if (payload.citations.isEmpty() && payload.uiBlocksJson.isEmpty() && payload.appActionsJson.isEmpty()) {
             return
         }
+        saveStoredPayload(
+            messageId = messageId,
+            stored = StoredAiMessageRichData(
+                citations = payload.citations,
+                uiBlocksJson = payload.uiBlocksJson,
+                appActionsJson = payload.appActionsJson
+            )
+        )
+    }
+
+    fun saveStoredPayload(messageId: Long, stored: StoredAiMessageRichData) {
+        if (messageId <= 0L) return
+        if (stored.citations.isEmpty() &&
+            stored.uiBlocksJson.isEmpty() &&
+            stored.appActionsJson.isEmpty() &&
+            stored.appliedActionIndices.isEmpty() &&
+            stored.dismissedActionIndices.isEmpty()
+        ) {
+            return
+        }
         val obj = JSONObject().apply {
             put(
                 "citations",
                 JSONArray().apply {
-                    payload.citations.forEach { cit ->
+                    stored.citations.forEach { cit ->
                         put(
                             JSONObject().apply {
                                 put("title", cit.title)
@@ -41,10 +61,10 @@ class AiMessagePayloadStore private constructor(
                     }
                 }
             )
-            put("ui_blocks", JSONArray(payload.uiBlocksJson))
-            put("app_actions", JSONArray(payload.appActionsJson))
-            put("applied", JSONArray())
-            put("dismissed", JSONArray())
+            put("ui_blocks", JSONArray(stored.uiBlocksJson))
+            put("app_actions", JSONArray(stored.appActionsJson))
+            put("applied", JSONArray(stored.appliedActionIndices.sorted()))
+            put("dismissed", JSONArray(stored.dismissedActionIndices.sorted()))
         }
         prefs.edit().putString(keyFor(messageId), obj.toString()).apply()
     }
@@ -159,6 +179,18 @@ class AiMessagePayloadStore private constructor(
                     boundUserId = sanitized
                 }
             }
+        }
+
+        fun forUser(context: Context, userId: String): AiMessagePayloadStore {
+            val sanitized = UserSessionManager.sanitizeUserId(userId)
+            synchronized(this) {
+                if (boundUserId == sanitized && instance != null) {
+                    return instance!!
+                }
+            }
+            return AiMessagePayloadStore(
+                UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+            )
         }
     }
 }

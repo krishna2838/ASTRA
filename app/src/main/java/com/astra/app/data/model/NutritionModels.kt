@@ -165,7 +165,7 @@ data class StepDayStatus(
 
 enum class FoodPickerTab(val label: String) {
     ALL("All"),
-    MY_MEALS("My Meals"),
+    MY_MEALS("Favorites"),
     MY_RECIPES("My Recipes"),
     MY_FOODS("My Foods")
 }

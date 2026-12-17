@@ -78,7 +78,7 @@ fun MusicSettingsScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = if (state.miniPlayerEnabled) "Visible above dock" else "Hidden",
+                            text = if (state.miniPlayerEnabled) "On" else "Off",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

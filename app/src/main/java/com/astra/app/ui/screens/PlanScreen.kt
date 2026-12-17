@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,8 +37,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
@@ -52,6 +56,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AlertDialog
@@ -109,27 +114,26 @@ import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.AiCoachHeaderPill
+import com.astra.app.ui.components.AstraAiLogoButton
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.MonthCalendarView
 import com.astra.app.ui.components.PlannerInsightsView
 import com.astra.app.ui.components.ProfileAvatarButton
 import com.astra.app.ui.components.TaskComposerSheet
 import com.astra.app.ui.components.WidgetGalleryScreen
-import com.astra.app.ui.components.launchFeedbackComposer
-import com.astra.app.ui.components.launchTasksPrintJob
 import com.astra.app.ui.components.parseCategoryColor
+import com.astra.app.ui.electric.AstraActionTag
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
+import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricCheckbox
-import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.theme.tabular
 import com.astra.app.ui.electric.ElectricSegmentedControl
-import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricSwipeRow
 import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricToggle
@@ -217,8 +221,6 @@ fun PlanScreen(
 
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectionMode by rememberSaveable { mutableStateOf(false) }
-    val selectedTaskIds = remember { mutableStateMapOf<Long, Boolean>() }
 
     var showMenuDrawerSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -227,12 +229,48 @@ fun PlanScreen(
     var editingTask by remember { mutableStateOf<TaskWithDetails?>(null) }
 
     var showManageCategoriesDialog by remember { mutableStateOf(false) }
-    var showTodayReviewDialog by remember { mutableStateOf(false) }
     var showSortDialog by remember { mutableStateOf(false) }
-    var showFeaturesDialog by remember { mutableStateOf(false) }
-    var showBulkCategoryMoveDialog by remember { mutableStateOf(false) }
-    var plannerFeedbackNotice by remember { mutableStateOf<String?>(null) }
     var showReminderExplainDialog by remember { mutableStateOf(false) }
+    var undoNotice by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+
+    LaunchedEffect(undoNotice) {
+        if (undoNotice != null) {
+            kotlinx.coroutines.delay(4000)
+            undoNotice = null
+        }
+    }
+
+    fun performToggleWithUndo(entry: TaskWithDetails) {
+        val wasDone = entry.task.isCompleted
+        onToggleTask(entry.task)
+        val label = if (wasDone) "Reopened \"${entry.task.title}\"" else "Completed \"${entry.task.title}\""
+        undoNotice = label to {
+            onToggleTask(entry.task.copy(isCompleted = !wasDone))
+        }
+    }
+
+    fun performDeleteWithUndo(entry: TaskWithDetails) {
+        val snapshot = entry.task
+        val subTitles = entry.subtasks.sortedBy { it.position }.map { it.title }
+        onDeleteTask(snapshot)
+        undoNotice = "Deleted \"${snapshot.title}\"" to {
+            onSaveTaskDraft(
+                TaskDraftInput(
+                    editingTaskId = null,
+                    title = snapshot.title,
+                    priority = snapshot.priority,
+                    categoryId = snapshot.categoryId,
+                    dueEpochDay = snapshot.dueEpochDay,
+                    dueMinuteOfDay = snapshot.dueMinuteOfDay,
+                    isFlagged = snapshot.isFlagged,
+                    reminderOffsetMinutes = snapshot.reminderOffsetMinutes,
+                    notes = snapshot.notes,
+                    parentTaskId = snapshot.parentTaskId,
+                    subtasks = subTitles
+                )
+            )
+        }
+    }
 
     LaunchedEffect(deepLinkRequest?.token, state.tasksWithDetails) {
         val req = deepLinkRequest ?: return@LaunchedEffect
@@ -298,13 +336,7 @@ fun PlanScreen(
         )
     }
 
-    val activeFilterLabel = remember(selectedCategoryId, state.taskCategories, searchActive, searchQuery) {
-        val catLabel = state.taskCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: "All"
-        if (searchActive && searchQuery.isNotBlank()) "$catLabel (query: \"${searchQuery.trim()}\")"
-        else catLabel
-    }
-
-    // Shared P07 Overflow Menu composable
+    // Clean rounded 4-item Overflow Menu
     @Composable
     fun PlannerOverflowMenuButton() {
         Box {
@@ -313,33 +345,19 @@ fun PlanScreen(
             }
             DropdownMenu(
                 expanded = showOverflowMenu,
-                onDismissRequest = { showOverflowMenu = false }
+                onDismissRequest = { showOverflowMenu = false },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 DropdownMenuItem(
-                    text = { Text("Select Tasks") },
-                    onClick = {
-                        showOverflowMenu = false
-                        sectionName = PlanSection.TASKS.name
-                        selectionMode = !selectionMode
-                        selectedTaskIds.clear()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Manage Categories") },
-                    onClick = {
-                        showOverflowMenu = false
-                        showManageCategoriesDialog = true
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Today Review") },
-                    onClick = {
-                        showOverflowMenu = false
-                        showTodayReviewDialog = true
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Search") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
+                    text = { Text(if (searchActive) "Hide Search" else "Search") },
                     onClick = {
                         showOverflowMenu = false
                         sectionName = PlanSection.TASKS.name
@@ -348,6 +366,13 @@ fun PlanScreen(
                     }
                 )
                 DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.SwapVert,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
                     text = { Text("Sort by") },
                     onClick = {
                         showOverflowMenu = false
@@ -355,71 +380,36 @@ fun PlanScreen(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Print") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Category,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
+                    text = { Text("Manage Categories") },
                     onClick = {
                         showOverflowMenu = false
-                        val started = launchTasksPrintJob(
-                            context = context,
-                            items = filteredTasks,
-                            filterLabel = activeFilterLabel,
-                            sortOption = state.taskSortOption,
-                            showSubtasks = state.showTaskSubtasks
-                        )
-                        if (!started) {
-                            plannerFeedbackNotice = "System Print service is unavailable on this device."
-                        }
+                        showManageCategoriesDialog = true
                     }
                 )
                 DropdownMenuItem(
-                    text = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("Show Subtask")
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Text(
-                                        text = "ASTRA",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            ElectricToggle(
-                                checked = state.showTaskSubtasks,
-                                onCheckedChange = { onSetShowTaskSubtasks(it) },
-                                accessibilityLabel = "Show Subtasks"
-                            )
-                        }
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Checklist,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
+                    text = { Text("Show Subtasks") },
+                    trailingIcon = {
+                        ElectricToggle(
+                            checked = state.showTaskSubtasks,
+                            onCheckedChange = { onSetShowTaskSubtasks(it) },
+                            accessibilityLabel = "Show Subtasks"
+                        )
                     },
                     onClick = { onSetShowTaskSubtasks(!state.showTaskSubtasks) }
-                )
-                DropdownMenuItem(
-                    text = { Text("Feedback") },
-                    onClick = {
-                        showOverflowMenu = false
-                        val launched = launchFeedbackComposer(context)
-                        if (!launched) {
-                            plannerFeedbackNotice = "No email or share composer app is available."
-                        }
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("ASTRA Planner Features") },
-                    onClick = {
-                        showOverflowMenu = false
-                        showFeaturesDialog = true
-                    }
                 )
             }
         }
@@ -427,15 +417,29 @@ fun PlanScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         if (showWidgetGallery) {
+            val targets = state.targets
+            val calLeft = ((targets?.calorieTarget ?: 2000) - state.totalCalories).coerceAtLeast(0)
+            val protLeft = ((targets?.proteinTargetG ?: 150) - state.totalProteinG.roundToInt()).coerceAtLeast(0)
+            val waterTarget = targets?.waterTargetMl ?: 3000
+            val readinessLabel = when (state.readiness.tier) {
+                com.astra.app.data.model.ReadinessTier.PEAK -> "Peak"
+                com.astra.app.data.model.ReadinessTier.STEADY -> "Steady"
+                com.astra.app.data.model.ReadinessTier.RECOVERY -> "Recovery"
+            }
             WidgetGalleryScreen(
                 tasks = state.tasks,
                 categories = state.taskCategories,
+                waterMl = state.totalWaterMl,
+                waterTargetMl = waterTarget,
+                caloriesLeft = calLeft,
+                proteinLeftG = protLeft,
+                readinessScore = state.readiness.score,
+                readinessLabel = if (state.readiness.hasAnyRealData) readinessLabel else "Score",
                 onBack = { showWidgetGallery = false },
                 onShowMessage = onShowMessage
             )
         } else {
         Column(modifier = Modifier.fillMaxSize()) {
-            val pendingTaskCount = state.tasks.count { !it.isCompleted }
             ElectricTopBar(
                 title = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
                     "Plan"
@@ -450,17 +454,9 @@ fun PlanScreen(
                         onClick = { showMenuDrawerSheet = true }
                     )
                 },
-                statusBadge = if (pendingTaskCount > 0) {
-                    {
-                        ElectricStatusBadge(
-                            label = "$pendingTaskCount due",
-                            active = true
-                        )
-                    }
-                } else null,
                 actions = {
                     if (onOpenAiCoach != null) {
-                        AiCoachHeaderPill(onClick = onOpenAiCoach)
+                        AstraAiLogoButton(onClick = onOpenAiCoach)
                     }
                     ProfileAvatarButton(
                         name = state.profile?.name ?: "A",
@@ -497,35 +493,6 @@ fun PlanScreen(
                             searchActive = false
                             searchQuery = ""
                         },
-                        selectionMode = selectionMode,
-                        selectedTaskIds = selectedTaskIds,
-                        onToggleSelection = { taskId ->
-                            val cur = selectedTaskIds[taskId] == true
-                            if (cur) selectedTaskIds.remove(taskId) else selectedTaskIds[taskId] = true
-                        },
-                        onSelectAll = {
-                            filteredTasks.forEach { selectedTaskIds[it.task.id] = true }
-                        },
-                        onExitSelection = {
-                            selectionMode = false
-                            selectedTaskIds.clear()
-                        },
-                        onBulkComplete = { completed ->
-                            onBulkCompleteTasks(selectedTaskIds.keys.toList(), completed)
-                            selectionMode = false
-                            selectedTaskIds.clear()
-                        },
-                        onBulkFlag = { flagged ->
-                            onBulkFlagTasks(selectedTaskIds.keys.toList(), flagged)
-                            selectionMode = false
-                            selectedTaskIds.clear()
-                        },
-                        onBulkOpenMoveCategory = { showBulkCategoryMoveDialog = true },
-                        onBulkDelete = {
-                            onBulkDeleteTasks(selectedTaskIds.keys.toList())
-                            selectionMode = false
-                            selectedTaskIds.clear()
-                        },
                         notificationsGranted = notificationsGranted,
                         onClickReminderBanner = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationsGranted) {
@@ -536,7 +503,7 @@ fun PlanScreen(
                         },
                         onDismissReminderBanner = onDismissTaskReminderBanner,
                         overflowMenuButton = { PlannerOverflowMenuButton() },
-                        onToggleTask = onToggleTask,
+                        onToggleTask = { entry -> performToggleWithUndo(entry) },
                         onToggleFlag = onToggleTaskFlag,
                         onToggleSubTask = onToggleTaskSubTask,
                         onEditTask = { details ->
@@ -544,7 +511,12 @@ fun PlanScreen(
                             composerSeedDateEpochDay = details.task.dueEpochDay
                             showComposer = true
                         },
-                        onDeleteTask = onDeleteTask
+                        onDeleteTask = { entry -> performDeleteWithUndo(entry) },
+                        onClickAddTask = {
+                            editingTask = null
+                            composerSeedDateEpochDay = null
+                            showComposer = true
+                        }
                     )
                 }
 
@@ -580,6 +552,7 @@ fun PlanScreen(
                     ) {
                         PlannerInsightsView(
                             tasks = state.tasks,
+                            categories = state.taskCategories,
                             focusSessions = state.focusSessions,
                             onOpenWidgetGallery = { showWidgetGallery = true }
                         )
@@ -636,6 +609,47 @@ fun PlanScreen(
                 Icon(Icons.Default.Add, contentDescription = "Create task")
             }
         }
+
+        undoNotice?.let { (message, undoAction) ->
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = AstraTheme.colors.contrastHeroCard,
+                border = BorderStroke(1.dp, AstraTheme.colors.cardBorder),
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, end = 88.dp, bottom = LocalBottomDockClearance.current + 18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AstraTheme.colors.contrastHeroContent,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    TextButton(
+                        onClick = {
+                            undoAction()
+                            undoNotice = null
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "Undo",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.accentSecondary
+                        )
+                    }
+                }
+            }
+        }
     }
 
     // P02 Task Composer (create or edit)
@@ -645,6 +659,7 @@ fun PlanScreen(
             initialCategoryId = selectedCategoryId,
             initialDueEpochDay = composerSeedDateEpochDay,
             editingTask = editingTask,
+            onCreateCategory = onCreateTaskCategory,
             onSave = { draft ->
                 onSaveTaskDraft(draft)
                 showComposer = false
@@ -675,12 +690,12 @@ fun PlanScreen(
                     fontWeight = FontWeight.Bold
                 )
                 listOf(
-                    PlanSection.TASKS to "Grouped agenda, categories, filters & print",
-                    PlanSection.CALENDAR to "Month grid & selected-day task agenda",
-                    PlanSection.MINE to "Completed/pending overview, heatmap, donut & focus",
-                    PlanSection.FOCUS to "Pomodoro focus timer & session history",
-                    PlanSection.GOALS to "Long-term goals & milestone sub-tasks",
-                    PlanSection.WEEK to "7-day overview with workouts, habits & tasks",
+                    PlanSection.TASKS to "Agenda, categories & quick filters",
+                    PlanSection.CALENDAR to "Month grid & daily schedule",
+                    PlanSection.MINE to "7-day rate, trend & streaks",
+                    PlanSection.FOCUS to "Pomodoro focus timer & sessions",
+                    PlanSection.GOALS to "Long-term goals & milestones",
+                    PlanSection.WEEK to "7-day workouts, habits & tasks",
                     PlanSection.NOTES to "Pinned quick notes & brain dump"
                 ).forEach { (item, sub) ->
                     Surface(
@@ -731,12 +746,12 @@ fun PlanScreen(
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Text(
-                            text = "Widget Gallery",
+                            text = "Home Screen Widgets",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Preview & pin Home Screen widgets",
+                            text = "Preview & pin interactive ASTRA widgets",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -753,14 +768,6 @@ fun PlanScreen(
             onRenameCategory = onRenameTaskCategory,
             onDeleteCategory = onDeleteTaskCategory,
             onDismiss = { showManageCategoriesDialog = false }
-        )
-    }
-
-    if (showTodayReviewDialog) {
-        TodayReviewDialog(
-            allTasks = state.tasksWithDetails,
-            onToggleTask = onToggleTask,
-            onDismiss = { showTodayReviewDialog = false }
         )
     }
 
@@ -800,40 +807,6 @@ fun PlanScreen(
         )
     }
 
-    if (showBulkCategoryMoveDialog) {
-        ElectricDialog(
-            onDismissRequest = { showBulkCategoryMoveDialog = false },
-            title = { Text("Move Selected Tasks") },
-            text = {
-                Column {
-                    TextButton(
-                        onClick = {
-                            onBulkMoveTasksCategory(selectedTaskIds.keys.toList(), null)
-                            showBulkCategoryMoveDialog = false
-                            selectionMode = false
-                            selectedTaskIds.clear()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Uncategorized") }
-                    state.taskCategories.forEach { cat ->
-                        TextButton(
-                            onClick = {
-                                onBulkMoveTasksCategory(selectedTaskIds.keys.toList(), cat.id)
-                                showBulkCategoryMoveDialog = false
-                                selectionMode = false
-                                selectedTaskIds.clear()
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(cat.name) }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showBulkCategoryMoveDialog = false }) { Text("Cancel") }
-            }
-        )
-    }
-
     if (showReminderExplainDialog) {
         ElectricDialog(
             onDismissRequest = { showReminderExplainDialog = false },
@@ -862,41 +835,6 @@ fun PlanScreen(
             }
         )
     }
-
-    if (showFeaturesDialog) {
-        ElectricDialog(
-            onDismissRequest = { showFeaturesDialog = false },
-            title = { Text("ASTRA Planner Features") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("All planner features are included locally for free in ASTRA:")
-                    Text("• Natural-date parsing & voice phrase capture")
-                    Text("• Subtask checklists & inline task expansion")
-                    Text("• Custom categories with safe reassignment")
-                    Text("• Month calendar, Today Review, Search & Sort")
-                    Text("• Bulk edit, System Print export & local reminders")
-                }
-            },
-            confirmButton = {
-                ElectricButton(
-                    text = "Got it",
-                    onClick = { showFeaturesDialog = false },
-                    primaryAccent = true
-                )
-            }
-        )
-    }
-
-    if (plannerFeedbackNotice != null) {
-        ElectricDialog(
-            onDismissRequest = { plannerFeedbackNotice = null },
-            title = { Text("Planner Notice") },
-            text = { Text(plannerFeedbackNotice!!) },
-            confirmButton = {
-                TextButton(onClick = { plannerFeedbackNotice = null }) { Text("OK") }
-            }
-        )
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -910,24 +848,16 @@ private fun TasksAgendaContent(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
-    selectionMode: Boolean,
-    selectedTaskIds: Map<Long, Boolean>,
-    onToggleSelection: (Long) -> Unit,
-    onSelectAll: () -> Unit,
-    onExitSelection: () -> Unit,
-    onBulkComplete: (Boolean) -> Unit,
-    onBulkFlag: (Boolean) -> Unit,
-    onBulkOpenMoveCategory: () -> Unit,
-    onBulkDelete: () -> Unit,
     notificationsGranted: Boolean,
     onClickReminderBanner: () -> Unit,
     onDismissReminderBanner: () -> Unit,
     overflowMenuButton: @Composable () -> Unit,
-    onToggleTask: (TaskEntity) -> Unit,
+    onToggleTask: (TaskWithDetails) -> Unit,
     onToggleFlag: (TaskEntity) -> Unit,
     onToggleSubTask: (TaskSubTaskEntity) -> Unit,
     onEditTask: (TaskWithDetails) -> Unit,
-    onDeleteTask: (TaskEntity) -> Unit
+    onDeleteTask: (TaskWithDetails) -> Unit,
+    onClickAddTask: () -> Unit
 ) {
     val today = LocalDate.now().toEpochDay()
     val hasScheduledReminders = remember(state.tasks) {
@@ -935,7 +865,6 @@ private fun TasksAgendaContent(
     }
     val showReminderBanner = (!notificationsGranted || hasScheduledReminders) && !state.taskReminderBannerDismissed
 
-    // Group tasks cleanly matching P01 collapsible sections
     val pending = remember(filteredTasks) { filteredTasks.filter { !it.task.isCompleted } }
     val completed = remember(filteredTasks) { filteredTasks.filter { it.task.isCompleted } }
 
@@ -945,50 +874,39 @@ private fun TasksAgendaContent(
     val todayList = remember(pending, today) {
         pending.filter { it.task.dueEpochDay == today }
     }
-    val tomorrowList = remember(pending, today) {
-        pending.filter { it.task.dueEpochDay == today + 1 }
-    }
-    val futureList = remember(pending, today) {
-        pending.filter { it.task.dueEpochDay != null && it.task.dueEpochDay > today + 1 }
-    }
-    val undatedList = remember(pending) {
-        pending.filter { it.task.dueEpochDay == null }
+    val upcomingList = remember(pending, today) {
+        pending.filter { it.task.dueEpochDay == null || it.task.dueEpochDay > today }
     }
 
     val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // P01 Horizontally scrollable Category Pill Bar + non-colliding Trailing Overflow Menu
+        // Borderless Category Tabs + trailing Overflow Menu
+        val pendingCountByCat = remember(state.tasksWithDetails) {
+            state.tasksWithDetails.filter { !it.task.isCompleted }.groupingBy { it.task.categoryId }.eachCount()
+        }
+        val totalPending = remember(state.tasksWithDetails) {
+            state.tasksWithDetails.count { !it.task.isCompleted }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    ElectricChip(
-                        label = "All",
-                        selected = selectedCategoryId == null,
-                        onClick = { onSelectCategoryId(null) }
-                    )
-                }
-                items(state.taskCategories, key = { "cat_pill_${it.id}" }) { cat ->
-                    ElectricChip(
-                        label = cat.name,
-                        selected = selectedCategoryId == cat.id,
-                        onClick = { onSelectCategoryId(cat.id) }
-                    )
-                }
-            }
+            AstraFilterTabs(
+                items = listOf(AstraFilterTabItem<Long?>(null, "All", totalPending)) +
+                    state.taskCategories.map { cat ->
+                        AstraFilterTabItem<Long?>(cat.id, cat.name, pendingCountByCat[cat.id] ?: 0)
+                    },
+                selectedValue = selectedCategoryId,
+                onSelect = onSelectCategoryId,
+                modifier = Modifier.weight(1f)
+            )
             overflowMenuButton()
         }
 
-        // P01 Conditional Blue Reminder Banner
+        // Conditional Blue Reminder Banner
         if (showReminderBanner) {
             Surface(
                 color = MaterialTheme.colorScheme.primary,
@@ -1023,7 +941,7 @@ private fun TasksAgendaContent(
             }
         }
 
-        // P07 Live Search Bar (when active)
+        // Live Search Bar (when active)
         if (searchActive) {
             Row(
                 modifier = Modifier
@@ -1048,64 +966,10 @@ private fun TasksAgendaContent(
             }
         }
 
-        // P07 Bulk Edit Action Bar (when Select Tasks active)
-        if (selectionMode) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${selectedTaskIds.count { it.value }} selected",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row {
-                            TextButton(onClick = onSelectAll) { Text("Select All") }
-                            TextButton(onClick = onExitSelection) { Text("Done") }
-                        }
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { onBulkComplete(true) },
-                            enabled = selectedTaskIds.isNotEmpty()
-                        ) { Text("Complete") }
-                        OutlinedButton(
-                            onClick = { onBulkFlag(true) },
-                            enabled = selectedTaskIds.isNotEmpty()
-                        ) { Text("Flag") }
-                        OutlinedButton(
-                            onClick = onBulkOpenMoveCategory,
-                            enabled = selectedTaskIds.isNotEmpty()
-                        ) { Text("Category") }
-                        OutlinedButton(
-                            onClick = onBulkDelete,
-                            enabled = selectedTaskIds.isNotEmpty(),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                        ) { Text("Delete") }
-                    }
-                }
-            }
-        }
-
-        val combinedToday = remember(overdueList, todayList) { overdueList + todayList }
-        val combinedUpcoming = remember(tomorrowList, futureList, undatedList) {
-            tomorrowList + futureList + undatedList
-        }
         val groups = listOf(
-            "Today" to combinedToday,
-            "Upcoming" to combinedUpcoming,
+            "Overdue" to overdueList,
+            "Today" to todayList,
+            "Upcoming" to upcomingList,
             "Completed" to completed
         ).filter { it.second.isNotEmpty() }
 
@@ -1113,89 +977,81 @@ private fun TasksAgendaContent(
         val view = LocalView.current
         val haptics = remember(context) { ElectricHaptics.getInstance(context) }
 
-        val totalTasksCount = filteredTasks.size
-        val completedTasksCount = completed.size
-        val completionFrac = if (totalTasksCount > 0) {
-            (completedTasksCount.toFloat() / totalTasksCount.toFloat()).coerceIn(0f, 1f)
-        } else 0f
-
-        if (totalTasksCount > 0) {
-            BentoCard(
-                cornerRadius = 16.dp,
-                contentPadding = 12.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Completion Progress",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "$completedTasksCount/$totalTasksCount (${(completionFrac * 100f).roundToInt()}%)",
-                            style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    ElectricMeterBar(
-                        label = "",
-                        valueText = "",
-                        progress = completionFrac
-                    )
-                }
-            }
-        }
-
         val tasksBottomPadding = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = tasksBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (groups.isEmpty()) {
                 item {
-                    BentoCard(
-                        cornerRadius = 16.dp,
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 56.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(AstraTheme.colors.accentPrimary.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = AstraTheme.colors.accentPrimary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Text(
+                            text = if (searchActive && searchQuery.isNotBlank()) "No matching tasks" else "All clear",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Text(
                             text = if (searchActive && searchQuery.isNotBlank()) {
-                                "No tasks matched \"${searchQuery.trim()}\"."
+                                "Nothing matched \"${searchQuery.trim()}\"."
                             } else {
-                                "No tasks in this category yet. Tap + to create one."
+                                "Enjoy the space or capture your next focus."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (!(searchActive && searchQuery.isNotBlank())) {
+                            Spacer(Modifier.height(4.dp))
+                            AstraActionTag(
+                                label = "New Task",
+                                icon = Icons.Default.Add,
+                                isActive = true,
+                                onClick = onClickAddTask
+                            )
+                        }
                     }
                 }
             } else {
                 groups.forEach { (groupName, groupItems) ->
                     val defaultCollapsed = groupName == "Completed"
                     val isCollapsed = collapsedGroups[groupName] ?: defaultCollapsed
+                    val isOverdueGroup = groupName == "Overdue"
                     item(key = "header_$groupName") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 36.dp)
+                                .defaultMinSize(minHeight = 32.dp)
                                 .clickable { collapsedGroups[groupName] = !isCollapsed }
-                                .padding(vertical = 4.dp),
+                                .padding(top = 6.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "$groupName (${groupItems.size})",
+                                text = "$groupName · ${groupItems.size}",
                                 style = MaterialTheme.typography.titleSmall.tabular(),
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (groupName == "Today" && overdueList.isNotEmpty()) {
-                                    MaterialTheme.colorScheme.primary
+                                color = if (isOverdueGroup) {
+                                    Color(0xFFEF4444)
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 }
@@ -1204,7 +1060,7 @@ private fun TasksAgendaContent(
                             Icon(
                                 imageVector = if (isCollapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
                                 contentDescription = if (isCollapsed) "Expand $groupName" else "Collapse $groupName",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isOverdueGroup) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1215,28 +1071,27 @@ private fun TasksAgendaContent(
                             ElectricSwipeRow(
                                 onSwipeComplete = {
                                     haptics.tick(view)
-                                    onToggleTask(entry.task)
+                                    onToggleTask(entry)
                                 },
-                                actionLabel = if (entry.task.isCompleted) "Undo" else "Done"
+                                actionLabel = if (entry.task.isCompleted) "Reopen" else "Done",
+                                onSwipeLeftDelete = {
+                                    haptics.tick(view)
+                                    onDeleteTask(entry)
+                                },
+                                deleteLabel = "Delete"
                             ) {
                                 PlannerTaskRowCard(
                                     entry = entry,
                                     todayEpochDay = today,
                                     showSubtasks = state.showTaskSubtasks,
-                                    selectionMode = selectionMode,
-                                    isSelected = selectedTaskIds[entry.task.id] == true,
-                                    onToggleSelect = { onToggleSelection(entry.task.id) },
                                     onToggleTask = {
                                         haptics.tick(view)
-                                        onToggleTask(entry.task)
+                                        onToggleTask(entry)
                                     },
                                     onToggleFlag = { onToggleFlag(entry.task) },
                                     onToggleSubTask = onToggleSubTask,
-                                    onClickRow = {
-                                        if (selectionMode) onToggleSelection(entry.task.id)
-                                        else onEditTask(entry)
-                                    },
-                                    onDeleteTask = { onDeleteTask(entry.task) }
+                                    onClickRow = { onEditTask(entry) },
+                                    onDeleteTask = { onDeleteTask(entry) }
                                 )
                             }
                         }
@@ -1252,9 +1107,6 @@ private fun PlannerTaskRowCard(
     entry: TaskWithDetails,
     todayEpochDay: Long,
     showSubtasks: Boolean,
-    selectionMode: Boolean,
-    isSelected: Boolean,
-    onToggleSelect: () -> Unit,
     onToggleTask: () -> Unit,
     onToggleFlag: () -> Unit,
     onToggleSubTask: (TaskSubTaskEntity) -> Unit,
@@ -1266,116 +1118,101 @@ private fun PlannerTaskRowCard(
     val schedText = remember(task.dueEpochDay, task.dueMinuteOfDay) {
         PlannerDateTime.formatTaskSchedule(task.dueEpochDay, task.dueMinuteOfDay)
     }
+    val priorityTint = when (task.priority) {
+        TaskPriority.HIGH -> Color(0xFFEF4444)
+        TaskPriority.MEDIUM -> Color(0xFFF59E0B)
+        TaskPriority.LOW -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+    }
+
+    val metadataParts = buildList {
+        if (schedText.isNotBlank()) add(schedText)
+        entry.category?.name?.takeIf { it.isNotBlank() }?.let { add(it) }
+        if (entry.subtasks.isNotEmpty()) {
+            val doneSubs = entry.subtasks.count { it.isCompleted }
+            add("$doneSubs/${entry.subtasks.size} steps")
+        }
+    }
+    val metadataLine = metadataParts.joinToString(" · ")
 
     BentoCard(
         cornerRadius = 16.dp,
-        contentPadding = 16.dp,
+        contentPadding = 14.dp,
         onClick = onClickRow,
-        borderColor = if (isSelected) MaterialTheme.colorScheme.primary else AstraTheme.colors.divider,
+        borderColor = AstraTheme.colors.divider,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (selectionMode) {
-                ElectricCheckbox(
-                    checked = isSelected,
-                    onCheckedChange = { onToggleSelect() }
-                )
-            } else {
-                IconButton(
-                    onClick = onToggleTask,
-                    modifier = Modifier.size(36.dp)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onToggleTask),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(21.dp)
+                        .clip(CircleShape)
+                        .background(if (task.isCompleted) priorityTint else Color.Transparent)
+                        .border(
+                            width = 1.8.dp,
+                            color = if (task.isCompleted) priorityTint else priorityTint.copy(alpha = 0.85f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = if (task.isCompleted) "Reopen ${task.title}" else "Complete ${task.title}",
-                        tint = if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (task.isCompleted) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Reopen ${task.title}",
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null,
-                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val prioColor = when (task.priority) {
-                        TaskPriority.HIGH -> MaterialTheme.colorScheme.error
-                        TaskPriority.MEDIUM -> MaterialTheme.colorScheme.primary
-                        TaskPriority.LOW -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(99.dp),
-                        color = prioColor.copy(alpha = 0.14f)
+                if (metadataLine.isNotBlank() || (task.reminderAtMillis != null && !task.isCompleted)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(
-                            text = task.priority.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = prioColor,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                    if (isOverdue) {
-                        Surface(
-                            shape = RoundedCornerShape(99.dp),
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
-                        ) {
+                        if (metadataLine.isNotBlank()) {
                             Text(
-                                text = "Overdue",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                text = metadataLine,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = if (isOverdue) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
-                    }
-                    if (schedText.isNotBlank()) {
-                        Text(
-                            text = schedText,
-                            style = MaterialTheme.typography.labelSmall.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (task.reminderAtMillis != null && !task.isCompleted) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = "Reminder scheduled",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
-                    if (entry.category != null) {
-                        val catColor = parseCategoryColor(entry.category.colorHex, MaterialTheme.colorScheme.primary)
-                        Text(
-                            text = entry.category.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = catColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    if (entry.subtasks.isNotEmpty()) {
-                        val doneSubs = entry.subtasks.count { it.isCompleted }
-                        Text(
-                            text = "$doneSubs/${entry.subtasks.size} steps",
-                            style = MaterialTheme.typography.labelSmall.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (task.reminderAtMillis != null && !task.isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Reminder scheduled",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
                 }
 
@@ -1413,24 +1250,25 @@ private fun PlannerTaskRowCard(
 
             IconButton(
                 onClick = onToggleFlag,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(32.dp)
             ) {
                 Icon(
                     imageVector = if (task.isFlagged) Icons.Filled.Flag else Icons.Outlined.Flag,
                     contentDescription = if (task.isFlagged) "Unflag ${task.title}" else "Flag ${task.title}",
-                    tint = if (task.isFlagged) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (task.isFlagged) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.size(17.dp)
                 )
             }
             if (task.isCompleted) {
                 IconButton(
                     onClick = onDeleteTask,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
                         contentDescription = "Delete ${task.title}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -1600,75 +1438,6 @@ private fun ManageCategoriesDialog(
             }
         )
     }
-}
-
-@Composable
-private fun TodayReviewDialog(
-    allTasks: List<TaskWithDetails>,
-    onToggleTask: (TaskEntity) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val today = LocalDate.now().toEpochDay()
-    val zone = ZoneId.systemDefault()
-    val dueToday = allTasks.filter { !it.task.isCompleted && it.task.dueEpochDay == today }
-    val overdue = allTasks.filter { !it.task.isCompleted && it.task.dueEpochDay != null && it.task.dueEpochDay < today }
-    val flagged = allTasks.filter { !it.task.isCompleted && it.task.isFlagged }
-    val completedToday = allTasks.filter { entry ->
-        val c = entry.task.completedAt
-        entry.task.isCompleted && c != null &&
-            Instant.ofEpochMilli(c).atZone(zone).toLocalDate().toEpochDay() == today
-    }
-
-    ElectricDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Today Review") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Due today: ${dueToday.size} · Overdue: ${overdue.size} · Flagged: ${flagged.size} · Completed today: ${completedToday.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                val highlightList = (overdue + dueToday + flagged).distinctBy { it.task.id }
-                if (highlightList.isEmpty()) {
-                    Text("All clear for today!", style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    highlightList.forEach { entry ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggleTask(entry.task) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = if (entry.task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = entry.task.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            ElectricButton(
-                text = "Close",
-                onClick = onDismiss,
-                primaryAccent = true
-            )
-        }
-    )
 }
 
 @Composable
@@ -2191,28 +1960,28 @@ private fun AddGoalDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Category", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GoalCategory.entries.forEach { c ->
-                        ElectricChip(
-                            label = c.label,
-                            selected = category == c,
-                            onClick = { category = c }
-                        )
-                    }
-                }
+                AstraFilterTabs(
+                    items = GoalCategory.entries.map { AstraFilterTabItem(it, it.label) },
+                    selectedValue = category,
+                    onSelect = { category = it },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text("Target Window", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ElectricChip(label = "1 Week", selected = targetOffsetDays == 7L, onClick = { targetOffsetDays = 7L })
-                    ElectricChip(label = "2 Weeks", selected = targetOffsetDays == 14L, onClick = { targetOffsetDays = 14L })
-                    ElectricChip(label = "30 Days", selected = targetOffsetDays == 30L, onClick = { targetOffsetDays = 30L })
-                    ElectricChip(label = "Open", selected = targetOffsetDays == null, onClick = { targetOffsetDays = null })
-                }
+                AstraSegmentedPicker(
+                    options = listOf<Long?>(7L, 14L, 30L, null),
+                    selectedOption = targetOffsetDays,
+                    optionLabel = { days ->
+                        when (days) {
+                            7L -> "1 Week"
+                            14L -> "2 Weeks"
+                            30L -> "30 Days"
+                            else -> "Open"
+                        }
+                    },
+                    onSelect = { targetOffsetDays = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ElectricTextField(
                     value = subTasksText,
                     onValueChange = { subTasksText = it },

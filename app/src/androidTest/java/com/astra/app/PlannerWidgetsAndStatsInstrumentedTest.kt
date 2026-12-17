@@ -7,16 +7,13 @@ import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.model.TaskPriority
-import com.astra.app.widget.MonthlyOverviewWidgetProvider
-import com.astra.app.widget.PlannerWidgetConfig
-import com.astra.app.widget.PlannerWidgetFamily
+import com.astra.app.widget.AstraWidgetConfig
+import com.astra.app.widget.AstraWidgetKind
 import com.astra.app.widget.PlannerWidgetUpdater
-import com.astra.app.widget.PlannerWidgetVariant
-import com.astra.app.widget.QuickTaskWidgetProvider
-import com.astra.app.widget.ScheduleWidgetProvider
-import com.astra.app.widget.TaskListWidgetProvider
+import com.astra.app.widget.WidgetActionReceiver
 import com.astra.app.widget.WidgetPrefs
 import com.astra.app.worker.TaskReminderWorker
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,37 +50,28 @@ class PlannerWidgetsAndStatsInstrumentedTest {
 
     @Test
     fun widgetPrefsPersistAndConsumePendingPinPerWidgetId() {
-        val cfg = PlannerWidgetConfig(
-            variant = PlannerWidgetVariant.WEEK,
-            categoryId = 2L,
-            selectedEpochDay = LocalDate.of(2026, 12, 3).toEpochDay(),
-            focusIndex = 1,
-            themeMode = "DARK"
+        val cfg = AstraWidgetConfig(
+            kind = AstraWidgetKind.TODAY_TASKS,
+            categoryId = 2L
         )
         WidgetPrefs.saveConfig(context, appWidgetId = 777, config = cfg)
-        val loaded = WidgetPrefs.loadConfig(context, appWidgetId = 777, defaultVariant = PlannerWidgetVariant.STANDARD)
-        assertEquals(PlannerWidgetVariant.WEEK, loaded.variant)
+        val loaded = WidgetPrefs.loadConfig(context, appWidgetId = 777, defaultKind = AstraWidgetKind.TODAY_TASKS)
+        assertEquals(AstraWidgetKind.TODAY_TASKS, loaded.kind)
         assertEquals(2L, loaded.categoryId)
-        assertEquals("DARK", loaded.themeMode)
 
         WidgetPrefs.removeConfig(context, 777)
-        val reset = WidgetPrefs.loadConfig(context, appWidgetId = 777, defaultVariant = PlannerWidgetVariant.STANDARD)
-        assertEquals(PlannerWidgetVariant.STANDARD, reset.variant)
+        val reset = WidgetPrefs.loadConfig(context, appWidgetId = 777, defaultKind = AstraWidgetKind.TODAY_TASKS)
+        assertEquals(AstraWidgetKind.TODAY_TASKS, reset.kind)
         assertNull(reset.categoryId)
 
-        WidgetPrefs.savePendingPinConfig(context, PlannerWidgetVariant.MONTHLY_LIGHT, categoryId = 3L, themeMode = "LIGHT")
-        val consumed = WidgetPrefs.consumePendingPinConfig(
-            context,
-            PlannerWidgetFamily.MONTHLY_OVERVIEW,
-            PlannerWidgetVariant.MONTHLY_DARK
-        )
-        assertEquals(PlannerWidgetVariant.MONTHLY_LIGHT, consumed.variant)
+        WidgetPrefs.savePendingPinConfig(context, AstraWidgetKind.TODAY_TASKS, categoryId = 3L)
+        val consumed = WidgetPrefs.consumePendingPinConfig(context, AstraWidgetKind.TODAY_TASKS)
+        assertEquals(AstraWidgetKind.TODAY_TASKS, consumed.kind)
         assertEquals(3L, consumed.categoryId)
-        assertEquals("LIGHT", consumed.themeMode)
     }
 
     @Test
-    fun allNineWidgetVariantsBuildRemoteViewsAndToggleActionUpdatesRoom() = runBlocking {
+    fun allFourAstraWidgetsBuildRemoteViewsAndActionsUpdateRoom() = runBlocking {
         val today = LocalDate.now()
         val taskId = db.productivityDao().insertTask(
             TaskEntity(
@@ -99,45 +87,45 @@ class PlannerWidgetsAndStatsInstrumentedTest {
         val tasks = db.productivityDao().getAllTasksOnce()
         val categories = listOf(TaskCategoryEntity(id = 1L, name = "Work"))
 
-        PlannerWidgetVariant.entries.forEachIndexed { idx, variant ->
-            val widgetId = 900 + idx
-            WidgetPrefs.saveConfig(
-                context,
-                widgetId,
-                PlannerWidgetConfig(variant = variant, themeMode = variant.defaultThemeMode)
-            )
-            val providerCls = when (variant.family) {
-                PlannerWidgetFamily.QUICK_TASK -> QuickTaskWidgetProvider::class.java
-                PlannerWidgetFamily.TASK_LIST -> TaskListWidgetProvider::class.java
-                PlannerWidgetFamily.SCHEDULE_PLANNING -> ScheduleWidgetProvider::class.java
-                PlannerWidgetFamily.MONTHLY_OVERVIEW -> MonthlyOverviewWidgetProvider::class.java
-            }
-            val rv = PlannerWidgetUpdater.buildRemoteViews(
+        assertNotNull(PlannerWidgetUpdater.buildQuickActionsRemoteViews(context))
+        assertNotNull(PlannerWidgetUpdater.buildWaterRemoteViews(context, waterMl = 1250, waterTargetMl = 3000))
+        assertNotNull(
+            PlannerWidgetUpdater.buildTodayTasksRemoteViews(
                 context = context,
-                appWidgetId = widgetId,
-                providerClass = providerCls,
-                defaultVariant = variant,
+                appWidgetId = 901,
                 tasks = tasks,
                 categories = categories,
-                today = today
+                todayEpochDay = today.toEpochDay()
             )
-            assertNotNull(rv)
-        }
+        )
+        assertNotNull(
+            PlannerWidgetUpdater.buildDailySnapshotRemoteViews(
+                context = context,
+                caloriesLeft = 1400,
+                calorieTarget = 2200,
+                proteinLeftG = 85,
+                proteinTargetG = 160,
+                waterMl = 1500,
+                waterTargetMl = 3000,
+                readinessScore = 88,
+                readinessLabel = "Ready"
+            )
+        )
 
-        // Toggle via widget action and verify persistence
-        val toggleIntent = Intent(context, QuickTaskWidgetProvider::class.java).apply {
-            action = PlannerWidgetUpdater.ACTION_TOGGLE_TASK
-            putExtra(PlannerWidgetUpdater.EXTRA_APP_WIDGET_ID, 900)
+        val beforeWater = db.hydrationDao().observeWaterLogsForDay(today.toEpochDay()).first().sumOf { it.amountMl }
+        val waterIntent = Intent(PlannerWidgetUpdater.ACTION_WIDGET_ADD_WATER).apply {
+            putExtra(PlannerWidgetUpdater.EXTRA_WATER_ML, 250)
+            putExtra(PlannerWidgetUpdater.EXTRA_WATER_LABEL, "Test Widget")
+        }
+        WidgetActionReceiver.handleIntent(context, waterIntent)
+        val afterWater = db.hydrationDao().observeWaterLogsForDay(today.toEpochDay()).first().sumOf { it.amountMl }
+        assertEquals(beforeWater + 250, afterWater)
+
+        val toggleIntent = Intent(PlannerWidgetUpdater.ACTION_WIDGET_TOGGLE_TASK).apply {
+            putExtra(PlannerWidgetUpdater.EXTRA_APP_WIDGET_ID, 901)
             putExtra(PlannerWidgetUpdater.EXTRA_TASK_ID, taskId)
         }
-        PlannerWidgetUpdater.handleBroadcast(
-            context = context,
-            intent = toggleIntent,
-            providerClass = QuickTaskWidgetProvider::class.java,
-            defaultVariant = PlannerWidgetVariant.TODAY_TASK
-        )
-        // Wait briefly for coroutine IO completion
-        kotlinx.coroutines.delay(500)
+        WidgetActionReceiver.handleIntent(context, toggleIntent)
         val refreshed = db.productivityDao().getTaskByIdOnce(taskId)
         assertNotNull(refreshed)
         assertTrue(refreshed!!.isCompleted)
@@ -145,7 +133,7 @@ class PlannerWidgetsAndStatsInstrumentedTest {
     }
 
     @Test
-    fun extractDeepLinkParsesComposerCalendarAndTaskExtras() {
+    fun extractDeepLinkAndLaunchActionParseExtras() {
         val day = LocalDate.of(2026, 12, 4).toEpochDay()
         val composerIntent = Intent().apply {
             putExtra(TaskReminderWorker.EXTRA_OPEN_TAB, "PLAN")
@@ -161,6 +149,11 @@ class PlannerWidgetsAndStatsInstrumentedTest {
         assertEquals(day, req.composerEpochDay)
         assertEquals(4L, req.categoryId)
         assertNull(req.taskId)
+
+        val scanIntent = Intent().apply {
+            putExtra(PlannerWidgetUpdater.EXTRA_LAUNCH_ACTION, PlannerWidgetUpdater.ACTION_LAUNCH_BARCODE_SCANNER)
+        }
+        assertEquals(PlannerWidgetUpdater.ACTION_LAUNCH_BARCODE_SCANNER, PlannerWidgetUpdater.extractLaunchAction(scanIntent))
 
         val nonPlan = PlannerWidgetUpdater.extractDeepLink(Intent())
         assertNull(nonPlan)

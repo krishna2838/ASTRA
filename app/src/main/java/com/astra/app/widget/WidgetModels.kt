@@ -1,36 +1,33 @@
 package com.astra.app.widget
 
-enum class PlannerWidgetFamily(val title: String) {
-    QUICK_TASK("Quick Task View"),
-    TASK_LIST("Task List"),
-    SCHEDULE_PLANNING("Schedule Planning"),
-    MONTHLY_OVERVIEW("Monthly Overview")
-}
-
-enum class PlannerWidgetVariant(
-    val family: PlannerWidgetFamily,
-    val label: String,
-    val subtitle: String,
-    val defaultThemeMode: String = "LIGHT"
+enum class AstraWidgetKind(
+    val title: String,
+    val sizeLabel: String,
+    val description: String
 ) {
-    LITE(PlannerWidgetFamily.QUICK_TASK, "Lite", "Compact pending list & quick add"),
-    TODAY_TASK(PlannerWidgetFamily.QUICK_TASK, "Today Task", "Date badge beside today's tasks"),
-    TODAY_NEXT(PlannerWidgetFamily.QUICK_TASK, "Today Next", "Focus on your next task with prev/next"),
-
-    STANDARD(PlannerWidgetFamily.TASK_LIST, "Standard", "Interactive checklist with due times"),
-    WEEK(PlannerWidgetFamily.TASK_LIST, "Week", "7-day strip paired with day agenda"),
-
-    MONTH_LIST(PlannerWidgetFamily.SCHEDULE_PLANNING, "Month List", "Mini month summary beside agenda"),
-    WEEK_GRID(PlannerWidgetFamily.SCHEDULE_PLANNING, "Week Grid", "Weekly columns showing task distribution"),
-
-    MONTHLY_DARK(PlannerWidgetFamily.MONTHLY_OVERVIEW, "Monthly Dark", "Full-month dark overview card", "DARK"),
-    MONTHLY_LIGHT(PlannerWidgetFamily.MONTHLY_OVERVIEW, "Monthly Light", "Full-month light overview card", "LIGHT");
+    QUICK_ACTIONS(
+        title = "Quick Actions",
+        sizeLabel = "4×1",
+        description = "1-tap +250 ml water, Scan barcode, + Task overlay, and Workout launcher"
+    ),
+    WATER(
+        title = "Hydration",
+        sizeLabel = "2×2",
+        description = "Today's water intake bar with direct +250 ml and +500 ml logging"
+    ),
+    TODAY_TASKS(
+        title = "Today's Tasks",
+        sizeLabel = "4×2",
+        description = "Live pending tasks with home-screen checkboxes and + quick capture"
+    ),
+    DAILY_SNAPSHOT(
+        title = "Daily Snapshot",
+        sizeLabel = "4×2",
+        description = "2×2 bento summary of Calories Left, Protein Left, Water, and Readiness"
+    );
 
     companion object {
-        fun forFamily(family: PlannerWidgetFamily): List<PlannerWidgetVariant> =
-            entries.filter { it.family == family }
-
-        fun fromName(name: String?, fallback: PlannerWidgetVariant): PlannerWidgetVariant =
+        fun fromName(name: String?, fallback: AstraWidgetKind = QUICK_ACTIONS): AstraWidgetKind =
             entries.firstOrNull { it.name == name } ?: fallback
     }
 }

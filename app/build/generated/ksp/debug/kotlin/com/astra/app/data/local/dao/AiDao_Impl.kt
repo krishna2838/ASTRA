@@ -79,6 +79,39 @@ public class AiDao_Impl(
     }
   }
 
+  public override suspend fun getAllMessagesOnce(): List<AiMessageEntity> {
+    val _sql: String = "SELECT * FROM ai_messages ORDER BY createdAt ASC, id ASC"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfRole: Int = getColumnIndexOrThrow(_stmt, "role")
+        val _columnIndexOfContent: Int = getColumnIndexOrThrow(_stmt, "content")
+        val _columnIndexOfSourceLabel: Int = getColumnIndexOrThrow(_stmt, "sourceLabel")
+        val _columnIndexOfCreatedAt: Int = getColumnIndexOrThrow(_stmt, "createdAt")
+        val _result: MutableList<AiMessageEntity> = mutableListOf()
+        while (_stmt.step()) {
+          val _item: AiMessageEntity
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpRole: String
+          _tmpRole = _stmt.getText(_columnIndexOfRole)
+          val _tmpContent: String
+          _tmpContent = _stmt.getText(_columnIndexOfContent)
+          val _tmpSourceLabel: String
+          _tmpSourceLabel = _stmt.getText(_columnIndexOfSourceLabel)
+          val _tmpCreatedAt: Long
+          _tmpCreatedAt = _stmt.getLong(_columnIndexOfCreatedAt)
+          _item = AiMessageEntity(_tmpId,_tmpRole,_tmpContent,_tmpSourceLabel,_tmpCreatedAt)
+          _result.add(_item)
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
   public override suspend fun clearMessages() {
     val _sql: String = "DELETE FROM ai_messages"
     return performSuspending(__db, false, true) { _connection ->

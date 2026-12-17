@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="astra_splash_bg">#0A0A0B</color>
     <color name="astra_window_bg">#EFF3F6</color>
     <color name="widget_btn_container">#D7EDFF</color>
     <color name="widget_btn_primary_container">#006AB9</color>
@@ -12,18 +13,32 @@
     <color name="widget_title">#006AB9</color>
     <color name="widget_water_text">#006AB9</color>
     <string name="app_name">ASTRA</string>
-    <string name="widget_desc_monthly">Monthly Overview (Light &amp; Dark)</string>
-    <string name="widget_desc_quick_task">Quick Task View (Lite, Today Task, Today Next)</string>
-    <string name="widget_desc_schedule">Schedule Planning (Month List, Week Grid)</string>
-    <string name="widget_desc_task_list">Task List (Standard, Week)</string>
-    <string name="widget_label_monthly">ASTRA Monthly Overview</string>
-    <string name="widget_label_quick_task">ASTRA Quick Tasks</string>
-    <string name="widget_label_schedule">ASTRA Schedule Planning</string>
-    <string name="widget_label_task_list">ASTRA Task List</string>
+    <string name="widget_desc_daily_snapshot">2x2 bento of Calories Left, Protein Left, Water, and Readiness</string>
+    <string name="widget_desc_quick_actions">1-tap +250 ml water, Scan barcode, + Task, and Workout launch</string>
+    <string name="widget_desc_today_tasks">Today\'s pending tasks with checkboxes and instant task capture</string>
+    <string name="widget_desc_water">Today\'s water intake progress with +250 ml &amp; +500 ml quick log</string>
+    <string name="widget_label_daily_snapshot">ASTRA Daily Snapshot</string>
+    <string name="widget_label_quick_actions">ASTRA Quick Actions</string>
+    <string name="widget_label_today_tasks">ASTRA Today\'s Tasks</string>
+    <string name="widget_label_water">ASTRA Hydration</string>
     <style name="Theme.ASTRA" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/astra_window_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.ASTRA.Splash" parent="Theme.ASTRA">
+        <item name="android:windowBackground">@color/astra_splash_bg</item>
+        <item name="android:statusBarColor">@color/astra_splash_bg</item>
+        <item name="android:navigationBarColor">@color/astra_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Theme.ASTRA.Translucent" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
     </style>
 </resources>

@@ -142,6 +142,9 @@ class ElectricPreferences private constructor(
                 cfg.copy(soundVolume = cfg.soundVolume.coerceIn(0.0f, 1.0f))
             }
             persist(prefs, updated)
+            if (prefs != null) {
+                boundUserId?.let { uid -> onPrefsMutatedListener?.invoke(uid) }
+            }
             updated
         }
     }
@@ -167,6 +170,13 @@ class ElectricPreferences private constructor(
 
         @Volatile
         private var boundUserId: String? = null
+
+        @Volatile
+        private var onPrefsMutatedListener: ((String) -> Unit)? = null
+
+        internal fun setOnPrefsMutatedListener(listener: ((String) -> Unit)?) {
+            onPrefsMutatedListener = listener
+        }
 
         fun getInstance(context: Context): ElectricPreferences {
             val activeUserId = UserSessionManager.getActiveUserId(context)
@@ -209,6 +219,23 @@ class ElectricPreferences private constructor(
         fun inMemory(initial: ElectricConfig = ElectricConfig()): ElectricPreferences {
             return ElectricPreferences(null).apply {
                 updateConfig { initial }
+            }
+        }
+
+        fun loadForUser(context: Context, userId: String): ElectricConfig {
+            val sanitized = UserSessionManager.sanitizeUserId(userId)
+            val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+            return loadInitial(scoped)
+        }
+
+        fun applyCloudConfig(context: Context, userId: String, updated: ElectricConfig) {
+            synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                persist(scoped, updated)
+                if (boundUserId == sanitized) {
+                    INSTANCE?.rebindPrefs(scoped)
+                }
             }
         }
 

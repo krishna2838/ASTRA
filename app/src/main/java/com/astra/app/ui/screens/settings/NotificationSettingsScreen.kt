@@ -3,7 +3,6 @@ package com.astra.app.ui.screens.settings
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -71,8 +70,10 @@ fun NotificationSettingsScreen(
         mutableStateOf(aiPrefs.isWorkoutRemindersEnabled())
     }
     var pendingToggle by remember { mutableStateOf<PendingReminderToggle?>(null) }
+    var permissionDeniedError by remember { mutableStateOf<String?>(null) }
 
     val applyReminderEnable: (PendingReminderToggle) -> Unit = { target ->
+        permissionDeniedError = null
         when (target) {
             PendingReminderToggle.WATER -> onToggleHydrationReminders(true)
             PendingReminderToggle.MEAL -> {
@@ -95,7 +96,7 @@ fun NotificationSettingsScreen(
         if (granted && pending != null) {
             applyReminderEnable(pending)
         } else if (!granted) {
-            Toast.makeText(context, "Notification permission denied", Toast.LENGTH_SHORT).show()
+            permissionDeniedError = "Notification permission is required to enable reminders."
         }
     }
 
@@ -205,6 +206,13 @@ fun NotificationSettingsScreen(
                             }
                         }
                     )
+                    if (!permissionDeniedError.isNullOrBlank()) {
+                        Text(
+                            text = permissionDeniedError.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }

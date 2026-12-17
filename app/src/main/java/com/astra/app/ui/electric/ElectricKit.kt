@@ -1,10 +1,12 @@
 package com.astra.app.ui.electric
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -38,6 +40,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,11 +92,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -497,61 +504,343 @@ fun ElectricChip(
     val context = LocalContext.current
     val view = LocalView.current
     val haptics = remember(context) { ElectricHaptics.getInstance(context) }
-    val press = rememberElectricPressState(enabled = enabled)
     val isDark = AstraTheme.colors.isDark
-    val activeAccent = if (isDark && accentColor == ElectricTokens.IceGlow) AstraTheme.colors.accentSecondary else AstraTheme.colors.accentPrimary
-    val activeText = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
+    val resolvedAccent = if (isDark && accentColor == ElectricTokens.IceGlow) {
+        AstraTheme.colors.accentSecondary
+    } else {
+        AstraTheme.colors.accentPrimary
+    }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            resolvedAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
+        } else {
+            AstraTheme.colors.recessedTrack
+        },
+        animationSpec = tween(180),
+        label = "chipContainerColor"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) {
+            if (isDark) Color.White else AstraTheme.colors.accentPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "chipTextColor"
+    )
 
-    Box(
+    Surface(
+        onClick = {
+            haptics.tick(view)
+            onClick()
+        },
+        enabled = enabled,
+        shape = RoundedCornerShape(10.dp),
+        color = containerColor,
+        border = if (selected) BorderStroke(1.dp, resolvedAccent.copy(alpha = 0.45f)) else null,
         modifier = modifier
-            .graphicsLayer {
-                scaleX = press.scale
-                scaleY = press.scale
-            }
-            .electricLightningBurst(
-                triggerKey = selected,
-                enabled = enabled,
-                cornerRadius = 12.dp
-            )
-            .electricGlow(
-                enabled = selected,
-                animated = false,
-                color = AstraTheme.colors.accentPrimary,
-                glowColor = activeAccent,
-                cornerRadius = 12.dp,
-                blurRadius = 8.dp
-            )
-            .electricKeycap(
-                cornerRadius = 12.dp,
-                accentGlow = if (selected) activeAccent.copy(alpha = if (isDark) 0.7f else 1f) else null
-            )
-            .clickable(
-                enabled = enabled,
-                interactionSource = press.interactionSource,
-                indication = null
-            ) {
-                haptics.tick(view)
-                onClick()
-            }
-            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) activeText else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+        )
+    }
+}
+
+data class AstraFilterTabItem<T>(
+    val value: T,
+    val label: String,
+    val count: Int? = null
+)
+
+/**
+ * Clean borderless horizontal filter tabs with optional subtle count labels, soft spring-animated
+ * active highlight + 2.dp bottom indicator, and a right fade-edge.
+ */
+@Composable
+fun <T> AstraFilterTabs(
+    items: List<AstraFilterTabItem<T>>,
+    selectedValue: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
+) {
+    if (items.isEmpty()) return
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val isDark = AstraTheme.colors.isDark
+    val activeAccent = AstraTheme.colors.accentPrimary
+    val activeText = if (isDark) Color.White else AstraTheme.colors.accentPrimary
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+
+    LazyRow(
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val fadeWidth = 24.dp.toPx().coerceAtMost(size.width * 0.25f)
+                if (fadeWidth > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Black, Color.Black, Color.Transparent),
+                            startX = (size.width - fadeWidth).coerceAtLeast(0f),
+                            endX = size.width
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
+            },
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items(items, key = { "${it.label}_${it.value.hashCode()}" }) { tab ->
+            val selected = tab.value == selectedValue
+            val bg by animateColorAsState(
+                targetValue = if (selected) {
+                    activeAccent.copy(alpha = if (isDark) 0.18f else 0.11f)
+                } else {
+                    Color.Transparent
+                },
+                animationSpec = tween(180),
+                label = "astraFilterTabBg"
             )
+            val fg by animateColorAsState(
+                targetValue = if (selected) activeText else mutedText,
+                animationSpec = tween(180),
+                label = "astraFilterTabFg"
+            )
+
             Box(
                 modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) activeAccent else AstraTheme.colors.textTertiary.copy(alpha = 0.45f))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(bg)
+                    .clickable {
+                        haptics.tick(view)
+                        onSelect(tab.value)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = tab.label,
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (tab.count != null && tab.count > 0) {
+                            Text(
+                                text = tab.count.toString(),
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                fontWeight = FontWeight.Medium,
+                                color = if (selected) activeAccent else mutedText.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(2.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) activeAccent else Color.Transparent)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unified sunken track with a smooth spring-animated sliding thumb behind the selected option,
+ * supporting optional micro-icons and semantic accent tinting per choice.
+ */
+@Composable
+fun <T> AstraSegmentedPicker(
+    options: List<T>,
+    selectedOption: T?,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    optionIcon: ((T) -> ImageVector?)? = null,
+    optionTint: ((T) -> Color?)? = null
+) {
+    if (options.isEmpty()) return
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+
+    val selectedIndex = if (selectedOption == null) -1 else options.indexOf(selectedOption)
+    val isDark = AstraTheme.colors.isDark
+    val semanticTint = if (selectedIndex >= 0) optionTint?.invoke(options[selectedIndex]) else null
+    val thumbColor = when {
+        semanticTint != null -> semanticTint.copy(alpha = if (isDark) 0.24f else 0.14f)
+        isDark -> Color(0xFF25252B)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val thumbBorder = semanticTint?.copy(alpha = 0.55f) ?: AstraTheme.colors.cardBorder
+    val activeText = semanticTint ?: if (isDark) Color.White else AstraTheme.colors.accentPrimary
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(AstraTheme.colors.recessedTrack)
+            .border(1.dp, AstraTheme.colors.recessedBorder, RoundedCornerShape(12.dp))
+            .padding(3.dp)
+    ) {
+        val segWidth = maxWidth / options.size
+        val offset by animateDpAsState(
+            targetValue = segWidth * selectedIndex.coerceAtLeast(0),
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "astraSegPickerOffset"
+        )
+
+        if (selectedIndex >= 0) {
+            Surface(
+                modifier = Modifier
+                    .offset(x = offset)
+                    .width(segWidth)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(9.dp),
+                color = thumbColor,
+                border = BorderStroke(1.dp, thumbBorder)
+            ) {}
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { idx, opt ->
+                val isSelected = idx == selectedIndex
+                val icon = optionIcon?.invoke(opt)
+                val fg = if (isSelected) activeText else MaterialTheme.colorScheme.onSurfaceVariant
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(9.dp))
+                        .clickable(enabled = enabled) {
+                            if (opt != selectedOption) {
+                                haptics.tick(view)
+                                onSelect(opt)
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = fg,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        text = optionLabel(opt),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact inline property pill (32.dp height) for form/composer actions such as Date, Category,
+ * Priority, or Subtask triggers, with zero trailing dots.
+ */
+@Composable
+fun AstraActionTag(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    isActive: Boolean = false,
+    enabled: Boolean = true,
+    accentColor: Color = AstraTheme.colors.accentPrimary
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = remember(context) { ElectricHaptics.getInstance(context) }
+    val isDark = AstraTheme.colors.isDark
+    val bg by animateColorAsState(
+        targetValue = if (isActive) {
+            accentColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+        } else {
+            AstraTheme.colors.recessedTrack
+        },
+        animationSpec = tween(160),
+        label = "astraActionTagBg"
+    )
+    val fg = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+        isActive -> accentColor
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        onClick = {
+            haptics.tick(view)
+            onClick()
+        },
+        enabled = enabled,
+        shape = RoundedCornerShape(8.dp),
+        color = bg,
+        border = if (isActive) BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)) else null,
+        modifier = modifier.height(32.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (!enabled) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                } else if (isActive) {
+                    if (isDark) Color.White else accentColor
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -2463,6 +2752,7 @@ fun ElectricIconButton(
 fun ElectricTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    titleContent: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
     subtitleContent: (@Composable () -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -2490,16 +2780,20 @@ fun ElectricTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+                    if (titleContent != null) {
+                        titleContent()
+                    } else {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
                     if (statusBadge != null) {
                         statusBadge()
                     }

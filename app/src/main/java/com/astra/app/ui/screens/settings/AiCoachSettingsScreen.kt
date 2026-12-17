@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.astra.app.data.ai.AstraAiServerConfig
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AstraAiServerSetupCard
+import com.astra.app.ui.components.AstraLogoMark
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricSegmentedControl
@@ -90,10 +91,16 @@ fun AiCoachSettingsScreen(
         item {
             BentoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Coach Mode",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AstraLogoMark(size = 20.dp)
+                        Text(
+                            text = "Coach Mode",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                     ElectricSegmentedControl(
                         options = AiCoachModeOption.entries,
                         selectedOption = selectedMode,

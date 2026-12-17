@@ -31,7 +31,9 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraActionTag
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricTextField
 import androidx.compose.material3.HorizontalDivider
@@ -60,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.astra.app.data.local.entity.ExerciseEntity
 import com.astra.app.data.model.MuscleGroup
-import com.astra.app.ui.electric.ElectricChip
 import com.astra.app.ui.electric.ElectricIndexList
 import com.astra.app.ui.theme.AstraTheme
 import java.io.File
@@ -177,47 +178,25 @@ fun MultiSelectExercisePicker(
         Spacer(Modifier.height(8.dp))
 
         // Equipment & Muscle filters
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                ElectricChip(
-                    label = "All Equipment",
-                    selected = selectedEquipment == null,
-                    onClick = { selectedEquipment = null }
-                )
-            }
-            items(equipmentOptions) { eq ->
-                ElectricChip(
-                    label = eq,
-                    selected = selectedEquipment == eq,
-                    onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq }
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                ElectricChip(
-                    label = "All Muscles",
-                    selected = selectedMuscle == null,
-                    onClick = { selectedMuscleName = null }
-                )
-            }
-            items(MuscleGroup.entries) { group ->
-                ElectricChip(
-                    label = group.label,
-                    selected = selectedMuscle == group,
-                    onClick = { selectedMuscleName = if (selectedMuscle == group) null else group.name }
-                )
-            }
-        }
+        AstraFilterTabs(
+            items = listOf(AstraFilterTabItem<String?>(null, "All Equipment")) +
+                equipmentOptions.map { AstraFilterTabItem<String?>(it, it) },
+            selectedValue = selectedEquipment,
+            onSelect = { eq ->
+                selectedEquipment = if (eq == null) null else if (selectedEquipment == eq) null else eq
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(4.dp))
+        AstraFilterTabs(
+            items = listOf(AstraFilterTabItem<MuscleGroup?>(null, "All Muscles")) +
+                MuscleGroup.entries.map { AstraFilterTabItem<MuscleGroup?>(it, it.label) },
+            selectedValue = selectedMuscle,
+            onSelect = { group ->
+                selectedMuscleName = if (group == null) null else if (selectedMuscle == group) null else group.name
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(Modifier.height(6.dp))
         Row(
@@ -237,9 +216,9 @@ fun MultiSelectExercisePicker(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            ElectricChip(
+            AstraActionTag(
                 label = "A–Z Index",
-                selected = azIndexMode,
+                isActive = azIndexMode,
                 onClick = { azIndexMode = !azIndexMode }
             )
         }
@@ -514,18 +493,13 @@ private fun CreateCustomExerciseDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Muscle Group", style = MaterialTheme.typography.labelLarge)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    MuscleGroup.entries.forEach { group ->
-                        ElectricChip(
-                            label = group.label,
-                            selected = selectedGroup == group,
-                            onClick = { selectedGroup = group }
-                        )
-                    }
-                }
+                AstraFilterTabs(
+                    items = MuscleGroup.entries.map { AstraFilterTabItem(it, it.label) },
+                    selectedValue = selectedGroup,
+                    onSelect = { selectedGroup = it },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ElectricTextField(
                     value = equipment,
                     onValueChange = { equipment = it },

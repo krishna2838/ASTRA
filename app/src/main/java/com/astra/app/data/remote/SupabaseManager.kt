@@ -5,10 +5,13 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
+import io.ktor.client.engine.okhttp.OkHttp
 
 /**
- * Singleton holder for ASTRA's SupabaseClient with Auth, Postgrest, and Storage plugins.
+ * Singleton holder for ASTRA's SupabaseClient with Auth, Postgrest, Realtime (WebSockets via OkHttp),
+ * and Storage plugins.
  */
 object SupabaseManager {
 
@@ -32,8 +35,10 @@ object SupabaseManager {
                 supabaseUrl = BuildConfig.SUPABASE_URL.trim(),
                 supabaseKey = BuildConfig.SUPABASE_ANON_KEY.trim()
             ) {
+                httpEngine = OkHttp.create()
                 install(Auth)
                 install(Postgrest)
+                install(Realtime)
                 install(Storage)
             }.also { cachedClient = it }
         }

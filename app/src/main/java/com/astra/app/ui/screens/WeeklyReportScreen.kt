@@ -15,8 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.HorizontalDivider
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.electric.ElectricButton
@@ -51,7 +51,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun WeeklyReportScreen(
     state: AstraUiState,
-    onExportCsv: suspend () -> String,
+    onOpenPdfReport: () -> Unit = {},
     onGenerateAiInsights: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -73,28 +73,9 @@ fun WeeklyReportScreen(
                 subtitle = "Last 7 days ($rangeLabel)",
                 actions = {
                     ElectricIconButton(
-                        icon = Icons.Default.Download,
-                        contentDescription = "CSV",
-                        onClick = {
-                            scope.launch {
-                                val csv = onExportCsv()
-                                val file = withContext(Dispatchers.IO) {
-                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                    File(dir, "astra_weekly_report.csv").apply { writeText(csv) }
-                                }
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.fileprovider",
-                                    file
-                                )
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, "Export Weekly CSV"))
-                            }
-                        }
+                        icon = Icons.Default.PictureAsPdf,
+                        contentDescription = "Download PDF Report",
+                        onClick = onOpenPdfReport
                     )
                 }
             )

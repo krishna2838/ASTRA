@@ -130,18 +130,15 @@ class ThemeResolutionTest {
         assertEquals(Color(0xFFFF4522), bento.accentPrimary)
         assertEquals(Color(0xFF0E0E10), bento.contrastHeroCardFill)
 
-        val nebula = AstraThemeRegistry.resolveThemeSpec(
-            selectedThemeId = AstraThemeRegistry.ID_NEBULA_GLASS,
+        val legacyNebulaFallback = AstraThemeRegistry.resolveThemeSpec(
+            selectedThemeId = "nebula_glass",
             themeMode = ThemeMode.LIGHT,
             isSystemDark = false
         )
-        assertEquals(AstraThemeRegistry.ID_NEBULA_GLASS, nebula.id)
-        assertTrue(nebula.isDarkSurface)
-        assertEquals(ThemeCategory.CUSTOMIZED, nebula.category)
-        assertEquals(Color(0xFFF472B6), nebula.accentPrimary)
-        assertEquals(Color(0xFF38BDF8), nebula.accentSecondary)
-        assertTrue(nebula.extendedColors.hasCustomBackdrop)
-        assertTrue(nebula.backdropRenderer != null)
+        assertEquals(AstraThemeRegistry.ID_OBSIDIAN_DARK, legacyNebulaFallback.id)
+        assertTrue(legacyNebulaFallback.isDarkSurface)
+        assertEquals(null, AstraThemeRegistry.findById("nebula_glass"))
+        assertTrue(AstraThemeRegistry.customizedThemes.isEmpty())
 
         val unknownLight = AstraThemeRegistry.resolveThemeSpec(
             selectedThemeId = "missing_future_theme",

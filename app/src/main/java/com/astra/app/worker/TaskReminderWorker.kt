@@ -72,7 +72,7 @@ class TaskReminderWorker(
 
         val timeText = liveTask.dueMinuteOfDay?.let { "Due ${PlannerDateTime.formatTime(it)}" } ?: "Task reminder"
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_astra_launcher)
+            .setSmallIcon(R.drawable.ic_stat_astra)
             .setContentTitle(liveTask.title)
             .setContentText(timeText)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -202,7 +202,6 @@ class TaskReminderRescheduleReceiver : BroadcastReceiver() {
                 try {
                     TaskReminderScheduler.cancelAllAndReschedulePending(appContext)
                     com.astra.app.widget.PlannerWidgetUpdater.refreshAll(appContext)
-                    com.astra.app.widget.AstraQuickWidgetProvider.refreshAll(appContext)
                 } finally {
                     pendingResult.finish()
                 }

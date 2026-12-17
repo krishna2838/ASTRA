@@ -16,6 +16,7 @@ import com.astra.app.`data`.local.entity.SleepLogEntity
 import com.astra.app.`data`.model.JournalType
 import com.astra.app.`data`.model.RoutineTime
 import javax.`annotation`.processing.Generated
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Int
 import kotlin.Long
@@ -85,7 +86,7 @@ public class WellnessDao_Impl(
       }
     }
     this.__insertAdapterOfSleepLogEntity = object : EntityInsertAdapter<SleepLogEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `sleep_logs` (`id`,`dateEpochDay`,`durationHours`,`qualityRating`,`bedtimeLabel`,`wakeTimeLabel`,`factorsCsv`,`note`,`loggedAt`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `sleep_logs` (`id`,`dateEpochDay`,`durationHours`,`qualityRating`,`bedtimeLabel`,`wakeTimeLabel`,`factorsCsv`,`note`,`loggedAt`,`dateKey`,`bedtimeMillis`,`wakeTimeMillis`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: SleepLogEntity) {
         statement.bindLong(1, entity.id)
@@ -97,6 +98,19 @@ public class WellnessDao_Impl(
         statement.bindText(7, entity.factorsCsv)
         statement.bindText(8, entity.note)
         statement.bindLong(9, entity.loggedAt)
+        statement.bindText(10, entity.dateKey)
+        val _tmpBedtimeMillis: Long? = entity.bedtimeMillis
+        if (_tmpBedtimeMillis == null) {
+          statement.bindNull(11)
+        } else {
+          statement.bindLong(11, _tmpBedtimeMillis)
+        }
+        val _tmpWakeTimeMillis: Long? = entity.wakeTimeMillis
+        if (_tmpWakeTimeMillis == null) {
+          statement.bindNull(12)
+        } else {
+          statement.bindLong(12, _tmpWakeTimeMillis)
+        }
       }
     }
     this.__insertAdapterOfHabitEntity = object : EntityInsertAdapter<HabitEntity>() {
@@ -112,13 +126,16 @@ public class WellnessDao_Impl(
       }
     }
     this.__insertAdapterOfHabitLogEntity = object : EntityInsertAdapter<HabitLogEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `habit_logs` (`id`,`habitId`,`dateEpochDay`,`completedAt`) VALUES (nullif(?, 0),?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `habit_logs` (`id`,`habitId`,`dateEpochDay`,`completedAt`,`dateKey`,`completed`) VALUES (nullif(?, 0),?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: HabitLogEntity) {
         statement.bindLong(1, entity.id)
         statement.bindLong(2, entity.habitId)
         statement.bindLong(3, entity.dateEpochDay)
         statement.bindLong(4, entity.completedAt)
+        statement.bindText(5, entity.dateKey)
+        val _tmp: Int = if (entity.completed) 1 else 0
+        statement.bindLong(6, _tmp.toLong())
       }
     }
     this.__deleteAdapterOfMoodLogEntity = object : EntityDeleteOrUpdateAdapter<MoodLogEntity>() {
@@ -375,6 +392,9 @@ public class WellnessDao_Impl(
         val _columnIndexOfFactorsCsv: Int = getColumnIndexOrThrow(_stmt, "factorsCsv")
         val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfBedtimeMillis: Int = getColumnIndexOrThrow(_stmt, "bedtimeMillis")
+        val _columnIndexOfWakeTimeMillis: Int = getColumnIndexOrThrow(_stmt, "wakeTimeMillis")
         val _result: MutableList<SleepLogEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: SleepLogEntity
@@ -396,7 +416,21 @@ public class WellnessDao_Impl(
           _tmpNote = _stmt.getText(_columnIndexOfNote)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = SleepLogEntity(_tmpId,_tmpDateEpochDay,_tmpDurationHours,_tmpQualityRating,_tmpBedtimeLabel,_tmpWakeTimeLabel,_tmpFactorsCsv,_tmpNote,_tmpLoggedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpBedtimeMillis: Long?
+          if (_stmt.isNull(_columnIndexOfBedtimeMillis)) {
+            _tmpBedtimeMillis = null
+          } else {
+            _tmpBedtimeMillis = _stmt.getLong(_columnIndexOfBedtimeMillis)
+          }
+          val _tmpWakeTimeMillis: Long?
+          if (_stmt.isNull(_columnIndexOfWakeTimeMillis)) {
+            _tmpWakeTimeMillis = null
+          } else {
+            _tmpWakeTimeMillis = _stmt.getLong(_columnIndexOfWakeTimeMillis)
+          }
+          _item = SleepLogEntity(_tmpId,_tmpDateEpochDay,_tmpDurationHours,_tmpQualityRating,_tmpBedtimeLabel,_tmpWakeTimeLabel,_tmpFactorsCsv,_tmpNote,_tmpLoggedAt,_tmpDateKey,_tmpBedtimeMillis,_tmpWakeTimeMillis)
           _result.add(_item)
         }
         _result
@@ -420,6 +454,9 @@ public class WellnessDao_Impl(
         val _columnIndexOfFactorsCsv: Int = getColumnIndexOrThrow(_stmt, "factorsCsv")
         val _columnIndexOfNote: Int = getColumnIndexOrThrow(_stmt, "note")
         val _columnIndexOfLoggedAt: Int = getColumnIndexOrThrow(_stmt, "loggedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfBedtimeMillis: Int = getColumnIndexOrThrow(_stmt, "bedtimeMillis")
+        val _columnIndexOfWakeTimeMillis: Int = getColumnIndexOrThrow(_stmt, "wakeTimeMillis")
         val _result: MutableList<SleepLogEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: SleepLogEntity
@@ -441,7 +478,21 @@ public class WellnessDao_Impl(
           _tmpNote = _stmt.getText(_columnIndexOfNote)
           val _tmpLoggedAt: Long
           _tmpLoggedAt = _stmt.getLong(_columnIndexOfLoggedAt)
-          _item = SleepLogEntity(_tmpId,_tmpDateEpochDay,_tmpDurationHours,_tmpQualityRating,_tmpBedtimeLabel,_tmpWakeTimeLabel,_tmpFactorsCsv,_tmpNote,_tmpLoggedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpBedtimeMillis: Long?
+          if (_stmt.isNull(_columnIndexOfBedtimeMillis)) {
+            _tmpBedtimeMillis = null
+          } else {
+            _tmpBedtimeMillis = _stmt.getLong(_columnIndexOfBedtimeMillis)
+          }
+          val _tmpWakeTimeMillis: Long?
+          if (_stmt.isNull(_columnIndexOfWakeTimeMillis)) {
+            _tmpWakeTimeMillis = null
+          } else {
+            _tmpWakeTimeMillis = _stmt.getLong(_columnIndexOfWakeTimeMillis)
+          }
+          _item = SleepLogEntity(_tmpId,_tmpDateEpochDay,_tmpDurationHours,_tmpQualityRating,_tmpBedtimeLabel,_tmpWakeTimeLabel,_tmpFactorsCsv,_tmpNote,_tmpLoggedAt,_tmpDateKey,_tmpBedtimeMillis,_tmpWakeTimeMillis)
           _result.add(_item)
         }
         _result
@@ -550,6 +601,8 @@ public class WellnessDao_Impl(
         val _columnIndexOfHabitId: Int = getColumnIndexOrThrow(_stmt, "habitId")
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfCompletedAt: Int = getColumnIndexOrThrow(_stmt, "completedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfCompleted: Int = getColumnIndexOrThrow(_stmt, "completed")
         val _result: MutableList<HabitLogEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: HabitLogEntity
@@ -561,7 +614,13 @@ public class WellnessDao_Impl(
           _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
           val _tmpCompletedAt: Long
           _tmpCompletedAt = _stmt.getLong(_columnIndexOfCompletedAt)
-          _item = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpCompleted: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfCompleted).toInt()
+          _tmpCompleted = _tmp != 0
+          _item = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt,_tmpDateKey,_tmpCompleted)
           _result.add(_item)
         }
         _result
@@ -580,6 +639,8 @@ public class WellnessDao_Impl(
         val _columnIndexOfHabitId: Int = getColumnIndexOrThrow(_stmt, "habitId")
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfCompletedAt: Int = getColumnIndexOrThrow(_stmt, "completedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfCompleted: Int = getColumnIndexOrThrow(_stmt, "completed")
         val _result: MutableList<HabitLogEntity> = mutableListOf()
         while (_stmt.step()) {
           val _item: HabitLogEntity
@@ -591,7 +652,13 @@ public class WellnessDao_Impl(
           _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
           val _tmpCompletedAt: Long
           _tmpCompletedAt = _stmt.getLong(_columnIndexOfCompletedAt)
-          _item = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpCompleted: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfCompleted).toInt()
+          _tmpCompleted = _tmp != 0
+          _item = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt,_tmpDateKey,_tmpCompleted)
           _result.add(_item)
         }
         _result
@@ -614,6 +681,8 @@ public class WellnessDao_Impl(
         val _columnIndexOfHabitId: Int = getColumnIndexOrThrow(_stmt, "habitId")
         val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
         val _columnIndexOfCompletedAt: Int = getColumnIndexOrThrow(_stmt, "completedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfCompleted: Int = getColumnIndexOrThrow(_stmt, "completed")
         val _result: HabitLogEntity?
         if (_stmt.step()) {
           val _tmpId: Long
@@ -624,7 +693,55 @@ public class WellnessDao_Impl(
           _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
           val _tmpCompletedAt: Long
           _tmpCompletedAt = _stmt.getLong(_columnIndexOfCompletedAt)
-          _result = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpCompleted: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfCompleted).toInt()
+          _tmpCompleted = _tmp != 0
+          _result = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt,_tmpDateKey,_tmpCompleted)
+        } else {
+          _result = null
+        }
+        _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun findHabitLogForDateKey(habitId: Long, dateKey: String): HabitLogEntity? {
+    val _sql: String = "SELECT * FROM habit_logs WHERE habitId = ? AND dateKey = ? LIMIT 1"
+    return performSuspending(__db, true, false) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindLong(_argIndex, habitId)
+        _argIndex = 2
+        _stmt.bindText(_argIndex, dateKey)
+        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, "id")
+        val _columnIndexOfHabitId: Int = getColumnIndexOrThrow(_stmt, "habitId")
+        val _columnIndexOfDateEpochDay: Int = getColumnIndexOrThrow(_stmt, "dateEpochDay")
+        val _columnIndexOfCompletedAt: Int = getColumnIndexOrThrow(_stmt, "completedAt")
+        val _columnIndexOfDateKey: Int = getColumnIndexOrThrow(_stmt, "dateKey")
+        val _columnIndexOfCompleted: Int = getColumnIndexOrThrow(_stmt, "completed")
+        val _result: HabitLogEntity?
+        if (_stmt.step()) {
+          val _tmpId: Long
+          _tmpId = _stmt.getLong(_columnIndexOfId)
+          val _tmpHabitId: Long
+          _tmpHabitId = _stmt.getLong(_columnIndexOfHabitId)
+          val _tmpDateEpochDay: Long
+          _tmpDateEpochDay = _stmt.getLong(_columnIndexOfDateEpochDay)
+          val _tmpCompletedAt: Long
+          _tmpCompletedAt = _stmt.getLong(_columnIndexOfCompletedAt)
+          val _tmpDateKey: String
+          _tmpDateKey = _stmt.getText(_columnIndexOfDateKey)
+          val _tmpCompleted: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfCompleted).toInt()
+          _tmpCompleted = _tmp != 0
+          _result = HabitLogEntity(_tmpId,_tmpHabitId,_tmpDateEpochDay,_tmpCompletedAt,_tmpDateKey,_tmpCompleted)
         } else {
           _result = null
         }

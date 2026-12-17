@@ -1,7 +1,7 @@
 package com.astra.app.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,15 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -40,9 +37,6 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.SentimentDissatisfied
-import androidx.compose.material.icons.filled.SentimentNeutral
-import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -69,7 +63,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -78,7 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.astra.app.data.ai.AstraDailyBriefingBuilder
+import androidx.compose.ui.unit.sp
 import com.astra.app.data.ai.SmartCoachEngine
 import com.astra.app.data.local.entity.SavedMealWithItems
 import com.astra.app.data.local.entity.TaskEntity
@@ -88,8 +85,9 @@ import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.AiCoachHeaderPill
-import com.astra.app.ui.components.AstraAiEmblem
+import com.astra.app.ui.components.AstraAiLogoButton
+import com.astra.app.ui.components.AstraBrandDefaults
+import com.astra.app.ui.components.AstraWordmark
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.BentoHeroCard
 import com.astra.app.ui.components.PillChip
@@ -99,7 +97,7 @@ import com.astra.app.ui.electric.ElectricArcGauge
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricCountdownFlip
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
@@ -109,7 +107,6 @@ import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricStepper
 import com.astra.app.ui.electric.ElectricSwipeRow
 import com.astra.app.ui.electric.ElectricTextField
-import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.electricPress
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.LocalBottomDockClearance
@@ -131,7 +128,7 @@ fun DashboardScreen(
     onSelectToday: () -> Unit,
     onQuickAddWater: (Int, String) -> Unit,
     onDeleteWaterLog: (WaterLogEntity) -> Unit,
-    onQuickLogMood: (Int) -> Unit,
+    onQuickLogMood: (Int) -> Unit = {},
     onToggleHabit: (Long) -> Unit,
     onToggleTask: (TaskEntity) -> Unit,
     onNavigateToNutrition: () -> Unit,
@@ -156,21 +153,9 @@ fun DashboardScreen(
 
     var showWaterSheetDialog by remember { mutableStateOf(false) }
     var showCustomWaterDialog by remember { mutableStateOf(false) }
-    var showQuickMealSheet by remember { mutableStateOf(false) }
-    var showQuickTaskSheet by remember { mutableStateOf(false) }
-    var pendingUndoWaterMl by remember { mutableStateOf<Int?>(null) }
-    var insightDismissed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(pendingUndoWaterMl, state.waterLogs.size) {
-        if (pendingUndoWaterMl != null) {
-            delay(5_000L)
-            pendingUndoWaterMl = null
-        }
-    }
 
     val selectedDate = LocalDate.ofEpochDay(state.selectedEpochDay)
     val isToday = state.selectedEpochDay == LocalDate.now().toEpochDay()
-    val firstName = profile.name.trim().split(Regex("\\s+")).firstOrNull().orEmpty().ifEmpty { "there" }
     val dateFmt = remember { DateTimeFormatter.ofPattern("EEE, d MMM") }
     val loggedDaysCount = remember(
         state.allFoodLogs,
@@ -220,178 +205,39 @@ fun DashboardScreen(
         state.workoutPlans.firstOrNull()
     }
 
-    val briefing = remember(
-        state.foodLogs,
-        state.totalCalories,
-        state.totalProteinG,
-        state.totalWaterMl,
-        targets.calorieTarget,
-        targets.proteinTargetG,
-        targets.waterTargetMl,
-        state.workoutSessions,
-        state.allSets,
-        state.sleepLogs,
-        state.readiness
-    ) {
-        AstraDailyBriefingBuilder.build(state)
-    }
-
     val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header: ElectricTopBar with full "Hey <Name>" + Date/streak subtitle on left, icon-only AI + Avatar on right
+        // Top Brand Bar
         item {
-            ElectricTopBar(
-                title = "Hey $firstName",
-                subtitleContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "${selectedDate.format(dateFmt)} · ${maxStreak}d streak",
-                            style = MaterialTheme.typography.bodyMedium.tabular(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable(onClick = onOpenProfile)
-                        )
-                        IconButton(
-                            onClick = { onShiftDay(-1) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ChevronLeft,
-                                contentDescription = "Previous day",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onShiftDay(1) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = "Next day",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        if (!isToday) {
-                            TextButton(
-                                onClick = onSelectToday,
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                            ) {
-                                Text("Today", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
-                },
-                actions = {
-                    AiCoachHeaderPill(onClick = onNavigateToAiCoach)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AstraWordmark(
+                    modifier = Modifier.height(22.dp),
+                    tint = AstraBrandDefaults.wordmarkTint(),
+                    contentScale = ContentScale.Fit,
+                    contentDescription = "ASTRA"
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AstraAiLogoButton(onClick = onNavigateToAiCoach)
                     ProfileAvatarButton(
                         name = profile.name,
                         onClick = onOpenProfile
                     )
                 }
-            )
-        }
-
-        // One-Tap Quick-Log Strip (+250 ml, +500 ml, +Quick Meal, +Quick Task)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        QuickLogActionPill(
-                            label = "+250 ml Water",
-                            icon = Icons.Default.WaterDrop,
-                            accent = AstraTheme.colors.water,
-                            onClick = {
-                                haptics.tick(view)
-                                onQuickAddWater(250, "Glass")
-                                pendingUndoWaterMl = 250
-                            }
-                        )
-                    }
-                    item {
-                        QuickLogActionPill(
-                            label = "+500 ml Water",
-                            icon = Icons.Default.WaterDrop,
-                            accent = AstraTheme.colors.water,
-                            onClick = {
-                                haptics.tick(view)
-                                onQuickAddWater(500, "Bottle")
-                                pendingUndoWaterMl = 500
-                            }
-                        )
-                    }
-                    item {
-                        QuickLogActionPill(
-                            label = "+Quick Meal",
-                            icon = Icons.Default.Restaurant,
-                            accent = MaterialTheme.colorScheme.primary,
-                            onClick = {
-                                haptics.tick(view)
-                                showQuickMealSheet = true
-                            }
-                        )
-                    }
-                    item {
-                        QuickLogActionPill(
-                            label = "+Quick Task",
-                            icon = Icons.Default.TaskAlt,
-                            accent = MaterialTheme.colorScheme.secondary,
-                            onClick = {
-                                haptics.tick(view)
-                                showQuickTaskSheet = true
-                            }
-                        )
-                    }
-                }
-
-                AnimatedVisibility(visible = pendingUndoWaterMl != null) {
-                    val loggedMl = pendingUndoWaterMl ?: 0
-                    BentoCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 14.dp,
-                        contentPadding = 12.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Logged +${loggedMl} ml water",
-                                style = MaterialTheme.typography.labelLarge.tabular(),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            TextButton(
-                                onClick = {
-                                    val matching = state.waterLogs
-                                        .filter { it.amountMl == loggedMl }
-                                        .maxByOrNull { it.loggedAt }
-                                        ?: state.waterLogs.maxByOrNull { it.loggedAt }
-                                    if (matching != null) {
-                                        onDeleteWaterLog(matching)
-                                    }
-                                    pendingUndoWaterMl = null
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier.defaultMinSize(minHeight = 34.dp)
-                            ) {
-                                Text("Undo", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
             }
         }
 
-        // Daily Readiness & Macro Summary Hero Card
+        // Date Switcher tightly grouped above Daily Readiness & Macro Summary Hero Card
         item {
             val waterL = String.format("%.1f", state.totalWaterMl / 1000.0)
             val targetL = String.format("%.1f", targets.waterTargetMl / 1000.0)
@@ -404,106 +250,148 @@ fun DashboardScreen(
             }
             val readinessLabel = when {
                 !state.readiness.hasAnyRealData -> "Ready"
-                state.readiness.score >= 80 -> "Optimal"
-                state.readiness.score >= 60 -> "Steady"
-                else -> "Recover"
+                else -> state.readiness.tier.label
             }
 
-            BentoHeroCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 16.dp,
-                contentPadding = 16.dp,
-                onClick = onNavigateToNutrition
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = selectedDate.format(dateFmt),
+                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(onClick = onOpenProfile)
+                    )
+                    IconButton(
+                        onClick = { onShiftDay(-1) },
+                        modifier = Modifier.size(32.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "Readiness ${if (state.readiness.hasAnyRealData) "${state.readiness.score}%" else "—"} · $readinessLabel",
-                                    style = MaterialTheme.typography.labelLarge.tabular(),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Text(
-                                text = "Calories left today",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AstraTheme.colors.contrastHeroMuted
-                            )
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    text = numberFmt.format(remainingCals),
-                                    style = MaterialTheme.typography.displaySmall.tabular(),
-                                    color = AstraTheme.colors.contrastHeroContent
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "/ ${numberFmt.format(targets.calorieTarget)} kcal",
-                                    style = MaterialTheme.typography.bodyMedium.tabular(),
-                                    color = AstraTheme.colors.contrastHeroMuted,
-                                    modifier = Modifier.padding(bottom = 4.dp)
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PillChip(text = "P ${remProtein}g left")
-                                PillChip(text = "C ${remCarbs}g")
-                                PillChip(text = "F ${remFat}g")
-                            }
-                            if (state.foodLogs.isEmpty()) {
-                                Text(
-                                    text = "Log your first meal to start macro tracking",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        ElectricArcGauge(
-                            progress = calProgress,
-                            centerText = "$calPercent%",
-                            arcColor = MaterialTheme.colorScheme.primary,
-                            gaugeSize = 84.dp,
-                            strokeWidth = 9.dp
+                        Icon(
+                            Icons.Default.ChevronLeft,
+                            contentDescription = "Previous day",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-
-                    ElectricMeterBar(
-                        label = "Water",
-                        valueText = "${waterL}L / ${targetL}L",
-                        progress = waterProgress,
-                        barColor = AstraTheme.colors.water
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    IconButton(
+                        onClick = { onShiftDay(1) },
+                        modifier = Modifier.size(32.dp)
                     ) {
-                        val workoutPill = when {
-                            state.activeSession != null -> "Active: ${state.activeSession.title}"
-                            plannedWorkout != null -> "Planned: ${plannedWorkout.name.substringBefore(" (")}"
-                            else -> "No routine scheduled"
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = "Next day",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (!isToday) {
+                        TextButton(
+                            onClick = onSelectToday,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                        ) {
+                            Text("Today", style = MaterialTheme.typography.labelMedium)
                         }
-                        PillChip(
-                            text = workoutPill,
-                            leadingIcon = Icons.Default.FitnessCenter,
-                            onClick = onNavigateToWorkouts,
-                            modifier = Modifier.weight(1f)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+
+                BentoHeroCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 16.dp,
+                    contentPadding = 16.dp,
+                    onClick = onNavigateToNutrition
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Readiness ${if (state.readiness.hasAnyRealData) "${state.readiness.score}%" else "—"} · $readinessLabel",
+                                        style = MaterialTheme.typography.labelLarge.tabular(),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Text(
+                                    text = "Calories left today",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AstraTheme.colors.contrastHeroMuted
+                                )
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    Text(
+                                        text = numberFmt.format(remainingCals),
+                                        style = MaterialTheme.typography.displaySmall.tabular(),
+                                        color = AstraTheme.colors.contrastHeroContent
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "/ ${numberFmt.format(targets.calorieTarget)} kcal",
+                                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                                        color = AstraTheme.colors.contrastHeroMuted,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    PillChip(text = "P ${remProtein}g left")
+                                    PillChip(text = "C ${remCarbs}g")
+                                    PillChip(text = "F ${remFat}g")
+                                }
+                                if (state.foodLogs.isEmpty()) {
+                                    Text(
+                                        text = "Log your first meal to start macro tracking",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            ElectricArcGauge(
+                                progress = calProgress,
+                                centerText = "$calPercent%",
+                                arcColor = MaterialTheme.colorScheme.primary,
+                                gaugeSize = 84.dp,
+                                strokeWidth = 9.dp
+                            )
+                        }
+
+                        ElectricMeterBar(
+                            label = "Water",
+                            valueText = "${waterL}L / ${targetL}L",
+                            progress = waterProgress,
+                            barColor = AstraTheme.colors.water
                         )
-                        PillChip(
-                            text = "$pendingDueCount tasks due",
-                            leadingIcon = Icons.Default.TaskAlt,
-                            onClick = onNavigateToPlan
-                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val workoutPill = when {
+                                state.activeSession != null -> "Active: ${state.activeSession.title}"
+                                plannedWorkout != null -> "Planned: ${plannedWorkout.name.substringBefore(" (")}"
+                                else -> "No routine scheduled"
+                            }
+                            PillChip(
+                                text = workoutPill,
+                                leadingIcon = Icons.Default.FitnessCenter,
+                                onClick = onNavigateToWorkouts,
+                                modifier = Modifier.weight(1f)
+                            )
+                            PillChip(
+                                text = "$pendingDueCount tasks due",
+                                leadingIcon = Icons.Default.TaskAlt,
+                                onClick = onNavigateToPlan
+                            )
+                        }
                     }
                 }
             }
@@ -713,8 +601,7 @@ fun DashboardScreen(
                     }
                 }
 
-                // Mood BentoCard
-                val dayMood = state.moodForSelectedDay
+                // Readiness Directive Card (mirrors WellnessScreen DailyReadinessSummary)
                 BentoCard(
                     modifier = Modifier
                         .weight(1f)
@@ -723,36 +610,40 @@ fun DashboardScreen(
                     contentPadding = 16.dp,
                     onClick = onNavigateToWellness
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(
-                            text = "How's today?",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            MoodCircleButton(
-                                icon = Icons.Default.SentimentSatisfiedAlt,
-                                contentDescription = "Feeling good",
-                                tint = AstraTheme.colors.success,
-                                selected = dayMood?.moodScore == 5 || dayMood?.moodScore == 4,
-                                onClick = { onQuickLogMood(5) }
+                    Column(
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxHeight()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Readiness",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            MoodCircleButton(
-                                icon = Icons.Default.SentimentNeutral,
-                                contentDescription = "Feeling okay",
-                                tint = MaterialTheme.colorScheme.secondary,
-                                selected = dayMood?.moodScore == 3,
-                                onClick = { onQuickLogMood(3) }
+                            Text(
+                                text = if (state.readiness.hasAnyRealData) {
+                                    "${state.readiness.score}%"
+                                } else {
+                                    "—"
+                                },
+                                style = MaterialTheme.typography.titleLarge.tabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = if (state.readiness.hasAnyRealData) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
-                            MoodCircleButton(
-                                icon = Icons.Default.SentimentDissatisfied,
-                                contentDescription = "Feeling low",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selected = dayMood?.moodScore == 1 || dayMood?.moodScore == 2,
-                                onClick = { onQuickLogMood(1) }
+                            Text(
+                                text = if (state.readiness.hasAnyRealData) {
+                                    state.readiness.tier.directive
+                                } else {
+                                    "Auto-sleep & water calibrate score"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -811,13 +702,14 @@ fun DashboardScreen(
                 )
             }
             val totalHits = adherenceDays.sumOf { it.hitCount }
+            val todayHits = adherenceDays.lastOrNull()?.hitCount ?: 0
             val adherencePercent = ((totalHits / 28.0) * 100.0).roundToInt().coerceIn(0, 100)
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 16.dp,
-                    contentPadding = 16.dp
+                    contentPadding = 14.dp
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -831,14 +723,15 @@ fun DashboardScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "$adherencePercent% · $totalHits/28 goals",
-                                style = MaterialTheme.typography.labelLarge.tabular(),
-                                color = MaterialTheme.colorScheme.primary
+                                text = "$todayHits/4 today · $adherencePercent% · 7d",
+                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             adherenceDays.forEach { day ->
                                 val isSelectedDay = day.epochDay == todayEpoch
@@ -848,15 +741,6 @@ fun DashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            AdherenceLegendDot("Protein", MaterialTheme.colorScheme.primary)
-                            AdherenceLegendDot("Water", AstraTheme.colors.water)
-                            AdherenceLegendDot("Workout", AstraTheme.colors.success)
-                            AdherenceLegendDot("Sleep", MaterialTheme.colorScheme.tertiary)
                         }
                     }
                 }
@@ -889,86 +773,6 @@ fun DashboardScreen(
                         targetEpochMillis = targetMillis,
                         label = "Goal Target · ${nextTargetGoal.title}"
                     )
-                }
-            }
-        }
-
-        // Compact Local Smart Coach Tip Card
-        if (!insightDismissed) {
-            item {
-                val (ctaLabel, ctaAction) = when {
-                    state.foodLogs.isEmpty() || remProtein >= 35 -> "Log Protein" to onNavigateToNutrition
-                    state.readiness.hasAnyRealData && state.readiness.score < 60 -> "Check Recovery" to onNavigateToWellness
-                    else -> "Ask Coach" to { onAskAstraWithContext(briefing.suggestedPrompt) }
-                }
-                BentoCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = AstraTheme.colors.aiNudgeBackground,
-                    borderColor = AstraTheme.colors.aiNudgeBorder,
-                    cornerRadius = 16.dp,
-                    contentPadding = 14.dp
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                AstraAiEmblem(
-                                    sizeDp = 18.dp,
-                                    emblemTint = AstraTheme.colors.accentPrimary
-                                )
-                                Text(
-                                    text = "Smart Coach · ${briefing.headline}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AstraTheme.colors.aiNudgeContent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            IconButton(
-                                onClick = { insightDismissed = true },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Dismiss Coach Tip",
-                                    tint = AstraTheme.colors.aiNudgeContent.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = briefing.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                        ) {
-                            if (ctaLabel != "Ask Coach") {
-                                TextButton(
-                                    onClick = { onAskAstraWithContext(briefing.suggestedPrompt) }
-                                ) {
-                                    Text("Ask Coach")
-                                }
-                            }
-                            ElectricButton(
-                                text = ctaLabel,
-                                primaryAccent = true,
-                                onClick = ctaAction
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -1195,185 +999,6 @@ fun DashboardScreen(
             }
         )
     }
-
-    if (showQuickMealSheet) {
-        var targetMeal by remember { mutableStateOf(MealType.SNACK) }
-        val recentFoods = remember(state.allFoodLogs) {
-            state.allFoodLogs
-                .sortedByDescending { it.loggedAt }
-                .distinctBy { it.foodName.lowercase() }
-                .take(8)
-        }
-        ElectricBottomSheet(
-            onDismissRequest = { showQuickMealSheet = false },
-            title = "Quick Meal Log"
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(MealType.entries) { meal ->
-                        ElectricChip(
-                            label = meal.label,
-                            selected = targetMeal == meal,
-                            onClick = { targetMeal = meal }
-                        )
-                    }
-                }
-
-                if (state.savedMealsWithItems.isNotEmpty()) {
-                    Text("Saved Meals", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    state.savedMealsWithItems.take(4).forEach { saved ->
-                        val kcal = saved.items.sumOf { (it.baseCalories * it.servings).roundToInt() }
-                        val protein = saved.items.sumOf { it.baseProteinG * it.servings }.roundToInt()
-                        BentoCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = 12.dp,
-                            onClick = {
-                                onLogSavedMeal(saved, targetMeal, 1.0)
-                                showQuickMealSheet = false
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(saved.meal.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text("$kcal kcal · ${protein}g P", style = MaterialTheme.typography.labelMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text("Log", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-
-                if (recentFoods.isNotEmpty()) {
-                    Text("Recent Foods", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    recentFoods.take(5).forEach { food ->
-                        BentoCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = 12.dp,
-                            onClick = {
-                                onQuickLogFood(
-                                    food.foodName,
-                                    targetMeal,
-                                    food.calories,
-                                    food.proteinG,
-                                    food.carbsG,
-                                    food.fatG
-                                )
-                                showQuickMealSheet = false
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(food.foodName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${food.calories} kcal · ${food.proteinG.roundToInt()}g P", style = MaterialTheme.typography.labelSmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text("+1x", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                } else if (state.savedMealsWithItems.isEmpty()) {
-                    Text(
-                        text = "No saved or recent meals yet — search or log a meal in Nutrition to unlock 1-tap quick logging.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                ElectricButton(
-                    text = "Open Full Nutrition Diary",
-                    primaryAccent = true,
-                    onClick = {
-                        showQuickMealSheet = false
-                        onNavigateToNutrition()
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
-
-    if (showQuickTaskSheet) {
-        var taskTitle by remember { mutableStateOf("") }
-        var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
-        ElectricBottomSheet(
-            onDismissRequest = { showQuickTaskSheet = false },
-            title = "Quick Add Task"
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ElectricTextField(
-                    value = taskTitle,
-                    onValueChange = { taskTitle = it },
-                    label = { Text("Task title") },
-                    placeholder = { Text("e.g., Pack gym bag & creatine") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TaskPriority.entries.forEach { prio ->
-                        ElectricChip(
-                            label = prio.label,
-                            selected = priority == prio,
-                            onClick = { priority = prio }
-                        )
-                    }
-                }
-                ElectricButton(
-                    text = "Add Task for Today",
-                    primaryAccent = true,
-                    enabled = taskTitle.isNotBlank(),
-                    onClick = {
-                        onQuickAddTask(taskTitle.trim(), priority, selectedDate.toEpochDay())
-                        showQuickTaskSheet = false
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickLogActionPill(
-    label: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .defaultMinSize(minHeight = 36.dp)
-            .semantics { contentDescription = label }
-            .electricPress(cornerRadius = 24.dp, onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, AstraTheme.colors.cardBorder)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
-        }
-    }
 }
 
 @Composable
@@ -1382,64 +1007,60 @@ private fun AdherenceDayColumn(
     isSelected: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val mutedDot = AstraTheme.colors.divider
+    val ratio = (day.hitCount.coerceIn(0, 4)) / 4f
+    val trackColor = AstraTheme.colors.recessedBorder
+    val progressColor = when {
+        day.hitCount >= 4 -> AstraTheme.colors.success
+        day.hitCount > 0 -> AstraTheme.colors.accentPrimary
+        else -> Color.Transparent
+    }
+    val todayHighlightBg = if (isSelected) {
+        AstraTheme.colors.accentPrimary.copy(alpha = 0.12f)
+    } else {
+        Color.Transparent
+    }
+    val labelText = day.shortLabel.trim().take(1)
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
-            .padding(vertical = 6.dp),
+            .background(todayHighlightBg)
+            .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        Canvas(modifier = Modifier.size(26.dp)) {
+            val strokePx = 2.6.dp.toPx()
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            if (ratio > 0f) {
+                drawArc(
+                    color = progressColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * ratio,
+                    useCenter = false,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                )
+                drawCircle(
+                    color = progressColor,
+                    radius = if (day.hitCount >= 4) 3.2.dp.toPx() else 2.2.dp.toPx()
+                )
+            }
+        }
         Text(
-            text = day.shortLabel,
-            style = MaterialTheme.typography.labelSmall,
+            text = labelText,
+            fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (day.proteinHit) MaterialTheme.colorScheme.primary else mutedDot)
-        )
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (day.waterHit) AstraTheme.colors.water else mutedDot)
-        )
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (day.workoutHit) AstraTheme.colors.success else mutedDot)
-        )
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (day.sleepHit) MaterialTheme.colorScheme.tertiary else mutedDot)
-        )
-    }
-}
-
-@Composable
-private fun AdherenceLegendDot(label: String, color: Color) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
         )
     }
 }
@@ -1464,36 +1085,6 @@ private fun WaterQuickTile(
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoodCircleButton(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .size(44.dp)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = if (selected) AstraTheme.colors.aiNudgeBackground else MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) tint else AstraTheme.colors.divider
-        )
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(22.dp)
             )
         }
     }

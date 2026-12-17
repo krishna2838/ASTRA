@@ -11,12 +11,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,18 +32,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Weekend
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,27 +70,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astra.app.data.local.entity.UserProfileEntity
 import com.astra.app.data.model.ActivityLevel
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
+import com.astra.app.data.model.GoalRoadmapCalculator
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.HeightUnit
 import com.astra.app.data.model.StarterWorkoutSplit
 import com.astra.app.data.model.UnitConverters
+import com.astra.app.ui.components.AstraLogoMark
 import com.astra.app.data.model.WeightUnit
-import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.tabular
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val SetupBg = Color(0xFF0A0A0B)
-private val SetupCard = Color(0xFF141416)
+private val SetupCard = Color(0xFF151518)
 private val SetupWell = Color(0xFF0E0E10)
-private val SetupBorder = Color(0xFF232327)
-private val SetupPrimaryText = Color(0xFFF5F5F7)
+private val SetupBorder = Color(0xFF26262C)
+private val SetupPrimaryText = Color(0xFFFFFFFF)
 private val SetupMutedText = Color(0xFF8E8E98)
 private val SetupAccent = Color(0xFF3E8EF7)
 private val SetupIce = Color(0xFF7AC9FF)
@@ -101,7 +124,6 @@ data class ProfileSetupSubmission(
     val starterSplit: StarterWorkoutSplit
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileSetupScreen(
     initialName: String,
@@ -167,6 +189,24 @@ fun ProfileSetupScreen(
         )
     }
 
+    val roadmapPreview = remember(
+        name, age, gender, resolvedHeightCm, resolvedWeightKg, resolvedTargetWeightKg, activityLevel, goal
+    ) {
+        GoalRoadmapCalculator.buildRoadmap(
+            profile = UserProfileEntity(
+                name = name.ifBlank { "Athlete" },
+                age = age,
+                gender = gender,
+                heightCm = resolvedHeightCm,
+                currentWeightKg = resolvedWeightKg,
+                targetWeightKg = resolvedTargetWeightKg,
+                activityLevel = activityLevel,
+                goal = goal
+            ),
+            currentWeightKg = resolvedWeightKg
+        )
+    }
+
     val effectiveCal = if (adjustTargets) {
         customCaloriesText.toIntOrNull()?.coerceIn(900, 10_000) ?: calculated.calorieTarget
     } else calculated.calorieTarget
@@ -183,11 +223,51 @@ fun ProfileSetupScreen(
         customWaterText.toIntOrNull()?.coerceIn(500, 10_000) ?: calculated.waterTargetMl
     } else calculated.waterTargetMl
 
-    val progressAnim by animateFloatAsState(
-        targetValue = (step + 1) / 3f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
-        label = "setupProgress"
-    )
+    fun toggleWeightUnit(next: WeightUnit) {
+        if (next == weightUnit) return
+        val curKg = resolvedWeightKg
+        val tgtKg = resolvedTargetWeightKg
+        weightUnit = next
+        weightText = UnitConverters.formatWeightNumber(curKg, next)
+        targetWeightText = UnitConverters.formatWeightNumber(tgtKg, next)
+    }
+
+    fun toggleHeightUnit(next: HeightUnit) {
+        if (next == heightUnit) return
+        val curCm = resolvedHeightCm
+        heightUnit = next
+        if (next == HeightUnit.FT) {
+            val (ft, inch) = UnitConverters.cmToFeetInches(curCm)
+            heightFeetText = ft.toString()
+            heightInchesText = inch.toString()
+        } else {
+            heightCmText = curCm.roundToInt().toString()
+        }
+    }
+
+    fun stepWeight(isTarget: Boolean, deltaDisplay: Double) {
+        val currentDisplay = if (isTarget) {
+            targetWeightText.toDoubleOrNull() ?: UnitConverters.displayWeight(resolvedTargetWeightKg, weightUnit)
+        } else {
+            weightText.toDoubleOrNull() ?: UnitConverters.displayWeight(resolvedWeightKg, weightUnit)
+        }
+        val minVal = if (weightUnit == WeightUnit.KG) 30.0 else 66.0
+        val maxVal = if (weightUnit == WeightUnit.KG) 280.0 else 615.0
+        val next = (currentDisplay + deltaDisplay).coerceIn(minVal, maxVal)
+        val formatted = if (next % 1.0 == 0.0) next.roundToInt().toString() else String.format(Locale.US, "%.1f", next)
+        if (isTarget) targetWeightText = formatted else weightText = formatted
+    }
+
+    fun stepHeight(deltaCm: Int) {
+        val nextCm = (resolvedHeightCm.roundToInt() + deltaCm).coerceIn(110, 240)
+        if (heightUnit == HeightUnit.CM) {
+            heightCmText = nextCm.toString()
+        } else {
+            val (ft, inch) = UnitConverters.cmToFeetInches(nextCm.toDouble())
+            heightFeetText = ft.toString()
+            heightInchesText = inch.toString()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -195,427 +275,499 @@ fun ProfileSetupScreen(
             .background(SetupBg)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .imePadding()
     ) {
-        // Step bar + progress track
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Fixed Top Progress Header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (step > 0) {
-                        Surface(
-                            shape = CircleShape,
-                            color = SetupCard,
-                            border = BorderStroke(1.dp, SetupBorder),
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clickable { step -= 1 }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Previous step",
-                                    tint = SetupPrimaryText,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                if (step > 0) {
+                    Surface(
+                        shape = CircleShape,
+                        color = SetupCard,
+                        border = BorderStroke(1.dp, SetupBorder),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { step -= 1 }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Previous step",
+                                tint = SetupPrimaryText,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
-                    Text(
-                        text = "Step ${step + 1} of 3",
-                        color = SetupMutedText,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.labelLarge.tabular()
-                    )
+                } else {
+                    AstraLogoMark(size = 20.dp, tint = SetupPrimaryText)
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF1F1F24))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressAnim)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(SetupAccent)
+                // 3 sleek animated progress segments
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    repeat(3) { index ->
+                        val active = index <= step
+                        val fillFraction by animateFloatAsState(
+                            targetValue = if (active) 1f else 0f,
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 340f),
+                            label = "segFill_$index"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(SetupBorder)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fillFraction)
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(if (index == step) SetupIce else SetupAccent)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = "${step + 1} / 3",
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = SetupMutedText
                 )
             }
+
+            Text(
+                text = when (step) {
+                    0 -> "Your Body Profile"
+                    1 -> "Your Goal & Plan"
+                    else -> "Your Training Setup"
+                },
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 28.sp,
+                    letterSpacing = (-0.6).sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = SetupPrimaryText
+            )
         }
 
-        Spacer(Modifier.height(18.dp))
-
-        // Animated Step Content
+        // Scrollable Step Content
         AnimatedContent(
             targetState = step,
+            modifier = Modifier.weight(1f),
             transitionSpec = {
-                val dir = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = 320f)) { it * dir / 2 } + fadeIn())
-                    .togetherWith(slideOutHorizontally(spring(dampingRatio = 0.85f, stiffness = 320f)) { -it * dir / 2 } + fadeOut())
+                val forward = targetState >= initialState
+                (slideInHorizontally { full -> if (forward) full / 3 else -full / 3 } + fadeIn())
+                    .togetherWith(
+                        slideOutHorizontally { full -> if (forward) -full / 4 else full / 4 } + fadeOut()
+                    )
             },
-            label = "profileSetupStep",
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) { activeStep ->
+            label = "profileSetupStep"
+        ) { currentStep ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                when (activeStep) {
+                when (currentStep) {
                     0 -> {
-                        Text(
-                            text = "Your baseline",
-                            color = SetupPrimaryText,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp
-                        )
-
-                        SetupFieldLabel("Name")
-                        ElectricTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            placeholder = { Text("Your display name") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        SetupFieldLabel("Sex")
-                        SetupSegmentedRow(
-                            options = Gender.entries.map { it.label },
-                            selectedIndex = Gender.entries.indexOf(gender),
-                            onSelect = { idx -> gender = Gender.entries[idx] }
-                        )
-
-                        // Age Stepper
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = SetupCard,
-                            border = BorderStroke(1.dp, SetupBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Age",
-                                    color = SetupPrimaryText,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
+                        // Name + Sex Card
+                        SetupCardSurface {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    SetupStepButton("-") { age = (age - 1).coerceIn(13, 100) }
                                     Text(
-                                        text = "$age",
-                                        color = SetupPrimaryText,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleMedium.tabular()
+                                        text = "Name",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = SetupPrimaryText
                                     )
-                                    SetupStepButton("+") { age = (age + 1).coerceIn(13, 100) }
+                                    BasicTextField(
+                                        value = name,
+                                        onValueChange = { name = it },
+                                        singleLine = true,
+                                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                                            color = SetupPrimaryText,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.End
+                                        ),
+                                        cursorBrush = SolidColor(SetupIce),
+                                        decorationBox = { inner ->
+                                            Box(contentAlignment = Alignment.CenterEnd) {
+                                                if (name.isEmpty()) {
+                                                    Text(
+                                                        text = "Your name",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = SetupMutedText
+                                                    )
+                                                }
+                                                inner()
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(start = 16.dp)
+                                    )
                                 }
-                            }
-                        }
 
-                        // Height with cm / ft toggle
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SetupFieldLabel("Height")
-                            SetupUnitToggle(
-                                options = HeightUnit.entries.map { it.label },
-                                selectedIndex = HeightUnit.entries.indexOf(heightUnit),
-                                onSelect = { idx ->
-                                    val next = HeightUnit.entries[idx]
-                                    if (next != heightUnit) {
-                                        if (next == HeightUnit.FT) {
-                                            val (ft, inch) = UnitConverters.cmToFeetInches(resolvedHeightCm)
-                                            heightFeetText = ft.toString()
-                                            heightInchesText = inch.toString()
-                                        } else {
-                                            heightCmText = resolvedHeightCm.roundToInt().toString()
+                                HorizontalDivider(color = SetupBorder)
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(SetupWell)
+                                        .border(1.dp, SetupBorder, RoundedCornerShape(12.dp))
+                                        .padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Gender.entries.forEach { option ->
+                                        val selected = gender == option
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(if (selected) Color(0xFF242429) else Color.Transparent)
+                                                .clickable { gender = option }
+                                                .padding(vertical = 9.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = option.label,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (selected) SetupPrimaryText else SetupMutedText
+                                            )
                                         }
-                                        heightUnit = next
                                     }
                                 }
-                            )
-                        }
-                        if (heightUnit == HeightUnit.CM) {
-                            ElectricTextField(
-                                value = heightCmText,
-                                onValueChange = { heightCmText = it },
-                                placeholder = { Text("174") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                ElectricTextField(
-                                    value = heightFeetText,
-                                    onValueChange = { heightFeetText = it },
-                                    label = { Text("Feet") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ElectricTextField(
-                                    value = heightInchesText,
-                                    onValueChange = { heightInchesText = it },
-                                    label = { Text("Inches") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
                             }
                         }
 
-                        // Weight with kg / lbs toggle
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SetupFieldLabel("Current Weight")
-                            SetupUnitToggle(
-                                options = WeightUnit.entries.map { it.label },
-                                selectedIndex = WeightUnit.entries.indexOf(weightUnit),
-                                onSelect = { idx ->
-                                    val next = WeightUnit.entries[idx]
-                                    if (next != weightUnit) {
-                                        weightText = UnitConverters.formatWeightNumber(resolvedWeightKg, next, decimals = 1)
-                                        targetWeightText = UnitConverters.formatWeightNumber(resolvedTargetWeightKg, next, decimals = 1)
-                                        weightUnit = next
+                        // 2x2 Visual Metric Grid with Steppers & Direct Numeric Tap
+                        SetupCardSurface {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Body Metrics",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = SetupMutedText
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        DarkUnitToggle(
+                                            options = HeightUnit.entries,
+                                            selected = heightUnit,
+                                            labelFor = { it.label },
+                                            onSelect = ::toggleHeightUnit
+                                        )
+                                        DarkUnitToggle(
+                                            options = WeightUnit.entries,
+                                            selected = weightUnit,
+                                            labelFor = { it.label },
+                                            onSelect = ::toggleWeightUnit
+                                        )
                                     }
                                 }
-                            )
-                        }
-                        ElectricTextField(
-                            value = weightText,
-                            onValueChange = { weightText = it },
-                            placeholder = { Text(if (weightUnit == WeightUnit.KG) "72.0" else "158.0") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
 
-                        SetupFieldLabel("Activity Level")
-                        val activityOptions = listOf(
-                            ActivityLevel.SEDENTARY to "Sedentary",
-                            ActivityLevel.LIGHT to "Light",
-                            ActivityLevel.MODERATE to "Moderate",
-                            ActivityLevel.ACTIVE to "Very Active"
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            activityOptions.forEach { (level, title) ->
-                                SetupChoicePill(
-                                    label = title,
-                                    selected = activityLevel == level,
-                                    onClick = { activityLevel = level }
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SetupStepperTile(
+                                        label = "AGE",
+                                        value = age.toString(),
+                                        onValueChange = { raw ->
+                                            raw.filter { it.isDigit() }.take(3).toIntOrNull()?.let {
+                                                age = it.coerceIn(13, 100)
+                                            }
+                                        },
+                                        unitSuffix = "yrs",
+                                        onMinus = { age = (age - 1).coerceIn(13, 100) },
+                                        onPlus = { age = (age + 1).coerceIn(13, 100) },
+                                        keyboardType = KeyboardType.Number,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    if (heightUnit == HeightUnit.FT) {
+                                        SetupFeetInchesTile(
+                                            label = "HEIGHT",
+                                            ftValue = heightFeetText,
+                                            onFtChange = { raw -> heightFeetText = raw.filter { it.isDigit() }.take(1) },
+                                            inValue = heightInchesText,
+                                            onInChange = { raw -> heightInchesText = raw.filter { it.isDigit() }.take(2) },
+                                            onMinus = { stepHeight(-2) },
+                                            onPlus = { stepHeight(2) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    } else {
+                                        SetupStepperTile(
+                                            label = "HEIGHT",
+                                            value = heightCmText,
+                                            onValueChange = { raw -> heightCmText = raw.filter { it.isDigit() || it == '.' }.take(5) },
+                                            unitSuffix = "cm",
+                                            onMinus = { stepHeight(-1) },
+                                            onPlus = { stepHeight(1) },
+                                            keyboardType = KeyboardType.Decimal,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SetupStepperTile(
+                                        label = "CURRENT",
+                                        value = weightText,
+                                        onValueChange = { raw -> weightText = raw.filter { it.isDigit() || it == '.' }.take(5) },
+                                        unitSuffix = weightUnit.label,
+                                        onMinus = { stepWeight(isTarget = false, deltaDisplay = -1.0) },
+                                        onPlus = { stepWeight(isTarget = false, deltaDisplay = 1.0) },
+                                        keyboardType = KeyboardType.Decimal,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    SetupStepperTile(
+                                        label = "TARGET",
+                                        value = targetWeightText,
+                                        onValueChange = { raw -> targetWeightText = raw.filter { it.isDigit() || it == '.' }.take(5) },
+                                        unitSuffix = weightUnit.label,
+                                        onMinus = { stepWeight(isTarget = true, deltaDisplay = -1.0) },
+                                        onPlus = { stepWeight(isTarget = true, deltaDisplay = 1.0) },
+                                        keyboardType = KeyboardType.Decimal,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        // 2x2 Activity Level Cards
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Activity Level",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SetupMutedText
+                            )
+                            val primaryFour = listOf(
+                                ActivityLevel.SEDENTARY,
+                                ActivityLevel.LIGHT,
+                                ActivityLevel.MODERATE,
+                                ActivityLevel.ACTIVE
+                            )
+                            primaryFour.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { level ->
+                                        SetupActivityCard(
+                                            level = level,
+                                            selected = activityLevel == level,
+                                            onClick = { activityLevel = level },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
                     1 -> {
-                        Text(
-                            text = "Goal & daily targets",
-                            color = SetupPrimaryText,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp
-                        )
-
-                        SetupFieldLabel("Goal")
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FitnessGoal.entries.forEach { option ->
-                                SetupChoicePill(
-                                    label = option.label,
-                                    selected = goal == option,
-                                    onClick = { goal = option }
-                                )
-                            }
-                        }
-
-                        SetupFieldLabel("Target Weight (${weightUnit.label})")
-                        ElectricTextField(
-                            value = targetWeightText,
-                            onValueChange = { targetWeightText = it },
-                            placeholder = {
-                                Text(UnitConverters.formatWeightNumber(resolvedWeightKg, weightUnit))
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // Hero Daily Targets Card
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = SetupCard,
-                            border = BorderStroke(1.dp, SetupAccent.copy(alpha = 0.45f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
+                        // 2x2 Interactive Goal Cards
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FitnessGoal.entries.chunked(2).forEach { pair ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text(
-                                        text = "Daily Targets",
-                                        color = SetupPrimaryText,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Mifflin-St Jeor",
-                                        color = SetupIce,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    TargetMetricCell("Calories", "$effectiveCal kcal", SetupAccent, Modifier.weight(1f))
-                                    TargetMetricCell("Water", "$effectiveWater ml", SetupIce, Modifier.weight(1f))
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    TargetMetricCell("Protein", "${effectivePro}g", SetupPrimaryText, Modifier.weight(1f))
-                                    TargetMetricCell("Carbs", "${effectiveCarb}g", SetupPrimaryText, Modifier.weight(1f))
-                                    TargetMetricCell("Fat", "${effectiveFat}g", SetupPrimaryText, Modifier.weight(1f))
+                                    pair.forEach { item ->
+                                        SetupGoalCard(
+                                            goal = item,
+                                            weightUnit = weightUnit,
+                                            selected = goal == item,
+                                            onClick = { goal = item },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // Adjust Targets Toggle
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = SetupCard,
-                            border = BorderStroke(1.dp, SetupBorder),
-                            modifier = Modifier.fillMaxWidth()
+                        // Live Scientific Plan Preview Hero Card
+                        SetupCardSurface(
+                            containerColor = Color(0xFF13151B),
+                            borderColor = SetupAccent.copy(alpha = 0.4f)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    Text(
-                                        text = "Adjust Targets",
-                                        color = SetupPrimaryText,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Switch(
-                                        checked = adjustTargets,
-                                        onCheckedChange = { checked ->
-                                            if (checked && customCaloriesText.isBlank()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "DAILY TARGETS",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = SetupMutedText,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 0.8.sp
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.Bottom,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "$effectiveCal",
+                                                style = TextStyle(
+                                                    fontSize = 32.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum",
+                                                    color = SetupPrimaryText
+                                                )
+                                            )
+                                            Text(
+                                                text = "kcal",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = SetupMutedText,
+                                                modifier = Modifier.padding(bottom = 4.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Surface(
+                                        onClick = {
+                                            adjustTargets = !adjustTargets
+                                            if (adjustTargets && customCaloriesText.isEmpty()) {
                                                 customCaloriesText = calculated.calorieTarget.toString()
                                                 customProteinText = calculated.proteinTargetG.toString()
                                                 customCarbsText = calculated.carbsTargetG.toString()
                                                 customFatText = calculated.fatTargetG.toString()
                                                 customWaterText = calculated.waterTargetMl.toString()
                                             }
-                                            adjustTargets = checked
                                         },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = Color.White,
-                                            checkedTrackColor = SetupAccent
-                                        )
+                                        shape = CircleShape,
+                                        color = if (adjustTargets) SetupAccent.copy(alpha = 0.2f) else SetupWell,
+                                        border = BorderStroke(1.dp, if (adjustTargets) SetupAccent else SetupBorder)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Edit,
+                                                contentDescription = "Customize targets",
+                                                tint = SetupIce,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = "Customize",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = SetupIce
+                                            )
+                                        }
+                                    }
+                                }
+
+                                val pCal = (effectivePro * 4f).coerceAtLeast(1f)
+                                val cCal = (effectiveCarb * 4f).coerceAtLeast(1f)
+                                val fCal = (effectiveFat * 9f).coerceAtLeast(1f)
+                                val sumCal = (pCal + cCal + fCal).coerceAtLeast(1f)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(CircleShape),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .weight((pCal / sumCal).coerceIn(0.05f, 0.9f))
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(SetupAccent)
+                                    )
+                                    Box(
+                                        Modifier
+                                            .weight((cCal / sumCal).coerceIn(0.05f, 0.9f))
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFF59E0B))
+                                    )
+                                    Box(
+                                        Modifier
+                                            .weight((fCal / sumCal).coerceIn(0.05f, 0.9f))
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFA06CF2))
                                     )
                                 }
 
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    SetupHeroStat("Protein", "${effectivePro}g", SetupIce)
+                                    SetupHeroStat("Carbs", "${effectiveCarb}g", Color(0xFFFBBF24))
+                                    SetupHeroStat("Fat", "${effectiveFat}g", Color(0xFFC084FC))
+                                    SetupHeroStat("Water", String.format(Locale.US, "%.1fL", effectiveWater / 1000.0), Color(0xFF38BDF8))
+                                }
+
+                                val curDisplay = UnitConverters.formatWeightNumber(resolvedWeightKg, weightUnit)
+                                val tgtDisplay = UnitConverters.formatWeightNumber(resolvedTargetWeightKg, weightUnit)
+                                val deltaKg = abs(resolvedTargetWeightKg - resolvedWeightKg)
+                                val projectionLine = if (deltaKg < 0.3 || goal == FitnessGoal.MAINTAIN || goal == FitnessGoal.RECOMP) {
+                                    "$curDisplay ${weightUnit.label} · Steady recomposition & performance"
+                                } else {
+                                    "$curDisplay → $tgtDisplay ${weightUnit.label} · ~${roadmapPreview.estimatedWeeks} weeks"
+                                }
+                                HorizontalDivider(color = SetupBorder)
+                                Text(
+                                    text = projectionLine,
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
+                                    color = SetupIce,
+                                    fontWeight = FontWeight.Medium
+                                )
+
                                 AnimatedVisibility(visible = adjustTargets) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            ElectricTextField(
-                                                value = customCaloriesText,
-                                                onValueChange = { customCaloriesText = it },
-                                                label = { Text("Calories") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ElectricTextField(
-                                                value = customWaterText,
-                                                onValueChange = { customWaterText = it },
-                                                label = { Text("Water (ml)") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                    Column(
+                                        modifier = Modifier.padding(top = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DarkCompactOverrideField("Calories", customCaloriesText, { customCaloriesText = it }, Modifier.weight(1f))
+                                            DarkCompactOverrideField("Water (ml)", customWaterText, { customWaterText = it }, Modifier.weight(1f))
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            ElectricTextField(
-                                                value = customProteinText,
-                                                onValueChange = { customProteinText = it },
-                                                label = { Text("Protein (g)") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ElectricTextField(
-                                                value = customCarbsText,
-                                                onValueChange = { customCarbsText = it },
-                                                label = { Text("Carbs (g)") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ElectricTextField(
-                                                value = customFatText,
-                                                onValueChange = { customFatText = it },
-                                                label = { Text("Fat (g)") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                            DarkCompactOverrideField("Protein g", customProteinText, { customProteinText = it }, Modifier.weight(1f))
+                                            DarkCompactOverrideField("Carbs g", customCarbsText, { customCarbsText = it }, Modifier.weight(1f))
+                                            DarkCompactOverrideField("Fat g", customFatText, { customFatText = it }, Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -624,275 +776,653 @@ fun ProfileSetupScreen(
                     }
 
                     else -> {
-                        Text(
-                            text = "Training schedule",
-                            color = SetupPrimaryText,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp
-                        )
-
-                        SetupFieldLabel("Weekly Workout Target")
-                        val dayChoices = listOf(3, 4, 5, 6)
-                        SetupSegmentedRow(
-                            options = dayChoices.map { "$it days" },
-                            selectedIndex = dayChoices.indexOf(weeklyDays).coerceAtLeast(0),
-                            onSelect = { idx -> weeklyDays = dayChoices[idx] }
-                        )
-
-                        SetupFieldLabel("Starter Split")
+                        // Weekly Frequency Selector (3, 4, 5, 6 days/week)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StarterWorkoutSplit.entries.forEach { option ->
-                                val selected = starterSplit == option
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = if (selected) SetupAccent.copy(alpha = 0.14f) else SetupCard,
-                                    border = BorderStroke(
-                                        width = 1.dp,
-                                        color = if (selected) SetupAccent else SetupBorder
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { starterSplit = option }
-                                ) {
-                                    Row(
+                            Text(
+                                text = "Weekly Workouts",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SetupMutedText
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                listOf(3, 4, 5, 6).forEach { count ->
+                                    val selected = weeklyDays == count
+                                    Surface(
+                                        onClick = { weeklyDays = count },
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .weight(1f)
+                                            .height(64.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = if (selected) SetupAccent.copy(alpha = 0.16f) else SetupCard,
+                                        border = BorderStroke(
+                                            width = if (selected) 1.5.dp else 1.dp,
+                                            color = if (selected) SetupAccent else SetupBorder
+                                        )
                                     ) {
                                         Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(
-                                                text = option.title,
-                                                color = SetupPrimaryText,
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.SemiBold
+                                                text = "$count",
+                                                style = MaterialTheme.typography.titleLarge.tabular(),
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (selected) SetupPrimaryText else SetupMutedText
                                             )
                                             Text(
-                                                text = option.subtitle,
-                                                color = SetupMutedText,
-                                                fontSize = 12.sp
+                                                text = "days/wk",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (selected) SetupIce else SetupMutedText
                                             )
-                                        }
-                                        if (selected) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(22.dp)
-                                                    .clip(CircleShape)
-                                                    .background(SetupAccent),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = "Selected",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
                                         }
                                     }
                                 }
                             }
                         }
+
+                        // Starter Split Stack of 4 Rich Cards
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Starter Split",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SetupMutedText
+                            )
+                            StarterWorkoutSplit.entries.forEach { split ->
+                                SetupSplitCard(
+                                    split = split,
+                                    selected = starterSplit == split,
+                                    onClick = { starterSplit = split }
+                                )
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        Button(
-            onClick = {
-                if (step < 2) {
-                    step += 1
-                } else {
-                    onCompleteSetup(
-                        ProfileSetupSubmission(
-                            name = name.trim().ifEmpty { "ASTRA Athlete" },
-                            gender = gender,
-                            age = age,
-                            heightCm = resolvedHeightCm,
-                            currentWeightKg = resolvedWeightKg,
-                            targetWeightKg = resolvedTargetWeightKg,
-                            activityLevel = activityLevel,
-                            goal = goal,
-                            weightUnit = weightUnit,
-                            heightUnit = heightUnit,
-                            calorieTargetOverride = if (adjustTargets) effectiveCal else null,
-                            proteinTargetOverride = if (adjustTargets) effectivePro else null,
-                            carbsTargetOverride = if (adjustTargets) effectiveCarb else null,
-                            fatTargetOverride = if (adjustTargets) effectiveFat else null,
-                            waterTargetOverrideMl = if (adjustTargets) effectiveWater else null,
-                            weeklyWorkoutDaysTarget = weeklyDays,
-                            starterSplit = starterSplit
-                        )
+        // Fixed Bottom Action Dock
+        Surface(
+            color = SetupBg,
+            border = BorderStroke(1.dp, SetupBorder.copy(alpha = 0.55f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                Button(
+                    onClick = {
+                        if (step < 2) {
+                            step += 1
+                        } else {
+                            onCompleteSetup(
+                                ProfileSetupSubmission(
+                                    name = name.trim().ifEmpty { "Athlete" },
+                                    gender = gender,
+                                    age = age,
+                                    heightCm = resolvedHeightCm,
+                                    currentWeightKg = resolvedWeightKg,
+                                    targetWeightKg = resolvedTargetWeightKg,
+                                    activityLevel = activityLevel,
+                                    goal = goal,
+                                    weightUnit = weightUnit,
+                                    heightUnit = heightUnit,
+                                    calorieTargetOverride = if (adjustTargets) customCaloriesText.toIntOrNull() else null,
+                                    proteinTargetOverride = if (adjustTargets) customProteinText.toIntOrNull() else null,
+                                    carbsTargetOverride = if (adjustTargets) customCarbsText.toIntOrNull() else null,
+                                    fatTargetOverride = if (adjustTargets) customFatText.toIntOrNull() else null,
+                                    waterTargetOverrideMl = if (adjustTargets) customWaterText.toIntOrNull() else null,
+                                    weeklyWorkoutDaysTarget = weeklyDays,
+                                    starterSplit = starterSplit
+                                )
+                            )
+                        }
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF0A0A0B)
+                    ),
+                    contentPadding = PaddingValues(vertical = 15.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                ) {
+                    Text(
+                        text = if (step < 2) "Continue" else "Enter ASTRA",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-            },
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White,
-                contentColor = SetupBg
-            ),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupCardSurface(
+    containerColor: Color = SetupCard,
+    borderColor: Color = SetupBorder,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(modifier = Modifier.padding(16.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun <T> DarkUnitToggle(
+    options: List<T>,
+    selected: T,
+    labelFor: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(SetupWell)
+            .border(1.dp, SetupBorder, CircleShape)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (isSelected) Color(0xFF242429) else Color.Transparent)
+                    .clickable { onSelect(option) }
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = labelFor(option),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isSelected) SetupPrimaryText else SetupMutedText
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupStepperTile(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    unitSuffix: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    keyboardType: KeyboardType,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = SetupWell,
+        border = BorderStroke(1.dp, SetupBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = if (step < 2) "Continue" else "Enter ASTRA",
-                fontSize = 16.sp,
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = SetupMutedText,
                 fontWeight = FontWeight.SemiBold,
-                color = SetupBg
+                letterSpacing = 0.6.sp
+            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    textStyle = TextStyle(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                        color = SetupPrimaryText
+                    ),
+                    cursorBrush = SolidColor(SetupIce),
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Text(
+                    text = unitSuffix,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SetupMutedText,
+                    modifier = Modifier.padding(bottom = 3.dp)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StepperMicroButton(
+                    icon = Icons.Rounded.Remove,
+                    contentDescription = "Decrease $label",
+                    onClick = onMinus,
+                    modifier = Modifier.weight(1f)
+                )
+                StepperMicroButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "Increase $label",
+                    onClick = onPlus,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupFeetInchesTile(
+    label: String,
+    ftValue: String,
+    onFtChange: (String) -> Unit,
+    inValue: String,
+    onInChange: (String) -> Unit,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = SetupWell,
+        border = BorderStroke(1.dp, SetupBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = SetupMutedText,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp
+            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                BasicTextField(
+                    value = ftValue,
+                    onValueChange = onFtChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = TextStyle(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                        color = SetupPrimaryText
+                    ),
+                    cursorBrush = SolidColor(SetupIce),
+                    modifier = Modifier.width(22.dp)
+                )
+                Text("ft", style = MaterialTheme.typography.labelMedium, color = SetupMutedText, modifier = Modifier.padding(bottom = 3.dp))
+                Spacer(Modifier.width(4.dp))
+                BasicTextField(
+                    value = inValue,
+                    onValueChange = onInChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = TextStyle(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                        color = SetupPrimaryText
+                    ),
+                    cursorBrush = SolidColor(SetupIce),
+                    modifier = Modifier.width(32.dp)
+                )
+                Text("in", style = MaterialTheme.typography.labelMedium, color = SetupMutedText, modifier = Modifier.padding(bottom = 3.dp))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StepperMicroButton(Icons.Rounded.Remove, "Decrease height", onMinus, Modifier.weight(1f))
+                StepperMicroButton(Icons.Rounded.Add, "Increase height", onPlus, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepperMicroButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(30.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = SetupCard,
+        border = BorderStroke(1.dp, SetupBorder)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = SetupPrimaryText,
+                modifier = Modifier.size(16.dp)
             )
         }
     }
 }
 
 @Composable
-private fun SetupFieldLabel(text: String) {
-    Text(
-        text = text,
-        color = SetupMutedText,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold
-    )
-}
-
-@Composable
-private fun SetupStepButton(label: String, onClick: () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = SetupWell,
-        border = BorderStroke(1.dp, SetupBorder),
-        modifier = Modifier
-            .size(34.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, color = SetupPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun SetupSegmentedRow(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit
+private fun SetupActivityCard(
+    level: ActivityLevel,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val (icon, cadence) = when (level) {
+        ActivityLevel.SEDENTARY -> Icons.Rounded.Weekend to "0–1d"
+        ActivityLevel.LIGHT -> Icons.AutoMirrored.Rounded.DirectionsWalk to "1–3d"
+        ActivityLevel.MODERATE -> Icons.AutoMirrored.Rounded.DirectionsRun to "3–5d"
+        ActivityLevel.ACTIVE, ActivityLevel.VERY_ACTIVE -> Icons.Rounded.Bolt to "6–7d"
+    }
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = SetupWell,
-        border = BorderStroke(1.dp, SetupBorder),
-        modifier = Modifier.fillMaxWidth()
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) SetupAccent.copy(alpha = 0.16f) else SetupCard,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) SetupAccent else SetupBorder
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            options.forEachIndexed { idx, label ->
-                val selected = idx == selectedIndex
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) Color(0xFF242429) else Color.Transparent)
-                        .clickable { onSelect(idx) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        color = if (selected) SetupPrimaryText else SetupMutedText,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = level.shortLabel,
+                    tint = if (selected) SetupIce else SetupMutedText,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = if (level == ActivityLevel.ACTIVE) "Very Active" else level.shortLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = SetupPrimaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+            Text(
+                text = cadence,
+                style = MaterialTheme.typography.labelSmall.tabular(),
+                color = if (selected) SetupIce else SetupMutedText,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
 
 @Composable
-private fun SetupUnitToggle(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit
+private fun SetupGoalCard(
+    goal: FitnessGoal,
+    weightUnit: WeightUnit,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val icon: ImageVector = when (goal) {
+        FitnessGoal.CUT -> Icons.AutoMirrored.Rounded.TrendingDown
+        FitnessGoal.BULK -> Icons.Rounded.FitnessCenter
+        FitnessGoal.RECOMP -> Icons.Rounded.Sync
+        FitnessGoal.MAINTAIN -> Icons.Rounded.Balance
+    }
+    val paceBadge = when (goal) {
+        FitnessGoal.CUT -> if (weightUnit == WeightUnit.LBS) "-1.0 lb/wk" else "-0.5 kg/wk"
+        FitnessGoal.BULK -> if (weightUnit == WeightUnit.LBS) "+0.6 lb/wk" else "+0.3 kg/wk"
+        FitnessGoal.RECOMP -> "Recomp"
+        FitnessGoal.MAINTAIN -> "Maintain"
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) SetupAccent.copy(alpha = 0.16f) else SetupCard,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) SetupAccent else SetupBorder
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = goal.label,
+                    tint = if (selected) SetupIce else SetupMutedText,
+                    modifier = Modifier.size(20.dp)
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = if (selected) SetupAccent.copy(alpha = 0.22f) else SetupWell,
+                    border = BorderStroke(1.dp, if (selected) SetupAccent.copy(alpha = 0.5f) else SetupBorder)
+                ) {
+                    Text(
+                        text = paceBadge,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (selected) SetupIce else SetupMutedText,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Text(
+                text = goal.label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = SetupPrimaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupHeroStat(
+    label: String,
+    value: String,
+    dotColor: Color
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = SetupMutedText
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.tabular(),
+            fontWeight = FontWeight.Bold,
+            color = SetupPrimaryText
+        )
+    }
+}
+
+@Composable
+private fun DarkCompactOverrideField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = CircleShape,
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
         color = SetupWell,
         border = BorderStroke(1.dp, SetupBorder)
     ) {
-        Row(modifier = Modifier.padding(3.dp)) {
-            options.forEachIndexed { idx, label ->
-                val selected = idx == selectedIndex
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) SetupAccent else Color.Transparent)
-                        .clickable { onSelect(idx) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        color = if (selected) Color.White else SetupMutedText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = SetupMutedText
+            )
+            BasicTextField(
+                value = value,
+                onValueChange = { raw -> onValueChange(raw.filter { it.isDigit() }.take(5)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                textStyle = MaterialTheme.typography.titleSmall.tabular().copy(
+                    color = SetupPrimaryText,
+                    fontWeight = FontWeight.Bold
+                ),
+                cursorBrush = SolidColor(SetupIce),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
 @Composable
-private fun SetupChoicePill(
-    label: String,
+private fun SetupSplitCard(
+    split: StarterWorkoutSplit,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = CircleShape,
-        color = if (selected) SetupAccent.copy(alpha = 0.16f) else SetupCard,
-        border = BorderStroke(1.dp, if (selected) SetupAccent else SetupBorder),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) SetupIce else SetupPrimaryText,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-        )
+    val (icon, title, tags) = when (split) {
+        StarterWorkoutSplit.PPL -> Triple(Icons.Rounded.Layers, "Push / Pull / Legs", listOf("Push", "Pull", "Legs"))
+        StarterWorkoutSplit.UPPER_LOWER -> Triple(Icons.Rounded.GridView, "Upper / Lower", listOf("Upper", "Lower"))
+        StarterWorkoutSplit.FULL_BODY -> Triple(Icons.Rounded.FitnessCenter, "Full Body", listOf("3× Full Body"))
+        StarterWorkoutSplit.EMPTY -> Triple(Icons.AutoMirrored.Rounded.NoteAdd, "Start Blank", listOf("Build custom routines later"))
     }
-}
-
-@Composable
-private fun TargetMetricCell(
-    label: String,
-    value: String,
-    valueColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = SetupMutedText, fontSize = 12.sp)
-        Text(
-            text = value,
-            color = valueColor,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium.tabular()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) SetupAccent.copy(alpha = 0.14f) else SetupCard,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) SetupAccent else SetupBorder
         )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) SetupAccent.copy(alpha = 0.2f) else SetupWell),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = if (selected) SetupIce else SetupMutedText,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SetupPrimaryText
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tags.forEach { tag ->
+                        Surface(
+                            shape = CircleShape,
+                            color = SetupWell,
+                            border = BorderStroke(1.dp, SetupBorder)
+                        ) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) SetupIce else SetupMutedText,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) SetupAccent else SetupWell)
+                    .border(1.dp, if (selected) SetupAccent else SetupBorder, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = "Selected",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
     }
 }

@@ -11,7 +11,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -57,27 +63,41 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.astra.app.data.model.DockBadgeEventStore
 import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.model.computeDockBadges
+import com.astra.app.data.permissions.PermissionHelper
 import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.LivePlaybackSyncManager
+import com.astra.app.data.remote.REMOTE_CMD_NEXT
+import com.astra.app.data.remote.REMOTE_CMD_PAUSE
+import com.astra.app.data.remote.REMOTE_CMD_PLAY
+import com.astra.app.data.remote.REMOTE_CMD_PREVIOUS
+import com.astra.app.data.remote.REMOTE_CMD_STOP
 import com.astra.app.data.remote.UserSessionManager
+import com.astra.app.data.reports.AstraReportTimeframe
+import com.astra.app.data.reports.AstraReportType
 import com.astra.app.media.InAppMusicPlayer
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
 import com.astra.app.worker.TaskReminderWorker
 import com.astra.app.ui.AstraViewModel
-import com.astra.app.ui.components.AstraAiEmblem
+import com.astra.app.ui.components.AstraLogoMark
+import com.astra.app.ui.components.AstraWordmark
 import com.astra.app.ui.components.NowBarStack
+import com.astra.app.ui.components.ReportCenterSheet
 import com.astra.app.ui.components.SecondaryIconButton
 import com.astra.app.ui.components.WorkoutMusicSheet
 import com.astra.app.ui.electric.ElectricDockBadge
 import com.astra.app.ui.electric.ElectricDockTab
 import com.astra.app.ui.electric.ElectricFloatingDock
 import com.astra.app.ui.electric.ElectricSpinner
-import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.screens.AiCoachScreen
 import com.astra.app.ui.screens.BodyMetricsScreen
 import com.astra.app.ui.screens.ChangelogScreen
@@ -89,6 +109,7 @@ import com.astra.app.ui.screens.LogWorkoutScreen
 import com.astra.app.ui.screens.NutritionScreen
 import com.astra.app.ui.screens.NutritionSubSection
 import com.astra.app.ui.screens.OnboardingScreen
+import com.astra.app.ui.screens.PermissionSetupScreen
 import com.astra.app.ui.screens.PlanScreen
 import com.astra.app.ui.screens.ProfileScreen
 import com.astra.app.ui.screens.ProfileSetupScreen
@@ -99,6 +120,7 @@ import com.astra.app.ui.screens.WeeklyReportScreen
 import com.astra.app.ui.screens.WellnessScreen
 import com.astra.app.ui.screens.WorkoutCelebrationScreen
 import com.astra.app.ui.screens.WorkoutsScreen
+import com.astra.app.ui.screens.WorkoutsSubTab
 import com.astra.app.ui.screens.settings.AiCoachSettingsScreen
 import com.astra.app.ui.screens.settings.AppearanceSettingsScreen
 import com.astra.app.ui.screens.settings.DataAndUnitsSettingsScreen
@@ -108,7 +130,6 @@ import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.AstraThemeRegistry
 import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.widget.PlannerWidgetUpdater
-import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 private enum class AstraTab(val label: String, val icon: ImageVector) {
@@ -138,8 +159,10 @@ private enum class SecondaryScreen(val title: String) {
 class MainActivity : ComponentActivity() {
 
     private var deepLinkState by mutableStateOf<PlannerWidgetUpdater.PlannerDeepLinkRequest?>(null)
+    private var launchActionState by mutableStateOf<Pair<Long, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_ASTRA)
         UserSessionManager.ensureInitialized(this)
         val prefs = UserSessionManager.scopedPrefs(this, "astra_prefs")
         val savedPref = prefs.getString("theme_mode", ThemeMode.LIGHT.name)
@@ -169,10 +192,14 @@ class MainActivity : ComponentActivity() {
             }
         )
         deepLinkState = PlannerWidgetUpdater.extractDeepLink(intent)
-        val openTab = if (intent?.getStringExtra(TaskReminderWorker.EXTRA_OPEN_TAB) == "PLAN") {
-            AstraTab.PLAN
-        } else {
-            AstraTab.TODAY
+        launchActionState = PlannerWidgetUpdater.extractLaunchAction(intent)?.let { System.nanoTime() to it }
+        val openTab = when {
+            intent?.getStringExtra(TaskReminderWorker.EXTRA_OPEN_TAB) == "PLAN" -> AstraTab.PLAN
+            PlannerWidgetUpdater.extractLaunchAction(intent) == PlannerWidgetUpdater.ACTION_LAUNCH_WORKOUTS -> AstraTab.WORKOUTS
+            PlannerWidgetUpdater.extractLaunchAction(intent) == PlannerWidgetUpdater.ACTION_LAUNCH_NUTRITION -> AstraTab.NUTRITION
+            PlannerWidgetUpdater.extractLaunchAction(intent) == PlannerWidgetUpdater.ACTION_LAUNCH_BARCODE_SCANNER -> AstraTab.NUTRITION
+            PlannerWidgetUpdater.extractLaunchAction(intent) == PlannerWidgetUpdater.ACTION_LAUNCH_WELLNESS -> AstraTab.WELLNESS
+            else -> AstraTab.TODAY
         }
         setContent {
             AstraRoot(
@@ -180,7 +207,9 @@ class MainActivity : ComponentActivity() {
                 initialCustomThemeId = savedCustomThemeId,
                 initialTab = openTab,
                 deepLinkRequest = deepLinkState,
-                onConsumeDeepLink = { deepLinkState = null }
+                onConsumeDeepLink = { deepLinkState = null },
+                launchActionRequest = launchActionState,
+                onConsumeLaunchAction = { launchActionState = null }
             )
         }
     }
@@ -190,6 +219,9 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         PlannerWidgetUpdater.extractDeepLink(intent)?.let { req ->
             deepLinkState = req
+        }
+        PlannerWidgetUpdater.extractLaunchAction(intent)?.let { action ->
+            launchActionState = System.nanoTime() to action
         }
     }
 }
@@ -201,6 +233,8 @@ private fun AstraRoot(
     initialTab: AstraTab = AstraTab.TODAY,
     deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = null,
     onConsumeDeepLink: () -> Unit = {},
+    launchActionRequest: Pair<Long, String>? = null,
+    onConsumeLaunchAction: () -> Unit = {},
     viewModel: AstraViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -209,9 +243,11 @@ private fun AstraRoot(
     val authError by viewModel.authError.collectAsStateWithLifecycle()
     val profileSetupCompleted by viewModel.profileSetupCompleted.collectAsStateWithLifecycle()
     val profileSetupResolved by viewModel.profileSetupResolved.collectAsStateWithLifecycle()
+    val cloudSyncOnSignInResolved by viewModel.cloudSyncOnSignInResolved.collectAsStateWithLifecycle()
     val celebrationSummary by viewModel.celebrationSummary.collectAsStateWithLifecycle()
     val externalNowPlaying by MediaPlaybackController.state.collectAsStateWithLifecycle()
     val inAppPlayerState by InAppMusicPlayer.state.collectAsStateWithLifecycle()
+    val remotePlaybackState by LivePlaybackSyncManager.remotePlaybackState.collectAsStateWithLifecycle()
     val nowPlaying = remember(inAppPlayerState, externalNowPlaying) {
         InAppMusicPlayer.resolveMergedNowPlaying(inAppPlayerState, externalNowPlaying)
     }
@@ -221,7 +257,6 @@ private fun AstraRoot(
         InAppMusicPlayer.ensureInitialized(context)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
-    var toastMessage by remember { mutableStateOf<String?>(null) }
     var currentTab by rememberSaveable { mutableStateOf(initialTab) }
     var secondaryScreen by rememberSaveable { mutableStateOf<SecondaryScreen?>(null) }
     var secondaryReturnToRoot by rememberSaveable { mutableStateOf(false) }
@@ -231,11 +266,59 @@ private fun AstraRoot(
     var isWorkoutLoggerExpanded by rememberSaveable { mutableStateOf(false) }
     var showSaveWorkoutStep by rememberSaveable { mutableStateOf(false) }
     var showWorkoutMusicSheet by rememberSaveable { mutableStateOf(false) }
+    var requestedWorkoutsSubTab by rememberSaveable { mutableStateOf<WorkoutsSubTab?>(null) }
+    var reportCenterLaunch by remember { mutableStateOf<Pair<AstraReportType, AstraReportTimeframe>?>(null) }
     var signedOutToSwitch by rememberSaveable { mutableStateOf(false) }
     var prefilledCoachPrompt by rememberSaveable { mutableStateOf<String?>(null) }
     var isMiniPlayerDismissed by rememberSaveable { mutableStateOf(false) }
+    var launchBarcodeScanToken by rememberSaveable { mutableStateOf(0L) }
     var dismissedTrackSignature by rememberSaveable { mutableStateOf("") }
     var dismissedSawPaused by rememberSaveable { mutableStateOf(false) }
+    var initialPermissionsPrompted by rememberSaveable {
+        mutableStateOf(
+            UserSessionManager.isInitialPermissionsPrompted(context) ||
+                PermissionHelper.areAllRequiredPermissionsGranted(context).also { allGranted ->
+                    if (allGranted) {
+                        UserSessionManager.setInitialPermissionsPrompted(context, true)
+                    }
+                }
+        )
+    }
+
+    LaunchedEffect(currentTab, authState) {
+        if (currentTab == AstraTab.WELLNESS) {
+            viewModel.syncAutoDetectedSleep()
+        }
+        if (authState is AuthState.Authenticated) {
+            viewModel.syncCloudIfNewerInForeground()
+        }
+    }
+
+    LaunchedEffect(authState, lifecycleOwner) {
+        val authed = authState as? AuthState.Authenticated
+        if (authed != null) {
+            LivePlaybackSyncManager.startPublishingForUser(context, authed.userId)
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                coroutineScope {
+                    launch {
+                        while (true) {
+                            delay(15_000L)
+                            viewModel.syncCloudIfNewerInForeground()
+                        }
+                    }
+                    launch {
+                        LivePlaybackSyncManager.runForegroundRealtimeSession(context, authed.userId)
+                    }
+                }
+            }
+        } else {
+            LivePlaybackSyncManager.stopAndClearSession()
+        }
+    }
+
+    LaunchedEffect(isMiniPlayerDismissed) {
+        LivePlaybackSyncManager.notifyLocalExternalDismissed(isMiniPlayerDismissed)
+    }
 
     LaunchedEffect(showWorkoutMusicSheet) {
         if (showWorkoutMusicSheet) {
@@ -271,6 +354,29 @@ private fun AstraRoot(
         }
     }
 
+    LaunchedEffect(launchActionRequest?.first) {
+        val action = launchActionRequest?.second ?: return@LaunchedEffect
+        secondaryScreen = null
+        when (action) {
+            PlannerWidgetUpdater.ACTION_LAUNCH_BARCODE_SCANNER -> {
+                nutritionSubSectionName = NutritionSubSection.TODAY.name
+                currentTab = AstraTab.NUTRITION
+                launchBarcodeScanToken = System.nanoTime()
+            }
+            PlannerWidgetUpdater.ACTION_LAUNCH_NUTRITION -> {
+                nutritionSubSectionName = NutritionSubSection.TODAY.name
+                currentTab = AstraTab.NUTRITION
+            }
+            PlannerWidgetUpdater.ACTION_LAUNCH_WORKOUTS -> {
+                currentTab = AstraTab.WORKOUTS
+            }
+            PlannerWidgetUpdater.ACTION_LAUNCH_WELLNESS -> {
+                currentTab = AstraTab.WELLNESS
+            }
+        }
+        onConsumeLaunchAction()
+    }
+
     LaunchedEffect(state.activeSession?.id) {
         if (state.activeSession == null) {
             isWorkoutLoggerExpanded = false
@@ -292,9 +398,12 @@ private fun AstraRoot(
             secondaryScreen == SecondaryScreen.SETTINGS -> {
                 secondaryScreen = SecondaryScreen.PROFILE
             }
+            secondaryScreen == SecondaryScreen.SETTINGS_AI_COACH -> {
+                secondaryScreen = if (secondaryReturnToRoot) SecondaryScreen.AI_COACH else SecondaryScreen.SETTINGS
+                if (secondaryReturnToRoot) secondaryReturnToRoot = false
+            }
             secondaryScreen == SecondaryScreen.SETTINGS_APPEARANCE ||
                 secondaryScreen == SecondaryScreen.SETTINGS_MUSIC ||
-                secondaryScreen == SecondaryScreen.SETTINGS_AI_COACH ||
                 secondaryScreen == SecondaryScreen.SETTINGS_NOTIFICATIONS ||
                 secondaryScreen == SecondaryScreen.SETTINGS_DATA -> {
                 secondaryScreen = SecondaryScreen.SETTINGS
@@ -316,29 +425,25 @@ private fun AstraRoot(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                MediaPlaybackController.syncPermissionAndRefresh(context)
-                viewModel.syncAutoDetectedSleep()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    MediaPlaybackController.syncPermissionAndRefresh(context)
+                    viewModel.syncAutoDetectedSleep()
+                    viewModel.syncCloudOnResume()
+                    if (!initialPermissionsPrompted && PermissionHelper.areAllRequiredPermissionsGranted(context)) {
+                        UserSessionManager.setInitialPermissionsPrompted(context, true)
+                        initialPermissionsPrompted = true
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    viewModel.flushCloudSyncIfPending()
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         MediaPlaybackController.syncPermissionAndRefresh(context)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(state.bannerMessage) {
-        val msg = state.bannerMessage
-        if (msg != null) {
-            toastMessage = msg
-            viewModel.clearBanner()
-        }
-    }
-
-    LaunchedEffect(toastMessage) {
-        if (toastMessage != null) {
-            delay(2_400L)
-            toastMessage = null
-        }
     }
 
     LaunchedEffect(state.profile?.themeMode, state.activeUserId) {
@@ -354,18 +459,22 @@ private fun AstraRoot(
         customThemeId = state.customThemeId ?: initialCustomThemeId
     ) {
         val scaffoldBg = if (AstraTheme.colors.hasCustomBackdrop) Color.Transparent else MaterialTheme.colorScheme.background
+        val isAuthenticated = authState is AuthState.Authenticated
         val expectedUserId = (authState as? AuthState.Authenticated)?.userId
             ?: if (authState is AuthState.Guest) UserSessionManager.GUEST_USER_ID else null
         val isDbSynchronized = expectedUserId != null &&
             !state.isLoading &&
             state.activeUserId == expectedUserId &&
-            profileSetupResolved
+            profileSetupResolved &&
+            (!isAuthenticated || cloudSyncOnSignInResolved)
 
         val rootRoute = when {
             authState is AuthState.Loading -> "splash"
             authState is AuthState.Unauthenticated -> "onboarding"
             !isDbSynchronized -> "splash"
+            showSaveWorkoutStep && state.activeSession != null -> "main"
             !profileSetupCompleted || state.profile == null -> "profile_setup"
+            !initialPermissionsPrompted -> "permissions_setup"
             editingProfile -> "edit_profile"
             else -> "main"
         }
@@ -379,6 +488,22 @@ private fun AstraRoot(
             ) { route ->
                 when (route) {
                     "splash" -> {
+                        val logoScale = remember { Animatable(0.94f) }
+                        val logoAlpha = remember { Animatable(0f) }
+                        LaunchedEffect(Unit) {
+                            launch {
+                                logoAlpha.animateTo(1f, animationSpec = tween(durationMillis = 280))
+                            }
+                            launch {
+                                logoScale.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -387,17 +512,21 @@ private fun AstraRoot(
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = logoScale.value
+                                    scaleY = logoScale.value
+                                    alpha = logoAlpha.value
+                                }
                             ) {
-                                AstraAiEmblem(
-                                    sizeDp = 52.dp,
-                                    emblemTint = Color(0xFF7AC9FF)
+                                AstraLogoMark(
+                                    size = 104.dp,
+                                    tint = Color.White
                                 )
-                                Text(
-                                    text = "ASTRA",
-                                    color = Color(0xFFF5F5F7),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                AstraWordmark(
+                                    modifier = Modifier.width(216.dp),
+                                    tint = Color.White,
+                                    contentScale = ContentScale.Fit
                                 )
                             }
                         }
@@ -436,12 +565,30 @@ private fun AstraRoot(
                         )
                     }
 
+                    "permissions_setup" -> {
+                        PermissionSetupScreen(
+                            onUsageAccessGranted = {
+                                viewModel.syncAutoDetectedSleep()
+                            },
+                            onMusicAccessGranted = {
+                                MediaPlaybackController.syncPermissionAndRefresh(context)
+                            },
+                            onComplete = {
+                                initialPermissionsPrompted = true
+                                secondaryScreen = null
+                                currentTab = AstraTab.TODAY
+                            }
+                        )
+                    }
+
                     "edit_profile" -> {
                         Scaffold(containerColor = scaffoldBg) { padding ->
                             EditBodyProfileScreen(
                                 existingProfile = state.profile,
                                 weightUnit = state.weightUnit,
                                 heightUnit = state.heightUnit,
+                                onWeightUnitChange = viewModel::setWeightUnit,
+                                onHeightUnitChange = viewModel::setHeightUnit,
                                 onSave = { name, age, gender, height, weight, targetWeight, bf, activity, goal ->
                                     viewModel.saveProfile(
                                         name = name,
@@ -489,7 +636,7 @@ private fun AstraRoot(
                             secondaryScreen = null
                             currentTab = AstraTab.WORKOUTS
                         },
-                        onShowMessage = { msg -> toastMessage = msg },
+                        onShowMessage = {},
                         modifier = Modifier.padding(top = padding.calculateTopPadding())
                     )
                 }
@@ -500,6 +647,9 @@ private fun AstraRoot(
                         sessionSets = state.activeSessionSets,
                         authState = authState,
                         activeUserId = state.activeUserId,
+                        authBusy = authBusy,
+                        authError = authError,
+                        onSignInWithGoogle = { viewModel.signInWithGoogle(context) },
                         weightUnit = state.weightUnit,
                         onBackToWorkout = { showSaveWorkoutStep = false },
                         onSaveWorkout = { title, notes, completedMillis, epochDay, gymName, photoUri ->
@@ -571,11 +721,19 @@ private fun AstraRoot(
                         ?: state.activeSession?.title.orEmpty()
                 }
                 val activeSession = state.activeSession
+                val hasLocalInApp = inAppPlayerState.currentTrack != null && !inAppPlayerState.isDismissed
+                val hasLocalExternal = externalNowPlaying.hasPermission &&
+                    externalNowPlaying.hasActiveSession &&
+                    !isMiniPlayerDismissed
+                val hasLocalAudio = hasLocalInApp || hasLocalExternal
+                val activeRemotePlayback = if (!hasLocalAudio && authState is AuthState.Authenticated) {
+                    remotePlaybackState
+                } else null
+                val barNowPlaying = remember(nowPlaying, activeRemotePlayback) {
+                    activeRemotePlayback?.toNowPlayingState() ?: nowPlaying
+                }
                 val showNowPlayingBar = state.miniPlayerEnabled &&
-                    !inAppPlayerState.isDismissed &&
-                    nowPlaying.hasPermission &&
-                    nowPlaying.hasActiveSession &&
-                    (inAppPlayerState.currentTrack != null || !isMiniPlayerDismissed)
+                    (hasLocalInApp || hasLocalExternal || activeRemotePlayback != null)
                 val hasDeck = activeSession != null && showNowPlayingBar
                 val hasSingleBar = (activeSession != null) xor showNowPlayingBar
                 val floatingStackHeight = when {
@@ -631,6 +789,7 @@ private fun AstraRoot(
                                 secondaryScreen = SecondaryScreen.ELECTRIC_EXPERIENCE
                             },
                             onOpenWorkouts = {
+                                requestedWorkoutsSubTab = WorkoutsSubTab.HISTORY
                                 secondaryScreen = null
                                 currentTab = AstraTab.WORKOUTS
                             },
@@ -647,7 +806,6 @@ private fun AstraRoot(
                             onSelectMusicProvider = viewModel::selectMusicProvider,
                             onAiServerStatusUpdated = viewModel::updateAiServerStatus,
                             onExportJson = viewModel::exportJsonString,
-                            onExportCsv = viewModel::exportWeeklyCsvString,
                             onSaveGeminiKey = viewModel::saveGeminiApiKey,
                             onSaveUsdaKey = viewModel::saveUsdaApiKey,
                             onWipeAllData = {
@@ -675,6 +833,9 @@ private fun AstraRoot(
                             onOpenAiCoach = { secondaryScreen = SecondaryScreen.SETTINGS_AI_COACH },
                             onOpenNotifications = { secondaryScreen = SecondaryScreen.SETTINGS_NOTIFICATIONS },
                             onOpenDataAndUnits = { secondaryScreen = SecondaryScreen.SETTINGS_DATA },
+                            onOpenPdfReports = {
+                                reportCenterLaunch = AstraReportType.COMPLETE_PERFORMANCE to AstraReportTimeframe.SEVEN_DAYS
+                            },
                             modifier = contentModifier
                         )
                     } else if (activeSecondary == SecondaryScreen.SETTINGS_APPEARANCE) {
@@ -699,7 +860,14 @@ private fun AstraRoot(
                             onAiServerStatusUpdated = viewModel::updateAiServerStatus,
                             onSaveGeminiKey = viewModel::saveGeminiApiKey,
                             onSaveUsdaKey = viewModel::saveUsdaApiKey,
-                            onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            onBack = {
+                                if (secondaryReturnToRoot) {
+                                    secondaryReturnToRoot = false
+                                    secondaryScreen = SecondaryScreen.AI_COACH
+                                } else {
+                                    secondaryScreen = SecondaryScreen.SETTINGS
+                                }
+                            },
                             modifier = contentModifier
                         )
                     } else if (activeSecondary == SecondaryScreen.SETTINGS_NOTIFICATIONS) {
@@ -724,7 +892,9 @@ private fun AstraRoot(
                             onHeightUnitChange = viewModel::setHeightUnit,
                             onExportJson = viewModel::exportJsonString,
                             onImportJson = viewModel::importJsonBackup,
-                            onExportCsv = viewModel::exportWeeklyCsvString,
+                            onOpenPdfReports = {
+                                reportCenterLaunch = AstraReportType.COMPLETE_PERFORMANCE to AstraReportTimeframe.SEVEN_DAYS
+                            },
                             onOpenChangelog = {
                                 secondaryReturnToRoot = false
                                 secondaryScreen = SecondaryScreen.CHANGELOG
@@ -735,6 +905,31 @@ private fun AstraRoot(
                                 currentTab = AstraTab.TODAY
                             },
                             onBack = { secondaryScreen = SecondaryScreen.SETTINGS },
+                            modifier = contentModifier
+                        )
+                    } else if (activeSecondary == SecondaryScreen.AI_COACH) {
+                        AiCoachScreen(
+                            state = state,
+                            onSendPrompt = viewModel::askAiCoach,
+                            onClearChat = viewModel::clearAiChat,
+                            onSaveApiKey = viewModel::saveGeminiApiKey,
+                            onQuickLogSuggestedFood = { food, meal ->
+                                viewModel.logFoodItem(food, meal, 1.0)
+                            },
+                            onApplyAiAction = viewModel::applyAiAction,
+                            onDismissAiAction = viewModel::dismissAiAction,
+                            onExecuteAdHocAction = viewModel::executeAdHocAiAction,
+                            initialPrompt = prefilledCoachPrompt,
+                            onConsumeInitialPrompt = { prefilledCoachPrompt = null },
+                            onBack = { secondaryScreen = null },
+                            onOpenSettings = {
+                                secondaryReturnToRoot = true
+                                secondaryScreen = SecondaryScreen.SETTINGS_AI_COACH
+                            },
+                            isAuthenticated = authState is AuthState.Authenticated,
+                            authBusy = authBusy,
+                            authError = authError,
+                            onSignInWithGoogle = { viewModel.signInWithGoogle(context) },
                             modifier = contentModifier
                         )
                     } else if (activeSecondary != null) {
@@ -792,12 +987,13 @@ private fun AstraRoot(
                                     onDeleteWeight = viewModel::deleteWeight,
                                     onLogSteps = viewModel::logManualSteps,
                                     onClearSteps = viewModel::clearStepsForDay,
-                                    onExportCsv = viewModel::exportMeasurementsCsv,
                                     onEditProfile = { editingProfile = true }
                                 )
                                 SecondaryScreen.WEEKLY_REPORT -> WeeklyReportScreen(
                                     state = state,
-                                    onExportCsv = viewModel::exportWeeklyCsvString,
+                                    onOpenPdfReport = {
+                                        reportCenterLaunch = AstraReportType.COMPLETE_PERFORMANCE to AstraReportTimeframe.SEVEN_DAYS
+                                    },
                                     onGenerateAiInsights = viewModel::generateWeeklyAiInsights
                                 )
                                 SecondaryScreen.BADGES -> GamificationScreen(state = state)
@@ -820,9 +1016,6 @@ private fun AstraRoot(
                                 onSelectToday = viewModel::selectToday,
                                 onQuickAddWater = { ml, label -> viewModel.logWater(ml, label) },
                                 onDeleteWaterLog = viewModel::deleteWaterLog,
-                                onQuickLogMood = { score ->
-                                    viewModel.logMood(score, stressLevel = 3, energyLevel = 3, note = "")
-                                },
                                 onToggleHabit = viewModel::toggleHabitToday,
                                 onToggleTask = viewModel::toggleTask,
                                 onNavigateToNutrition = { currentTab = AstraTab.NUTRITION },
@@ -909,12 +1102,16 @@ private fun AstraRoot(
                                 onSelectProgressRangeOption = viewModel::setProgressRangeOption,
                                 onSetCaloriesChartMode = viewModel::setCaloriesChartMode,
                                 onSaveNutritionGoalForDay = viewModel::saveNutritionGoalForDay,
-                                onExportProgressCsv = viewModel::exportNutritionProgressCsv,
+                                onOpenNutritionPdf = {
+                                    reportCenterLaunch = AstraReportType.NUTRITION_METABOLIC to AstraReportTimeframe.THIRTY_DAYS
+                                },
                                 onOpenProfile = {
                                     secondaryReturnToRoot = false
                                     secondaryScreen = SecondaryScreen.PROFILE
                                 },
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
+                                launchBarcodeScanToken = launchBarcodeScanToken,
+                                onConsumeLaunchBarcodeScan = { launchBarcodeScanToken = 0L },
                                 modifier = contentModifier
                             )
                             AstraTab.WORKOUTS -> WorkoutsScreen(
@@ -945,21 +1142,33 @@ private fun AstraRoot(
                                 onConnectMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
                                 onDismissMusicPrompt = viewModel::dismissMusicPrompt,
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
+                                onRetryPhotoUpload = viewModel::retryWorkoutPhotoUpload,
+                                onRetryPendingPhotoUploads = viewModel::retryPendingWorkoutPhotoUploads,
+                                onDownloadMissingWorkoutPhotos = viewModel::downloadMissingWorkoutPhotos,
+                                requestedSubTab = requestedWorkoutsSubTab,
+                                onConsumeRequestedSubTab = { requestedWorkoutsSubTab = null },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier
                             )
                             AstraTab.WELLNESS -> WellnessScreen(
                                 state = state,
-                                onLogMood = viewModel::logMood,
-                                onDeleteMoodLog = viewModel::deleteMoodLog,
-                                onSaveJournal = viewModel::saveJournalEntry,
-                                onDeleteJournal = viewModel::deleteJournalEntry,
+                                onShiftDay = viewModel::shiftSelectedDay,
+                                onSelectToday = viewModel::selectToday,
+                                onQuickAddWater = { ml, label -> viewModel.logWater(ml, label) },
+                                onNavigateToWorkouts = {
+                                    if (state.activeSession != null) {
+                                        isWorkoutLoggerExpanded = true
+                                    } else {
+                                        currentTab = AstraTab.WORKOUTS
+                                    }
+                                },
                                 onLogSleep = viewModel::logSleep,
                                 onDeleteSleepLog = viewModel::deleteSleepLog,
                                 onUpdateSleepSettings = viewModel::updateSleepSettings,
                                 onAddHabit = viewModel::addHabit,
                                 onDeleteHabit = viewModel::deleteHabit,
                                 onToggleHabit = viewModel::toggleHabitToday,
+                                onSyncAutoSleep = viewModel::syncAutoDetectedSleep,
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 modifier = contentModifier
@@ -996,18 +1205,19 @@ private fun AstraRoot(
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 deepLinkRequest = deepLinkRequest,
                                 onConsumeDeepLink = onConsumeDeepLink,
-                                onShowMessage = { msg -> toastMessage = msg },
+                                onShowMessage = {},
                                 modifier = contentModifier
                             )
                         }
                     }
-                            Column(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .background(Color.Transparent)
-                                    .navigationBarsPadding()
-                            ) {
+                            if (activeSecondary != SecondaryScreen.AI_COACH) {
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .background(Color.Transparent)
+                                        .navigationBarsPadding()
+                                ) {
                                 if (activeSession != null || showNowPlayingBar) {
                                     NowBarStack(
                                         activeSession = activeSession,
@@ -1015,41 +1225,100 @@ private fun AstraRoot(
                                         setsCount = state.activeSessionSets.size,
                                         onExpandWorkout = { isWorkoutLoggerExpanded = true },
                                         onDiscardWorkout = viewModel::discardActiveWorkout,
-                                        nowPlaying = nowPlaying,
+                                        nowPlaying = barNowPlaying,
                                         showMusicBar = showNowPlayingBar,
                                         onTogglePlayPause = {
-                                            if (inAppPlayerState.currentTrack != null) {
-                                                InAppMusicPlayer.togglePlayPause()
-                                            } else {
-                                                MediaPlaybackController.togglePlayPause()
+                                            val authed = authState as? AuthState.Authenticated
+                                            when {
+                                                activeRemotePlayback != null && authed != null -> {
+                                                    val cmd = if (barNowPlaying.isPlaying) REMOTE_CMD_PAUSE else REMOTE_CMD_PLAY
+                                                    LivePlaybackSyncManager.sendRemoteCommand(
+                                                        context = context,
+                                                        userId = authed.userId,
+                                                        command = cmd
+                                                    )
+                                                }
+                                                inAppPlayerState.currentTrack != null -> InAppMusicPlayer.togglePlayPause()
+                                                else -> MediaPlaybackController.togglePlayPause()
+                                            }
+                                        },
+                                        onPlay = {
+                                            val authed = authState as? AuthState.Authenticated
+                                            when {
+                                                activeRemotePlayback != null && authed != null -> {
+                                                    LivePlaybackSyncManager.sendRemoteCommand(
+                                                        context = context,
+                                                        userId = authed.userId,
+                                                        command = REMOTE_CMD_PLAY
+                                                    )
+                                                }
+                                                inAppPlayerState.currentTrack != null -> InAppMusicPlayer.play()
+                                                else -> MediaPlaybackController.playPlayback()
+                                            }
+                                        },
+                                        onPause = {
+                                            val authed = authState as? AuthState.Authenticated
+                                            when {
+                                                activeRemotePlayback != null && authed != null -> {
+                                                    LivePlaybackSyncManager.sendRemoteCommand(
+                                                        context = context,
+                                                        userId = authed.userId,
+                                                        command = REMOTE_CMD_PAUSE
+                                                    )
+                                                }
+                                                inAppPlayerState.currentTrack != null -> InAppMusicPlayer.pause()
+                                                else -> MediaPlaybackController.pausePlayback()
                                             }
                                         },
                                         onNextTrack = {
-                                            if (inAppPlayerState.currentTrack != null) {
-                                                InAppMusicPlayer.next()
-                                            } else {
-                                                MediaPlaybackController.skipNext()
+                                            val authed = authState as? AuthState.Authenticated
+                                            when {
+                                                activeRemotePlayback != null && authed != null -> {
+                                                    LivePlaybackSyncManager.sendRemoteCommand(
+                                                        context = context,
+                                                        userId = authed.userId,
+                                                        command = REMOTE_CMD_NEXT
+                                                    )
+                                                }
+                                                inAppPlayerState.currentTrack != null -> InAppMusicPlayer.next()
+                                                else -> MediaPlaybackController.skipNext()
                                             }
                                         },
                                         onPreviousTrack = {
-                                            if (inAppPlayerState.currentTrack != null) {
-                                                InAppMusicPlayer.previous()
-                                            } else {
-                                                MediaPlaybackController.skipPrevious()
+                                            val authed = authState as? AuthState.Authenticated
+                                            when {
+                                                activeRemotePlayback != null && authed != null -> {
+                                                    LivePlaybackSyncManager.sendRemoteCommand(
+                                                        context = context,
+                                                        userId = authed.userId,
+                                                        command = REMOTE_CMD_PREVIOUS
+                                                    )
+                                                }
+                                                inAppPlayerState.currentTrack != null -> InAppMusicPlayer.previous()
+                                                else -> MediaPlaybackController.skipPrevious()
                                             }
                                         },
                                         onGrantMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
                                         onOpenMusicSheet = { showWorkoutMusicSheet = true },
                                         onDismissMusic = {
-                                            if (inAppPlayerState.currentTrack != null) {
-                                                InAppMusicPlayer.stopAndClear(dismissed = true)
+                                            val authed = authState as? AuthState.Authenticated
+                                            if (activeRemotePlayback != null && authed != null) {
+                                                LivePlaybackSyncManager.sendRemoteCommand(
+                                                    context = context,
+                                                    userId = authed.userId,
+                                                    command = REMOTE_CMD_STOP
+                                                )
+                                            } else {
+                                                if (inAppPlayerState.currentTrack != null) {
+                                                    InAppMusicPlayer.stopAndClear(dismissed = true)
+                                                }
+                                                if (externalNowPlaying.hasActiveSession) {
+                                                    MediaPlaybackController.pausePlayback()
+                                                    dismissedTrackSignature = "${externalNowPlaying.packageName}|${externalNowPlaying.title}|${externalNowPlaying.artist}"
+                                                    dismissedSawPaused = !externalNowPlaying.isPlaying
+                                                }
+                                                isMiniPlayerDismissed = true
                                             }
-                                            if (externalNowPlaying.hasActiveSession) {
-                                                MediaPlaybackController.pausePlayback()
-                                                dismissedTrackSignature = "${externalNowPlaying.packageName}|${externalNowPlaying.title}|${externalNowPlaying.artist}"
-                                                dismissedSawPaused = !externalNowPlaying.isPlaying
-                                            }
-                                            isMiniPlayerDismissed = true
                                         }
                                     )
                                     Spacer(Modifier.height(8.dp))
@@ -1104,19 +1373,12 @@ private fun AstraRoot(
                                 )
                             }
                         }
+                        }
                     }
                 }
             }
             }
         }
-            ElectricToast(
-                message = toastMessage.orEmpty(),
-                visible = toastMessage != null,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 12.dp, start = 16.dp, end = 16.dp)
-            )
         }
         if (showWorkoutMusicSheet && state.profile != null) {
             WorkoutMusicSheet(
@@ -1165,6 +1427,16 @@ private fun AstraRoot(
                 },
                 onGrantNotificationAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
                 onDismiss = { showWorkoutMusicSheet = false }
+            )
+        }
+        reportCenterLaunch?.let { (initialType, initialTimeframe) ->
+            ReportCenterSheet(
+                initialReportType = initialType,
+                initialTimeframe = initialTimeframe,
+                onComputeCounts = viewModel::computeReportRecordCounts,
+                onGeneratePdf = viewModel::generatePdfReport,
+                onShowMessage = {},
+                onDismiss = { reportCenterLaunch = null }
             )
         }
     }

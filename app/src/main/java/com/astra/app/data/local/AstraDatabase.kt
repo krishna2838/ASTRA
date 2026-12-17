@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.concurrent.ConcurrentHashMap
 import com.astra.app.data.local.dao.AiDao
 import com.astra.app.data.local.dao.HydrationDao
 import com.astra.app.data.local.dao.NutritionDao
@@ -90,7 +91,7 @@ import com.astra.app.data.remote.UserSessionManager
         QuickNoteEntity::class,
         AiMessageEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -105,11 +106,10 @@ abstract class AstraDatabase : RoomDatabase() {
     abstract fun aiDao(): AiDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: AstraDatabase? = null
-
-        @Volatile
-        private var INSTANCE_USER_ID: String? = null
+        private val registry = UserDatabaseRegistry<AstraDatabase>(
+            isOpen = { it.isOpen },
+            closeFn = { db -> runCatching { db.close() } }
+        )
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -874,6 +874,39 @@ abstract class AstraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE sleep_logs ADD COLUMN dateKey TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "UPDATE sleep_logs SET dateKey = date(dateEpochDay * 86400, 'unixepoch') WHERE dateKey = ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE sleep_logs ADD COLUMN bedtimeMillis INTEGER"
+                )
+                db.execSQL(
+                    "ALTER TABLE sleep_logs ADD COLUMN wakeTimeMillis INTEGER"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_sleep_logs_dateEpochDay` ON `sleep_logs` (`dateEpochDay`)"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE habit_logs ADD COLUMN dateKey TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "UPDATE habit_logs SET dateKey = date(dateEpochDay * 86400, 'unixepoch') WHERE dateKey = ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE habit_logs ADD COLUMN completed INTEGER NOT NULL DEFAULT 1"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_habit_logs_habitId_dateKey` ON `habit_logs` (`habitId`, `dateKey`)"
+                )
+            }
+        }
+
         fun allMigrations(): Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -884,7 +917,8 @@ abstract class AstraDatabase : RoomDatabase() {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
-            MIGRATION_10_11
+            MIGRATION_10_11,
+            MIGRATION_11_12
         )
 
         fun getInstance(
@@ -892,47 +926,73 @@ abstract class AstraDatabase : RoomDatabase() {
             userId: String = UserSessionManager.getActiveUserId(context)
         ): AstraDatabase {
             val sanitizedUser = UserSessionManager.sanitizeUserId(userId)
-            val existing = INSTANCE
-            if (existing != null && INSTANCE_USER_ID == sanitizedUser && existing.isOpen) {
-                return existing
+            val dbName = UserSessionManager.databaseNameForUser(sanitizedUser)
+            val appContext = context.applicationContext
+            return registry.getOrCreate(dbName) {
+                buildDatabase(appContext, dbName)
             }
-            return synchronized(this) {
-                val current = INSTANCE
-                if (current != null && INSTANCE_USER_ID == sanitizedUser && current.isOpen) {
-                    return current
-                }
-                if (current != null) {
-                    runCatching { current.close() }
-                    INSTANCE = null
-                    INSTANCE_USER_ID = null
-                }
-                val dbName = UserSessionManager.databaseNameForUser(sanitizedUser)
-                Room.databaseBuilder(
-                    context.applicationContext,
-                    AstraDatabase::class.java,
-                    dbName
-                )
-                    .addMigrations(*allMigrations())
-                    .build()
-                    .also {
-                        INSTANCE = it
-                        INSTANCE_USER_ID = sanitizedUser
-                    }
-            }
+        }
+
+        private fun buildDatabase(appContext: Context, dbName: String): AstraDatabase {
+            return Room.databaseBuilder(
+                appContext,
+                AstraDatabase::class.java,
+                dbName
+            )
+                .addMigrations(*allMigrations())
+                .build()
         }
 
         fun switchDatabaseForUser(context: Context, userId: String): AstraDatabase {
             return getInstance(context, userId)
         }
 
-        fun closeActiveInstance() {
-            synchronized(this) {
-                INSTANCE?.let { db ->
-                    runCatching { db.close() }
+        /**
+         * Closes and evicts ONLY the specified user's database instance (used strictly during
+         * explicit "Delete All Personal Data" cleanup, never during account switching).
+         */
+        fun closeDatabaseForUser(userId: String) {
+            val sanitizedUser = UserSessionManager.sanitizeUserId(userId)
+            val dbName = UserSessionManager.databaseNameForUser(sanitizedUser)
+            registry.closeAndRemove(dbName)
+        }
+    }
+}
+
+/**
+ * Thread-safe per-database-name instance cache ensuring active databases are never closed
+ * while another user's session opens, preventing transient "Database is closed" races.
+ */
+internal class UserDatabaseRegistry<T : Any>(
+    private val isOpen: (T) -> Boolean,
+    private val closeFn: (T) -> Unit
+) {
+    private val instances = ConcurrentHashMap<String, T>()
+    private val creationLock = Any()
+
+    fun getOrCreate(dbName: String, factory: () -> T): T {
+        val cached = instances[dbName]
+        if (cached != null && isOpen(cached)) {
+            return cached
+        }
+        return synchronized(creationLock) {
+            val rechecked = instances[dbName]
+            if (rechecked != null && isOpen(rechecked)) {
+                rechecked
+            } else {
+                if (rechecked != null) {
+                    instances.remove(dbName, rechecked)
                 }
-                INSTANCE = null
-                INSTANCE_USER_ID = null
+                instances.computeIfAbsent(dbName) { factory() }
             }
         }
     }
+
+    fun closeAndRemove(dbName: String) {
+        synchronized(creationLock) {
+            instances.remove(dbName)?.let(closeFn)
+        }
+    }
+
+    fun activeCount(): Int = instances.size
 }

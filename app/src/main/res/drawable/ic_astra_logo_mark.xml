@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <!-- Official ASTRA geometric chevron-A cradling the 4-point star on a transparent background -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M120.0,31.4 L202.3,161.3 L150.0,142.6 L120.0,92.6 L90.0,142.6 L37.7,161.3 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M120.0,120.4 L132.0,151.4 L166.5,164.4 L132.0,177.4 L120.0,208.6 L108.0,177.4 L73.5,164.4 L108.0,151.4 Z" />
+</vector>

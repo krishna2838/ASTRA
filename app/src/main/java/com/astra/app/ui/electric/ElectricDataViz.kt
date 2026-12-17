@@ -389,7 +389,9 @@ fun ElectricWeeklyBarChart(
     modifier: Modifier = Modifier,
     barColor: Color = AstraTheme.colors.accentPrimary,
     barMaxHeight: Dp = 84.dp,
-    verticalPadding: Dp = 14.dp
+    verticalPadding: Dp = 14.dp,
+    selectedIndex: Int? = null,
+    onSelectIndex: ((Int) -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -399,10 +401,17 @@ fun ElectricWeeklyBarChart(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
-        days.forEach { (dayLabel, frac) ->
+        days.forEachIndexed { idx, (dayLabel, frac) ->
             val clamped = frac.coerceIn(0f, 1f)
+            val isSelected = selectedIndex == idx
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (onSelectIndex != null) {
+                            Modifier.clickable { onSelectIndex(idx) }
+                        } else Modifier
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -411,6 +420,15 @@ fun ElectricWeeklyBarChart(
                         .width(16.dp)
                         .height(barMaxHeight)
                         .electricWell(cornerRadius = 6.dp)
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(
+                                    width = 1.dp,
+                                    color = barColor,
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                            } else Modifier
+                        )
                         .padding(2.dp),
                     contentAlignment = Alignment.BottomCenter
                 ) {
@@ -420,14 +438,22 @@ fun ElectricWeeklyBarChart(
                                 .fillMaxWidth()
                                 .fillMaxHeight(clamped)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Brush.verticalGradient(listOf(AstraTheme.colors.accentSecondary, barColor)))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            AstraTheme.colors.accentSecondary,
+                                            barColor
+                                        )
+                                    )
+                                )
                         )
                     }
                 }
                 Text(
                     text = dayLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isSelected) barColor else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -835,32 +861,6 @@ fun ElectricBanner(
                 modifier = Modifier
                     .clickable(onClick = onAction)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun ElectricToast(
-    message: String,
-    visible: Boolean,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
-        val isDark = AstraTheme.colors.isDark
-        Row(
-            modifier = Modifier
-                .electricGlow(enabled = true, animated = false, cornerRadius = 999.dp, blurRadius = 8.dp)
-                .electricKeycap(cornerRadius = 999.dp, accentGlow = AstraTheme.colors.accentPrimary)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(AstraTheme.colors.accentSecondary))
-            Text(
-                message,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isDark) ElectricTokens.TextPrimary else AstraTheme.colors.accentPrimary
             )
         }
     }

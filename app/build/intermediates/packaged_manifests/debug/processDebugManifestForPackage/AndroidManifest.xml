@@ -62,17 +62,19 @@
         android:debuggable="true"
         android:extractNativeLibs="false"
         android:fullBackupContent="@xml/full_backup_content"
-        android:icon="@drawable/ic_astra_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:roundIcon="@drawable/ic_astra_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:testOnly="true"
         android:theme="@style/Theme.ASTRA"
         android:usesCleartextTraffic="false" >
         <activity
             android:name="com.astra.app.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.ASTRA.Splash"
             android:windowSoftInputMode="adjustResize" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -92,85 +94,67 @@
         </provider>
 
         <activity
-            android:name="com.astra.app.widget.TaskWidgetConfigActivity"
-            android:exported="true"
-            android:theme="@style/Theme.ASTRA" >
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
+            android:name="com.astra.app.widget.QuickTaskOverlayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ASTRA.Translucent" />
 
         <receiver
-            android:name="com.astra.app.widget.AstraQuickWidgetProvider"
-            android:exported="true" >
+            android:name="com.astra.app.widget.QuickActionsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_quick_actions" >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.astra.app.widget.ADD_WATER_100" />
-                <action android:name="com.astra.app.widget.ADD_WATER_250" />
-                <action android:name="com.astra.app.widget.ADD_WATER_500" />
             </intent-filter>
 
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/astra_quick_widget_info" />
+                android:resource="@xml/widget_quick_actions_info" />
         </receiver>
         <receiver
-            android:name="com.astra.app.widget.QuickTaskWidgetProvider"
+            android:name="com.astra.app.widget.WaterWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_label_quick_task" >
+            android:label="@string/widget_label_water" >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-                <action android:name="com.astra.app.widget.ACTION_SHIFT_FOCUS" />
             </intent-filter>
 
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_planner_quick_info" />
+                android:resource="@xml/widget_water_info" />
         </receiver>
         <receiver
-            android:name="com.astra.app.widget.TaskListWidgetProvider"
+            android:name="com.astra.app.widget.TodayTasksWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_label_task_list" >
+            android:label="@string/widget_label_today_tasks" >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
-                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
             </intent-filter>
 
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_planner_list_info" />
+                android:resource="@xml/widget_today_tasks_info" />
         </receiver>
         <receiver
-            android:name="com.astra.app.widget.ScheduleWidgetProvider"
+            android:name="com.astra.app.widget.DailySnapshotWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_label_schedule" >
+            android:label="@string/widget_label_daily_snapshot" >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.astra.app.widget.ACTION_TOGGLE_TASK" />
-                <action android:name="com.astra.app.widget.ACTION_SHIFT_DAY" />
-                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
-                <action android:name="com.astra.app.widget.ACTION_SELECT_DAY" />
             </intent-filter>
 
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_planner_schedule_info" />
+                android:resource="@xml/widget_daily_snapshot_info" />
         </receiver>
         <receiver
-            android:name="com.astra.app.widget.MonthlyOverviewWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_label_monthly" >
+            android:name="com.astra.app.widget.WidgetActionReceiver"
+            android:exported="false" >
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.astra.app.widget.ACTION_SHIFT_MONTH" />
+                <action android:name="com.astra.app.widget.ACTION_WIDGET_ADD_WATER" />
+                <action android:name="com.astra.app.widget.ACTION_WIDGET_TOGGLE_TASK" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_planner_monthly_info" />
         </receiver>
         <receiver
             android:name="com.astra.app.widget.WidgetPinSuccessReceiver"
@@ -305,6 +289,9 @@
                 android:value="androidx.startup" />
             <meta-data
                 android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="okhttp3.internal.platform.PlatformInitializer"
                 android:value="androidx.startup" />
             <meta-data
                 android:name="com.russhwolf.settings.SettingsInitializer"

@@ -34,11 +34,13 @@ class AstraAiServerConfig private constructor(
         val normalized = normalizeBaseUrl(url)
         prefs.edit().putString(KEY_SERVER_BASE_URL, normalized).apply()
         _settings.value = _settings.value.copy(serverBaseUrl = normalized)
+        boundUserId?.let { uid -> onSettingsMutatedListener?.invoke(uid) }
     }
 
     fun setUseSelfHostedAi(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_USE_SELF_HOSTED_AI, enabled).apply()
         _settings.value = _settings.value.copy(useSelfHostedAi = enabled)
+        boundUserId?.let { uid -> onSettingsMutatedListener?.invoke(uid) }
     }
 
     fun resetToDefaults() {
@@ -57,6 +59,13 @@ class AstraAiServerConfig private constructor(
 
         @Volatile
         private var boundUserId: String? = null
+
+        @Volatile
+        private var onSettingsMutatedListener: ((String) -> Unit)? = null
+
+        internal fun setOnSettingsMutatedListener(listener: ((String) -> Unit)?) {
+            onSettingsMutatedListener = listener
+        }
 
         fun getInstance(context: Context): AstraAiServerConfig {
             val activeUserId = UserSessionManager.getActiveUserId(context)
@@ -86,6 +95,39 @@ class AstraAiServerConfig private constructor(
                 ).also {
                     instance = it
                     boundUserId = sanitized
+                }
+            }
+        }
+
+        fun getForUser(context: Context, userId: String): AstraAiServerSettings {
+            val sanitized = UserSessionManager.sanitizeUserId(userId)
+            val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+            val rawUrl = scoped.getString(KEY_SERVER_BASE_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
+            val useSelfHosted = scoped.getBoolean(KEY_USE_SELF_HOSTED_AI, true)
+            return AstraAiServerSettings(
+                serverBaseUrl = normalizeBaseUrl(rawUrl),
+                useSelfHostedAi = useSelfHosted
+            )
+        }
+
+        fun applyCloudSettings(
+            context: Context,
+            userId: String,
+            useSelfHostedAi: Boolean,
+            serverBaseUrl: String
+        ) {
+            synchronized(this) {
+                val sanitized = UserSessionManager.sanitizeUserId(userId)
+                val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                val normalized = normalizeBaseUrl(serverBaseUrl)
+                scoped.edit().apply {
+                    putBoolean(KEY_USE_SELF_HOSTED_AI, useSelfHostedAi)
+                    if (normalized.isNotBlank() && normalized != DEFAULT_SERVER_URL) {
+                        putString(KEY_SERVER_BASE_URL, normalized)
+                    }
+                }.apply()
+                if (boundUserId == sanitized) {
+                    instance = AstraAiServerConfig(scoped)
                 }
             }
         }

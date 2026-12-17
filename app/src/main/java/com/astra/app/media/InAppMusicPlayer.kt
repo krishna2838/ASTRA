@@ -330,15 +330,30 @@ object InAppMusicPlayer {
     }
 
     fun togglePlayPause() {
+        if (_state.value.isPlaying) {
+            pause()
+        } else {
+            play()
+        }
+    }
+
+    fun play() {
         scope.launch {
             val player = exoPlayer ?: return@launch
-            if (player.isPlaying) {
-                player.pause()
-            } else {
+            if (!player.isPlaying) {
                 if (player.playbackState == Player.STATE_ENDED) {
                     player.seekTo(0L)
                 }
                 player.play()
+            }
+        }
+    }
+
+    fun pause() {
+        scope.launch {
+            val player = exoPlayer ?: return@launch
+            if (player.isPlaying || _state.value.isBuffering) {
+                player.pause()
             }
         }
     }
@@ -530,6 +545,7 @@ object InAppMusicPlayer {
                 canSkipNext = true,
                 competingSessions = external.competingSessions,
                 albumArt = inApp.artworkBitmap,
+                artworkUrl = track.artworkUrl.takeIf { it.isNotBlank() },
                 positionMs = inApp.currentPositionMs,
                 durationMs = inApp.durationMs
             )

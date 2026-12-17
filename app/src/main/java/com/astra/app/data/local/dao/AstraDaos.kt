@@ -361,6 +361,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM routine_exercise WHERE planId = :planId ORDER BY position ASC")
     suspend fun getRoutineExercisesForPlanOnce(planId: Long): List<RoutineExerciseEntity>
 
+    @Query("SELECT * FROM routine_exercise ORDER BY planId ASC, position ASC")
+    suspend fun getAllRoutineExercisesOnce(): List<RoutineExerciseEntity>
+
     @Query("SELECT * FROM routine_exercise WHERE exerciseId IS NULL")
     suspend fun getUnlinkedRoutineExercisesOnce(): List<RoutineExerciseEntity>
 
@@ -375,6 +378,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM routine_set WHERE routineExerciseId = :routineExerciseId ORDER BY position ASC")
     suspend fun getRoutineSetsForExerciseOnce(routineExerciseId: Long): List<RoutineSetEntity>
+
+    @Query("SELECT * FROM routine_set ORDER BY routineExerciseId ASC, position ASC")
+    suspend fun getAllRoutineSetsOnce(): List<RoutineSetEntity>
 
     @Query("SELECT * FROM workout_sessions ORDER BY dateEpochDay DESC, startedAt DESC")
     fun observeSessions(): Flow<List<WorkoutSessionEntity>>
@@ -410,6 +416,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY position ASC")
     suspend fun getSessionExercisesOnce(sessionId: Long): List<SessionExerciseEntity>
 
+    @Query("SELECT * FROM session_exercise ORDER BY sessionId ASC, position ASC")
+    suspend fun getAllSessionExercisesOnce(): List<SessionExerciseEntity>
+
     @Query("SELECT * FROM session_exercise WHERE id = :id LIMIT 1")
     suspend fun getSessionExerciseById(id: Long): SessionExerciseEntity?
 
@@ -424,6 +433,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM session_set WHERE sessionExerciseId = :sessionExerciseId ORDER BY position ASC")
     suspend fun getSessionSetsOnce(sessionExerciseId: Long): List<SessionSetEntity>
+
+    @Query("SELECT * FROM session_set ORDER BY sessionExerciseId ASC, position ASC")
+    suspend fun getAllSessionSetsOnce(): List<SessionSetEntity>
 
     @Query("SELECT * FROM session_set WHERE id = :id LIMIT 1")
     suspend fun getSessionSetById(id: Long): SessionSetEntity?
@@ -492,6 +504,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM personal_records ORDER BY achievedAt DESC")
     fun observePersonalRecords(): Flow<List<PersonalRecordEntity>>
+
+    @Query("SELECT * FROM personal_records ORDER BY achievedAt DESC")
+    suspend fun getAllPersonalRecordsOnce(): List<PersonalRecordEntity>
 
     @Query("SELECT * FROM personal_records WHERE exerciseId = :exerciseId ORDER BY achievedAt DESC")
     suspend fun getPersonalRecordsForExerciseOnce(exerciseId: Long): List<PersonalRecordEntity>
@@ -611,6 +626,9 @@ interface WellnessDao {
 
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND dateEpochDay = :epochDay LIMIT 1")
     suspend fun findHabitLogForDay(habitId: Long, epochDay: Long): HabitLogEntity?
+
+    @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND dateKey = :dateKey LIMIT 1")
+    suspend fun findHabitLogForDateKey(habitId: Long, dateKey: String): HabitLogEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHabitLog(log: HabitLogEntity): Long
@@ -798,6 +816,9 @@ interface ProductivityDao {
 interface AiDao {
     @Query("SELECT * FROM ai_messages ORDER BY createdAt ASC, id ASC")
     fun observeMessages(): Flow<List<AiMessageEntity>>
+
+    @Query("SELECT * FROM ai_messages ORDER BY createdAt ASC, id ASC")
+    suspend fun getAllMessagesOnce(): List<AiMessageEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: AiMessageEntity): Long

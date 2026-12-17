@@ -71,7 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.astra.app.ui.components.AstraAiEmblem
+import com.astra.app.ui.components.AstraBrandLockup
+import com.astra.app.ui.components.AstraLogoMark
+import com.astra.app.ui.components.AstraWordmark
 import com.astra.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -185,19 +187,12 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AstraAiEmblem(emblemTint = OnboardingElectricBlue, sizeDp = 20.dp)
-                    Text(
-                        text = "ASTRA",
-                        color = OnboardingPrimaryText,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.6.sp
-                    )
-                }
+                AstraBrandLockup(
+                    markSize = 20.dp,
+                    wordmarkWidth = 74.dp,
+                    spacing = 8.dp,
+                    tint = Color.White
+                )
                 if (pagerState.currentPage < pageCount - 1) {
                     Row(
                         modifier = Modifier
@@ -455,27 +450,33 @@ private fun SlideBrandReveal(isFocused: Boolean) {
                 scaleY = scaleAnim.value
             }
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = OnboardingCard,
-                border = BorderStroke(1.dp, OnboardingElectricBlue.copy(alpha = 0.55f)),
-                modifier = Modifier.size(96.dp)
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                OnboardingElectricBlue.copy(alpha = 0.28f),
+                                Color.Transparent
+                            )
+                        ),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AstraAiEmblem(emblemTint = OnboardingIceBlue, sizeDp = 46.dp)
-                }
+                AstraLogoMark(
+                    size = 76.dp,
+                    tint = Color.White
+                )
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.alpha(taglineAlpha.value)
             ) {
-                Text(
-                    text = "ASTRA",
-                    color = OnboardingPrimaryText,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 4.sp
+                AstraWordmark(
+                    modifier = Modifier.width(188.dp),
+                    tint = Color.White
                 )
                 Text(
                     text = "PERSONAL PERFORMANCE OS",
@@ -969,15 +970,21 @@ private fun SlideAuthShowcase(isFocused: Boolean) {
                 scaleY = scaleAnim.value
             }
     ) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = OnboardingCard,
-            border = BorderStroke(1.dp, OnboardingElectricBlue.copy(alpha = 0.5f)),
-            modifier = Modifier.size(84.dp)
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            OnboardingElectricBlue.copy(alpha = 0.24f),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                AstraAiEmblem(emblemTint = OnboardingIceBlue, sizeDp = 40.dp)
-            }
+            AstraLogoMark(size = 52.dp, tint = OnboardingIceBlue)
         }
         Surface(
             shape = RoundedCornerShape(18.dp),

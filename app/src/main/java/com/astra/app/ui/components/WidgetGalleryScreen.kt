@@ -10,8 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,18 +20,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PushPin
-import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricChip
-import com.astra.app.ui.electric.ElectricDialog
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,21 +53,24 @@ import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
 import com.astra.app.data.model.PlannerDateTime
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
+import com.astra.app.ui.electric.ElectricMeterBar
 import com.astra.app.ui.theme.AstraTheme
-import com.astra.app.widget.MonthlyOverviewWidgetProvider
-import com.astra.app.widget.PlannerWidgetFamily
+import com.astra.app.ui.theme.LocalBottomDockClearance
+import com.astra.app.ui.theme.tabular
+import com.astra.app.widget.AstraWidgetKind
+import com.astra.app.widget.DailySnapshotWidgetProvider
 import com.astra.app.widget.PlannerWidgetUpdater
-import com.astra.app.widget.PlannerWidgetVariant
-import com.astra.app.widget.QuickTaskWidgetProvider
-import com.astra.app.widget.ScheduleWidgetProvider
-import com.astra.app.widget.TaskListWidgetProvider
+import com.astra.app.widget.QuickActionsWidgetProvider
+import com.astra.app.widget.TodayTasksWidgetProvider
+import com.astra.app.widget.WaterWidgetProvider
 import com.astra.app.widget.WidgetPinSuccessReceiver
 import com.astra.app.widget.WidgetPrefs
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun WidgetGalleryScreen(
@@ -78,17 +78,24 @@ fun WidgetGalleryScreen(
     categories: List<TaskCategoryEntity>,
     onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
+    waterMl: Int = 0,
+    waterTargetMl: Int = 3000,
+    caloriesLeft: Int = 2000,
+    proteinLeftG: Int = 150,
+    readinessScore: Int = 0,
+    readinessLabel: String = "Daily Score",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showHelpDialog by remember { mutableStateOf(false) }
-    var configuringVariant by remember { mutableStateOf<PlannerWidgetVariant?>(null) }
-    var fallbackInstructionsFamily by remember { mutableStateOf<PlannerWidgetFamily?>(null) }
+    var configuringTasksWidget by remember { mutableStateOf(false) }
+    var fallbackInstructionsKind by remember { mutableStateOf<AstraWidgetKind?>(null) }
 
     val pendingSample = remember(tasks) {
-        tasks.filter { !it.isCompleted }.take(3).ifEmpty { tasks.take(3) }
+        tasks.filter { !it.isCompleted }.take(3)
     }
-    val today = remember { LocalDate.now() }
+
+    val bottomClearance = (LocalBottomDockClearance.current + 16.dp).coerceAtLeast(96.dp)
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -100,49 +107,250 @@ fun WidgetGalleryScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back"
-                    )
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Plan")
                 }
                 Text(
-                    text = "Widget",
+                    text = "Home Screen Widgets",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
             }
             IconButton(onClick = { showHelpDialog = true }) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                    contentDescription = "Widget help"
-                )
+                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Widget instructions")
             }
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomClearance),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(PlannerWidgetFamily.entries) { family ->
-                val variants = PlannerWidgetVariant.forFamily(family)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = family.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            // 1. Quick Actions (4x1)
+            item(key = "widget_quick_actions") {
+                WidgetGalleryCard(
+                    kind = AstraWidgetKind.QUICK_ACTIONS,
+                    onPin = {
+                        requestPinAstraWidget(
+                            context = context,
+                            kind = AstraWidgetKind.QUICK_ACTIONS,
+                            categoryId = null,
+                            onPinned = { onShowMessage("Add Quick Actions widget via launcher prompt.") },
+                            onUnsupported = { fallbackInstructionsKind = AstraWidgetKind.QUICK_ACTIONS }
+                        )
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(variants) { variant ->
-                            WidgetGalleryPreviewCard(
-                                variant = variant,
-                                sampleTasks = pendingSample,
-                                today = today,
-                                onClick = { configuringVariant = variant }
+                        QuickActionPreviewPill(
+                            label = "+250 ml",
+                            icon = Icons.Default.WaterDrop,
+                            primary = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickActionPreviewPill(
+                            label = "Scan",
+                            icon = Icons.Default.CameraAlt,
+                            primary = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickActionPreviewPill(
+                            label = "+ Task",
+                            icon = Icons.Default.Add,
+                            primary = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickActionPreviewPill(
+                            label = "Workout",
+                            icon = Icons.Default.FitnessCenter,
+                            primary = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // 2. Hydration (2x2)
+            item(key = "widget_water") {
+                WidgetGalleryCard(
+                    kind = AstraWidgetKind.WATER,
+                    onPin = {
+                        requestPinAstraWidget(
+                            context = context,
+                            kind = AstraWidgetKind.WATER,
+                            categoryId = null,
+                            onPinned = { onShowMessage("Add Hydration widget via launcher prompt.") },
+                            onUnsupported = { fallbackInstructionsKind = AstraWidgetKind.WATER }
+                        )
+                    }
+                ) {
+                    val safeTarget = waterTargetMl.coerceAtLeast(500)
+                    val pct = ((waterMl * 100f) / safeTarget.toFloat()).roundToInt().coerceIn(0, 100)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Hydration",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "$pct%",
+                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                fontWeight = FontWeight.SemiBold,
+                                color = AstraTheme.colors.accentPrimary
+                            )
+                        }
+                        Text(
+                            text = "${formatLitersPreview(waterMl)} / ${formatLitersPreview(safeTarget)}",
+                            style = MaterialTheme.typography.titleMedium.tabular(),
+                            fontWeight = FontWeight.Bold
+                        )
+                        ElectricMeterBar(
+                            label = "",
+                            valueText = "",
+                            progress = pct / 100f
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            QuickActionPreviewPill(
+                                label = "+250 ml",
+                                icon = null,
+                                primary = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuickActionPreviewPill(
+                                label = "+500 ml",
+                                icon = null,
+                                primary = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Today's Tasks (4x2)
+            item(key = "widget_today_tasks") {
+                WidgetGalleryCard(
+                    kind = AstraWidgetKind.TODAY_TASKS,
+                    onPin = { configuringTasksWidget = true }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Today's Tasks (${pendingSample.size})",
+                                style = MaterialTheme.typography.titleSmall.tabular(),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(AstraTheme.colors.accentPrimary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                        if (pendingSample.isEmpty()) {
+                            Text(
+                                text = "All clear for today",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            pendingSample.forEach { t ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(AstraTheme.colors.accentPrimary.copy(alpha = 0.16f))
+                                    )
+                                    Text(
+                                        text = t.title,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (t.dueMinuteOfDay != null) {
+                                        Text(
+                                            text = PlannerDateTime.formatTime(t.dueMinuteOfDay),
+                                            style = MaterialTheme.typography.labelSmall.tabular(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Daily Snapshot (4x2)
+            item(key = "widget_daily_snapshot") {
+                WidgetGalleryCard(
+                    kind = AstraWidgetKind.DAILY_SNAPSHOT,
+                    onPin = {
+                        requestPinAstraWidget(
+                            context = context,
+                            kind = AstraWidgetKind.DAILY_SNAPSHOT,
+                            categoryId = null,
+                            onPinned = { onShowMessage("Add Daily Snapshot widget via launcher prompt.") },
+                            onUnsupported = { fallbackInstructionsKind = AstraWidgetKind.DAILY_SNAPSHOT }
+                        )
+                    }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SnapshotPreviewTile(
+                                label = "CALORIES LEFT",
+                                value = "$caloriesLeft kcal",
+                                modifier = Modifier.weight(1f)
+                            )
+                            SnapshotPreviewTile(
+                                label = "PROTEIN LEFT",
+                                value = "${proteinLeftG}g",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SnapshotPreviewTile(
+                                label = "WATER",
+                                value = "${formatLitersPreview(waterMl)} / ${formatLitersPreview(waterTargetMl.coerceAtLeast(500))}",
+                                modifier = Modifier.weight(1f)
+                            )
+                            SnapshotPreviewTile(
+                                label = "READINESS",
+                                value = "$readinessScore% · $readinessLabel",
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -151,42 +359,66 @@ fun WidgetGalleryScreen(
         }
     }
 
-    configuringVariant?.let { variant ->
-        WidgetConfigureAndPinDialog(
-            variant = variant,
-            categories = categories,
-            onDismiss = { configuringVariant = null },
-            onPinRequested = { chosenCategoryId, chosenTheme ->
-                configuringVariant = null
-                val supported = requestPinPlannerWidget(
-                    context = context,
-                    variant = variant,
-                    categoryId = chosenCategoryId,
-                    themeMode = chosenTheme
-                )
-                if (supported) {
-                    onShowMessage("Confirm adding ${variant.label} on your Home screen")
-                } else {
-                    fallbackInstructionsFamily = variant.family
+    if (configuringTasksWidget) {
+        var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+        ElectricDialog(
+            onDismissRequest = { configuringTasksWidget = false },
+            title = { Text("Pin Today's Tasks Widget") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Filter tasks shown in this widget by category:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AstraFilterTabs(
+                        items = listOf(AstraFilterTabItem<Long?>(null, "All Tasks")) +
+                            categories.map { cat -> AstraFilterTabItem<Long?>(cat.id, cat.name) },
+                        selectedValue = selectedCategoryId,
+                        onSelect = { selectedCategoryId = it },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
+            },
+            dismissButton = {
+                TextButton(onClick = { configuringTasksWidget = false }) { Text("Cancel") }
+            },
+            confirmButton = {
+                ElectricButton(
+                    text = "Pin Widget",
+                    primaryAccent = true,
+                    onClick = {
+                        configuringTasksWidget = false
+                        requestPinAstraWidget(
+                            context = context,
+                            kind = AstraWidgetKind.TODAY_TASKS,
+                            categoryId = selectedCategoryId,
+                            onPinned = { onShowMessage("Add Today's Tasks widget via launcher prompt.") },
+                            onUnsupported = { fallbackInstructionsKind = AstraWidgetKind.TODAY_TASKS }
+                        )
+                    }
+                )
             }
         )
     }
 
-    fallbackInstructionsFamily?.let { family ->
+    fallbackInstructionsKind?.let { kind ->
         ElectricDialog(
-            onDismissRequest = { fallbackInstructionsFamily = null },
-            title = { Text("Add Widget Manually") },
+            onDismissRequest = { fallbackInstructionsKind = null },
+            title = { Text("Pin ${kind.title}") },
             text = {
                 Text(
-                    "Your current launcher doesn't support in-app pinning. " +
-                        "Long-press an empty area of your Home screen, tap Widgets, select ASTRA, and drag ${family.title} onto your Home screen."
+                    "Your launcher does not support in-app widget pinning.\n\n" +
+                        "Long-press an empty area of your Home Screen → Widgets → ASTRA → drag \"ASTRA ${kind.title}\" onto your screen."
                 )
             },
             confirmButton = {
-                TextButton(onClick = { fallbackInstructionsFamily = null }) {
-                    Text("Got it")
-                }
+                ElectricButton(
+                    text = "Got it",
+                    primaryAccent = true,
+                    onClick = { fallbackInstructionsKind = null }
+                )
             }
         )
     }
@@ -194,317 +426,197 @@ fun WidgetGalleryScreen(
     if (showHelpDialog) {
         ElectricDialog(
             onDismissRequest = { showHelpDialog = false },
-            title = { Text("How to Add ASTRA Widgets") },
+            title = { Text("About ASTRA Widgets") },
             text = {
                 Text(
-                    "1. Tap any widget style below to choose a Category filter and Light/Dark/System theme.\n" +
-                        "2. Tap Add to Home Screen to pin it directly.\n" +
-                        "3. If your launcher restricts direct pinning, long-press your Home screen -> Widgets -> ASTRA -> pick a widget."
+                    "ASTRA provides 4 high-utility Home Screen widgets:\n" +
+                        "• Quick Actions (4×1): +250 ml water, Scan barcode, + Task overlay, and Workout.\n" +
+                        "• Hydration (2×2): Log +250 ml or +500 ml without opening ASTRA.\n" +
+                        "• Today's Tasks (4×2): Check off tasks directly or tap + for quick capture.\n" +
+                        "• Daily Snapshot (4×2): Calories left, Protein left, Water, and Readiness score."
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showHelpDialog = false }) {
-                    Text("Close")
-                }
+                ElectricButton(
+                    text = "Close",
+                    primaryAccent = true,
+                    onClick = { showHelpDialog = false }
+                )
             }
         )
     }
 }
 
 @Composable
-private fun WidgetGalleryPreviewCard(
-    variant: PlannerWidgetVariant,
-    sampleTasks: List<TaskEntity>,
-    today: LocalDate,
-    onClick: () -> Unit
+private fun WidgetGalleryCard(
+    kind: AstraWidgetKind,
+    onPin: () -> Unit,
+    previewContent: @Composable () -> Unit
 ) {
-    val isDark = variant == PlannerWidgetVariant.MONTHLY_DARK
-    val cardBg = if (isDark) Color(0xFF141416) else MaterialTheme.colorScheme.surface
-    val titleColor = if (isDark) Color(0xFF0A84FF) else MaterialTheme.colorScheme.primary
-    val primaryText = if (isDark) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (isDark) Color(0xFF8E8E93) else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        BentoCard(
-            onClick = onClick,
-            containerColor = cardBg,
-            borderColor = if (isDark) Color(0xFF242428) else AstraTheme.colors.cardBorder,
-            cornerRadius = 16.dp,
-            contentPadding = 12.dp,
-            modifier = Modifier
-                .width(210.dp)
-                .height(152.dp)
-        ) {
+    BentoCard(cornerRadius = 18.dp, contentPadding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = when (variant) {
-                        PlannerWidgetVariant.LITE -> "Quick Tasks"
-                        PlannerWidgetVariant.TODAY_TASK -> "Today · ${today.format(DateTimeFormatter.ofPattern("d MMM"))}"
-                        PlannerWidgetVariant.TODAY_NEXT -> "Next Focus"
-                        PlannerWidgetVariant.STANDARD -> "Task List"
-                        PlannerWidgetVariant.WEEK -> "Week"
-                        PlannerWidgetVariant.MONTH_LIST -> today.format(DateTimeFormatter.ofPattern("MMM yyyy"))
-                        PlannerWidgetVariant.WEEK_GRID -> "Week Schedule"
-                        PlannerWidgetVariant.MONTHLY_DARK,
-                        PlannerWidgetVariant.MONTHLY_LIGHT -> YearMonth.now().format(DateTimeFormatter.ofPattern("MMM yyyy")).uppercase()
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = titleColor.copy(alpha = 0.16f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = titleColor,
-                        modifier = Modifier
-                            .padding(3.dp)
-                            .size(14.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = kind.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = AstraTheme.colors.recessedTrack,
+                            border = BorderStroke(1.dp, AstraTheme.colors.recessedBorder)
+                        ) {
+                            Text(
+                                text = kind.sizeLabel,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = kind.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(Modifier.width(8.dp))
+                ElectricButton(
+                    text = "Pin",
+                    icon = Icons.Default.PushPin,
+                    primaryAccent = true,
+                    onClick = onPin
+                )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            when (variant) {
-                PlannerWidgetVariant.WEEK,
-                PlannerWidgetVariant.WEEK_GRID -> {
-                    val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        listOf("S", "M", "T", "W", "T", "F", "S").forEachIndexed { idx, l ->
-                            val d = sunday.plusDays(idx.toLong())
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(l, style = MaterialTheme.typography.labelSmall, color = secondaryText)
-                                Text(
-                                    d.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (d == today) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (d == today) titleColor else primaryText
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    PreviewTaskLines(sampleTasks.take(2), primaryText, secondaryText)
-                }
-
-                PlannerWidgetVariant.MONTHLY_DARK,
-                PlannerWidgetVariant.MONTHLY_LIGHT -> {
-                    val ym = YearMonth.now()
-                    val dates = PlannerDateTime.monthGridDates(ym).take(21)
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        dates.chunked(7).forEach { week ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                week.forEach { d ->
-                                    Text(
-                                        text = if (d.month == ym.month) d.dayOfMonth.toString() else " ",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (d == today) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (d == today) titleColor else primaryText
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "${sampleTasks.size} upcoming items",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = secondaryText
-                    )
-                }
-
-                else -> {
-                    PreviewTaskLines(
-                        tasks = if (variant == PlannerWidgetVariant.TODAY_NEXT) sampleTasks.take(1) else sampleTasks.take(3),
-                        primaryText = primaryText,
-                        secondaryText = secondaryText
-                    )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = AstraTheme.colors.recessedTrack,
+                border = BorderStroke(1.dp, AstraTheme.colors.recessedBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(modifier = Modifier.padding(12.dp)) {
+                    previewContent()
                 }
             }
         }
+    }
+}
 
+@Composable
+private fun QuickActionPreviewPill(
+    label: String,
+    icon: ImageVector?,
+    primary: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = if (primary) AstraTheme.colors.accentPrimary else MaterialTheme.colorScheme.surface,
+        border = if (primary) null else BorderStroke(1.dp, AstraTheme.colors.cardBorder),
+        modifier = modifier.height(36.dp)
+    ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (primary) Color.White else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.tabular(),
+                fontWeight = FontWeight.SemiBold,
+                color = if (primary) Color.White else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SnapshotPreviewTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, AstraTheme.colors.cardBorder),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
-                text = variant.label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    text = "PIN",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                )
-            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge.tabular(),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
-@Composable
-private fun PreviewTaskLines(
-    tasks: List<TaskEntity>,
-    primaryText: Color,
-    secondaryText: Color
-) {
-    if (tasks.isEmpty()) {
-        Text(
-            text = "All tasks completed",
-            style = MaterialTheme.typography.bodySmall,
-            color = secondaryText
-        )
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            tasks.forEach { task ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(primaryText.copy(alpha = 0.55f))
-                    )
-                    Text(
-                        text = task.title,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = primaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
+private fun formatLitersPreview(ml: Int): String =
+    String.format(Locale.US, "%.1fL", ml / 1000.0)
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun WidgetConfigureAndPinDialog(
-    variant: PlannerWidgetVariant,
-    categories: List<TaskCategoryEntity>,
-    onDismiss: () -> Unit,
-    onPinRequested: (Long?, String) -> Unit
-) {
-    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
-    var selectedTheme by remember { mutableStateOf(variant.defaultThemeMode) }
-
-    ElectricDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("${variant.family.title} · ${variant.label}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = variant.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Task Category",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ElectricChip(
-                        label = "All Tasks",
-                        selected = selectedCategoryId == null,
-                        onClick = { selectedCategoryId = null }
-                    )
-                    categories.forEach { cat ->
-                        ElectricChip(
-                            label = cat.name,
-                            selected = selectedCategoryId == cat.id,
-                            onClick = { selectedCategoryId = cat.id }
-                        )
-                    }
-                }
-                Text(
-                    text = "Widget Theme",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("SYSTEM" to "System", "LIGHT" to "Light", "DARK" to "Dark").forEach { (key, label) ->
-                        ElectricChip(
-                            label = label,
-                            selected = selectedTheme == key,
-                            onClick = { selectedTheme = key }
-                        )
-                    }
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-        confirmButton = {
-            ElectricButton(
-                text = "Add to Home Screen",
-                icon = Icons.Default.PushPin,
-                onClick = { onPinRequested(selectedCategoryId, selectedTheme) }
-            )
-        }
-    )
-}
-
-private fun requestPinPlannerWidget(
+private fun requestPinAstraWidget(
     context: Context,
-    variant: PlannerWidgetVariant,
+    kind: AstraWidgetKind,
     categoryId: Long?,
-    themeMode: String
-): Boolean {
+    onPinned: () -> Unit,
+    onUnsupported: () -> Unit
+) {
     val manager = AppWidgetManager.getInstance(context)
-    if (!manager.isRequestPinAppWidgetSupported) return false
-
-    val providerClass = when (variant.family) {
-        PlannerWidgetFamily.QUICK_TASK -> QuickTaskWidgetProvider::class.java
-        PlannerWidgetFamily.TASK_LIST -> TaskListWidgetProvider::class.java
-        PlannerWidgetFamily.SCHEDULE_PLANNING -> ScheduleWidgetProvider::class.java
-        PlannerWidgetFamily.MONTHLY_OVERVIEW -> MonthlyOverviewWidgetProvider::class.java
+    if (!manager.isRequestPinAppWidgetSupported) {
+        onUnsupported()
+        return
     }
-    WidgetPrefs.savePendingPinConfig(context, variant, categoryId, themeMode)
+    WidgetPrefs.savePendingPinConfig(context, kind, categoryId)
+    val provider = when (kind) {
+        AstraWidgetKind.QUICK_ACTIONS -> ComponentName(context, QuickActionsWidgetProvider::class.java)
+        AstraWidgetKind.WATER -> ComponentName(context, WaterWidgetProvider::class.java)
+        AstraWidgetKind.TODAY_TASKS -> ComponentName(context, TodayTasksWidgetProvider::class.java)
+        AstraWidgetKind.DAILY_SNAPSHOT -> ComponentName(context, DailySnapshotWidgetProvider::class.java)
+    }
     val callbackIntent = Intent(context, WidgetPinSuccessReceiver::class.java).apply {
         action = PlannerWidgetUpdater.ACTION_PIN_SUCCESS
-        putExtra(PlannerWidgetUpdater.EXTRA_WIDGET_FAMILY, variant.family.name)
+        putExtra(PlannerWidgetUpdater.EXTRA_WIDGET_KIND, kind.name)
     }
-    val successCallback = PendingIntent.getBroadcast(
+    val callbackPi = PendingIntent.getBroadcast(
         context,
-        variant.ordinal + 500,
+        kind.ordinal + 5100,
         callbackIntent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
     )
-    return manager.requestPinAppWidget(ComponentName(context, providerClass), null, successCallback)
+    val accepted = manager.requestPinAppWidget(provider, null, callbackPi)
+    if (accepted) onPinned() else onUnsupported()
 }

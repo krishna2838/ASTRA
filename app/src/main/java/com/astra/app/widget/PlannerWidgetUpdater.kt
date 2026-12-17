@@ -2,31 +2,27 @@ package com.astra.app.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.view.View
 import android.widget.RemoteViews
 import com.astra.app.MainActivity
 import com.astra.app.R
+import com.astra.app.data.ai.AiPreferences
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.PlannerDateTime
-import com.astra.app.worker.TaskReminderScheduler
+import com.astra.app.data.model.ReadinessTier
+import com.astra.app.data.model.WellnessCalculations
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.worker.TaskReminderWorker
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.time.DayOfWeek
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
-import kotlin.math.abs
+import java.util.Locale
+import kotlin.math.roundToInt
 
 object PlannerWidgetUpdater {
 
@@ -39,6 +35,28 @@ object PlannerWidgetUpdater {
         val taskId: Long? = null,
         val categoryId: Long? = null
     )
+
+    const val ACTION_WIDGET_ADD_WATER = "com.astra.app.widget.ACTION_WIDGET_ADD_WATER"
+    const val ACTION_WIDGET_TOGGLE_TASK = "com.astra.app.widget.ACTION_WIDGET_TOGGLE_TASK"
+    const val ACTION_PIN_SUCCESS = "com.astra.app.widget.ACTION_PIN_SUCCESS"
+
+    const val EXTRA_WATER_ML = "extra_water_ml"
+    const val EXTRA_WATER_LABEL = "extra_water_label"
+    const val EXTRA_TASK_ID = TaskReminderWorker.EXTRA_TASK_ID
+    const val EXTRA_APP_WIDGET_ID = AppWidgetManager.EXTRA_APPWIDGET_ID
+    const val EXTRA_WIDGET_KIND = "extra_widget_kind"
+
+    const val EXTRA_LAUNCH_ACTION = "extra_launch_action"
+    const val ACTION_LAUNCH_BARCODE_SCANNER = "LAUNCH_BARCODE_SCANNER"
+    const val ACTION_LAUNCH_WORKOUTS = "LAUNCH_WORKOUTS"
+    const val ACTION_LAUNCH_NUTRITION = "LAUNCH_NUTRITION"
+    const val ACTION_LAUNCH_WELLNESS = "LAUNCH_WELLNESS"
+
+    const val EXTRA_OPEN_PLAN_SECTION = "extra_open_plan_section"
+    const val EXTRA_OPEN_TASK_COMPOSER = "extra_open_task_composer"
+    const val EXTRA_COMPOSER_EPOCH_DAY = "extra_composer_epoch_day"
+    const val EXTRA_CALENDAR_EPOCH_DAY = "extra_calendar_epoch_day"
+    const val EXTRA_CATEGORY_ID = "extra_category_id"
 
     fun extractDeepLink(intent: Intent?): PlannerDeepLinkRequest? {
         if (intent == null) return null
@@ -63,724 +81,360 @@ object PlannerWidgetUpdater {
         )
     }
 
-    const val ACTION_TOGGLE_TASK = "com.astra.app.widget.ACTION_TOGGLE_TASK"
-    const val ACTION_SHIFT_DAY = "com.astra.app.widget.ACTION_SHIFT_DAY"
-    const val ACTION_SHIFT_MONTH = "com.astra.app.widget.ACTION_SHIFT_MONTH"
-    const val ACTION_SELECT_DAY = "com.astra.app.widget.ACTION_SELECT_DAY"
-    const val ACTION_SHIFT_FOCUS = "com.astra.app.widget.ACTION_SHIFT_FOCUS"
-    const val ACTION_PIN_SUCCESS = "com.astra.app.widget.ACTION_PIN_SUCCESS"
+    fun extractLaunchAction(intent: Intent?): String? =
+        intent?.getStringExtra(EXTRA_LAUNCH_ACTION)?.takeIf { it.isNotBlank() }
 
-    const val EXTRA_APP_WIDGET_ID = AppWidgetManager.EXTRA_APPWIDGET_ID
-    const val EXTRA_TASK_ID = TaskReminderWorker.EXTRA_TASK_ID
-    const val EXTRA_DELTA = "extra_delta"
-    const val EXTRA_EPOCH_DAY = "extra_epoch_day"
-    const val EXTRA_WIDGET_FAMILY = "extra_widget_family"
+    private data class SnapshotData(
+        val todayEpochDay: Long,
+        val waterMl: Int,
+        val waterTargetMl: Int,
+        val caloriesEaten: Int,
+        val calorieTarget: Int,
+        val proteinEatenG: Double,
+        val proteinTargetG: Int,
+        val readinessScore: Int,
+        val readinessTierLabel: String,
+        val hasReadinessData: Boolean,
+        val tasks: List<TaskEntity>,
+        val categories: List<TaskCategoryEntity>
+    )
 
-    const val EXTRA_OPEN_PLAN_SECTION = "extra_open_plan_section"
-    const val EXTRA_OPEN_TASK_COMPOSER = "extra_open_task_composer"
-    const val EXTRA_COMPOSER_EPOCH_DAY = "extra_composer_epoch_day"
-    const val EXTRA_CALENDAR_EPOCH_DAY = "extra_calendar_epoch_day"
-    const val EXTRA_CATEGORY_ID = "extra_category_id"
+    private suspend fun loadSnapshot(context: Context): SnapshotData {
+        val appContext = context.applicationContext
+        UserSessionManager.ensureInitialized(appContext)
+        val activeUserId = UserSessionManager.getActiveUserId(appContext)
+        val aiPrefs = AiPreferences(appContext, activeUserId)
+        val db = AstraDatabase.getInstance(appContext, activeUserId)
+        val today = LocalDate.now()
+        val todayEpochDay = today.toEpochDay()
 
-    private val shortDateFmt = DateTimeFormatter.ofPattern("EEE, d MMM")
-    private val monthYearFmt = DateTimeFormatter.ofPattern("MMM yyyy")
-    private val dayLetters = listOf("S", "M", "T", "W", "T", "F", "S")
+        val profile = db.profileDao().getProfileOnce()
+        val goalHistory = db.nutritionDao().getAllNutritionGoalHistoryOnce()
+            .filter { it.effectiveEpochDay <= todayEpochDay }
+            .maxByOrNull { it.effectiveEpochDay }
+        val computedTargets = profile?.let {
+            HealthCalculations.computePersonalizedTargets(
+                weightKg = it.currentWeightKg,
+                heightCm = it.heightCm,
+                age = it.age,
+                gender = it.gender,
+                activityLevel = it.activityLevel,
+                goal = it.goal
+            )
+        }
+
+        val calorieTarget = aiPrefs.getCalorieTargetOverride()
+            ?: goalHistory?.calorieTarget
+            ?: computedTargets?.calorieTarget
+            ?: 2000
+        val proteinTargetG = aiPrefs.getProteinTargetOverride()
+            ?: goalHistory?.proteinTargetG
+            ?: computedTargets?.proteinTargetG
+            ?: 150
+        val waterTargetMl = aiPrefs.getWaterTargetOverrideMl()
+            ?: computedTargets?.waterTargetMl
+            ?: 3000
+
+        val foodLogs = db.nutritionDao().observeFoodLogsForDay(todayEpochDay).first()
+        val waterLogs = db.hydrationDao().observeWaterLogsForDay(todayEpochDay).first()
+        val sleepLogs = db.wellnessDao().getAllSleepLogsOnce()
+        val workoutSessions = db.workoutDao().getAllSessionsOnce()
+        val workoutSets = db.workoutDao().getAllSetsOnce()
+        val habits = db.wellnessDao().getAllHabitsOnce()
+        val habitLogs = db.wellnessDao().getAllHabitLogsOnce()
+        val tasks = db.productivityDao().getAllTasksOnce()
+        val categories = db.productivityDao().getAllTaskCategoriesOnce()
+
+        val readiness = WellnessCalculations.computeDailyReadiness(
+            epochDay = todayEpochDay,
+            sleepTargetHours = profile?.sleepTargetHours ?: 8.0,
+            waterTargetMl = waterTargetMl,
+            sleepLogs = sleepLogs,
+            workoutSessions = workoutSessions,
+            workoutSets = workoutSets,
+            waterLogsForDay = waterLogs,
+            habits = habits,
+            habitLogs = habitLogs
+        )
+        val tierLabel = when (readiness.tier) {
+            ReadinessTier.PEAK -> "Peak"
+            ReadinessTier.STEADY -> "Steady"
+            ReadinessTier.RECOVERY -> "Recovery"
+        }
+
+        return SnapshotData(
+            todayEpochDay = todayEpochDay,
+            waterMl = waterLogs.sumOf { it.amountMl },
+            waterTargetMl = waterTargetMl,
+            caloriesEaten = foodLogs.sumOf { it.calories },
+            calorieTarget = calorieTarget,
+            proteinEatenG = foodLogs.sumOf { it.proteinG },
+            proteinTargetG = proteinTargetG,
+            readinessScore = readiness.score,
+            readinessTierLabel = tierLabel,
+            hasReadinessData = readiness.hasAnyRealData,
+            tasks = tasks,
+            categories = categories
+        )
+    }
 
     suspend fun refreshAll(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        val db = AstraDatabase.getInstance(appContext)
-        val tasks = db.productivityDao().getAllTasksOnce()
-        val categories = db.productivityDao().getAllTaskCategoriesOnce()
-        refreshProvider(appContext, manager, QuickTaskWidgetProvider::class.java, PlannerWidgetVariant.TODAY_TASK, tasks, categories)
-        refreshProvider(appContext, manager, TaskListWidgetProvider::class.java, PlannerWidgetVariant.STANDARD, tasks, categories)
-        refreshProvider(appContext, manager, ScheduleWidgetProvider::class.java, PlannerWidgetVariant.WEEK_GRID, tasks, categories)
-        refreshProvider(appContext, manager, MonthlyOverviewWidgetProvider::class.java, PlannerWidgetVariant.MONTHLY_DARK, tasks, categories)
-    }
+        val snapshot = loadSnapshot(appContext)
 
-    suspend fun refreshSingleWidget(
-        context: Context,
-        manager: AppWidgetManager,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        defaultVariant: PlannerWidgetVariant
-    ) {
-        val appContext = context.applicationContext
-        val db = AstraDatabase.getInstance(appContext)
-        val tasks = db.productivityDao().getAllTasksOnce()
-        val categories = db.productivityDao().getAllTaskCategoriesOnce()
-        val views = buildRemoteViews(
-            context = appContext,
-            appWidgetId = appWidgetId,
-            providerClass = providerClass,
-            defaultVariant = defaultVariant,
-            tasks = tasks,
-            categories = categories
-        )
-        manager.updateAppWidget(appWidgetId, views)
-    }
+        val qaIds = manager.getAppWidgetIds(ComponentName(appContext, QuickActionsWidgetProvider::class.java))
+        if (qaIds.isNotEmpty()) {
+            val views = buildQuickActionsRemoteViews(appContext)
+            qaIds.forEach { id -> manager.updateAppWidget(id, views) }
+        }
 
-    private fun refreshProvider(
-        context: Context,
-        manager: AppWidgetManager,
-        providerClass: Class<out AppWidgetProvider>,
-        defaultVariant: PlannerWidgetVariant,
-        tasks: List<TaskEntity>,
-        categories: List<TaskCategoryEntity>
-    ) {
-        val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
-        for (id in ids) {
-            val rv = buildRemoteViews(
-                context = context,
+        val waterIds = manager.getAppWidgetIds(ComponentName(appContext, WaterWidgetProvider::class.java))
+        if (waterIds.isNotEmpty()) {
+            val views = buildWaterRemoteViews(appContext, snapshot.waterMl, snapshot.waterTargetMl)
+            waterIds.forEach { id -> manager.updateAppWidget(id, views) }
+        }
+
+        val taskIds = manager.getAppWidgetIds(ComponentName(appContext, TodayTasksWidgetProvider::class.java))
+        for (id in taskIds) {
+            val cfg = WidgetPrefs.loadConfig(appContext, id, AstraWidgetKind.TODAY_TASKS)
+            val views = buildTodayTasksRemoteViews(
+                context = appContext,
                 appWidgetId = id,
-                providerClass = providerClass,
-                defaultVariant = defaultVariant,
-                tasks = tasks,
-                categories = categories
+                tasks = snapshot.tasks,
+                categories = snapshot.categories,
+                categoryId = cfg.categoryId,
+                todayEpochDay = snapshot.todayEpochDay
             )
-            manager.updateAppWidget(id, rv)
+            manager.updateAppWidget(id, views)
+        }
+
+        val snapIds = manager.getAppWidgetIds(ComponentName(appContext, DailySnapshotWidgetProvider::class.java))
+        if (snapIds.isNotEmpty()) {
+            val views = buildDailySnapshotRemoteViews(appContext, snapshot)
+            snapIds.forEach { id -> manager.updateAppWidget(id, views) }
         }
     }
 
-    fun handleBroadcast(
+    fun buildQuickActionsRemoteViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_quick_actions)
+        views.setOnClickPendingIntent(
+            R.id.qa_btn_water,
+            addWaterBroadcastPendingIntent(context, 4101, 250, "Widget +250 ml")
+        )
+        views.setOnClickPendingIntent(
+            R.id.qa_btn_scan,
+            launchActionActivityPendingIntent(context, 4102, ACTION_LAUNCH_BARCODE_SCANNER)
+        )
+        views.setOnClickPendingIntent(
+            R.id.qa_btn_task,
+            quickTaskOverlayPendingIntent(context, 4103)
+        )
+        views.setOnClickPendingIntent(
+            R.id.qa_btn_workout,
+            launchActionActivityPendingIntent(context, 4104, ACTION_LAUNCH_WORKOUTS)
+        )
+        return views
+    }
+
+    fun buildWaterRemoteViews(
         context: Context,
-        intent: Intent,
-        providerClass: Class<out AppWidgetProvider>,
-        defaultVariant: PlannerWidgetVariant
-    ) {
-        val action = intent.action ?: return
-        if (action !in setOf(
-                ACTION_TOGGLE_TASK,
-                ACTION_SHIFT_DAY,
-                ACTION_SHIFT_MONTH,
-                ACTION_SELECT_DAY,
-                ACTION_SHIFT_FOCUS
-            )
-        ) return
+        waterMl: Int,
+        waterTargetMl: Int
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_water)
+        val safeTarget = waterTargetMl.coerceAtLeast(500)
+        val pct = ((waterMl * 100f) / safeTarget.toFloat()).roundToInt().coerceIn(0, 100)
+        views.setTextViewText(R.id.water_pct_text, "$pct%")
+        views.setTextViewText(R.id.water_value_text, "${formatLiters(waterMl)} / ${formatLiters(safeTarget)}")
+        views.setProgressBar(R.id.water_progress, 100, pct, false)
 
-        val appWidgetId = intent.getIntExtra(EXTRA_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            when (action) {
-                ACTION_TOGGLE_TASK -> {
-                    val taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
-                    if (taskId > 0L) {
-                        val db = AstraDatabase.getInstance(appContext)
-                        val dao = db.productivityDao()
-                        val existing = dao.getTaskByIdOnce(taskId)
-                        if (existing != null) {
-                            val nowDone = !existing.isCompleted
-                            val updated = existing.copy(
-                                isCompleted = nowDone,
-                                completedAt = if (nowDone) System.currentTimeMillis() else null
-                            )
-                            dao.updateTask(updated)
-                            TaskReminderScheduler.scheduleOrCancelForTask(appContext, updated)
-                        }
-                    }
-                    refreshAll(appContext)
-                }
-
-                ACTION_SHIFT_DAY -> {
-                    if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        val cfg = WidgetPrefs.loadConfig(appContext, appWidgetId, defaultVariant)
-                        val baseDay = cfg.selectedEpochDay ?: LocalDate.now().toEpochDay()
-                        val delta = intent.getIntExtra(EXTRA_DELTA, 0).toLong()
-                        WidgetPrefs.updateSelectedDay(appContext, appWidgetId, baseDay + delta)
-                    }
-                    refreshSingleWidget(appContext, AppWidgetManager.getInstance(appContext), appWidgetId, providerClass, defaultVariant)
-                }
-
-                ACTION_SHIFT_MONTH -> {
-                    if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        val cfg = WidgetPrefs.loadConfig(appContext, appWidgetId, defaultVariant)
-                        val baseDay = cfg.selectedEpochDay ?: LocalDate.now().toEpochDay()
-                        val delta = intent.getIntExtra(EXTRA_DELTA, 0).toLong()
-                        val targetMonthDay = LocalDate.ofEpochDay(baseDay)
-                            .plusMonths(delta)
-                            .withDayOfMonth(1)
-                            .toEpochDay()
-                        WidgetPrefs.updateSelectedDay(appContext, appWidgetId, targetMonthDay)
-                    }
-                    refreshSingleWidget(appContext, AppWidgetManager.getInstance(appContext), appWidgetId, providerClass, defaultVariant)
-                }
-
-                ACTION_SELECT_DAY -> {
-                    val epochDay = intent.getLongExtra(EXTRA_EPOCH_DAY, LocalDate.now().toEpochDay())
-                    if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        WidgetPrefs.updateSelectedDay(appContext, appWidgetId, epochDay)
-                    }
-                    refreshSingleWidget(appContext, AppWidgetManager.getInstance(appContext), appWidgetId, providerClass, defaultVariant)
-                }
-
-                ACTION_SHIFT_FOCUS -> {
-                    if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        val cfg = WidgetPrefs.loadConfig(appContext, appWidgetId, defaultVariant)
-                        val delta = intent.getIntExtra(EXTRA_DELTA, 0)
-                        WidgetPrefs.updateFocusIndex(appContext, appWidgetId, (cfg.focusIndex + delta).coerceAtLeast(0))
-                    }
-                    refreshSingleWidget(appContext, AppWidgetManager.getInstance(appContext), appWidgetId, providerClass, defaultVariant)
-                }
-            }
-        }
+        val openNutrition = launchActionActivityPendingIntent(context, 4200, ACTION_LAUNCH_NUTRITION)
+        views.setOnClickPendingIntent(R.id.water_root, openNutrition)
+        views.setOnClickPendingIntent(
+            R.id.water_btn_250,
+            addWaterBroadcastPendingIntent(context, 4201, 250, "Widget +250 ml")
+        )
+        views.setOnClickPendingIntent(
+            R.id.water_btn_500,
+            addWaterBroadcastPendingIntent(context, 4202, 500, "Widget +500 ml")
+        )
+        return views
     }
 
-    internal fun buildRemoteViews(
+    fun buildTodayTasksRemoteViews(
         context: Context,
         appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        defaultVariant: PlannerWidgetVariant,
         tasks: List<TaskEntity>,
         categories: List<TaskCategoryEntity>,
-        today: LocalDate = LocalDate.now()
+        categoryId: Long? = null,
+        todayEpochDay: Long = LocalDate.now().toEpochDay()
     ): RemoteViews {
-        val config = WidgetPrefs.loadConfig(context, appWidgetId, defaultVariant)
-        val filtered = config.categoryId?.let { catId ->
-            tasks.filter { it.categoryId == catId }
-        } ?: tasks
-        val categoryLabel = config.categoryId?.let { id ->
-            categories.firstOrNull { it.id == id }?.name
-        } ?: "All Tasks"
-        val useDark = isDarkWidget(context, config.themeMode)
-
-        return when (config.variant.family) {
-            PlannerWidgetFamily.QUICK_TASK -> buildQuickViews(
-                context, appWidgetId, providerClass, config, filtered, categoryLabel, useDark, today
-            )
-            PlannerWidgetFamily.TASK_LIST -> buildTaskListViews(
-                context, appWidgetId, providerClass, config, filtered, categoryLabel, useDark, today
-            )
-            PlannerWidgetFamily.SCHEDULE_PLANNING -> buildScheduleViews(
-                context, appWidgetId, providerClass, config, filtered, categoryLabel, useDark, today
-            )
-            PlannerWidgetFamily.MONTHLY_OVERVIEW -> buildMonthlyViews(
-                context, appWidgetId, providerClass, config, filtered, categoryLabel, useDark, today
-            )
+        val views = RemoteViews(context.packageName, R.layout.widget_today_tasks)
+        val scoped = tasks.filter { categoryId == null || it.categoryId == categoryId }
+        val pendingTodayOrOverdue = scoped.filter {
+            !it.isCompleted && (it.dueEpochDay == null || it.dueEpochDay <= todayEpochDay)
+        }.sortedWith(
+            compareBy<TaskEntity> { it.dueEpochDay ?: Long.MAX_VALUE }
+                .thenBy { it.dueMinuteOfDay ?: Int.MAX_VALUE }
+                .thenByDescending { it.priority.ordinal }
+        )
+        val displayTasks = pendingTodayOrOverdue.ifEmpty {
+            scoped.filter { !it.isCompleted }.sortedBy { it.dueEpochDay ?: Long.MAX_VALUE }
         }
-    }
-
-    private fun buildQuickViews(
-        context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        config: PlannerWidgetConfig,
-        tasks: List<TaskEntity>,
-        categoryLabel: String,
-        useDark: Boolean,
-        today: LocalDate
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_planner_quick)
-        applyContainerTheme(views, R.id.pw_quick_root, useDark)
-        val colors = palette(useDark)
-        views.setTextColor(R.id.pw_quick_title, colors.title)
-        views.setTextColor(R.id.pw_quick_subtitle, colors.secondary)
-        views.setTextColor(R.id.pw_quick_footer, colors.secondary)
-
-        val todayEpoch = today.toEpochDay()
-        val orderedPending = sortTasksForWidget(tasks.filter { !it.isCompleted })
-        val displayTasks = when (config.variant) {
-            PlannerWidgetVariant.LITE -> orderedPending.take(3)
-            PlannerWidgetVariant.TODAY_TASK -> {
-                val todayOrOverdue = orderedPending.filter { it.dueEpochDay == null || it.dueEpochDay <= todayEpoch }
-                (if (todayOrOverdue.isNotEmpty()) todayOrOverdue else orderedPending).take(3)
-            }
-            PlannerWidgetVariant.TODAY_NEXT -> {
-                if (orderedPending.isEmpty()) emptyList()
-                else {
-                    val idx = config.focusIndex.coerceIn(0, orderedPending.lastIndex)
-                    listOf(orderedPending[idx])
-                }
-            }
-            else -> orderedPending.take(3)
-        }
-
-        val title = when (config.variant) {
-            PlannerWidgetVariant.LITE -> "Quick Tasks"
-            PlannerWidgetVariant.TODAY_TASK -> "Today · ${today.format(shortDateFmt)}"
-            PlannerWidgetVariant.TODAY_NEXT -> "Next Focus"
-            else -> "Quick Tasks"
-        }
-        val subtitle = when (config.variant) {
-            PlannerWidgetVariant.TODAY_NEXT -> if (orderedPending.isEmpty()) {
-                "$categoryLabel · All caught up"
-            } else {
-                val idx = config.focusIndex.coerceIn(0, orderedPending.lastIndex) + 1
-                "$categoryLabel · ${idx}/${orderedPending.size}"
-            }
-            else -> categoryLabel
-        }
-        views.setTextViewText(R.id.pw_quick_title, title)
-        views.setTextViewText(R.id.pw_quick_subtitle, subtitle)
-
-        val showNav = config.variant == PlannerWidgetVariant.TODAY_NEXT && orderedPending.size > 1
-        views.setViewVisibility(R.id.pw_quick_prev, if (showNav) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.pw_quick_next, if (showNav) View.VISIBLE else View.GONE)
-        if (showNav) {
-            views.setOnClickPendingIntent(
-                R.id.pw_quick_prev,
-                actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_FOCUS, slot = 1, delta = -1)
-            )
-            views.setOnClickPendingIntent(
-                R.id.pw_quick_next,
-                actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_FOCUS, slot = 2, delta = 1)
-            )
-        }
-
+        val catName = categoryId?.let { cid -> categories.firstOrNull { it.id == cid }?.name }
+        views.setTextViewText(R.id.tasks_title, catName ?: "Today's Tasks")
+        views.setTextViewText(R.id.tasks_count, "${displayTasks.size} pending")
+        views.setOnClickPendingIntent(R.id.tasks_btn_add, quickTaskOverlayPendingIntent(context, 4300 + appWidgetId))
         views.setOnClickPendingIntent(
-            R.id.pw_quick_header_click,
-            openPlanPendingIntent(context, appWidgetId, slot = 3, section = "TASKS", categoryId = config.categoryId)
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_quick_add,
-            openComposerPendingIntent(context, appWidgetId, slot = 4, epochDay = todayEpoch, categoryId = config.categoryId)
+            R.id.tasks_root,
+            openPlanPendingIntent(context, 4350 + appWidgetId, taskId = null, categoryId = categoryId)
         )
 
-        val rows = listOf(
-            Triple(R.id.pw_quick_row_0, R.id.pw_quick_check_0, R.id.pw_quick_text_0),
-            Triple(R.id.pw_quick_row_1, R.id.pw_quick_check_1, R.id.pw_quick_text_1),
-            Triple(R.id.pw_quick_row_2, R.id.pw_quick_check_2, R.id.pw_quick_text_2)
-        )
-        bindTaskRows(context, views, appWidgetId, providerClass, rows, displayTasks, colors, emptyLabel = "No pending tasks")
+        val rowIds = listOf(R.id.task_row_1, R.id.task_row_2, R.id.task_row_3, R.id.task_row_4)
+        val checkIds = listOf(R.id.task_check_1, R.id.task_check_2, R.id.task_check_3, R.id.task_check_4)
+        val titleIds = listOf(R.id.task_title_1, R.id.task_title_2, R.id.task_title_3, R.id.task_title_4)
+        val metaIds = listOf(R.id.task_meta_1, R.id.task_meta_2, R.id.task_meta_3, R.id.task_meta_4)
 
-        val doneCount = tasks.count { it.isCompleted }
-        views.setTextViewText(R.id.pw_quick_footer, "${orderedPending.size} pending · $doneCount done")
-        return views
-    }
-
-    private fun buildTaskListViews(
-        context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        config: PlannerWidgetConfig,
-        tasks: List<TaskEntity>,
-        categoryLabel: String,
-        useDark: Boolean,
-        today: LocalDate
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_planner_list)
-        applyContainerTheme(views, R.id.pw_list_root, useDark)
-        val colors = palette(useDark)
-        views.setTextColor(R.id.pw_list_title, colors.title)
-        views.setTextColor(R.id.pw_list_footer, colors.secondary)
-
-        val isWeekVariant = config.variant == PlannerWidgetVariant.WEEK
-        val selectedDate = config.selectedEpochDay?.let { LocalDate.ofEpochDay(it) } ?: today
-        val selectedEpoch = selectedDate.toEpochDay()
-
-        views.setViewVisibility(R.id.pw_list_prev_week, if (isWeekVariant) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.pw_list_next_week, if (isWeekVariant) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.pw_list_week_strip, if (isWeekVariant) View.VISIBLE else View.GONE)
-
-        if (isWeekVariant) {
-            views.setTextViewText(R.id.pw_list_title, "${selectedDate.format(shortDateFmt)} · $categoryLabel")
-            views.setOnClickPendingIntent(
-                R.id.pw_list_prev_week,
-                actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_DAY, slot = 10, delta = -7)
-            )
-            views.setOnClickPendingIntent(
-                R.id.pw_list_next_week,
-                actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_DAY, slot = 11, delta = 7)
-            )
-            val sunday = selectedDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
-            val dayIds = listOf(
-                R.id.pw_list_day_0, R.id.pw_list_day_1, R.id.pw_list_day_2, R.id.pw_list_day_3,
-                R.id.pw_list_day_4, R.id.pw_list_day_5, R.id.pw_list_day_6
-            )
-            dayIds.forEachIndexed { idx, id ->
-                val day = sunday.plusDays(idx.toLong())
-                val isSelected = day == selectedDate
-                views.setTextViewText(id, "${dayLetters[idx]}\n${day.dayOfMonth}")
-                views.setTextColor(id, if (isSelected) colors.title else colors.primary)
-                views.setOnClickPendingIntent(
-                    id,
-                    selectDayPendingIntent(context, appWidgetId, providerClass, slot = 20 + idx, epochDay = day.toEpochDay())
-                )
-            }
+        val visibleRows = displayTasks.take(4)
+        if (visibleRows.isEmpty()) {
+            views.setViewVisibility(R.id.tasks_empty_text, View.VISIBLE)
         } else {
-            views.setTextViewText(R.id.pw_list_title, "Task List · $categoryLabel")
+            views.setViewVisibility(R.id.tasks_empty_text, View.GONE)
         }
 
-        views.setOnClickPendingIntent(
-            R.id.pw_list_title,
-            openPlanPendingIntent(
-                context, appWidgetId, slot = 12,
-                section = if (isWeekVariant) "CALENDAR" else "TASKS",
-                calendarEpochDay = if (isWeekVariant) selectedEpoch else null,
-                categoryId = config.categoryId
-            )
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_list_add,
-            openComposerPendingIntent(
-                context, appWidgetId, slot = 13,
-                epochDay = if (isWeekVariant) selectedEpoch else today.toEpochDay(),
-                categoryId = config.categoryId
-            )
-        )
-
-        val scopedTasks = if (isWeekVariant) {
-            sortTasksForWidget(tasks.filter { it.dueEpochDay == selectedEpoch })
-        } else {
-            sortTasksForWidget(tasks)
-        }.take(4)
-
-        val rows = listOf(
-            Triple(R.id.pw_list_row_0, R.id.pw_list_check_0, R.id.pw_list_text_0),
-            Triple(R.id.pw_list_row_1, R.id.pw_list_check_1, R.id.pw_list_text_1),
-            Triple(R.id.pw_list_row_2, R.id.pw_list_check_2, R.id.pw_list_text_2),
-            Triple(R.id.pw_list_row_3, R.id.pw_list_check_3, R.id.pw_list_text_3)
-        )
-        bindTaskRows(
-            context, views, appWidgetId, providerClass, rows, scopedTasks, colors,
-            emptyLabel = if (isWeekVariant) "No tasks on ${selectedDate.format(shortDateFmt)}" else "No tasks"
-        )
-
-        val totalPending = tasks.count { !it.isCompleted }
-        val totalDone = tasks.count { it.isCompleted }
-        views.setTextViewText(R.id.pw_list_footer, "$totalPending pending · $totalDone completed")
-        return views
-    }
-
-    private fun buildScheduleViews(
-        context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        config: PlannerWidgetConfig,
-        tasks: List<TaskEntity>,
-        categoryLabel: String,
-        useDark: Boolean,
-        today: LocalDate
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_planner_schedule)
-        applyContainerTheme(views, R.id.pw_sched_root, useDark)
-        val colors = palette(useDark)
-        views.setTextColor(R.id.pw_sched_title, colors.title)
-        views.setTextColor(R.id.pw_sched_agenda_header, colors.secondary)
-
-        val selectedDate = config.selectedEpochDay?.let { LocalDate.ofEpochDay(it) } ?: today
-        val selectedEpoch = selectedDate.toEpochDay()
-        val isMonthList = config.variant == PlannerWidgetVariant.MONTH_LIST
-
-        val sunday = selectedDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
-        val dayIds = listOf(
-            R.id.pw_sched_day_0, R.id.pw_sched_day_1, R.id.pw_sched_day_2, R.id.pw_sched_day_3,
-            R.id.pw_sched_day_4, R.id.pw_sched_day_5, R.id.pw_sched_day_6
-        )
-        dayIds.forEachIndexed { idx, id ->
-            val day = sunday.plusDays(idx.toLong())
-            val count = tasks.count { it.dueEpochDay == day.toEpochDay() && !it.isCompleted }
-            val dot = if (count > 0) "•$count" else ""
-            views.setTextViewText(id, "${dayLetters[idx]}\n${day.dayOfMonth}\n$dot")
-            views.setTextColor(id, if (day == selectedDate) colors.title else colors.primary)
-            views.setOnClickPendingIntent(
-                id,
-                selectDayPendingIntent(context, appWidgetId, providerClass, slot = 30 + idx, epochDay = day.toEpochDay())
-            )
-        }
-
-        val headerTitle = if (isMonthList) {
-            "${selectedDate.format(monthYearFmt).uppercase()} · ${tasks.count {
-                it.dueEpochDay != null && LocalDate.ofEpochDay(it.dueEpochDay).let { d ->
-                    d.year == selectedDate.year && d.month == selectedDate.month && !it.isCompleted
-                }
-            }} open"
-        } else {
-            "Week of ${sunday.format(shortDateFmt)}"
-        }
-        views.setTextViewText(R.id.pw_sched_title, headerTitle)
-        views.setTextViewText(R.id.pw_sched_agenda_header, "${selectedDate.format(shortDateFmt)} · $categoryLabel")
-
-        views.setOnClickPendingIntent(
-            R.id.pw_sched_prev,
-            actionBroadcastPendingIntent(
-                context, appWidgetId, providerClass,
-                if (isMonthList) ACTION_SHIFT_MONTH else ACTION_SHIFT_DAY,
-                slot = 14, delta = if (isMonthList) -1 else -7
-            )
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_sched_next,
-            actionBroadcastPendingIntent(
-                context, appWidgetId, providerClass,
-                if (isMonthList) ACTION_SHIFT_MONTH else ACTION_SHIFT_DAY,
-                slot = 15, delta = if (isMonthList) 1 else 7
-            )
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_sched_title,
-            openPlanPendingIntent(context, appWidgetId, slot = 16, section = "CALENDAR", calendarEpochDay = selectedEpoch)
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_sched_add,
-            openComposerPendingIntent(context, appWidgetId, slot = 17, epochDay = selectedEpoch, categoryId = config.categoryId)
-        )
-
-        val dayTasks = sortTasksForWidget(tasks.filter { it.dueEpochDay == selectedEpoch }).take(3)
-        val rows = listOf(
-            Triple(R.id.pw_sched_row_0, R.id.pw_sched_check_0, R.id.pw_sched_text_0),
-            Triple(R.id.pw_sched_row_1, R.id.pw_sched_check_1, R.id.pw_sched_text_1),
-            Triple(R.id.pw_sched_row_2, R.id.pw_sched_check_2, R.id.pw_sched_text_2)
-        )
-        bindTaskRows(
-            context, views, appWidgetId, providerClass, rows, dayTasks, colors,
-            emptyLabel = "Nothing scheduled on ${selectedDate.format(shortDateFmt)}"
-        )
-        return views
-    }
-
-    private fun buildMonthlyViews(
-        context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        config: PlannerWidgetConfig,
-        tasks: List<TaskEntity>,
-        categoryLabel: String,
-        useDarkFromConfig: Boolean,
-        today: LocalDate
-    ): RemoteViews {
-        val darkMode = when (config.variant) {
-            PlannerWidgetVariant.MONTHLY_DARK -> if (config.themeMode == "LIGHT") false else true
-            PlannerWidgetVariant.MONTHLY_LIGHT -> config.themeMode == "DARK"
-            else -> useDarkFromConfig
-        }
-        val views = RemoteViews(context.packageName, R.layout.widget_planner_monthly)
-        applyContainerTheme(views, R.id.pw_month_root, darkMode)
-        val colors = palette(darkMode)
-        views.setTextColor(R.id.pw_month_title, colors.title)
-        views.setTextColor(R.id.pw_month_summary, colors.secondary)
-
-        val anchorDate = config.selectedEpochDay?.let { LocalDate.ofEpochDay(it) } ?: today
-        val ym = YearMonth.of(anchorDate.year, anchorDate.month)
-        val gridDates = PlannerDateTime.monthGridDates(ym)
-        val weekIds = listOf(
-            R.id.pw_month_week_0, R.id.pw_month_week_1, R.id.pw_month_week_2,
-            R.id.pw_month_week_3, R.id.pw_month_week_4, R.id.pw_month_week_5
-        )
-        val countsByEpoch = tasks
-            .filter { !it.isCompleted && it.dueEpochDay != null }
-            .groupingBy { it.dueEpochDay!! }
-            .eachCount()
-
-        views.setTextViewText(R.id.pw_month_title, ym.format(monthYearFmt).uppercase())
-        views.setOnClickPendingIntent(
-            R.id.pw_month_prev,
-            actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_MONTH, slot = 40, delta = -1)
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_month_next,
-            actionBroadcastPendingIntent(context, appWidgetId, providerClass, ACTION_SHIFT_MONTH, slot = 41, delta = 1)
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_month_add,
-            openComposerPendingIntent(context, appWidgetId, slot = 42, epochDay = today.toEpochDay(), categoryId = config.categoryId)
-        )
-        views.setOnClickPendingIntent(
-            R.id.pw_month_title,
-            openPlanPendingIntent(context, appWidgetId, slot = 43, section = "CALENDAR", calendarEpochDay = ym.atDay(1).toEpochDay())
-        )
-
-        val weeks = gridDates.chunked(7)
-        weekIds.forEachIndexed { rowIdx, viewId ->
-            val rowDates = weeks.getOrNull(rowIdx)
-            if (rowDates == null) {
-                views.setViewVisibility(viewId, View.GONE)
-            } else {
-                views.setViewVisibility(viewId, View.VISIBLE)
-                views.setTextColor(viewId, colors.primary)
-                val line = rowDates.joinToString(" ") { day ->
-                    if (day.month != ym.month) {
-                        "   "
-                    } else {
-                        val c = countsByEpoch[day.toEpochDay()] ?: 0
-                        val marker = when {
-                            day == today -> "*"
-                            c > 0 -> "•"
-                            else -> " "
-                        }
-                        "%2d%s".format(day.dayOfMonth, marker)
-                    }
-                }
-                views.setTextViewText(viewId, line)
-                val firstInMonth = rowDates.firstOrNull { it.month == ym.month } ?: rowDates.first()
-                views.setOnClickPendingIntent(
-                    viewId,
-                    openPlanPendingIntent(
-                        context, appWidgetId, slot = 50 + rowIdx,
-                        section = "CALENDAR",
-                        calendarEpochDay = firstInMonth.toEpochDay()
-                    )
-                )
-            }
-        }
-
-        val monthTasks = tasks.filter { t ->
-            t.dueEpochDay?.let {
-                val d = LocalDate.ofEpochDay(it)
-                d.year == ym.year && d.month == ym.month
-            } == true
-        }
-        val pendingMonth = monthTasks.count { !it.isCompleted }
-        val doneMonth = monthTasks.count { it.isCompleted }
-        views.setTextViewText(
-            R.id.pw_month_summary,
-            "$categoryLabel · $pendingMonth pending, $doneMonth done this month"
-        )
-        return views
-    }
-
-    private fun bindTaskRows(
-        context: Context,
-        views: RemoteViews,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        rows: List<Triple<Int, Int, Int>>,
-        tasks: List<TaskEntity>,
-        colors: WidgetPalette,
-        emptyLabel: String
-    ) {
-        rows.forEachIndexed { idx, (rowId, checkId, textId) ->
-            val task = tasks.getOrNull(idx)
+        rowIds.forEachIndexed { idx, rowId ->
+            val task = visibleRows.getOrNull(idx)
             if (task == null) {
-                if (idx == 0) {
-                    views.setViewVisibility(rowId, View.VISIBLE)
-                    views.setViewVisibility(checkId, View.GONE)
-                    views.setTextViewText(textId, emptyLabel)
-                    views.setTextColor(textId, colors.secondary)
-                    views.setOnClickPendingIntent(
-                        rowId,
-                        openPlanPendingIntent(context, appWidgetId, slot = 70 + idx, section = "TASKS")
-                    )
-                } else {
-                    views.setViewVisibility(rowId, View.GONE)
-                }
+                views.setViewVisibility(rowId, View.GONE)
             } else {
                 views.setViewVisibility(rowId, View.VISIBLE)
-                views.setViewVisibility(checkId, View.VISIBLE)
-                views.setTextViewText(checkId, if (task.isCompleted) "✓" else "○")
-                views.setTextColor(checkId, if (task.isCompleted) 0xFF1E8E5A.toInt() else colors.title)
-                val sched = PlannerDateTime.formatTaskSchedule(task.dueEpochDay, task.dueMinuteOfDay)
-                val label = if (sched.isNotEmpty()) "${task.title} · $sched" else task.title
-                views.setTextViewText(textId, label)
-                views.setTextColor(textId, if (task.isCompleted) colors.secondary else colors.primary)
-                views.setOnClickPendingIntent(
-                    checkId,
-                    toggleTaskPendingIntent(context, appWidgetId, providerClass, slot = 80 + idx, taskId = task.id)
+                views.setTextViewText(checkIds[idx], if (task.isCompleted) "✓" else "○")
+                views.setTextViewText(titleIds[idx], task.title)
+                val metaText = when {
+                    task.dueMinuteOfDay != null -> PlannerDateTime.formatTime(task.dueMinuteOfDay)
+                    task.dueEpochDay != null && task.dueEpochDay < todayEpochDay -> "Overdue"
+                    else -> ""
+                }
+                views.setTextViewText(metaIds[idx], metaText)
+
+                val toggleIntent = Intent(context, WidgetActionReceiver::class.java).apply {
+                    action = ACTION_WIDGET_TOGGLE_TASK
+                    putExtra(EXTRA_TASK_ID, task.id)
+                    putExtra(EXTRA_APP_WIDGET_ID, appWidgetId)
+                }
+                val togglePi = PendingIntent.getBroadcast(
+                    context,
+                    4400 + (appWidgetId * 10) + idx,
+                    toggleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
+                views.setOnClickPendingIntent(checkIds[idx], togglePi)
                 views.setOnClickPendingIntent(
-                    rowId,
-                    openTaskPendingIntent(context, appWidgetId, slot = 90 + idx, taskId = task.id)
+                    titleIds[idx],
+                    openPlanPendingIntent(context, 4500 + (appWidgetId * 10) + idx, taskId = task.id, categoryId = categoryId)
                 )
             }
         }
+
+        return views
     }
 
-    private fun sortTasksForWidget(tasks: List<TaskEntity>): List<TaskEntity> =
-        tasks.sortedWith(
-            compareBy<TaskEntity>(
-                { it.isCompleted },
-                { it.dueEpochDay ?: Long.MAX_VALUE },
-                { it.dueMinuteOfDay ?: Int.MAX_VALUE },
-                { -it.priority.ordinal },
-                { -it.createdAt }
-            )
-        )
-
-    private fun applyContainerTheme(views: RemoteViews, rootId: Int, dark: Boolean) {
-        views.setInt(
-            rootId,
-            "setBackgroundResource",
-            if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg
-        )
-    }
-
-    private data class WidgetPalette(
-        val title: Int,
-        val primary: Int,
-        val secondary: Int
+    private fun buildDailySnapshotRemoteViews(
+        context: Context,
+        snapshot: SnapshotData
+    ): RemoteViews = buildDailySnapshotRemoteViews(
+        context = context,
+        caloriesLeft = (snapshot.calorieTarget - snapshot.caloriesEaten).coerceAtLeast(0),
+        calorieTarget = snapshot.calorieTarget,
+        proteinLeftG = (snapshot.proteinTargetG - snapshot.proteinEatenG.roundToInt()).coerceAtLeast(0),
+        proteinTargetG = snapshot.proteinTargetG,
+        waterMl = snapshot.waterMl,
+        waterTargetMl = snapshot.waterTargetMl,
+        readinessScore = snapshot.readinessScore,
+        readinessLabel = if (snapshot.hasReadinessData) snapshot.readinessTierLabel else "Log sleep/water"
     )
 
-    private fun palette(dark: Boolean): WidgetPalette = if (dark) {
-        WidgetPalette(
-            title = 0xFF5FB8FF.toInt(),
-            primary = 0xFFF3F6FA.toInt(),
-            secondary = 0xFFA6B4C3.toInt()
-        )
-    } else {
-        WidgetPalette(
-            title = 0xFF006AB9.toInt(),
-            primary = 0xFF192B3A.toInt(),
-            secondary = 0xFF4F6170.toInt()
-        )
-    }
-
-    private fun isDarkWidget(context: Context, themeMode: String): Boolean = when (themeMode.uppercase()) {
-        "DARK" -> true
-        "LIGHT" -> false
-        else -> {
-            val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            mask == Configuration.UI_MODE_NIGHT_YES
-        }
-    }
-
-    private fun requestCode(appWidgetId: Int, slot: Int, kind: Int): Int =
-        abs((appWidgetId * 131) + (slot * 37) + kind).coerceAtLeast(1)
-
-    private fun actionBroadcastPendingIntent(
+    fun buildDailySnapshotRemoteViews(
         context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        action: String,
-        slot: Int,
-        delta: Int
+        caloriesLeft: Int,
+        calorieTarget: Int,
+        proteinLeftG: Int,
+        proteinTargetG: Int,
+        waterMl: Int,
+        waterTargetMl: Int,
+        readinessScore: Int,
+        readinessLabel: String
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_daily_snapshot)
+        views.setTextViewText(R.id.snap_cal_value, "$caloriesLeft kcal")
+        views.setTextViewText(R.id.snap_cal_sub, "of $calorieTarget goal")
+        views.setTextViewText(R.id.snap_protein_value, "${proteinLeftG}g")
+        views.setTextViewText(R.id.snap_protein_sub, "of ${proteinTargetG}g goal")
+
+        val safeWaterTarget = waterTargetMl.coerceAtLeast(500)
+        val waterPct = ((waterMl * 100f) / safeWaterTarget.toFloat()).roundToInt().coerceIn(0, 100)
+        views.setTextViewText(R.id.snap_water_value, "${formatLiters(waterMl)} / ${formatLiters(safeWaterTarget)}")
+        views.setTextViewText(R.id.snap_water_sub, "$waterPct% of goal")
+
+        views.setTextViewText(R.id.snap_readiness_value, "$readinessScore%")
+        views.setTextViewText(R.id.snap_readiness_sub, readinessLabel)
+
+        val nutritionPi = launchActionActivityPendingIntent(context, 4601, ACTION_LAUNCH_NUTRITION)
+        val wellnessPi = launchActionActivityPendingIntent(context, 4602, ACTION_LAUNCH_WELLNESS)
+        views.setOnClickPendingIntent(R.id.snap_tile_cal, nutritionPi)
+        views.setOnClickPendingIntent(R.id.snap_tile_protein, nutritionPi)
+        views.setOnClickPendingIntent(R.id.snap_tile_water, nutritionPi)
+        views.setOnClickPendingIntent(R.id.snap_tile_readiness, wellnessPi)
+        return views
+    }
+
+    private fun addWaterBroadcastPendingIntent(
+        context: Context,
+        requestCode: Int,
+        amountMl: Int,
+        label: String
     ): PendingIntent {
-        val intent = Intent(context, providerClass).apply {
-            this.action = action
-            putExtra(EXTRA_APP_WIDGET_ID, appWidgetId)
-            putExtra(EXTRA_DELTA, delta)
+        val intent = Intent(context, WidgetActionReceiver::class.java).apply {
+            action = ACTION_WIDGET_ADD_WATER
+            putExtra(EXTRA_WATER_ML, amountMl)
+            putExtra(EXTRA_WATER_LABEL, label)
         }
         return PendingIntent.getBroadcast(
             context,
-            requestCode(appWidgetId, slot, 1),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 
-    private fun selectDayPendingIntent(
+    private fun launchActionActivityPendingIntent(
         context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        slot: Int,
-        epochDay: Long
+        requestCode: Int,
+        launchAction: String
     ): PendingIntent {
-        val intent = Intent(context, providerClass).apply {
-            action = ACTION_SELECT_DAY
-            putExtra(EXTRA_APP_WIDGET_ID, appWidgetId)
-            putExtra(EXTRA_EPOCH_DAY, epochDay)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_LAUNCH_ACTION, launchAction)
         }
-        return PendingIntent.getBroadcast(
+        return PendingIntent.getActivity(
             context,
-            requestCode(appWidgetId, slot, 2),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 
-    private fun toggleTaskPendingIntent(
+    private fun quickTaskOverlayPendingIntent(
         context: Context,
-        appWidgetId: Int,
-        providerClass: Class<out AppWidgetProvider>,
-        slot: Int,
-        taskId: Long
+        requestCode: Int
     ): PendingIntent {
-        val intent = Intent(context, providerClass).apply {
-            action = ACTION_TOGGLE_TASK
-            putExtra(EXTRA_APP_WIDGET_ID, appWidgetId)
-            putExtra(EXTRA_TASK_ID, taskId)
+        val intent = Intent(context, QuickTaskOverlayActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        return PendingIntent.getBroadcast(
+        return PendingIntent.getActivity(
             context,
-            requestCode(appWidgetId, slot, 3),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -788,143 +442,27 @@ object PlannerWidgetUpdater {
 
     private fun openPlanPendingIntent(
         context: Context,
-        appWidgetId: Int,
-        slot: Int,
-        section: String,
-        calendarEpochDay: Long? = null,
-        categoryId: Long? = null
-    ): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(TaskReminderWorker.EXTRA_OPEN_TAB, "PLAN")
-            putExtra(EXTRA_OPEN_PLAN_SECTION, section)
-            if (calendarEpochDay != null) putExtra(EXTRA_CALENDAR_EPOCH_DAY, calendarEpochDay)
-            if (categoryId != null) putExtra(EXTRA_CATEGORY_ID, categoryId)
-        }
-        return PendingIntent.getActivity(
-            context,
-            requestCode(appWidgetId, slot, 4),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun openTaskPendingIntent(
-        context: Context,
-        appWidgetId: Int,
-        slot: Int,
-        taskId: Long
-    ): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(TaskReminderWorker.EXTRA_OPEN_TAB, "PLAN")
-            putExtra(EXTRA_OPEN_PLAN_SECTION, "TASKS")
-            putExtra(TaskReminderWorker.EXTRA_TASK_ID, taskId)
-        }
-        return PendingIntent.getActivity(
-            context,
-            requestCode(appWidgetId, slot, 5),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun openComposerPendingIntent(
-        context: Context,
-        appWidgetId: Int,
-        slot: Int,
-        epochDay: Long,
+        requestCode: Int,
+        taskId: Long?,
         categoryId: Long?
     ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(TaskReminderWorker.EXTRA_OPEN_TAB, "PLAN")
             putExtra(EXTRA_OPEN_PLAN_SECTION, "TASKS")
-            putExtra(EXTRA_OPEN_TASK_COMPOSER, true)
-            putExtra(EXTRA_COMPOSER_EPOCH_DAY, epochDay)
-            if (categoryId != null) putExtra(EXTRA_CATEGORY_ID, categoryId)
+            if (taskId != null && taskId > 0L) putExtra(EXTRA_TASK_ID, taskId)
+            if (categoryId != null && categoryId > 0L) putExtra(EXTRA_CATEGORY_ID, categoryId)
         }
         return PendingIntent.getActivity(
             context,
-            requestCode(appWidgetId, slot, 6),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
-}
 
-abstract class BasePlannerWidgetProvider(
-    private val defaultVariant: PlannerWidgetVariant
-) : AppWidgetProvider() {
-
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray
-    ) {
-        val pendingResult = goAsync()
-        val appContext = context.applicationContext
-        val cls = this::class.java
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                for (id in appWidgetIds) {
-                    PlannerWidgetUpdater.refreshSingleWidget(
-                        context = appContext,
-                        manager = appWidgetManager,
-                        appWidgetId = id,
-                        providerClass = cls,
-                        defaultVariant = defaultVariant
-                    )
-                }
-            } finally {
-                pendingResult.finish()
-            }
-        }
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        PlannerWidgetUpdater.handleBroadcast(
-            context = context,
-            intent = intent,
-            providerClass = this::class.java,
-            defaultVariant = defaultVariant
-        )
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        for (id in appWidgetIds) {
-            WidgetPrefs.removeConfig(context, id)
-        }
-    }
-}
-
-class QuickTaskWidgetProvider : BasePlannerWidgetProvider(PlannerWidgetVariant.TODAY_TASK)
-class TaskListWidgetProvider : BasePlannerWidgetProvider(PlannerWidgetVariant.STANDARD)
-class ScheduleWidgetProvider : BasePlannerWidgetProvider(PlannerWidgetVariant.WEEK_GRID)
-class MonthlyOverviewWidgetProvider : BasePlannerWidgetProvider(PlannerWidgetVariant.MONTHLY_DARK)
-
-class WidgetPinSuccessReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != PlannerWidgetUpdater.ACTION_PIN_SUCCESS) return
-        val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        val familyName = intent.getStringExtra(PlannerWidgetUpdater.EXTRA_WIDGET_FAMILY)
-        val family = PlannerWidgetFamily.entries.firstOrNull { it.name == familyName }
-            ?: PlannerWidgetFamily.QUICK_TASK
-        val fallback = PlannerWidgetVariant.forFamily(family).first()
-        val cfg = WidgetPrefs.consumePendingPinConfig(context, family, fallback)
-        WidgetPrefs.saveConfig(context, appWidgetId, cfg)
-
-        val pendingResult = goAsync()
-        val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                PlannerWidgetUpdater.refreshAll(appContext)
-            } finally {
-                pendingResult.finish()
-            }
-        }
+    private fun formatLiters(ml: Int): String {
+        val liters = ml / 1000.0
+        return String.format(Locale.US, "%.1fL", liters)
     }
 }

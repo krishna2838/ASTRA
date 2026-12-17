@@ -54,7 +54,6 @@ fun BodyMetricsScreen(
     onDeleteWeight: (WeightLogEntity) -> Unit,
     onLogSteps: (Long, Int) -> Unit,
     onClearSteps: (Long) -> Unit,
-    onExportCsv: () -> String,
     onEditProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -68,7 +67,6 @@ fun BodyMetricsScreen(
         onDeleteWeight = onDeleteWeight,
         onLogSteps = onLogSteps,
         onClearSteps = onClearSteps,
-        onExportCsv = onExportCsv,
         onEditProfile = onEditProfile,
         modifier = modifier
     )

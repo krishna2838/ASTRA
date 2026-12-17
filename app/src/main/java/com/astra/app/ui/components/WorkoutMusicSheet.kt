@@ -102,17 +102,15 @@ import com.astra.app.media.NowPlayingState
 import com.astra.app.media.ProviderLauncher
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraActionTag
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSpinner
 import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricTextField
-import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.electric.electricWell
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
@@ -164,7 +162,6 @@ fun WorkoutMusicSheet(
     val scope = rememberCoroutineScope()
 
     var launchFeedback by remember { mutableStateOf<String?>(null) }
-    var sheetToastMessage by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchingTracks by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<List<MusicTrackResult>>(emptyList()) }
@@ -174,17 +171,9 @@ fun WorkoutMusicSheet(
         InAppMusicPlayer.resolveMergedNowPlaying(inAppState, nowPlaying)
     }
 
-    LaunchedEffect(sheetToastMessage) {
-        if (sheetToastMessage != null) {
-            delay(2_200L)
-            sheetToastMessage = null
-        }
-    }
-
     LaunchedEffect(inAppState.statusMessage) {
         inAppState.statusMessage?.let { msg ->
             launchFeedback = msg
-            sheetToastMessage = msg
         }
     }
 
@@ -215,7 +204,6 @@ fun WorkoutMusicSheet(
         inAppPlayingPill = "Playing ${track.title}..."
 
         if (onPlayTrackResult?.invoke(activeProvider, track) == true) {
-            sheetToastMessage = "Playing ${track.title}"
             return
         }
 
@@ -225,19 +213,16 @@ fun WorkoutMusicSheet(
             track = track,
             queue = searchResults.ifEmpty { listOf(track) }
         )
-        sheetToastMessage = "Playing ${track.title}"
     }
 
     fun handleOpenExternal(provider: MusicProvider) {
         when (val res = launcher.launchProvider(provider)) {
             is MusicLaunchOutcome.LaunchedApp -> onDismiss()
             is MusicLaunchOutcome.NotInstalled -> {
-                sheetToastMessage = "${provider.displayName} is not installed"
                 launchFeedback = "${provider.displayName} is not installed on this device."
             }
             is MusicLaunchOutcome.NoHandler -> {
                 launchFeedback = res.reason
-                sheetToastMessage = res.reason
             }
             else -> Unit
         }
@@ -351,7 +336,6 @@ fun WorkoutMusicSheet(
                         onSaveToggle = {
                             if (isUsingInApp) {
                                 InAppMusicPlayer.toggleSaveCurrentTrack()
-                                sheetToastMessage = if (inAppState.isCurrentSaved) "Removed from saved" else "Saved track"
                             } else {
                                 onSkipBySeconds(-15)
                             }
@@ -384,9 +368,9 @@ fun WorkoutMusicSheet(
                         ) {
                             mergedNowPlaying.competingSessions.forEach { session ->
                                 val stateBadge = if (session.isPlaying) "Playing" else "Paused"
-                                ElectricChip(
+                                AstraActionTag(
                                     label = "${session.displayName} ($stateBadge)",
-                                    selected = session.packageName == mergedNowPlaying.packageName,
+                                    isActive = session.packageName == mergedNowPlaying.packageName,
                                     onClick = { onSwitchActiveSessionPackage(session.packageName) }
                                 )
                             }
@@ -546,14 +530,6 @@ fun WorkoutMusicSheet(
                     }
                 }
             }
-
-            ElectricToast(
-                message = sheetToastMessage.orEmpty(),
-                visible = sheetToastMessage != null,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            )
         }
     }
 }
@@ -1129,7 +1105,7 @@ fun WorkoutMusicPlayerSettingsCard(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = if (hasNotificationAccess) "Connected" else "Permission needed for live controls",
+                            text = if (hasNotificationAccess) "Connected" else "Not connected",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (hasNotificationAccess) Color(0xFF22C55E) else MaterialTheme.colorScheme.onSurfaceVariant
                         )

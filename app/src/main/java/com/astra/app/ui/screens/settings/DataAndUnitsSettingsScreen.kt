@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import com.astra.app.data.model.WeightUnit
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.SectionHeader
+import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricIconButton
@@ -54,7 +57,7 @@ fun DataAndUnitsSettingsScreen(
     onHeightUnitChange: (HeightUnit) -> Unit,
     onExportJson: suspend () -> String,
     onImportJson: (suspend (String) -> Result<String>)? = null,
-    onExportCsv: suspend () -> String,
+    onOpenPdfReports: () -> Unit = {},
     onOpenChangelog: () -> Unit,
     onWipeAllData: () -> Unit,
     onBack: () -> Unit,
@@ -139,12 +142,27 @@ fun DataAndUnitsSettingsScreen(
         }
 
         item {
-            SectionHeader(title = "Backup & Data")
+            SectionHeader(title = "PDF Reports & Backup")
         }
 
         item {
             BentoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ElectricButton(
+                        text = "Generate PDF Report",
+                        icon = Icons.Default.PictureAsPdf,
+                        primaryAccent = true,
+                        onClick = onOpenPdfReports,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        text = "Device Backup & Restore",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -188,33 +206,6 @@ fun DataAndUnitsSettingsScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                val csv = onExportCsv()
-                                val file = withContext(Dispatchers.IO) {
-                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                    File(dir, "astra_weekly_report.csv").apply { writeText(csv) }
-                                }
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.fileprovider",
-                                    file
-                                )
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, "Export Weekly CSV"))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Text(" Export Weekly CSV")
                     }
 
                     OutlinedButton(

@@ -526,7 +526,10 @@ data class JournalEntryEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "sleep_logs")
+@Entity(
+    tableName = "sleep_logs",
+    indices = [Index(value = ["dateEpochDay"])]
+)
 data class SleepLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val dateEpochDay: Long,
@@ -536,7 +539,10 @@ data class SleepLogEntity(
     val wakeTimeLabel: String = "07:00 AM",
     val factorsCsv: String = "",
     val note: String = "",
-    val loggedAt: Long = System.currentTimeMillis()
+    val loggedAt: Long = System.currentTimeMillis(),
+    val dateKey: String = "",
+    val bedtimeMillis: Long? = null,
+    val wakeTimeMillis: Long? = null
 )
 
 @Entity(tableName = "habits")
@@ -548,12 +554,17 @@ data class HabitEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "habit_logs")
+@Entity(
+    tableName = "habit_logs",
+    indices = [Index(value = ["habitId", "dateKey"])]
+)
 data class HabitLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val habitId: Long,
     val dateEpochDay: Long,
-    val completedAt: Long = System.currentTimeMillis()
+    val completedAt: Long = System.currentTimeMillis(),
+    val dateKey: String = "",
+    val completed: Boolean = true
 )
 
 @Entity(

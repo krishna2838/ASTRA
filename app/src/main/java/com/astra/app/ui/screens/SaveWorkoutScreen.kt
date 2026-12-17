@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -43,10 +42,12 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +91,7 @@ import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCalendarGrid
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraActionTag
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricStatusBadge
@@ -117,6 +119,9 @@ fun SaveWorkoutScreen(
     sessionSets: List<WorkoutSetEntity>,
     authState: AuthState,
     activeUserId: String,
+    authBusy: Boolean = false,
+    authError: String? = null,
+    onSignInWithGoogle: () -> Unit = {},
     weightUnit: WeightUnit = WeightUnit.KG,
     initialNotes: String = session.notes,
     onBackToWorkout: () -> Unit,
@@ -132,20 +137,21 @@ fun SaveWorkoutScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val initialDateTime = remember(session.id) { LocalDateTime.now() }
-    var title by rememberSaveable(session.id) { mutableStateOf(session.title) }
-    var notes by rememberSaveable(session.id) { mutableStateOf(initialNotes) }
-    var selectedGym by rememberSaveable(session.id) { mutableStateOf(session.gymName) }
-    var selectedDate by rememberSaveable(session.id) { mutableStateOf(initialDateTime.toLocalDate()) }
-    var selectedHour by rememberSaveable(session.id) { mutableIntStateOf(initialDateTime.hour) }
-    var selectedMinute by rememberSaveable(session.id) { mutableIntStateOf(initialDateTime.minute) }
-    var selectedPhotoUriString by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
+    val initialDateTime = remember(session.startedAt) { LocalDateTime.now() }
+    var title by rememberSaveable(session.startedAt) { mutableStateOf(session.title) }
+    var notes by rememberSaveable(session.startedAt) { mutableStateOf(initialNotes) }
+    var selectedGym by rememberSaveable(session.startedAt) { mutableStateOf(session.gymName) }
+    var selectedDate by rememberSaveable(session.startedAt) { mutableStateOf(initialDateTime.toLocalDate()) }
+    var selectedHour by rememberSaveable(session.startedAt) { mutableIntStateOf(initialDateTime.hour) }
+    var selectedMinute by rememberSaveable(session.startedAt) { mutableIntStateOf(initialDateTime.minute) }
+    var selectedPhotoUriString by rememberSaveable(session.startedAt) { mutableStateOf<String?>(null) }
 
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
     var showDateSheet by remember { mutableStateOf(false) }
     var showGymSheet by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
-    var pendingCameraUriString by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
+    var isSavingWorkout by remember(session.startedAt) { mutableStateOf(false) }
+    var pendingCameraUriString by rememberSaveable(session.startedAt) { mutableStateOf<String?>(null) }
 
     val selectedPhotoUri = remember(selectedPhotoUriString) {
         selectedPhotoUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
@@ -163,12 +169,15 @@ fun SaveWorkoutScreen(
         }
     }
 
+    var cameraErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val uriStr = pendingCameraUriString
         if (success && !uriStr.isNullOrBlank()) {
             selectedPhotoUriString = uriStr
+            cameraErrorMessage = null
         } else {
             pendingCameraUriString = null
         }
@@ -178,14 +187,11 @@ fun SaveWorkoutScreen(
         runCatching {
             val captureUri = createCameraCaptureUri(context)
             pendingCameraUriString = captureUri.toString()
+            cameraErrorMessage = null
             cameraLauncher.launch(captureUri)
         }.onFailure { err ->
             pendingCameraUriString = null
-            Toast.makeText(
-                context,
-                err.message ?: "No compatible camera app available on this device.",
-                Toast.LENGTH_SHORT
-            ).show()
+            cameraErrorMessage = err.message ?: "No compatible camera app available on this device."
         }
     }
 
@@ -195,11 +201,7 @@ fun SaveWorkoutScreen(
         if (isGranted) {
             launchCameraSafely()
         } else {
-            Toast.makeText(
-                context,
-                "Camera permission is required to capture a workout photo.",
-                Toast.LENGTH_SHORT
-            ).show()
+            cameraErrorMessage = "Camera permission is required to capture a workout photo."
         }
     }
 
@@ -218,6 +220,14 @@ fun SaveWorkoutScreen(
     }
     val isSignedIn = authState is AuthState.Authenticated
     val accent = AstraTheme.colors.accentPrimary
+
+    LaunchedEffect(isSignedIn) {
+        if (!isSignedIn) {
+            selectedPhotoUriString = null
+            pendingCameraUriString = null
+            showPhotoSourceSheet = false
+        }
+    }
 
     Column(
         modifier = modifier
@@ -246,7 +256,10 @@ fun SaveWorkoutScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Button(
+                enabled = !isSavingWorkout,
                 onClick = {
+                    if (isSavingWorkout) return@Button
+                    isSavingWorkout = true
                     val resolvedTitle = title.trim().ifEmpty { session.title.ifBlank { "Workout Session" } }
                     val resolvedMillis = completedMillis.coerceAtLeast(session.startedAt + 60_000L)
                     onSaveWorkout(
@@ -255,7 +268,7 @@ fun SaveWorkoutScreen(
                         resolvedMillis,
                         selectedDate.toEpochDay(),
                         selectedGym,
-                        selectedPhotoUri
+                        if (isSignedIn) selectedPhotoUri else null
                     )
                 },
                 shape = CircleShape,
@@ -267,7 +280,7 @@ fun SaveWorkoutScreen(
                 modifier = Modifier.height(36.dp)
             ) {
                 Text(
-                    text = "Save",
+                    text = if (isSavingWorkout) "Saving..." else "Save",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
@@ -389,8 +402,81 @@ fun SaveWorkoutScreen(
                 }
             }
 
-            // Dashed "Add a photo" Dropzone or Preview
-            if (selectedPhotoUri == null) {
+            // Workout Photo Section: Gated for Guest, Interactive Dropzone / Preview when Signed In
+            if (!isSignedIn) {
+                BentoCard(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(accent.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Workout Photos",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Sign in with Google to attach & back up workout photos",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(
+                                onClick = onSignInWithGoogle,
+                                enabled = !authBusy,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accent,
+                                    contentColor = Color.White
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                if (authBusy) {
+                                    CircularProgressIndicator(
+                                        color = Color.White,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Sign in",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                        if (!authError.isNullOrBlank()) {
+                            Text(
+                                text = authError,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            } else if (selectedPhotoUri == null) {
                 val borderDashColor = AstraTheme.colors.cardBorder.copy(alpha = 0.9f)
                 Box(
                     modifier = Modifier
@@ -435,11 +521,13 @@ fun SaveWorkoutScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = if (isSignedIn) "Synced to your Supabase vault" else "Stored offline on this device",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!cameraErrorMessage.isNullOrBlank()) {
+                            Text(
+                                text = cameraErrorMessage.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             } else {
@@ -475,21 +563,11 @@ fun SaveWorkoutScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(10.dp)
-                        ) {
-                            ElectricStatusBadge(
-                                label = if (isSignedIn) "Cloud Sync Ready" else "Saved Locally",
-                                active = isSignedIn
-                            )
-                        }
                     }
                 }
             }
 
-            // Structured Detail Rows (Date, Gym, Cloud Backup)
+            // Structured Detail Rows (Date, Gym, Account)
             BentoCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 DetailNavRow(
                     icon = Icons.Default.CalendarToday,
@@ -507,16 +585,13 @@ fun SaveWorkoutScreen(
                 HorizontalDivider(color = AstraTheme.colors.divider)
                 DetailNavRow(
                     icon = if (isSignedIn) Icons.Default.CloudDone else Icons.Default.Smartphone,
-                    label = "Cloud Backup",
+                    label = "Account",
                     value = when (authState) {
-                        is AuthState.Authenticated -> {
-                            val label = authState.email.ifBlank { authState.name }
-                            "$label · Supabase · Ready"
-                        }
-                        else -> "Guest · Local Only"
+                        is AuthState.Authenticated -> authState.email.ifBlank { authState.name }
+                        else -> "Sign in with Google"
                     },
-                    showChevron = false,
-                    onClick = null
+                    showChevron = !isSignedIn,
+                    onClick = if (isSignedIn) null else onSignInWithGoogle
                 )
             }
 
@@ -678,9 +753,9 @@ fun SaveWorkoutScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         savedGyms.forEach { gym ->
-                            ElectricChip(
+                            AstraActionTag(
                                 label = gym,
-                                selected = gymDraft.equals(gym, ignoreCase = true),
+                                isActive = gymDraft.equals(gym, ignoreCase = true),
                                 onClick = {
                                     gymDraft = gym
                                     selectedGym = gym

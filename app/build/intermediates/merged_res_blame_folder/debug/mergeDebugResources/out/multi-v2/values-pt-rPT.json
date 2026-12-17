@@ -4,126 +4,7 @@
             "outputFile": "com.astra.app-mergeDebugResources-71:/values-pt-rPT/values-pt-rPT.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/46802aa9c3e7495bb41b5410409c70d2/transformed/appcompat-1.6.1/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "105,213,319,426,515,616,734,819,899,991,1085,1182,1276,1375,1469,1565,1660,1752,1844,1929,2036,2147,2249,2357,2465,2572,2737,2836",
-                        "endColumns": "107,105,106,88,100,117,84,79,91,93,96,93,98,93,95,94,91,91,84,106,110,101,107,107,106,164,98,85",
-                        "endOffsets": "208,314,421,510,611,729,814,894,986,1080,1177,1271,1370,1464,1560,1655,1747,1839,1924,2031,2142,2244,2352,2460,2567,2732,2831,2917"
-                    },
-                    "to": {
-                        "startLines": "19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,243",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "708,816,922,1029,1118,1219,1337,1422,1502,1594,1688,1785,1879,1978,2072,2168,2263,2355,2447,2532,2639,2750,2852,2960,3068,3175,3340,23366",
-                        "endColumns": "107,105,106,88,100,117,84,79,91,93,96,93,98,93,95,94,91,91,84,106,110,101,107,107,106,164,98,85",
-                        "endOffsets": "811,917,1024,1113,1214,1332,1417,1497,1589,1683,1780,1874,1973,2067,2163,2258,2350,2442,2527,2634,2745,2847,2955,3063,3170,3335,3434,23447"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/4ec2fdda2b9b46e07b4b3877ecbe9189/transformed/ui/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "105,217,312,395,492,591,677,756,853,944,1031,1116,1206,1282,1367,1443,1522,1597,1673,1745",
-                        "endColumns": "111,94,82,96,98,85,78,96,90,86,84,89,75,84,75,78,74,75,71,121",
-                        "endOffsets": "212,307,390,487,586,672,751,848,939,1026,1111,1201,1277,1362,1438,1517,1592,1668,1740,1862"
-                    },
-                    "to": {
-                        "startLines": "49,57,58,79,82,83,164,165,239,240,241,242,244,245,246,247,248,250,251,252",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "3798,4642,4737,7386,7648,7747,14800,14879,23013,23104,23191,23276,23452,23528,23613,23689,23768,23944,24020,24092",
-                        "endColumns": "111,94,82,96,98,85,78,96,90,86,84,89,75,84,75,78,74,75,71,121",
-                        "endOffsets": "3905,4732,4815,7478,7742,7828,14874,14971,23099,23186,23271,23361,23523,23608,23684,23763,23838,24015,24087,24209"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/2e1ee191c94e3e2fd07f4be3b12895cd/transformed/play-services-basement-18.4.0/res/values-pt-rPT/values.xml",
-                    "from": {
-                        "startLines": "4",
-                        "startColumns": "0",
-                        "startOffsets": "199",
-                        "endColumns": "140",
-                        "endOffsets": "339"
-                    },
-                    "to": {
-                        "startLines": "67",
-                        "startColumns": "4",
-                        "startOffsets": "5851",
-                        "endColumns": "144",
-                        "endOffsets": "5991"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/7ef1c56aec2f00a95af80c59900adda2/transformed/biometric-1.1.0/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,171,266,395,534,681,816,945,1092,1194,1334,1483",
-                        "endColumns": "115,94,128,138,146,134,128,146,101,139,148,125",
-                        "endOffsets": "166,261,390,529,676,811,940,1087,1189,1329,1478,1604"
-                    },
-                    "to": {
-                        "startLines": "77,80,154,155,156,157,158,159,160,161,162,163",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "7154,7483,13457,13586,13725,13872,14007,14136,14283,14385,14525,14674",
-                        "endColumns": "115,94,128,138,146,134,128,146,101,139,148,125",
-                        "endOffsets": "7265,7573,13581,13720,13867,14002,14131,14278,14380,14520,14669,14795"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/4aac40b4ea592209010754a0e81d72c4/transformed/media3-exoplayer-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9,10",
-                        "startColumns": "4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,130,194,261,332,414,496,591,680",
-                        "endColumns": "74,63,66,70,81,81,94,88,78",
-                        "endOffsets": "125,189,256,327,409,491,586,675,754"
-                    },
-                    "to": {
-                        "startLines": "125,126,127,128,129,130,131,132,133",
-                        "startColumns": "4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "11370,11445,11509,11576,11647,11729,11811,11906,11995",
-                        "endColumns": "74,63,66,70,81,81,94,88,78",
-                        "endOffsets": "11440,11504,11571,11642,11724,11806,11901,11990,12069"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/ed8e62998716991a8a34d23da82de86b/transformed/foundation/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4",
-                        "startColumns": "4,4,4",
-                        "startOffsets": "55,175,262",
-                        "endColumns": "119,86,88",
-                        "endOffsets": "170,257,346"
-                    },
-                    "to": {
-                        "startLines": "48,253,254",
-                        "startColumns": "4,4,4",
-                        "startOffsets": "3678,24214,24301",
-                        "endColumns": "119,86,88",
-                        "endOffsets": "3793,24296,24385"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/ff47511f88615bbc0a2b1106e2e737fb/transformed/browser-1.9.0/res/values-pt-rPT/values-pt-rPT.xml",
-                    "from": {
-                        "startLines": "2,3,4,5",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "55,171,270,382",
-                        "endColumns": "115,98,111,102",
-                        "endOffsets": "166,265,377,480"
-                    },
-                    "to": {
-                        "startLines": "78,151,152,153",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "7270,13143,13242,13354",
-                        "endColumns": "115,98,111,102",
-                        "endOffsets": "7381,13237,13349,13452"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/6d9ec1c5fa9018768297d0214d02273d/transformed/material3/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/6d3e7ff936b6a625327a16b1b6710445/transformed/material3/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -140,24 +21,24 @@
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/52de86edcb3bc0e00ec9462c38680d09/transformed/material/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/001b1f91a13500bee19d31c54c56c155/transformed/credentials-1.5.0/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "88",
-                        "endOffsets": "139"
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,172",
+                        "endColumns": "116,121",
+                        "endOffsets": "167,289"
                     },
                     "to": {
-                        "startLines": "232",
-                        "startColumns": "4",
-                        "startOffsets": "22428",
-                        "endColumns": "88",
-                        "endOffsets": "22512"
+                        "startLines": "46,47",
+                        "startColumns": "4,4",
+                        "startOffsets": "3439,3556",
+                        "endColumns": "116,121",
+                        "endOffsets": "3551,3673"
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/57d0b18b9d62ba26c508203105829d5b/transformed/play-services-base-18.5.0/res/values-pt-rPT/values.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/dec4cc4ab846645b9993bcd240e75a7b/transformed/play-services-base-18.5.0/res/values-pt-rPT/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -174,24 +55,41 @@
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/ce0066da2b522875bbe84a4bb4e47515/transformed/core-1.16.0/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d37e8a82aafb45932c23e8a2152929be/transformed/appcompat-1.6.1/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,152,254,353,453,560,666,787",
-                        "endColumns": "96,101,98,99,106,105,120,100",
-                        "endOffsets": "147,249,348,448,555,661,782,883"
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "105,213,319,426,515,616,734,819,899,991,1085,1182,1276,1375,1469,1565,1660,1752,1844,1929,2036,2147,2249,2357,2465,2572,2737,2836",
+                        "endColumns": "107,105,106,88,100,117,84,79,91,93,96,93,98,93,95,94,91,91,84,106,110,101,107,107,106,164,98,85",
+                        "endOffsets": "208,314,421,510,611,729,814,894,986,1080,1177,1271,1370,1464,1560,1655,1747,1839,1924,2031,2142,2244,2352,2460,2567,2732,2831,2917"
                     },
                     "to": {
-                        "startLines": "50,51,52,53,54,55,56,249",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "3910,4007,4109,4208,4308,4415,4521,23843",
-                        "endColumns": "96,101,98,99,106,105,120,100",
-                        "endOffsets": "4002,4104,4203,4303,4410,4516,4637,23939"
+                        "startLines": "19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,243",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "708,816,922,1029,1118,1219,1337,1422,1502,1594,1688,1785,1879,1978,2072,2168,2263,2355,2447,2532,2639,2750,2852,2960,3068,3175,3340,23366",
+                        "endColumns": "107,105,106,88,100,117,84,79,91,93,96,93,98,93,95,94,91,91,84,106,110,101,107,107,106,164,98,85",
+                        "endOffsets": "811,917,1024,1113,1214,1332,1417,1497,1589,1683,1780,1874,1973,2067,2163,2258,2350,2442,2527,2634,2745,2847,2955,3063,3170,3335,3434,23447"
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a8d0829d23628f54189f6f0f896bfcbc/transformed/media3-ui-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/7006345aa9f7e3ea8f356cea0b5f3983/transformed/foundation/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2,3,4",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "55,175,262",
+                        "endColumns": "119,86,88",
+                        "endOffsets": "170,257,346"
+                    },
+                    "to": {
+                        "startLines": "48,253,254",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "3678,24214,24301",
+                        "endColumns": "119,86,88",
+                        "endOffsets": "3793,24296,24385"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/410a3f055b096e8c4f84dc5245793cd6/transformed/media3-ui-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
                         "startLines": "2,11,15,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -210,24 +108,24 @@
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/e277ecc5054919930d4e9c3504ee9882/transformed/credentials-1.5.0/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/5adb90ab3b289435c433cbd1a665e90f/transformed/ui/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,172",
-                        "endColumns": "116,121",
-                        "endOffsets": "167,289"
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "105,217,312,395,492,591,677,756,853,944,1031,1116,1206,1282,1367,1443,1522,1597,1673,1745",
+                        "endColumns": "111,94,82,96,98,85,78,96,90,86,84,89,75,84,75,78,74,75,71,121",
+                        "endOffsets": "212,307,390,487,586,672,751,848,939,1026,1111,1201,1277,1362,1438,1517,1592,1668,1740,1862"
                     },
                     "to": {
-                        "startLines": "46,47",
-                        "startColumns": "4,4",
-                        "startOffsets": "3439,3556",
-                        "endColumns": "116,121",
-                        "endOffsets": "3551,3673"
+                        "startLines": "49,57,58,79,82,83,164,165,239,240,241,242,244,245,246,247,248,250,251,252",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "3798,4642,4737,7386,7648,7747,14800,14879,23013,23104,23191,23276,23452,23528,23613,23689,23768,23944,24020,24092",
+                        "endColumns": "111,94,82,96,98,85,78,96,90,86,84,89,75,84,75,78,74,75,71,121",
+                        "endOffsets": "3905,4732,4815,7478,7742,7828,14874,14971,23099,23186,23271,23361,23523,23608,23684,23763,23838,24015,24087,24209"
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/3c7218717301c77a95b3e089d24145c6/transformed/media3-session-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/921b94475f35b5368315cfa51387fa03/transformed/media3-session-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -241,6 +139,108 @@
                         "startOffsets": "7578,7833,7931,8011,8112,8214,8303,8386,8472,8573,8682,8749,8858,8960,9059,9133,9226,9307,22517,22586,22658,22733,22810,22908",
                         "endColumns": "69,97,79,100,101,88,82,85,100,108,66,108,101,98,73,92,80,94,68,71,74,76,97,104",
                         "endOffsets": "7643,7926,8006,8107,8209,8298,8381,8467,8568,8677,8744,8853,8955,9054,9128,9221,9302,9397,22581,22653,22728,22805,22903,23008"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/73cc3fce8498ba1cf2b825c64b3179eb/transformed/biometric-1.1.0/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,171,266,395,534,681,816,945,1092,1194,1334,1483",
+                        "endColumns": "115,94,128,138,146,134,128,146,101,139,148,125",
+                        "endOffsets": "166,261,390,529,676,811,940,1087,1189,1329,1478,1604"
+                    },
+                    "to": {
+                        "startLines": "77,80,154,155,156,157,158,159,160,161,162,163",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "7154,7483,13457,13586,13725,13872,14007,14136,14283,14385,14525,14674",
+                        "endColumns": "115,94,128,138,146,134,128,146,101,139,148,125",
+                        "endOffsets": "7265,7573,13581,13720,13867,14002,14131,14278,14380,14520,14669,14795"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/cef5076ff96e9895ee977025a47fe60d/transformed/core-1.16.0/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,152,254,353,453,560,666,787",
+                        "endColumns": "96,101,98,99,106,105,120,100",
+                        "endOffsets": "147,249,348,448,555,661,782,883"
+                    },
+                    "to": {
+                        "startLines": "50,51,52,53,54,55,56,249",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "3910,4007,4109,4208,4308,4415,4521,23843",
+                        "endColumns": "96,101,98,99,106,105,120,100",
+                        "endOffsets": "4002,4104,4203,4303,4410,4516,4637,23939"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/9ca52960570a9cec0289519b57d81564/transformed/browser-1.9.0/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,171,270,382",
+                        "endColumns": "115,98,111,102",
+                        "endOffsets": "166,265,377,480"
+                    },
+                    "to": {
+                        "startLines": "78,151,152,153",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "7270,13143,13242,13354",
+                        "endColumns": "115,98,111,102",
+                        "endOffsets": "7381,13237,13349,13452"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/631d6f8715a28fb6598acec388cebee5/transformed/play-services-basement-18.4.0/res/values-pt-rPT/values.xml",
+                    "from": {
+                        "startLines": "4",
+                        "startColumns": "0",
+                        "startOffsets": "199",
+                        "endColumns": "140",
+                        "endOffsets": "339"
+                    },
+                    "to": {
+                        "startLines": "67",
+                        "startColumns": "4",
+                        "startOffsets": "5851",
+                        "endColumns": "144",
+                        "endOffsets": "5991"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/045348be3822c33b9ddf46318d277442/transformed/media3-exoplayer-1.5.1/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9,10",
+                        "startColumns": "4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,130,194,261,332,414,496,591,680",
+                        "endColumns": "74,63,66,70,81,81,94,88,78",
+                        "endOffsets": "125,189,256,327,409,491,586,675,754"
+                    },
+                    "to": {
+                        "startLines": "125,126,127,128,129,130,131,132,133",
+                        "startColumns": "4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "11370,11445,11509,11576,11647,11729,11811,11906,11995",
+                        "endColumns": "74,63,66,70,81,81,94,88,78",
+                        "endOffsets": "11440,11504,11571,11642,11724,11806,11901,11990,12069"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/930a27663ddb74830b0dfbe10c7e153f/transformed/material/res/values-pt-rPT/values-pt-rPT.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "88",
+                        "endOffsets": "139"
+                    },
+                    "to": {
+                        "startLines": "232",
+                        "startColumns": "4",
+                        "startOffsets": "22428",
+                        "endColumns": "88",
+                        "endOffsets": "22512"
                     }
                 }
             ]

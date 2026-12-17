@@ -17,4 +17,10 @@
         <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="Theme.ASTRA.Splash" parent="Theme.ASTRA">
+        <item name="android:windowBackground">@color/astra_splash_bg</item>
+        <item name="android:statusBarColor">@color/astra_splash_bg</item>
+        <item name="android:navigationBarColor">@color/astra_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

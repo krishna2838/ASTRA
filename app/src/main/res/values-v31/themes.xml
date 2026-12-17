@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ASTRA.Splash" parent="Theme.ASTRA">
+        <item name="android:windowBackground">@color/astra_splash_bg</item>
+        <item name="android:statusBarColor">@color/astra_splash_bg</item>
+        <item name="android:navigationBarColor">@color/astra_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/astra_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/astra_splash_bg</item>
+    </style>
+</resources>

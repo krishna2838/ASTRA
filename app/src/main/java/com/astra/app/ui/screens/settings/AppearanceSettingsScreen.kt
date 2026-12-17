@@ -15,11 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.AppearanceThemeGallery
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.screens.ElectricExperienceCard
+import com.astra.app.ui.theme.AstraThemeRegistry
 import com.astra.app.ui.theme.LocalBottomDockClearance
 
 @Composable
@@ -52,17 +53,19 @@ fun AppearanceSettingsScreen(
         }
 
         item {
+            val hasCustom = AstraThemeRegistry.findById(state.customThemeId) != null
             BentoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Theme", style = MaterialTheme.typography.titleMedium)
-                    AppearanceThemeGallery(
-                        currentThemeMode = profile.themeMode,
-                        currentCustomThemeId = state.customThemeId,
-                        onSelectStandardMode = { mode ->
+                    AstraSegmentedPicker(
+                        options = listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT),
+                        selectedOption = if (hasCustom) null else profile.themeMode,
+                        optionLabel = { it.label },
+                        onSelect = { mode ->
                             onCustomThemeChange(null)
                             onThemeModeChange(mode)
                         },
-                        onSelectCustomTheme = { id -> onCustomThemeChange(id) }
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

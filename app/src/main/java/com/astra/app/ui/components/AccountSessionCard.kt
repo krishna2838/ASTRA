@@ -33,12 +33,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.CloudSyncStatus
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricSpinner
-import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.theme.AstraTheme
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun AccountSessionCard(
     authState: AuthState,
@@ -46,7 +47,8 @@ fun AccountSessionCard(
     onSignInWithGoogle: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
-    isSigningIn: Boolean = false
+    isSigningIn: Boolean = false,
+    cloudSyncStatus: CloudSyncStatus = CloudSyncStatus.Idle
 ) {
     var showSignOutConfirm by remember { mutableStateOf(false) }
 
@@ -112,15 +114,20 @@ fun AccountSessionCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            ElectricStatusBadge(
-                                label = "Synced",
-                                active = true
-                            )
+                            if (cloudSyncStatus is CloudSyncStatus.Error) {
+                                Text(
+                                    text = cloudSyncStatus.message,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
                     ElectricButton(
-                        text = "Sign Out / Switch Account",
+                        text = "Sign Out",
                         icon = Icons.AutoMirrored.Filled.Logout,
                         onClick = { showSignOutConfirm = true },
                         modifier = Modifier.fillMaxWidth()
@@ -154,18 +161,9 @@ fun AccountSessionCard(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "Guest Account",
+                                text = "Guest",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Sign in to sync your profile",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            ElectricStatusBadge(
-                                label = "Guest",
-                                active = false
                             )
                         }
                     }
@@ -203,16 +201,9 @@ fun AccountSessionCard(
             onDismissRequest = { showSignOutConfirm = false },
             title = { Text("Sign Out & Switch Account?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "You'll sign out of ${authState.email.ifBlank { authState.name }} and return to the Sign-In screen."
-                    )
-                    Text(
-                        text = "Your workouts, nutrition logs, and photos for this account stay preserved safely in your isolated local vault.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "Sign out of ${authState.email.ifBlank { authState.name }}? Your logs remain saved on this device."
+                )
             },
             confirmButton = {
                 ElectricButton(

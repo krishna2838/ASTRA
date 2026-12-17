@@ -11,6 +11,7 @@ import com.astra.app.data.local.entity.WorkoutSessionEntity
 import com.astra.app.data.local.entity.WorkoutSetEntity
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.MuscleGroup
+import com.astra.app.data.model.ReadinessActionKind
 import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.WellnessCalculations
 import org.junit.Assert.assertEquals
@@ -147,7 +148,6 @@ class WellnessCalculationsTest {
             sleepTargetHours = 8.0,
             waterTargetMl = 2500,
             sleepLogs = emptyList(),
-            moodLogs = emptyList(),
             workoutSessions = emptyList(),
             workoutSets = emptyList(),
             waterLogsForDay = emptyList()
@@ -155,17 +155,18 @@ class WellnessCalculationsTest {
         assertFalse(summary.hasAnyRealData)
         assertEquals(0, summary.score)
         assertEquals(3, summary.recommendations.size)
+        assertTrue(summary.primaryActionKind != ReadinessActionKind.ADD_WATER)
+        assertTrue(summary.recommendations.none { it.contains("log water", ignoreCase = true) })
     }
 
     @Test
-    fun `daily readiness scores real sleep hydration strain and mood signals`() {
+    fun `daily readiness scores day-wise sleep strain hydration and habits cleanly`() {
         val today = 20_000L
         val summary = WellnessCalculations.computeDailyReadiness(
             epochDay = today,
             sleepTargetHours = 8.0,
             waterTargetMl = 2000,
             sleepLogs = listOf(SleepLogEntity(dateEpochDay = today, durationHours = 8.0, qualityRating = 5)),
-            moodLogs = listOf(MoodLogEntity(dateEpochDay = today, moodScore = 5, stressLevel = 1, energyLevel = 5)),
             workoutSessions = listOf(WorkoutSessionEntity(id = 11L, dateEpochDay = today - 1, title = "Heavy Push", completedAt = 999L)),
             workoutSets = listOf(
                 WorkoutSetEntity(
@@ -181,9 +182,32 @@ class WellnessCalculationsTest {
             waterLogsForDay = listOf(WaterLogEntity(dateEpochDay = today, amountMl = 2000, label = "Water"))
         )
         assertTrue(summary.hasAnyRealData)
-        assertTrue(summary.score in 75..100)
+        assertTrue(summary.score in 80..100)
         assertEquals(4000, summary.strainLoadKg)
         assertEquals(100, summary.hydrationPercent)
+        assertEquals(75, summary.habitAdherencePercent)
         assertTrue(summary.recommendations.any { it.contains("Heavy Push") })
+    }
+
+    @Test
+    fun `habit completion stays scoped to its dateKey so next day starts fresh`() {
+        val today = LocalDate.of(2026, 12, 16)
+        val tomorrow = today.plusDays(1)
+        val habit = HabitEntity(id = 7L, title = "Creatine 5g", routineTime = RoutineTime.MORNING)
+        val log = HabitLogEntity(
+            habitId = 7L,
+            dateEpochDay = today.toEpochDay(),
+            dateKey = today.toString(),
+            completed = true
+        )
+        val completedDays = setOf(LocalDate.parse(log.dateKey).toEpochDay())
+
+        val statsToday = WellnessCalculations.computeHabitStats(habit, completedDays, today.toEpochDay())
+        val statsTomorrow = WellnessCalculations.computeHabitStats(habit, completedDays, tomorrow.toEpochDay())
+
+        assertTrue(statsToday.completedToday)
+        assertEquals(1, statsToday.consecutiveStreakDays)
+        assertFalse(statsTomorrow.completedToday)
+        assertEquals(1, statsTomorrow.consecutiveStreakDays)
     }
 }

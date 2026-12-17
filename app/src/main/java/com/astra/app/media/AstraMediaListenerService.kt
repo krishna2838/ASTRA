@@ -45,6 +45,7 @@ data class NowPlayingState(
     val canSkipNext: Boolean = false,
     val competingSessions: List<ActiveMediaSessionSummary> = emptyList(),
     val albumArt: Bitmap? = null,
+    val artworkUrl: String? = null,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L
 ) {
@@ -510,11 +511,24 @@ object MediaPlaybackController {
 
     fun pausePlayback() {
         val c = currentController ?: return
-        if (!_state.value.canPlayPause) return
-        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
+        val s = _state.value
+        if (!s.canPlayPause) return
+        val pbState = c.playbackState?.state
+        if (pbState == PlaybackState.STATE_PLAYING || pbState == PlaybackState.STATE_BUFFERING || s.isPlaying) {
             c.transportControls.pause()
         }
         stopPositionTicker()
+    }
+
+    fun playPlayback() {
+        val c = currentController ?: return
+        val s = _state.value
+        if (!s.canPlayPause) return
+        val pbState = c.playbackState?.state
+        if (pbState != PlaybackState.STATE_PLAYING && !s.isPlaying) {
+            c.transportControls.play()
+        }
+        syncPositionTicker()
     }
 
     fun togglePlayPause() {

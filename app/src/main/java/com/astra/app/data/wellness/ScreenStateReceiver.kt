@@ -32,8 +32,8 @@ class ScreenStateReceiver : BroadcastReceiver() {
 object SleepScreenEventStore {
     private const val PREFS_NAME = "astra_sleep_screen_events"
     private const val KEY_EVENTS_JSON = "events_json"
-    private const val RETENTION_MS = 72L * 3_600_000L
-    private const val MAX_EVENTS = 240
+    private const val RETENTION_MS = 10L * 24L * 3_600_000L
+    private const val MAX_EVENTS = 1200
 
     fun recordEvent(
         context: Context,

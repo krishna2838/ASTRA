@@ -109,7 +109,9 @@ import com.astra.app.data.model.SavedMealDraft
 import com.astra.app.data.model.SavedMealLineDraft
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
+import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricSpinner
 import com.astra.app.ui.electric.ElectricTextField
@@ -361,15 +363,13 @@ fun MealFoodPickerSheet(
                         }
                     }
 
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(FoodLibraryCategory.entries) { cat ->
-                            ElectricChip(
-                                label = cat.label,
-                                selected = selectedCategory == cat,
-                                onClick = { selectedCategory = cat }
-                            )
-                        }
-                    }
+                    AstraFilterTabs(
+                        items = FoodLibraryCategory.entries.map { AstraFilterTabItem(it, it.label) },
+                        selectedValue = selectedCategory,
+                        onSelect = { selectedCategory = it },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1097,15 +1097,15 @@ private fun FoodPortionDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5, 1.0, 1.5, 2.0).forEach { preset ->
-                        ElectricChip(
-                            label = "${preset}x",
-                            selected = NutritionCalculations.isSameScaledDouble(servings, preset),
-                            onClick = { servingsText = preset.toString() }
-                        )
-                    }
-                }
+                AstraSegmentedPicker(
+                    options = listOf(0.5, 1.0, 1.5, 2.0),
+                    selectedOption = listOf(0.5, 1.0, 1.5, 2.0).firstOrNull {
+                        NutritionCalculations.isSameScaledDouble(servings, it)
+                    },
+                    optionLabel = { "${it}x" },
+                    onSelect = { servingsText = it.toString() },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ElectricTextField(
                     value = servingsText,
                     onValueChange = { servingsText = it },
@@ -1426,18 +1426,15 @@ private fun AuthoredRecipeEditorDialog(
                     }
                 }
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ElectricChip(
-                        label = "Save Only",
-                        selected = logToMeal == null,
-                        onClick = { logToMeal = null }
-                    )
-                    ElectricChip(
-                        label = "Save & Log to ${targetMealType.label}",
-                        selected = logToMeal == targetMealType,
-                        onClick = { logToMeal = targetMealType }
-                    )
-                }
+                AstraSegmentedPicker(
+                    options = listOf<MealType?>(null, targetMealType),
+                    selectedOption = logToMeal,
+                    optionLabel = { opt ->
+                        if (opt == null) "Save Only" else "Save & Log (${opt.label})"
+                    },
+                    onSelect = { logToMeal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -1691,18 +1688,15 @@ private fun CustomFoodEditorDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ElectricChip(
-                        label = "Save Only",
-                        selected = logToMeal == null,
-                        onClick = { logToMeal = null }
-                    )
-                    ElectricChip(
-                        label = "Save & Log to ${targetMealType.label}",
-                        selected = logToMeal == targetMealType,
-                        onClick = { logToMeal = targetMealType }
-                    )
-                }
+                AstraSegmentedPicker(
+                    options = listOf<MealType?>(null, targetMealType),
+                    selectedOption = logToMeal,
+                    optionLabel = { opt ->
+                        if (opt == null) "Save Only" else "Save & Log (${opt.label})"
+                    },
+                    onSelect = { logToMeal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {

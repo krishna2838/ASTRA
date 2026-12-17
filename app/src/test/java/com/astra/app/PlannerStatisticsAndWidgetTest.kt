@@ -2,11 +2,11 @@ package com.astra.app
 
 import com.astra.app.data.local.entity.FocusSessionEntity
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.model.DonutPeriod
 import com.astra.app.data.model.PlannerStatistics
 import com.astra.app.data.model.TaskPriority
-import com.astra.app.widget.PlannerWidgetFamily
-import com.astra.app.widget.PlannerWidgetVariant
+import com.astra.app.widget.AstraWidgetKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -147,23 +147,59 @@ class PlannerStatisticsAndWidgetTest {
     }
 
     @Test
-    fun widgetGalleryCoversAllFourFamiliesAndNineVariants() {
+    fun widgetGalleryCoversFourHighUtilityAstraWidgets() {
         assertEquals(
-            listOf(PlannerWidgetVariant.LITE, PlannerWidgetVariant.TODAY_TASK, PlannerWidgetVariant.TODAY_NEXT),
-            PlannerWidgetVariant.forFamily(PlannerWidgetFamily.QUICK_TASK)
+            listOf(
+                AstraWidgetKind.QUICK_ACTIONS,
+                AstraWidgetKind.WATER,
+                AstraWidgetKind.TODAY_TASKS,
+                AstraWidgetKind.DAILY_SNAPSHOT
+            ),
+            AstraWidgetKind.entries
         )
-        assertEquals(
-            listOf(PlannerWidgetVariant.STANDARD, PlannerWidgetVariant.WEEK),
-            PlannerWidgetVariant.forFamily(PlannerWidgetFamily.TASK_LIST)
+        assertEquals(4, AstraWidgetKind.entries.size)
+    }
+
+    @Test
+    fun computeCompactInsightsAggregatesTodayRateStreakAndNonEmptyCategories() {
+        val dec16 = LocalDate.of(2026, 12, 16)
+        val dec15 = dec16.minusDays(1)
+        val cats = listOf(
+            TaskCategoryEntity(id = 1L, name = "Work", colorHex = "#3E8EF7"),
+            TaskCategoryEntity(id = 2L, name = "Empty", colorHex = "#22C55E")
         )
-        assertEquals(
-            listOf(PlannerWidgetVariant.MONTH_LIST, PlannerWidgetVariant.WEEK_GRID),
-            PlannerWidgetVariant.forFamily(PlannerWidgetFamily.SCHEDULE_PLANNING)
+        val tasks = listOf(
+            TaskEntity(
+                id = 1L,
+                title = "Done today",
+                categoryId = 1L,
+                dueEpochDay = dec16.toEpochDay(),
+                isCompleted = true,
+                completedAt = epochMillis(dec16, 10)
+            ),
+            TaskEntity(
+                id = 2L,
+                title = "Done yesterday",
+                categoryId = 1L,
+                dueEpochDay = dec15.toEpochDay(),
+                isCompleted = true,
+                completedAt = epochMillis(dec15, 11)
+            ),
+            TaskEntity(
+                id = 3L,
+                title = "Pending today",
+                categoryId = 1L,
+                dueEpochDay = dec16.toEpochDay(),
+                isCompleted = false
+            )
         )
-        assertEquals(
-            listOf(PlannerWidgetVariant.MONTHLY_DARK, PlannerWidgetVariant.MONTHLY_LIGHT),
-            PlannerWidgetVariant.forFamily(PlannerWidgetFamily.MONTHLY_OVERVIEW)
-        )
-        assertEquals(9, PlannerWidgetVariant.entries.size)
+        val insights = PlannerStatistics.computeCompactInsights(tasks, cats, today = dec16, zoneId = zone)
+        assertEquals(1, insights.doneToday)
+        assertEquals(1, insights.pendingTotal)
+        assertEquals(67, insights.sevenDayRatePct)
+        assertEquals(2, insights.streakDays)
+        assertEquals(100, insights.onTimePct)
+        assertEquals(1, insights.categoryBreakdowns.size)
+        assertEquals("Work", insights.categoryBreakdowns.first().name)
     }
 }

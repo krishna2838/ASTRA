@@ -1,19 +1,45 @@
 # Add project specific ProGuard rules here.
 
 # Kotlin metadata & coroutines
--keepattributes *Annotation*,InnerClasses,Signature,Exceptions
+-keepattributes *Annotation*,InnerClasses,Signature,Exceptions,EnclosingMethod
 -keep class kotlin.Metadata { *; }
 -dontwarn kotlinx.coroutines.**
+-dontwarn kotlinx.atomicfu.**
 
 # Kotlinx Serialization (@Serializable DTOs & serializers)
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+-keep class kotlinx.serialization.** { *; }
 -keepclassmembers class * {
     kotlinx.serialization.KSerializer serializer(...);
+    @kotlinx.serialization.SerialName <fields>;
+}
+-keepclasseswithmembers class * {
+    public static *** serializer();
 }
 -keep,includedescriptorclasses class com.astra.app.data.remote.**$$serializer { *; }
+-keep class com.astra.app.data.remote.UserLivePlaybackRow { *; }
+-keepclassmembers class com.astra.app.data.remote.** {
+    *** Companion;
+}
 -keep,includedescriptorclasses class com.astra.app.data.local.**$$serializer { *; }
 -keep @kotlinx.serialization.Serializable class com.astra.app.** { *; }
 -keepclassmembers @kotlinx.serialization.Serializable class com.astra.app.** { *; }
+
+# Android Credential Manager & Google Identity
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**
+
+# Supabase-kt & Ktor OkHttp WebSocket Engine
+-keep class io.github.jan.supabase.** { *; }
+-keep class io.github.jan.supabase.realtime.** { *; }
+-keep class io.ktor.** { *; }
+-keep class io.ktor.client.engine.okhttp.** { *; }
+-keep class * implements io.ktor.client.HttpClientEngineContainer { *; }
+-keep class * implements io.ktor.client.engine.HttpClientEngineFactory { *; }
+-dontwarn io.ktor.**
+-dontwarn io.github.jan.supabase.**
+-dontwarn org.slf4j.**
 
 # Retrofit & OkHttp
 -keep,allowobfuscation,allowshrinking interface retrofit2.Call

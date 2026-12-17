@@ -65,7 +65,7 @@ import com.astra.app.data.model.formatScheduleDaysSummary
 import com.astra.app.data.model.parseScheduleDaysCsv
 import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.AiCoachHeaderPill
+import com.astra.app.ui.components.AstraAiLogoButton
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.ExerciseDemoPlayer
 import com.astra.app.ui.components.ExerciseRecordsSheet
@@ -88,7 +88,7 @@ import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.roundToInt
 
-private enum class WorkoutsSubTab(val label: String) {
+enum class WorkoutsSubTab(val label: String) {
     ROUTINES("Routines"),
     HISTORY("History & Records")
 }
@@ -118,16 +118,34 @@ fun WorkoutsScreen(
     onConnectMusicAccess: () -> Unit = {},
     onDismissMusicPrompt: () -> Unit = {},
     onOpenAiCoach: () -> Unit,
+    onRetryPhotoUpload: (Long) -> Unit = {},
+    onRetryPendingPhotoUploads: () -> Unit = {},
+    onDownloadMissingWorkoutPhotos: () -> Unit = {},
+    requestedSubTab: WorkoutsSubTab? = null,
+    onConsumeRequestedSubTab: () -> Unit = {},
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val activeSession = state.activeSession
     var selectedTab by rememberSaveable { mutableStateOf(WorkoutsSubTab.ROUTINES) }
+    LaunchedEffect(requestedSubTab) {
+        if (requestedSubTab != null) {
+            selectedTab = requestedSubTab
+            onConsumeRequestedSubTab()
+        }
+    }
     var showExercisePicker by remember { mutableStateOf(false) }
     var detailExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var planToDelete by remember { mutableStateOf<WorkoutPlanEntity?>(null) }
     var selectedRecordSummary by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
+
+    LaunchedEffect(state.activeUserId, selectedTab) {
+        onRetryPendingPhotoUploads()
+        if (selectedTab == WorkoutsSubTab.HISTORY) {
+            onDownloadMissingWorkoutPhotos()
+        }
+    }
 
     val recentIds = remember(state.allSets) {
         state.allSets.map { it.exerciseId }.filter { it > 0L }.distinct().take(15)
@@ -179,9 +197,8 @@ fun WorkoutsScreen(
         item {
             ElectricTopBar(
                 title = "Workouts",
-                subtitle = "Routines & history",
                 actions = {
-                    AiCoachHeaderPill(onClick = onOpenAiCoach)
+                    AstraAiLogoButton(onClick = onOpenAiCoach)
                     ElectricIconButton(
                         icon = Icons.Default.MusicNote,
                         contentDescription = "Workout music",
@@ -399,6 +416,7 @@ fun WorkoutsScreen(
                 exercises = state.exercises,
                 onDeleteSession = onDeleteSession,
                 onSelectExerciseRecord = { selectedRecordSummary = it },
+                onRetryPhotoUpload = onRetryPhotoUpload,
                 weightUnit = state.weightUnit
             )
         }

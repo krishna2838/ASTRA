@@ -92,4 +92,27 @@ class SleepInferenceTest {
         val parsed = SleepScreenEventStore.parseEventsJson(json)
         assertEquals(sample, parsed)
     }
+
+    @Test
+    fun `backfills multiple consecutive nights from multi-day event history`() {
+        val today = LocalDate.of(2026, 12, 16)
+        val events = mutableListOf<SleepScreenEvent>()
+        for (offset in 0 until 8) {
+            val targetDate = today.minusDays(offset.toLong())
+            events.add(SleepScreenEvent(ms(targetDate.minusDays(1), 23, 30), ScreenEventKind.INTERACTIVE_END))
+            events.add(SleepScreenEvent(ms(targetDate, 7, 15), ScreenEventKind.INTERACTIVE_START))
+        }
+        val nowMs = ms(today, 10, 0)
+        val nights = SleepInferenceManager.inferMultipleNights(
+            events = events,
+            today = today,
+            daysBack = 8,
+            zoneId = zone,
+            nowMillis = nowMs
+        )
+        assertEquals(8, nights.size)
+        assertEquals("2026-12-16", nights.first().dateKey)
+        assertEquals("2026-12-09", nights.last().dateKey)
+        assertEquals(465, nights.first().durationMinutes)
+    }
 }

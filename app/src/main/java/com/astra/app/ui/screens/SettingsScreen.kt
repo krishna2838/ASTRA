@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.HorizontalDivider
@@ -46,10 +47,12 @@ import com.astra.app.data.ai.AiPreferences
 import com.astra.app.data.ai.AstraAiServerConfig
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.CloudSyncManager
 import com.astra.app.media.MusicPreferences
 import com.astra.app.media.MusicProvider
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AccountSessionCard
+import com.astra.app.ui.components.AstraLogoMark
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
@@ -101,6 +104,7 @@ fun SettingsScreen(
     onOpenAiCoach: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenDataAndUnits: () -> Unit = {},
+    onOpenPdfReports: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -112,6 +116,7 @@ fun SettingsScreen(
 
     val persistedProvider by musicPrefs.preferredProvider.collectAsStateWithLifecycle()
     val aiServerSettings by aiServerConfig.settings.collectAsStateWithLifecycle()
+    val cloudSyncStatus by CloudSyncManager.syncState.collectAsStateWithLifecycle()
 
     val activeMusicProvider = MusicProvider.fromPackageName(state.preferredMusicPackage)
         ?: persistedProvider
@@ -167,7 +172,7 @@ fun SettingsScreen(
         }
 
         item {
-            SectionHeader(title = "Account & Sync")
+            SectionHeader(title = "Account")
         }
 
         item {
@@ -175,7 +180,8 @@ fun SettingsScreen(
                 authState = authState,
                 activeUserId = state.activeUserId,
                 onSignInWithGoogle = onSignInWithGoogle,
-                onSignOut = onSignOut
+                onSignOut = onSignOut,
+                cloudSyncStatus = cloudSyncStatus
             )
         }
 
@@ -207,8 +213,8 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = AstraTheme.colors.divider)
                 SettingsListRow(
-                    icon = Icons.Default.AutoAwesome,
-                    label = "AI Coach",
+                    leadingContent = { AstraLogoMark(size = 20.dp) },
+                    label = "ASTRA AI",
                     subtitle = aiStatusSubtitle,
                     onClick = onOpenAiCoach
                 )
@@ -218,6 +224,12 @@ fun SettingsScreen(
                     label = "Notifications & Reminders",
                     subtitle = if (activeReminderCount == 0) "Off" else "$activeReminderCount active",
                     onClick = onOpenNotifications
+                )
+                HorizontalDivider(color = AstraTheme.colors.divider)
+                SettingsListRow(
+                    icon = Icons.Default.PictureAsPdf,
+                    label = "PDF Reports",
+                    onClick = onOpenPdfReports
                 )
                 HorizontalDivider(color = AstraTheme.colors.divider)
                 SettingsListRow(

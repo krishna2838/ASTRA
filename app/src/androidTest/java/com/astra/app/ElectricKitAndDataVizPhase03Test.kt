@@ -63,7 +63,6 @@ import com.astra.app.ui.electric.ElectricSwipeRow
 import com.astra.app.ui.electric.ElectricTagInput
 import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.ElectricTimerPill
-import com.astra.app.ui.electric.ElectricToast
 import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.electric.ElectricVerticalDimmer
@@ -263,7 +262,6 @@ class ElectricKitAndDataVizPhase03Test {
                         onSelectDate = { selectedDay = it }
                     )
                     ElectricBanner(title = "Upper Push active", subtitle = "1 set logged")
-                    ElectricToast(message = "Saved", visible = true)
                     ElectricStatusBadge(label = "Online")
                     ElectricSpinner(label = "Loading")
                     ElectricFloatingDock(

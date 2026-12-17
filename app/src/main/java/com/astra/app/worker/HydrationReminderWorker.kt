@@ -40,7 +40,7 @@ class HydrationReminderWorker(
         ensureChannel(applicationContext)
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_astra_launcher)
+            .setSmallIcon(R.drawable.ic_stat_astra)
             .setContentTitle("Hydration Check-In")
             .setContentText("Have a glass of water (250 ml) to stay on track with your daily target.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

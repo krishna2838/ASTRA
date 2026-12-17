@@ -76,7 +76,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(11, "9a1c4c6344ba4333a4e2745d5ea30c12", "f6539522f7198adc0175edb596c11401") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(12, "8c93393cc3450393810e023050d7618c", "054cf46e1144f4ba1e14dfdac632c149") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `age` INTEGER NOT NULL, `gender` TEXT NOT NULL, `heightCm` REAL NOT NULL, `currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, `bodyFatPercent` REAL, `activityLevel` TEXT NOT NULL, `goal` TEXT NOT NULL, `themeMode` TEXT NOT NULL, `hydrationRemindersEnabled` INTEGER NOT NULL, `sleepTargetHours` REAL NOT NULL, `windDownRemindersEnabled` INTEGER NOT NULL, `windDownHour` INTEGER NOT NULL, `windDownMinute` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `weight_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `note` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
@@ -121,9 +121,11 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_records_sessionId` ON `personal_records` (`sessionId`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `mood_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `moodScore` INTEGER NOT NULL, `stressLevel` INTEGER NOT NULL, `energyLevel` INTEGER NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `journal_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `entryType` TEXT NOT NULL, `prompt` TEXT NOT NULL, `content` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `sleep_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `durationHours` REAL NOT NULL, `qualityRating` INTEGER NOT NULL, `bedtimeLabel` TEXT NOT NULL, `wakeTimeLabel` TEXT NOT NULL, `factorsCsv` TEXT NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `sleep_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateEpochDay` INTEGER NOT NULL, `durationHours` REAL NOT NULL, `qualityRating` INTEGER NOT NULL, `bedtimeLabel` TEXT NOT NULL, `wakeTimeLabel` TEXT NOT NULL, `factorsCsv` TEXT NOT NULL, `note` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, `dateKey` TEXT NOT NULL, `bedtimeMillis` INTEGER, `wakeTimeMillis` INTEGER)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_sleep_logs_dateEpochDay` ON `sleep_logs` (`dateEpochDay`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `habits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `routineTime` TEXT NOT NULL, `stackAnchor` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `habit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `habitId` INTEGER NOT NULL, `dateEpochDay` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `habit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `habitId` INTEGER NOT NULL, `dateEpochDay` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL, `dateKey` TEXT NOT NULL, `completed` INTEGER NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_logs_habitId_dateKey` ON `habit_logs` (`habitId`, `dateKey`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `task_categories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `colorHex` TEXT NOT NULL, `position` INTEGER NOT NULL, `isSystemSeed` INTEGER NOT NULL)")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_task_categories_position` ON `task_categories` (`position`)")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_task_categories_name` ON `task_categories` (`name`)")
@@ -140,7 +142,7 @@ public class AstraDatabase_Impl : AstraDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `quick_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `content` TEXT NOT NULL, `isPinned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `ai_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `sourceLabel` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a1c4c6344ba4333a4e2745d5ea30c12')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8c93393cc3450393810e023050d7618c')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -824,8 +826,12 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsSleepLogs.put("factorsCsv", TableInfo.Column("factorsCsv", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsSleepLogs.put("note", TableInfo.Column("note", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsSleepLogs.put("loggedAt", TableInfo.Column("loggedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("dateKey", TableInfo.Column("dateKey", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("bedtimeMillis", TableInfo.Column("bedtimeMillis", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsSleepLogs.put("wakeTimeMillis", TableInfo.Column("wakeTimeMillis", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysSleepLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesSleepLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesSleepLogs.add(TableInfo.Index("index_sleep_logs_dateEpochDay", false, listOf("dateEpochDay"), listOf("ASC")))
         val _infoSleepLogs: TableInfo = TableInfo("sleep_logs", _columnsSleepLogs, _foreignKeysSleepLogs, _indicesSleepLogs)
         val _existingSleepLogs: TableInfo = read(connection, "sleep_logs")
         if (!_infoSleepLogs.equals(_existingSleepLogs)) {
@@ -861,8 +867,11 @@ public class AstraDatabase_Impl : AstraDatabase() {
         _columnsHabitLogs.put("habitId", TableInfo.Column("habitId", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsHabitLogs.put("dateEpochDay", TableInfo.Column("dateEpochDay", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsHabitLogs.put("completedAt", TableInfo.Column("completedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabitLogs.put("dateKey", TableInfo.Column("dateKey", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsHabitLogs.put("completed", TableInfo.Column("completed", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysHabitLogs: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesHabitLogs: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesHabitLogs.add(TableInfo.Index("index_habit_logs_habitId_dateKey", false, listOf("habitId", "dateKey"), listOf("ASC", "ASC")))
         val _infoHabitLogs: TableInfo = TableInfo("habit_logs", _columnsHabitLogs, _foreignKeysHabitLogs, _indicesHabitLogs)
         val _existingHabitLogs: TableInfo = read(connection, "habit_logs")
         if (!_infoHabitLogs.equals(_existingHabitLogs)) {

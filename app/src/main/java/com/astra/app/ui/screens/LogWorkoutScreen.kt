@@ -94,7 +94,9 @@ import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricCheckButton
-import com.astra.app.ui.electric.ElectricChip
+import com.astra.app.ui.electric.AstraActionTag
+import com.astra.app.ui.electric.AstraFilterTabItem
+import com.astra.app.ui.electric.AstraFilterTabs
 import com.astra.app.ui.electric.ElectricCodeInput
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
@@ -936,9 +938,9 @@ fun LogWorkoutScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.End
                                         ) {
-                                            ElectricChip(
+                                            AstraActionTag(
                                                 label = "Pad",
-                                                selected = false,
+                                                isActive = false,
                                                 onClick = {
                                                     val targetIsKg = !sessEx.isBodyweight && kgFocused
                                                     keypadApplyTarget = { entered ->
@@ -1170,25 +1172,21 @@ fun LogWorkoutScreen(
                         text = "Auto-rest after completing a set:",
                         style = MaterialTheme.typography.labelLarge
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf<Int?>(null, 30, 60, 90, 120, 180).forEach { sec ->
-                            val label = sec?.let { formatRestLabel(it) } ?: "OFF"
-                            ElectricChip(
-                                label = label,
-                                selected = selectedRest == sec,
-                                onClick = {
-                                    onUpdateSessionExerciseRest(ex.id, sec)
-                                    restDialogExercise = ex.copy(restSeconds = sec)
-                                    if (sec == null && timerActiveHere) {
-                                        onStopRestTimer()
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    AstraFilterTabs(
+                        items = listOf<Int?>(null, 30, 60, 90, 120, 180).map { sec ->
+                            AstraFilterTabItem(sec, sec?.let { formatRestLabel(it) } ?: "OFF")
+                        },
+                        selectedValue = selectedRest,
+                        onSelect = { sec ->
+                            onUpdateSessionExerciseRest(ex.id, sec)
+                            restDialogExercise = ex.copy(restSeconds = sec)
+                            if (sec == null && timerActiveHere) {
+                                onStopRestTimer()
+                            }
+                        },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {

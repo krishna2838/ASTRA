@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -47,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.astra.app.data.model.AchievementBadge
-import com.astra.app.data.model.ExerciseRecordSummary
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.model.UnitConverters
 import com.astra.app.data.remote.AuthState
@@ -55,21 +55,21 @@ import com.astra.app.media.MusicProvider
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.BentoCard
 import com.astra.app.ui.components.BentoHeroCard
-import com.astra.app.ui.components.ExerciseRecordsSheet
 import com.astra.app.ui.components.PillChip
 import com.astra.app.ui.components.SectionHeader
 import com.astra.app.ui.components.SettingsListRow
-import com.astra.app.ui.components.WorkoutHistoryCard
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricMeterBar
-import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricTopBar
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private fun parseBadgeProgressFraction(badge: AchievementBadge): Float {
@@ -133,12 +133,25 @@ fun ProfileScreen(
     val targets = state.targets
     val report = state.weeklyReport
     val gamification = state.gamification
-    var selectedExerciseRecord by remember { mutableStateOf<ExerciseRecordSummary?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
 
     val completedSessions = remember(state.workoutSessions) {
-        state.workoutSessions.filter { it.completedAt != null }
+        state.workoutSessions
+            .filter { it.completedAt != null }
+            .sortedByDescending { it.completedAt ?: it.startedAt }
     }
+    val trainingStats = remember(completedSessions, state.allSets) {
+        val completedIds = completedSessions.map { it.id }.toSet()
+        val completedSets = state.allSets.filter { it.sessionId in completedIds }
+        val totalVolKg = completedSets.sumOf { it.weightKg * it.reps }
+        val prCount = completedSets.count { it.isPersonalRecord }
+        val latest = completedSessions.firstOrNull()
+        val latestVolKg = latest?.let { s ->
+            completedSets.filter { it.sessionId == s.id }.sumOf { it.weightKg * it.reps }
+        } ?: 0.0
+        Triple(totalVolKg, prCount, latest to latestVolKg)
+    }
+    val shortDateFmt = remember { DateTimeFormatter.ofPattern("MMM d", Locale.US) }
 
     val initials = profile.name.trim()
         .split(Regex("\\s+"))
@@ -166,14 +179,6 @@ fun ProfileScreen(
                         onClick = onBack
                     )
                 },
-                statusBadge = if (completedSessions.isNotEmpty()) {
-                    {
-                        ElectricStatusBadge(
-                            label = "${completedSessions.size} workouts",
-                            active = true
-                        )
-                    }
-                } else null,
                 actions = {
                     ElectricIconButton(
                         icon = Icons.Default.Settings,
@@ -234,26 +239,9 @@ fun ProfileScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isGoogleUser) Color(0xFF22C55E) else AstraTheme.colors.textTertiary
-                                        )
-                                )
+                            if (isGoogleUser && emailText.isNotBlank()) {
                                 Text(
-                                    text = if (isGoogleUser && emailText.isNotBlank()) {
-                                        emailText
-                                    } else if (isGoogleUser) {
-                                        "Synced"
-                                    } else {
-                                        "Guest"
-                                    },
+                                    text = emailText,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -408,40 +396,74 @@ fun ProfileScreen(
             }
         }
 
-        // Recent Workouts History Feed
+        // Fixed-Height Training Summary Card (navigates to Workouts -> History & Records)
         item {
+            val (totalVolKg, totalPrs, latestPair) = trainingStats
+            val (latestSession, latestVolKg) = latestPair
+
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(
-                    title = "Workout History (${completedSessions.size})",
-                    actionLabel = "All ›",
+                    title = "Training",
+                    actionLabel = "History ›",
                     onActionClick = onOpenWorkouts
                 )
-                if (completedSessions.isEmpty()) {
-                    BentoCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 16.dp,
-                        contentPadding = 14.dp,
-                        onClick = onOpenWorkouts
-                    ) {
-                        Text(
-                            text = "No completed workouts yet",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        completedSessions.take(3).forEach { session ->
-                            WorkoutHistoryCard(
-                                session = session,
-                                sessionSets = state.allSets.filter { it.sessionId == session.id },
-                                allSets = state.allSets,
-                                completedSessions = completedSessions,
-                                catalog = state.exercises,
-                                onDeleteSession = null,
-                                onOpenExerciseRecord = { selectedExerciseRecord = it },
-                                weightUnit = state.weightUnit
+                BentoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 14.dp,
+                    onClick = onOpenWorkouts
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            BodyQuickCol(
+                                label = "Total Workouts",
+                                value = numberFmt.format(completedSessions.size),
+                                modifier = Modifier.weight(1f)
+                            )
+                            BodyQuickCol(
+                                label = "Total Volume",
+                                value = UnitConverters.formatVolume(totalVolKg, state.weightUnit, roundWhole = true),
+                                modifier = Modifier.weight(1f)
+                            )
+                            BodyQuickCol(
+                                label = "PRs",
+                                value = numberFmt.format(totalPrs),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        HorizontalDivider(color = AstraTheme.colors.divider)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            val summaryLine = if (latestSession != null) {
+                                val dateStr = LocalDate.ofEpochDay(latestSession.dateEpochDay).format(shortDateFmt)
+                                val volStr = UnitConverters.formatVolume(latestVolKg, state.weightUnit, roundWhole = true)
+                                "Last: ${latestSession.title} · $dateStr · $volStr"
+                            } else {
+                                "No workouts logged yet"
+                            }
+                            Text(
+                                text = summaryLine,
+                                style = MaterialTheme.typography.bodyMedium.tabular(),
+                                fontWeight = if (latestSession != null) FontWeight.Medium else FontWeight.Normal,
+                                color = if (latestSession != null) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Open Workout History",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -534,23 +556,10 @@ fun ProfileScreen(
                 SettingsListRow(
                     icon = Icons.Default.Tune,
                     label = "Settings",
-                    subtitle = "Appearance, music, AI coach, reminders & units",
                     onClick = onOpenSettings
                 )
             }
         }
-    }
-
-    selectedExerciseRecord?.let { summary ->
-        ExerciseRecordsSheet(
-            summary = summary,
-            onDismiss = { selectedExerciseRecord = null },
-            exercise = state.exercises.firstOrNull {
-                (summary.exerciseId > 0L && it.id == summary.exerciseId) ||
-                    it.name.equals(summary.exerciseName, ignoreCase = true)
-            },
-            weightUnit = state.weightUnit
-        )
     }
 
     if (showSignOutConfirm && authState is AuthState.Authenticated) {

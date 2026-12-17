@@ -99,6 +99,9 @@ import com.astra.app.data.model.WorkoutCelebrationFormatter
 import com.astra.app.data.model.WorkoutCelebrationSummary
 import com.astra.app.data.remote.AuthRepository
 import com.astra.app.data.remote.AuthState
+import com.astra.app.data.remote.CloudSyncManager
+import com.astra.app.data.remote.CloudSyncStatus
+import com.astra.app.data.remote.LivePlaybackSyncManager
 import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.data.remote.WorkoutPhotoStorage
 import com.astra.app.data.repository.AstraRepository
@@ -106,7 +109,6 @@ import com.astra.app.data.repository.StartWorkoutResult
 import com.astra.app.data.repository.ToggleSessionSetResult
 import com.astra.app.data.repository.WorkoutReplaceMode
 import com.astra.app.ui.components.AstraMediaHelper
-import com.astra.app.widget.AstraQuickWidgetProvider
 import com.astra.app.widget.PlannerWidgetUpdater
 import com.astra.app.widget.WidgetPrefs
 import com.astra.app.worker.HydrationReminderWorker
@@ -114,21 +116,26 @@ import com.astra.app.worker.MealReminderWorker
 import com.astra.app.worker.TaskReminderScheduler
 import com.astra.app.worker.WindDownReminderWorker
 import com.astra.app.worker.WorkoutReminderWorker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -230,8 +237,7 @@ data class AstraUiState(
     val weightUnit: WeightUnit = WeightUnit.KG,
     val heightUnit: HeightUnit = HeightUnit.CM,
     val weeklyWorkoutDaysTarget: Int = 4,
-    val activeUserId: String = UserSessionManager.GUEST_USER_ID,
-    val bannerMessage: String? = null
+    val activeUserId: String = UserSessionManager.GUEST_USER_ID
 ) {
     val totalCalories: Int get() = foodLogs.sumOf { it.calories }
     val exerciseCaloriesForDay: Int get() = exerciseEnergyForDay.sumOf { it.caloriesBurned }
@@ -279,8 +285,7 @@ private data class TimerBannerSlice(
     val restExerciseId: Long?,
     val pendingConflict: PendingWorkoutStartConflict?,
     val workoutStarting: Boolean,
-    val editorDraft: RoutineEditorDraft?,
-    val banner: String?
+    val editorDraft: RoutineEditorDraft?
 )
 
 private data class WellnessSlice(
@@ -374,6 +379,17 @@ private data class AiServerSlice(
     val payloads: Map<Long, StoredAiMessageRichData>
 )
 
+internal object AstraAccessGuards {
+    fun isAiCoachAllowed(authState: AuthState): Boolean =
+        authState is AuthState.Authenticated
+
+    fun isWorkoutPhotoAllowed(authState: AuthState, userId: String): Boolean {
+        if (authState !is AuthState.Authenticated) return false
+        val sanitized = UserSessionManager.sanitizeUserId(userId)
+        return sanitized.isNotBlank() && sanitized != UserSessionManager.GUEST_USER_ID
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -393,7 +409,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val pendingWorkoutConflictFlow = MutableStateFlow<PendingWorkoutStartConflict?>(null)
     private val workoutStartingFlow = MutableStateFlow(false)
     private val routineEditorDraftFlow = MutableStateFlow<RoutineEditorDraft?>(null)
-    private val bannerFlow = MutableStateFlow<String?>(null)
     private val focusRemainingFlow = MutableStateFlow(0)
     private val focusTotalFlow = MutableStateFlow(25 * 60)
     private val focusRunningFlow = MutableStateFlow(false)
@@ -407,6 +422,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     private val preferredMusicPackageFlow = MutableStateFlow<String?>(musicPrefs.preferredProvider.value.packageName)
     private val rememberMusicChoiceFlow = MutableStateFlow(true)
     val authState: StateFlow<AuthState> = AuthRepository.authState
+    val lastPhotoUploadError: StateFlow<String?> = WorkoutPhotoStorage.lastPhotoUploadError
     private val _authBusy = MutableStateFlow(false)
     val authBusy: StateFlow<Boolean> = _authBusy
     private val _authError = MutableStateFlow<String?>(null)
@@ -419,6 +435,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     val profileSetupCompleted: StateFlow<Boolean> = _profileSetupCompleted
     private val _profileSetupResolved = MutableStateFlow(false)
     val profileSetupResolved: StateFlow<Boolean> = _profileSetupResolved
+    val cloudSyncState: StateFlow<CloudSyncStatus> = CloudSyncManager.syncState
+    private val _cloudSyncOnSignInResolved = MutableStateFlow(false)
+    val cloudSyncOnSignInResolved: StateFlow<Boolean> = _cloudSyncOnSignInResolved
 
     private val customThemeIdFlow = MutableStateFlow(loadCustomThemePref(UserSessionManager.getActiveUserId(application)))
     private val taskSortOptionFlow = MutableStateFlow(aiPrefs.getTaskSortOption())
@@ -463,22 +482,43 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     init {
         MediaPlaybackController.setPreferredPackage(musicPrefs.preferredProvider.value.packageName)
         viewModelScope.launch {
-            repo.ensureSeeded(getApplication())
-            syncAutoDetectedSleep()
+            runCatching {
+                val binding = sessionBindingFlow.value
+                binding.repository.ensureSeeded(getApplication())
+                syncAutoDetectedSleep()
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                android.util.Log.w("AstraViewModel", "Startup seed/sleep sync skipped", err)
+            }
         }
         viewModelScope.launch {
             AuthRepository.authState.collect { auth ->
                 when (auth) {
                     is AuthState.Authenticated -> {
-                        syncProfileSetupForUser(auth.userId)
+                        _cloudSyncOnSignInResolved.value = false
+                        _profileSetupResolved.value = false
                         _authError.value = null
+                        val activeBinding = app.switchActiveUser(auth.userId)
+                        withTimeoutOrNull(6_000L) {
+                            CloudSyncManager.syncOnSignIn(app, auth.userId, activeBinding.repository)
+                        }
+                        reloadUserPreferenceFlows(auth.userId)
+                        syncProfileSetupForUser(auth.userId)
+                        _cloudSyncOnSignInResolved.value = true
+                        syncAutoDetectedSleep()
+                        retryPendingWorkoutPhotoUploads()
+                        LivePlaybackSyncManager.startPublishingForUser(app, auth.userId)
                     }
                     AuthState.Guest -> {
+                        LivePlaybackSyncManager.stopAndClearSession()
+                        _cloudSyncOnSignInResolved.value = true
                         syncProfileSetupForUser(UserSessionManager.GUEST_USER_ID)
                         _authError.value = null
                     }
                     AuthState.Unauthenticated, AuthState.Loading -> {
+                        LivePlaybackSyncManager.stopAndClearSession()
                         _profileSetupResolved.value = false
+                        _cloudSyncOnSignInResolved.value = false
                     }
                 }
             }
@@ -489,14 +529,17 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 .drop(1)
                 .collect { binding ->
                     resetInMemoryStateForUserSwitch(binding.userId)
-                    syncAutoDetectedSleep()
+                    if (binding.userId == UserSessionManager.GUEST_USER_ID) {
+                        syncAutoDetectedSleep()
+                    }
                 }
         }
         viewModelScope.launch {
             sessionBindingFlow
-                .flatMapLatest { it.repository.activeSession }
-                .distinctUntilChangedBy { it?.id to it?.restTimerDeadlineMs }
-                .collect { session ->
+                .flatMapLatest { b -> b.repository.activeSession.map { b to it } }
+                .catchClosedDatabaseTransient()
+                .distinctUntilChangedBy { (b, session) -> Triple(b.userId, session?.id, session?.restTimerDeadlineMs) }
+                .collect { (b, session) ->
                     val deadline = session?.restTimerDeadlineMs
                     if (session != null && deadline != null) {
                         val rem = ((deadline - System.currentTimeMillis() + 999L) / 1000L).toInt()
@@ -506,13 +549,26 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                                 deadlineMs = deadline
                             )
                         } else {
-                            repo.updateSessionRestTimer(session.id, null, null)
+                            runCatching {
+                                b.repository.updateSessionRestTimer(session.id, null, null)
+                            }.onFailure { err ->
+                                if (err is CancellationException) throw err
+                            }
                             stopTimerJobOnly()
                         }
                     } else if (session == null) {
                         stopTimerJobOnly()
                     }
                 }
+        }
+    }
+
+    private fun <T> Flow<T>.catchClosedDatabaseTransient(): Flow<T> = catch { err ->
+        if (err is CancellationException) throw err
+        if (err is IllegalStateException && err.message?.contains("closed", ignoreCase = true) == true) {
+            android.util.Log.w("AstraViewModel", "Ignored transient closed-DB flow error", err)
+        } else {
+            throw err
         }
     }
 
@@ -536,7 +592,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         pendingWorkoutConflictFlow.value = null
         workoutStartingFlow.value = false
         routineEditorDraftFlow.value = null
-        bannerFlow.value = null
         aiBusyFlow.value = false
         onlineFoodResultsFlow.value = emptyList()
         searchingOnlineFoodsFlow.value = false
@@ -562,8 +617,11 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         measurementsAnchorEpochDayFlow.value = today
         quickAddDedupMap.clear()
         _celebrationSummary.value = null
+        reloadUserPreferenceFlows(newUserId)
+    }
 
-        val userPrefs = AiPreferences(app, newUserId)
+    private fun reloadUserPreferenceFlows(userId: String) {
+        val userPrefs = AiPreferences(app, userId)
         val userMusic = com.astra.app.media.MusicPreferences.getInstance(app)
         val userPayloads = AiMessagePayloadStore.getInstance(app)
         geminiApiKeyFlow.value = userPrefs.getApiKey()
@@ -572,7 +630,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         musicPromptDismissedFlow.value = userPrefs.isMusicPromptDismissed()
         preferredMusicPackageFlow.value = userMusic.preferredProvider.value.packageName
         rememberMusicChoiceFlow.value = true
-        customThemeIdFlow.value = loadCustomThemePref(newUserId)
+        customThemeIdFlow.value = loadCustomThemePref(userId)
         taskSortOptionFlow.value = userPrefs.getTaskSortOption()
         showTaskSubtasksFlow.value = userPrefs.isShowTaskSubtasks()
         taskReminderBannerDismissedFlow.value = userPrefs.isTaskReminderBannerDismissed()
@@ -586,16 +644,26 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         fatOverrideFlow.value = userPrefs.getFatTargetOverride()
         aiPayloadsFlow.value = userPayloads.getAll()
         MediaPlaybackController.setPreferredPackage(userMusic.preferredProvider.value.packageName, app)
+        viewModelScope.launch {
+            runCatching {
+                PlannerWidgetUpdater.refreshAll(app)
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+            }
+        }
     }
 
     private val foodLogsForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
         .flatMapLatest { (b, day) -> b.repository.observeFoodLogsForDay(day) }
+        .catchClosedDatabaseTransient()
 
     private val waterLogsForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
         .flatMapLatest { (b, day) -> b.repository.observeWaterLogsForDay(day) }
+        .catchClosedDatabaseTransient()
 
     private val exerciseEnergyForDay = combine(sessionBindingFlow, selectedDayFlow) { b, day -> b to day }
         .flatMapLatest { (b, day) -> b.repository.observeExerciseEnergyForDay(day) }
+        .catchClosedDatabaseTransient()
 
     private val progressBoundsFlow = combine(
         progressAnchorEpochDayFlow,
@@ -623,7 +691,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         ) { foods, ex, mode ->
             listOf(option, start, end, mode, foods, ex)
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val measurementsStateFlow = combine(
         measurementsMetricFlow,
@@ -635,13 +703,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         b.repository.activeSession.flatMapLatest { session ->
             if (session == null) flowOf(emptyList()) else b.repository.observeSetsForSession(session.id)
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val activeSessionExercises = sessionBindingFlow.flatMapLatest { b ->
         b.repository.activeSession.flatMapLatest { session ->
             if (session == null) flowOf(emptyList()) else b.repository.observeSessionExercisesWithSets(session.id)
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val coreFlow = sessionBindingFlow.flatMapLatest { b ->
         combine(
@@ -663,7 +731,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 rawWeights = values[5] as List<WeightLogEntity>
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val workoutFlow = sessionBindingFlow.flatMapLatest { b ->
         combine(
@@ -690,7 +758,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 personalRecords = values[8] as List<PersonalRecordEntity>
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val timerBannerFlow = combine(
         plannedQueueFlow,
@@ -700,8 +768,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         timerExerciseIdFlow,
         pendingWorkoutConflictFlow,
         workoutStartingFlow,
-        routineEditorDraftFlow,
-        bannerFlow
+        routineEditorDraftFlow
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         TimerBannerSlice(
@@ -712,14 +779,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             restExerciseId = values[4] as Long?,
             pendingConflict = values[5] as PendingWorkoutStartConflict?,
             workoutStarting = values[6] as Boolean,
-            editorDraft = values[7] as RoutineEditorDraft?,
-            banner = values[8] as String?
+            editorDraft = values[7] as RoutineEditorDraft?
         )
     }
 
     private val recentFoodLogs = sessionBindingFlow.flatMapLatest { b ->
         b.repository.observeFoodLogsSince(LocalDate.now().toEpochDay() - 6L)
-    }
+    }.catchClosedDatabaseTransient()
 
     private val wellnessFlow = sessionBindingFlow.flatMapLatest { b ->
         combine(
@@ -740,7 +806,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 recentFoodLogs = values[5] as List<FoodLogEntity>
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private data class UnitAndTargetPrefsTuple(
         val weightUnit: WeightUnit,
@@ -834,7 +900,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 fatTargetOverride = prefs.unitAndTarget.fatOverride
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val focusTimerFlow = combine(
         focusRemainingFlow,
@@ -877,7 +943,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 customThemeId = values[11] as String?
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val nutritionMetaFlow = sessionBindingFlow.flatMapLatest { b ->
         combine(
@@ -902,7 +968,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 values[7] as Triple<MeasurementsMetric, MeasurementsRange, Long>
             )
         }
-    }
+    }.catchClosedDatabaseTransient()
 
     private val nutritionSearchFlow = combine(
         onlineFoodResultsFlow,
@@ -1026,14 +1092,24 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             sleepTargetHours = sleepTarget,
             waterTargetMl = targets?.waterTargetMl ?: 2500,
             sleepLogs = wellness.sleepLogs,
-            moodLogs = wellness.moodLogs,
             workoutSessions = workout.sessions,
             workoutSets = workout.allSets,
-            waterLogsForDay = core.waterLogs
+            waterLogsForDay = core.waterLogs,
+            habits = wellness.habits,
+            habitLogs = wellness.habitLogs
         )
         val logsByHabit = wellness.habitLogs.groupBy { it.habitId }
         val habitStats = wellness.habits.map { habit ->
-            val days = logsByHabit[habit.id].orEmpty().map { it.dateEpochDay }.toSet()
+            val days = logsByHabit[habit.id].orEmpty()
+                .filter { it.completed }
+                .map { log ->
+                    if (log.dateKey.isNotBlank()) {
+                        runCatching { LocalDate.parse(log.dateKey).toEpochDay() }.getOrDefault(log.dateEpochDay)
+                    } else {
+                        log.dateEpochDay
+                    }
+                }
+                .toSet()
             WellnessCalculations.computeHabitStats(
                 habit = habit,
                 completedEpochDays = days,
@@ -1174,8 +1250,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             weightUnit = prod.weightUnit,
             heightUnit = prod.heightUnit,
             weeklyWorkoutDaysTarget = prod.weeklyWorkoutDaysTarget,
-            activeUserId = core.userId,
-            bannerMessage = tb.banner
+            activeUserId = core.userId
         )
     }.stateIn(
         scope = viewModelScope,
@@ -1196,7 +1271,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearBanner() {
-        bannerFlow.value = null
     }
 
     fun saveProfile(
@@ -1232,7 +1306,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             repo.saveProfile(profile, recordWeightIfEmpty = existing == null)
             UserSessionManager.markOnboardingCompleted(app, sessionBindingFlow.value.userId)
             persistThemePref(profile.themeMode)
-            bannerFlow.value = "Personalized targets updated"
         }
     }
 
@@ -1247,17 +1320,40 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _authBusy.value = true
             _authError.value = null
-            val result = AuthRepository.signInWithGoogle(activityContext)
-            result.onSuccess { authUser ->
-                syncProfileSetupForUser(authUser.userId)
-                bannerFlow.value = "Signed in as ${authUser.name}"
-            }.onFailure { err ->
-                val msg = err.message ?: "Google Sign-In failed"
+            try {
+                val previousBinding = sessionBindingFlow.value
+                val pendingGuestDraft = if (
+                    uiState.value.activeSession != null &&
+                    previousBinding.userId == UserSessionManager.GUEST_USER_ID
+                ) {
+                    runCatching { previousBinding.repository.exportActiveWorkoutDraft() }.getOrNull()
+                } else {
+                    null
+                }
+
+                val result = AuthRepository.signInWithGoogle(activityContext)
+                result.onSuccess { authUser ->
+                    if (pendingGuestDraft != null) {
+                        runCatching {
+                            repo.importActiveWorkoutDraft(pendingGuestDraft, authUser.userId)
+                            previousBinding.repository.deleteWorkoutSession(pendingGuestDraft.session)
+                        }
+                    }
+                    syncProfileSetupForUser(authUser.userId)
+                    scheduleCloudPushForActiveUser()
+                }.onFailure { err ->
+                    val msg = err.message ?: "${err.javaClass.simpleName}: Google Sign-In failed"
+                    _authError.value = msg
+                }
+                onComplete(result)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                val msg = "${t.javaClass.simpleName}: ${t.message ?: "Google Sign-In failed"}"
                 _authError.value = msg
-                bannerFlow.value = msg
+                onComplete(Result.failure(t))
+            } finally {
+                _authBusy.value = false
             }
-            _authBusy.value = false
-            onComplete(result)
         }
     }
 
@@ -1284,11 +1380,121 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun setWeightUnit(unit: WeightUnit) {
         aiPrefs.setWeightUnit(unit)
         weightUnitFlow.value = unit
+        scheduleCloudPushForActiveUser()
     }
 
     fun setHeightUnit(unit: HeightUnit) {
         aiPrefs.setHeightUnit(unit)
         heightUnitFlow.value = unit
+        scheduleCloudPushForActiveUser()
+    }
+
+    private fun scheduleCloudPushForActiveUser() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        if (binding.userId == auth.userId) {
+            CloudSyncManager.scheduleDebouncedPush(app, auth.userId, binding.repository)
+        }
+    }
+
+    fun syncCloudOnResume() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        if (binding.userId != auth.userId) return
+        app.applicationScope.launch {
+            runCatching {
+                if (UserSessionManager.hasPendingLocalChanges(app, auth.userId)) {
+                    CloudSyncManager.cancelDebouncedPush(auth.userId)
+                    CloudSyncManager.pushNow(app, auth.userId, binding.repository)
+                }
+                val pulled = CloudSyncManager.pullIfNewer(app, auth.userId, binding.repository)
+                if (pulled) {
+                    reloadUserPreferenceFlows(auth.userId)
+                    syncProfileSetupForUser(auth.userId)
+                }
+            }.onFailure { err ->
+                if (err !is CancellationException) {
+                    android.util.Log.w("AstraViewModel", "Resume cloud sync skipped", err)
+                }
+            }
+        }
+    }
+
+    fun flushCloudSyncIfPending() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        if (binding.userId != auth.userId) return
+        if (!UserSessionManager.hasPendingLocalChanges(app, auth.userId)) return
+        CloudSyncManager.cancelDebouncedPush(auth.userId)
+        app.applicationScope.launch {
+            runCatching {
+                CloudSyncManager.pushNow(app, auth.userId, binding.repository)
+            }.onFailure { err ->
+                if (err !is CancellationException) {
+                    android.util.Log.w("AstraViewModel", "Background flush cloud sync skipped", err)
+                }
+            }
+        }
+    }
+
+    fun syncCloudIfNewerInForeground() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        if (binding.userId != auth.userId) return
+        app.applicationScope.launch {
+            runCatching {
+                val pulled = CloudSyncManager.pullIfNewer(app, auth.userId, binding.repository)
+                if (pulled) {
+                    reloadUserPreferenceFlows(auth.userId)
+                    syncProfileSetupForUser(auth.userId)
+                }
+            }.onFailure { err ->
+                if (err !is CancellationException) {
+                    android.util.Log.w("AstraViewModel", "Foreground cloud pull skipped", err)
+                }
+            }
+        }
+    }
+
+    fun syncCloudNow() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        app.applicationScope.launch {
+            runCatching {
+                val switchedBinding = if (binding.userId == auth.userId) {
+                    binding
+                } else {
+                    app.switchActiveUser(auth.userId)
+                }
+                val didSync = CloudSyncManager.syncOnSignIn(app, auth.userId, switchedBinding.repository)
+                if (UserSessionManager.hasPendingLocalChanges(app, auth.userId) || !didSync) {
+                    CloudSyncManager.pushNow(app, auth.userId, switchedBinding.repository)
+                }
+                WorkoutPhotoStorage.retryPendingUploads(switchedBinding.repository, auth.userId)
+                WorkoutPhotoStorage.downloadMissingRemotePhotos(app, auth.userId, switchedBinding.repository)
+                reloadUserPreferenceFlows(auth.userId)
+                syncProfileSetupForUser(auth.userId)
+            }.onFailure { err ->
+                if (err !is CancellationException) {
+                    android.util.Log.w("AstraViewModel", "Manual cloud sync failed", err)
+                }
+            }
+        }
+    }
+
+    fun downloadMissingWorkoutPhotos() {
+        val auth = authState.value as? AuthState.Authenticated ?: return
+        val binding = sessionBindingFlow.value
+        if (binding.userId != auth.userId) return
+        app.applicationScope.launch {
+            runCatching {
+                WorkoutPhotoStorage.downloadMissingRemotePhotos(app, auth.userId, binding.repository)
+            }.onFailure { err ->
+                if (err !is CancellationException) {
+                    android.util.Log.w("AstraViewModel", "Missing photo download skipped", err)
+                }
+            }
+        }
     }
 
     fun completeProfileSetup(submission: ProfileSetupSubmission, onDone: () -> Unit = {}) {
@@ -1342,25 +1548,30 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             persistThemePref(profile.themeMode, userId)
             _profileSetupCompleted.value = true
             _profileSetupResolved.value = true
-            bannerFlow.value = "Personalized plan ready"
+            scheduleCloudPushForActiveUser()
             onDone()
         }
     }
 
     fun retryWorkoutPhotoUpload(sessionId: Long) {
-        viewModelScope.launch {
-            val userId = sessionBindingFlow.value.userId
-            val res = WorkoutPhotoStorage.retryPendingUpload(repo, userId, sessionId)
-            bannerFlow.value = res.fold(
-                onSuccess = { outcome ->
-                    if (outcome.syncStatus == com.astra.app.data.remote.PhotoSyncStatus.UPLOADED) {
-                        "Workout photo backed up to Supabase"
-                    } else {
-                        "Photo saved locally (${outcome.syncStatus})"
-                    }
-                },
-                onFailure = { it.message ?: "Photo upload retry failed" }
-            )
+        val currentAuth = authState.value
+        val userId = sessionBindingFlow.value.userId
+        if (!AstraAccessGuards.isWorkoutPhotoAllowed(currentAuth, userId)) {
+            return
+        }
+        val activeRepo = repo
+        app.applicationScope.launch {
+            WorkoutPhotoStorage.retryPendingUpload(activeRepo, userId, sessionId)
+        }
+    }
+
+    fun retryPendingWorkoutPhotoUploads() {
+        val currentAuth = authState.value
+        val userId = sessionBindingFlow.value.userId
+        if (!AstraAccessGuards.isWorkoutPhotoAllowed(currentAuth, userId)) return
+        val activeRepo = repo
+        app.applicationScope.launch {
+            WorkoutPhotoStorage.retryPendingUploads(activeRepo, userId)
         }
     }
 
@@ -1393,6 +1604,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val cleaned = themeId?.trim()?.takeIf { it.isNotEmpty() }
         customThemeIdFlow.value = cleaned
         persistCustomThemePref(cleaned)
+        scheduleCloudPushForActiveUser()
     }
 
     private fun loadCustomThemePref(
@@ -1432,10 +1644,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val app = getApplication<AstraApplication>()
             if (enabled) {
                 HydrationReminderWorker.schedule(app)
-                bannerFlow.value = "Hydration reminders enabled"
             } else {
                 HydrationReminderWorker.cancel(app)
-                bannerFlow.value = "Hydration reminders turned off"
             }
         }
     }
@@ -1444,22 +1654,20 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         aiPrefs.setMealRemindersEnabled(enabled)
         if (enabled) {
             MealReminderWorker.schedule(app)
-            bannerFlow.value = "Meal reminders enabled"
         } else {
             MealReminderWorker.cancel(app)
-            bannerFlow.value = "Meal reminders turned off"
         }
+        scheduleCloudPushForActiveUser()
     }
 
     fun toggleWorkoutReminders(enabled: Boolean) {
         aiPrefs.setWorkoutRemindersEnabled(enabled)
         if (enabled) {
             WorkoutReminderWorker.scheduleDaily(app, hour = 18, minute = 0)
-            bannerFlow.value = "Workout reminders enabled"
         } else {
             WorkoutReminderWorker.cancel(app)
-            bannerFlow.value = "Workout reminders turned off"
         }
+        scheduleCloudPushForActiveUser()
     }
 
     fun logWeight(
@@ -1473,7 +1681,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 AstraMediaHelper.saveWeightPhotoBytes(getApplication(), it)
             }.orEmpty()
             repo.logWeight(weightKg, epochDay, note, savedPath)
-            bannerFlow.value = "Logged ${String.format("%.1f", weightKg)} kg"
         }
     }
 
@@ -1490,7 +1697,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 AstraMediaHelper.saveWeightPhotoBytes(getApplication(), it)
             }.orEmpty()
             repo.updateWeight(existing, weightKg, epochDay, note, newPath, clearPhoto)
-            bannerFlow.value = "Updated weight entry (${String.format("%.1f", weightKg)} kg)"
         }
     }
 
@@ -1559,7 +1765,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     isEstimate = 0
                 )
             )
-            bannerFlow.value = "Saved goal ($safeKcal kcal from ${LocalDate.ofEpochDay(effectiveEpochDay)})"
         }
     }
 
@@ -1579,14 +1784,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun logManualSteps(epochDay: Long, steps: Int) {
         viewModelScope.launch {
             repo.logManualSteps(epochDay, steps)
-            bannerFlow.value = "Saved $steps steps for ${LocalDate.ofEpochDay(epochDay)}"
         }
     }
 
     fun clearStepsForDay(epochDay: Long) {
         viewModelScope.launch {
             repo.clearStepsForDay(epochDay)
-            bannerFlow.value = "Cleared steps for ${LocalDate.ofEpochDay(epochDay)}"
         }
     }
 
@@ -1630,8 +1833,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             repo.logFoodItem(item, mealType, servings, epochDay)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Logged ${item.name} to ${mealType.label}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -1642,16 +1844,14 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             repo.updateFoodLogPortion(log, newServings, newMealType)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Updated ${log.foodName}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun restoreFoodLog(log: FoodLogEntity) {
         viewModelScope.launch {
             repo.restoreFoodLog(log)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Restored ${log.foodName}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -1662,28 +1862,21 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         targetMealType: MealType
     ) {
         viewModelScope.launch {
-            val count = repo.copyMealToDestination(sourceEpochDay, sourceMealType, targetEpochDay, targetMealType)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = if (count > 0) {
-                "Copied $count item(s) into ${targetMealType.label}"
-            } else {
-                "Nothing to copy from selected meal"
-            }
+            repo.copyMealToDestination(sourceEpochDay, sourceMealType, targetEpochDay, targetMealType)
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun clearMealForDay(epochDay: Long, mealType: MealType) {
         viewModelScope.launch {
             repo.clearMealForDay(epochDay, mealType)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Cleared ${mealType.label}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun saveSavedMeal(draft: SavedMealDraft) {
         viewModelScope.launch {
             repo.saveSavedMeal(draft)
-            bannerFlow.value = "Saved meal \"${draft.name.trim().ifEmpty { "Saved Meal" }}\""
         }
     }
 
@@ -1694,9 +1887,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         scaleFactor: Double = 1.0
     ) {
         viewModelScope.launch {
-            val count = repo.logSavedMeal(savedMeal, epochDay, mealType, scaleFactor)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Logged ${savedMeal.meal.name} ($count items) to ${mealType.label}"
+            repo.logSavedMeal(savedMeal, epochDay, mealType, scaleFactor)
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -1714,10 +1906,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val catalogFood = repo.saveAuthoredRecipe(draft)
             if (logToMeal != null) {
                 repo.logFoodItem(catalogFood, logToMeal, servingsToLog, epochDay)
-                AstraQuickWidgetProvider.refreshAll(getApplication())
-                bannerFlow.value = "Saved & logged \"${catalogFood.name}\""
+                PlannerWidgetUpdater.refreshAll(getApplication())
             } else {
-                bannerFlow.value = "Saved recipe \"${catalogFood.name}\""
             }
         }
     }
@@ -1736,10 +1926,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val food = repo.saveCustomFood(draft)
             if (logToMeal != null) {
                 repo.logFoodItem(food, logToMeal, servingsToLog, epochDay)
-                AstraQuickWidgetProvider.refreshAll(getApplication())
-                bannerFlow.value = "Saved & logged \"${food.name}\""
+                PlannerWidgetUpdater.refreshAll(getApplication())
             } else {
-                bannerFlow.value = "Saved custom food \"${food.name}\""
             }
         }
     }
@@ -1755,8 +1943,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             repo.logQuickFood(name, mealType, calories, proteinG, carbsG, fatG, epochDay)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Quick-added $name to ${mealType.label}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -1764,7 +1951,10 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val clamped = targetMl.coerceIn(500, 10_000)
         aiPrefs.setWaterTargetOverrideMl(clamped)
         waterTargetOverrideFlow.value = clamped
-        bannerFlow.value = "Daily water target updated to $clamped ml"
+        scheduleCloudPushForActiveUser()
+        viewModelScope.launch {
+            PlannerWidgetUpdater.refreshAll(getApplication())
+        }
     }
 
     fun logExerciseEnergy(
@@ -1775,7 +1965,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             repo.logExerciseEnergy(epochDay, title, caloriesBurned, durationMinutes)
-            bannerFlow.value = "Logged exercise (-$caloriesBurned kcal)"
         }
     }
 
@@ -1830,9 +2019,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     servings = 1.0,
                     epochDay = selectedDayFlow.value
                 )
-                AstraQuickWidgetProvider.refreshAll(getApplication())
+                PlannerWidgetUpdater.refreshAll(getApplication())
             }
-            bannerFlow.value = "Saved custom meal \"$name\""
         }
     }
 
@@ -1909,12 +2097,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun downloadExerciseDemo(exercise: ExerciseEntity) {
         viewModelScope.launch {
-            val updated = repo.cacheExerciseDemo(getApplication(), exercise)
-            bannerFlow.value = if (updated != null) {
-                "Downloaded \"${exercise.name}\" for offline gym use"
-            } else {
-                "Could not download demo right now"
-            }
+            repo.cacheExerciseDemo(getApplication(), exercise)
         }
     }
 
@@ -1925,21 +2108,21 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteFoodLog(log: FoodLogEntity) {
         viewModelScope.launch {
             repo.deleteFoodLog(log)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun logWater(amountMl: Int, label: String, epochDay: Long = selectedDayFlow.value) {
         viewModelScope.launch {
             repo.logWater(amountMl, label, epochDay)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
     fun deleteWaterLog(log: WaterLogEntity) {
         viewModelScope.launch {
             repo.deleteWaterLog(log)
-            AstraQuickWidgetProvider.refreshAll(getApplication())
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -2004,10 +2187,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 repo.saveRoutineDraft(draft)
             }.onSuccess {
                 routineEditorDraftFlow.value = null
-                bannerFlow.value = "Routine \"${draft.title.trim()}\" saved"
                 onSaved()
-            }.onFailure { err ->
-                bannerFlow.value = err.message ?: "Unable to save routine"
             }
         }
     }
@@ -2023,14 +2203,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val created = repo.createCustomExercise(name, muscleGroup, equipment, formCue)
             onCreated(created)
-            bannerFlow.value = "Added \"${created.name}\" to library"
         }
     }
 
     fun repairUnlinkedRoutineExercise(routineExerciseId: Long, chosen: ExerciseEntity) {
         viewModelScope.launch {
             repo.repairUnlinkedRoutineExercise(routineExerciseId, chosen)
-            bannerFlow.value = "Linked exercise to ${chosen.name}"
         }
     }
 
@@ -2156,18 +2334,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             when (val res = repo.toggleSessionSetCompletion(sessionSetId, targetCompleted)) {
                 is ToggleSessionSetResult.Completed -> {
-                    if (res.isPersonalRecord) {
-                        val suffix = if (res.prDetail.isNotBlank()) " (${res.prDetail})" else ""
-                        bannerFlow.value = "🏆 NEW PR! ${res.exerciseName}$suffix"
-                    }
                     val restSec = res.restSeconds
                     if (restSec != null && restSec > 0) {
                         startRestTimer(restSec, exerciseId = findExerciseIdForSessionSet(sessionSetId))
                     }
                 }
-                ToggleSessionSetResult.InvalidInput -> {
-                    bannerFlow.value = "Enter valid load and concrete reps to complete set"
-                }
+                ToggleSessionSetResult.InvalidInput,
                 ToggleSessionSetResult.Unchecked,
                 ToggleSessionSetResult.AlreadyCompleted -> Unit
             }
@@ -2191,14 +2363,12 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             repo.saveWorkoutPlan(name, subtitle, exerciseNames, isHomeFriendly)
-            bannerFlow.value = "Routine \"$name\" saved"
         }
     }
 
     fun deleteWorkoutPlan(plan: WorkoutPlanEntity) {
         viewModelScope.launch {
             repo.deleteWorkoutPlan(plan)
-            bannerFlow.value = "Routine deleted"
         }
     }
 
@@ -2263,6 +2433,27 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             val authEmail = (currentAuth as? AuthState.Authenticated)?.email
             val handle = WorkoutCelebrationFormatter.deriveUserHandle(authName, authEmail)
 
+            val allowPhoto = AstraAccessGuards.isWorkoutPhotoAllowed(currentAuth, userId)
+            val effectivePhotoUri = if (allowPhoto) photoUri else null
+            val localPhotoFile = if (effectivePhotoUri != null) {
+                val staged = WorkoutPhotoStorage.saveLocalWorkoutPhoto(
+                    context = app,
+                    userId = userId,
+                    sessionId = savedSession.id,
+                    sourceUri = effectivePhotoUri
+                )
+                if (staged != null) {
+                    activeRepo.updateSessionPhotoMetadata(
+                        sessionId = savedSession.id,
+                        ownerUserId = userId,
+                        photoLocalPath = staged.absolutePath,
+                        photoRemoteUrl = null,
+                        photoSyncStatus = com.astra.app.data.remote.PhotoSyncStatus.PENDING
+                    )
+                }
+                staged
+            } else null
+
             _celebrationSummary.value = WorkoutCelebrationSummary(
                 sessionId = savedSession.id,
                 title = savedSession.title,
@@ -2272,8 +2463,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 totalSets = sessionSetsSnapshot.size,
                 completedWorkoutsCount = totalCompletedCount.coerceAtLeast(1),
                 gymName = savedSession.gymName,
-                photoLocalPath = null,
-                photoUriString = photoUri?.toString(),
+                photoLocalPath = localPhotoFile?.absolutePath,
+                photoUriString = effectivePhotoUri?.toString(),
                 topExerciseLabel = topExerciseLabel,
                 prCount = prSets.size,
                 prHighlights = prHighlights,
@@ -2282,23 +2473,17 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             )
             onSavedTransition()
 
-            if (photoUri != null) {
-                viewModelScope.launch {
-                    val uploadRes = WorkoutPhotoStorage.saveAndUploadWorkoutPhoto(
-                        context = app,
+            if (localPhotoFile != null) {
+                app.applicationScope.launch {
+                    WorkoutPhotoStorage.uploadLocalPhotoToSupabase(
                         repository = activeRepo,
                         userId = userId,
                         sessionId = savedSession.id,
-                        sourceUri = photoUri
+                        localFile = localPhotoFile
                     )
-                    uploadRes.onSuccess { outcome ->
-                        val cur = _celebrationSummary.value
-                        if (cur != null && cur.sessionId == savedSession.id) {
-                            _celebrationSummary.value = cur.copy(photoLocalPath = outcome.localPath)
-                        }
-                    }
                 }
             }
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -2308,7 +2493,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             repo.finishWorkoutSession(session, notes)
             plannedQueueFlow.value = emptyList()
             stopTimerJobOnly()
-            bannerFlow.value = "Workout saved! Nice work."
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -2318,7 +2503,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             repo.deleteWorkoutSession(session)
             plannedQueueFlow.value = emptyList()
             stopTimerJobOnly()
-            bannerFlow.value = "Workout discarded"
         }
     }
 
@@ -2362,7 +2546,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     uiState.value.activeSession?.let { active ->
                         repo.updateSessionRestTimer(active.id, null, null)
                     }
-                    bannerFlow.value = "Rest timer complete — ready for next set"
                     break
                 }
                 timerRemainingFlow.value = rem
@@ -2417,28 +2600,72 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun importJsonBackup(rawJson: String): Result<String> {
         val result = repo.importAllDataJson(rawJson)
-        bannerFlow.value = result.getOrElse { it.message ?: "Invalid backup JSON" }
         return result
     }
 
     suspend fun exportWeeklyCsvString(): String =
         repo.exportWeeklySummaryCsv(LocalDate.now().toEpochDay())
 
-    fun logMood(moodScore: Int, stressLevel: Int, energyLevel: Int, note: String) {
-        viewModelScope.launch {
-            repo.logMood(selectedDayFlow.value, moodScore, stressLevel, energyLevel, note)
-            bannerFlow.value = "Mood check-in saved"
-        }
+    fun computeReportRecordCounts(timeframe: com.astra.app.data.reports.AstraReportTimeframe): com.astra.app.data.reports.ReportRecordCounts {
+        val snap = uiState.value
+        return com.astra.app.data.reports.ReportAnalyticsBuilder.computeRecordCounts(
+            timeframe = timeframe,
+            foodLogs = snap.allFoodLogs,
+            waterLogs = snap.allWaterLogs,
+            workoutSessions = snap.workoutSessions,
+            sleepLogs = snap.sleepLogs,
+            weightLogs = snap.rawWeights
+        )
     }
 
-    fun deleteMoodLog(log: MoodLogEntity) {
-        viewModelScope.launch { repo.deleteMoodLog(log) }
+    suspend fun generatePdfReport(
+        reportType: com.astra.app.data.reports.AstraReportType,
+        timeframe: com.astra.app.data.reports.AstraReportTimeframe
+    ): Result<com.astra.app.data.reports.GeneratedPdfReport> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val app = getApplication<AstraApplication>()
+            val binding = sessionBindingFlow.value
+            val db = binding.database
+            val userId = binding.userId
+            val userPrefs = AiPreferences(app, userId)
+            val currentAuth = authState.value
+            val profile = db.profileDao().getProfileOnce()
+            val userName = (currentAuth as? AuthState.Authenticated)?.name
+                ?: profile?.name
+                ?: "ASTRA Athlete"
+            val userEmail = (currentAuth as? AuthState.Authenticated)?.email.orEmpty()
+
+            val snapshot = com.astra.app.data.reports.ReportAnalyticsBuilder.build(
+                reportType = reportType,
+                timeframe = timeframe,
+                userName = userName,
+                userEmail = userEmail,
+                profile = profile,
+                weightUnit = userPrefs.getWeightUnit(),
+                calorieTargetOverride = userPrefs.getCalorieTargetOverride(),
+                proteinTargetOverride = userPrefs.getProteinTargetOverride(),
+                waterTargetOverrideMl = userPrefs.getWaterTargetOverrideMl(),
+                foodLogs = db.nutritionDao().getAllFoodLogsOnce(),
+                waterLogs = db.hydrationDao().getAllWaterLogsOnce(),
+                weightLogs = db.weightDao().getAllOnce(),
+                workoutSessions = db.workoutDao().getAllSessionsOnce(),
+                workoutSets = db.workoutDao().getAllSetsOnce(),
+                personalRecords = db.workoutDao().observePersonalRecords().first(),
+                sleepLogs = db.wellnessDao().getAllSleepLogsOnce(),
+                habits = db.wellnessDao().getAllHabitsOnce(),
+                habitLogs = db.wellnessDao().getAllHabitLogsOnce()
+            )
+            com.astra.app.data.reports.AstraPdfReportGenerator.generate(
+                context = app,
+                snapshot = snapshot,
+                userId = userId
+            )
+        }
     }
 
     fun saveJournalEntry(entryType: JournalType, prompt: String, content: String) {
         viewModelScope.launch {
             repo.saveJournalEntry(selectedDayFlow.value, entryType, prompt, content)
-            bannerFlow.value = "${entryType.label} entry saved"
         }
     }
 
@@ -2464,7 +2691,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 factors = factors,
                 note = note
             )
-            bannerFlow.value = "Sleep logged (${String.format("%.1f", durationHours)}h)"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -2472,20 +2699,28 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.deleteSleepLog(log) }
     }
 
-    fun syncAutoDetectedSleep() {
+    fun syncAutoDetectedSleep(daysBack: Int = 8) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val estimate = com.astra.app.data.wellness.SleepInferenceManager.detectLastNightSleep(getApplication())
-                ?: return@launch
-            val today = LocalDate.now().toEpochDay()
-            val newlySaved = repo.upsertAutoDetectedSleep(
-                epochDay = today,
-                durationHours = estimate.durationHours,
-                bedtimeLabel = estimate.bedtimeLabel,
-                wakeTimeLabel = estimate.wakeTimeLabel
-            )
-            if (newlySaved) {
-                com.astra.app.data.model.DockBadgeEventStore.getInstance(getApplication())
-                    .markSleepReportReady(today)
+            try {
+                val app = getApplication<AstraApplication>()
+                val estimates = com.astra.app.data.wellness.SleepInferenceManager.syncRecentNights(
+                    context = app,
+                    daysBack = daysBack
+                )
+                if (estimates.isEmpty()) return@launch
+                val activeBinding = sessionBindingFlow.value
+                val savedCount = activeBinding.repository.upsertAutoDetectedNights(estimates)
+                val today = LocalDate.now().toEpochDay()
+                if (savedCount > 0 && estimates.any { it.targetEpochDay == today }) {
+                    com.astra.app.data.model.DockBadgeEventStore.getInstance(app)
+                        .markSleepReportReady(today)
+                }
+                if (savedCount > 0) {
+                    PlannerWidgetUpdater.refreshAll(app)
+                }
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                android.util.Log.w("AstraViewModel", "Auto-detected sleep sync skipped", t)
             }
         }
     }
@@ -2501,10 +2736,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     profile?.windDownHour ?: 22,
                     profile?.windDownMinute ?: 0
                 )
-                bannerFlow.value = "Evening wind-down reminder enabled (10:00 PM)"
             } else {
                 WindDownReminderWorker.cancel(app)
-                bannerFlow.value = "Evening wind-down reminder turned off"
             }
         }
     }
@@ -2512,7 +2745,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun addHabit(title: String, routineTime: RoutineTime, stackAnchor: String) {
         viewModelScope.launch {
             repo.addHabit(title, routineTime, stackAnchor)
-            bannerFlow.value = "Habit added"
         }
     }
 
@@ -2523,6 +2755,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleHabitToday(habitId: Long) {
         viewModelScope.launch {
             repo.toggleHabitForDay(habitId, selectedDayFlow.value)
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -2648,11 +2881,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     fun setTaskSortOption(option: TaskSortOption) {
         aiPrefs.setTaskSortOption(option)
         taskSortOptionFlow.value = option
+        scheduleCloudPushForActiveUser()
     }
 
     fun setShowTaskSubtasks(show: Boolean) {
         aiPrefs.setShowTaskSubtasks(show)
         showTaskSubtasksFlow.value = show
+        scheduleCloudPushForActiveUser()
     }
 
     fun dismissTaskReminderBanner() {
@@ -2669,7 +2904,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             repo.addGoal(title, category, targetEpochDay, notes, initialSubTasks)
-            bannerFlow.value = "Goal created"
         }
     }
 
@@ -2711,9 +2945,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                     durationMinutes = minutes
                 )
                 PlannerWidgetUpdater.refreshAll(getApplication())
-                bannerFlow.value = "Focus session complete (+15 XP)!"
             } else {
-                bannerFlow.value = "Break finished — ready for next focus block"
             }
         }
     }
@@ -2747,19 +2979,18 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         val cleaned = key.trim()
         aiPrefs.setApiKey(cleaned)
         geminiApiKeyFlow.value = cleaned
-        bannerFlow.value = if (cleaned.isNotBlank()) "Gemini API key saved locally" else "Gemini API key cleared"
     }
 
     fun saveUsdaApiKey(key: String) {
         val cleaned = key.trim()
         aiPrefs.setUsdaApiKey(cleaned)
         usdaApiKeyFlow.value = cleaned
-        bannerFlow.value = if (cleaned.isNotBlank()) "USDA API key saved locally" else "USDA API key cleared (using DEMO_KEY)"
     }
 
     fun setMiniPlayerEnabled(enabled: Boolean) {
         aiPrefs.setMiniPlayerEnabled(enabled)
         miniPlayerEnabledFlow.value = enabled
+        scheduleCloudPushForActiveUser()
     }
 
     fun dismissMusicPrompt() {
@@ -2772,6 +3003,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         preferredMusicPackageFlow.value = provider.packageName
         rememberMusicChoiceFlow.value = true
         MediaPlaybackController.setPreferredPackage(provider.packageName, getApplication())
+        scheduleCloudPushForActiveUser()
     }
 
     fun setRememberMusicChoice(remember: Boolean) {
@@ -2782,6 +3014,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             aiPrefs.setPreferredMusicPackage(null)
         }
+        scheduleCloudPushForActiveUser()
     }
 
     fun clearRememberedMusicProvider() {
@@ -2790,6 +3023,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         rememberMusicChoiceFlow.value = false
         preferredMusicPackageFlow.value = null
         MediaPlaybackController.setPreferredPackage(null, getApplication())
+        scheduleCloudPushForActiveUser()
     }
 
     fun switchActiveMediaSession(packageName: String) {
@@ -2807,6 +3041,9 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun askAiCoach(prompt: String) {
+        if (!AstraAccessGuards.isAiCoachAllowed(authState.value)) {
+            return
+        }
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || aiBusyFlow.value) return
         val snapshot = uiState.value
@@ -2840,6 +3077,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                             val msgId = repo.addAiMessage("assistant", res.payload.replyMarkdown, "ASTRA AI")
                             aiPayloadStore.savePayload(msgId, res.payload)
                             aiPayloadsFlow.value = aiPayloadStore.getAll()
+                            scheduleCloudPushForActiveUser()
                         }
                         is AstraChatOutcome.FallbackOffline -> {
                             aiConnectionOnlineFlow.value = false
@@ -2894,6 +3132,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             repo.clearAiMessages()
             aiPayloadStore.clearAll()
             aiPayloadsFlow.value = emptyMap()
+            scheduleCloudPushForActiveUser()
         }
     }
 
@@ -2913,14 +3152,15 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             if (result.success) {
                 aiPayloadStore.markActionApplied(messageId, actionIndex)
                 aiPayloadsFlow.value = aiPayloadStore.getAll()
+                scheduleCloudPushForActiveUser()
             }
-            bannerFlow.value = result.toastMessage
         }
     }
 
     fun dismissAiAction(messageId: Long, actionIndex: Int) {
         aiPayloadStore.markActionDismissed(messageId, actionIndex)
         aiPayloadsFlow.value = aiPayloadStore.getAll()
+        scheduleCloudPushForActiveUser()
     }
 
     fun executeAdHocAiAction(rawActionJson: String) {
@@ -2932,7 +3172,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 repo = repo,
                 catalogExercises = catalog
             )
-            bannerFlow.value = result.toastMessage
         }
     }
 
@@ -3005,9 +3244,8 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             parsedMealFlow.value = null
-            AstraQuickWidgetProvider.refreshAll(getApplication())
+            PlannerWidgetUpdater.refreshAll(getApplication())
             if (validItems.isNotEmpty()) {
-                bannerFlow.value = "Logged ${validItems.size} item(s) to ${mealType.label}"
             }
         }
     }
@@ -3091,8 +3329,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.logQuickFood(trimmed, mealType, calories, proteinG, carbsG, fatG, targetDay)
             photoEstimateFlow.value = null
-            AstraQuickWidgetProvider.refreshAll(getApplication())
-            bannerFlow.value = "Logged \"$trimmed\" to ${mealType.label}"
+            PlannerWidgetUpdater.refreshAll(getApplication())
         }
     }
 
@@ -3187,7 +3424,6 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
             customThemeIdFlow.value = null
             persistCustomThemePref(null)
             WidgetPrefs.clearAll(app)
-            AstraQuickWidgetProvider.refreshAll(app)
             PlannerWidgetUpdater.refreshAll(app)
         }
     }
