@@ -86,6 +86,7 @@ import com.astra.app.data.reports.AstraReportType
 import com.astra.app.media.InAppMusicPlayer
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
+import com.astra.app.worker.MotivationReminderWorker
 import com.astra.app.worker.TaskReminderWorker
 import com.astra.app.ui.AstraViewModel
 import com.astra.app.ui.components.AstraLogoMark
@@ -430,6 +431,7 @@ private fun AstraRoot(
                     MediaPlaybackController.syncPermissionAndRefresh(context)
                     viewModel.syncAutoDetectedSleep()
                     viewModel.syncCloudOnResume()
+                    runCatching { MotivationReminderWorker.ensureScheduled(context) }
                     if (!initialPermissionsPrompted && PermissionHelper.areAllRequiredPermissionsGranted(context)) {
                         UserSessionManager.setInitialPermissionsPrompted(context, true)
                         initialPermissionsPrompted = true
@@ -577,6 +579,7 @@ private fun AstraRoot(
                                 initialPermissionsPrompted = true
                                 secondaryScreen = null
                                 currentTab = AstraTab.TODAY
+                                runCatching { MotivationReminderWorker.ensureScheduled(context) }
                             }
                         )
                     }

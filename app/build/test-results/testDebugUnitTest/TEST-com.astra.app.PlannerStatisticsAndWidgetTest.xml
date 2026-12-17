@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.PlannerStatisticsAndWidgetTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T13:47:52.892Z" hostname="Mac.bwrouter" time="0.003">
+<testsuite name="com.astra.app.PlannerStatisticsAndWidgetTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:14:50.819Z" hostname="Mac.bwrouter" time="0.003">
   <properties/>
   <testcase name="undatedTasksIncludedInOverallAndAllTimeDonutAndHeatmapCountsByYear" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
-  <testcase name="tieOnMostProductiveDayResolvesToEarliestDateAndEmptyWeekShowsDash" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
+  <testcase name="tieOnMostProductiveDayResolvesToEarliestDateAndEmptyWeekShowsDash" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.0"/>
   <testcase name="plannerFixtureMatchesPhase05AcceptanceNumbers" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.0"/>
-  <testcase name="widgetGalleryCoversFourHighUtilityAstraWidgets" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.0"/>
+  <testcase name="widgetGalleryCoversFourHighUtilityAstraWidgets" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
   <testcase name="computeCompactInsightsAggregatesTodayRateStreakAndNonEmptyCategories" classname="com.astra.app.PlannerStatisticsAndWidgetTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

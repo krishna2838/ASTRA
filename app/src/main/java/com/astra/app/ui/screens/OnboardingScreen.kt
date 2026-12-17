@@ -128,18 +128,18 @@ private data class OnboardingVideoStep(
 private val onboardingSteps = listOf(
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a1,
-        headline = "Precision fitness, built for clarity.",
-        subtitle = "Workouts, nutrition, and sleep unified in one fast obsidian space."
+        headline = "Welcome to the ultimate shift.",
+        subtitle = "Your comfort zone won't build who you want to become."
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a2,
-        headline = "Every rep and macro, tracked.",
-        subtitle = "Progressive sets, automatic PR detection, and instant meal logging."
+        headline = "Do it anyway.",
+        subtitle = "No excuses, no waiting—show up and outwork yesterday."
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a3,
-        headline = "Your data, synced everywhere.",
-        subtitle = "Sign in with Google to back up your workouts, photos, and targets."
+        headline = "Become your best version.",
+        subtitle = "Every rep and habit compounds—sync your progress across every device."
     )
 )
 

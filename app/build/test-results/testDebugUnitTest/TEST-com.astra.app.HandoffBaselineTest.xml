@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.HandoffBaselineTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T13:47:52.726Z" hostname="Mac.bwrouter" time="0.004">
+<testsuite name="com.astra.app.HandoffBaselineTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:14:50.645Z" hostname="Mac.bwrouter" time="0.003">
   <properties/>
-  <testcase name="roomV5SchemaBaselineIsPresentAndIntact" classname="com.astra.app.HandoffBaselineTest" time="0.004"/>
+  <testcase name="roomV5SchemaBaselineIsPresentAndIntact" classname="com.astra.app.HandoffBaselineTest" time="0.003"/>
   <testcase name="phase00QaFixtureMathConstantsAreConsistent" classname="com.astra.app.HandoffBaselineTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

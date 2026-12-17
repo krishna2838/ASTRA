@@ -19,6 +19,7 @@ import com.astra.app.data.wellness.ScreenStateReceiver
 import com.astra.app.data.wellness.SleepInferenceManager
 import com.astra.app.media.MusicPreferences
 import com.astra.app.ui.electric.ElectricPreferences
+import com.astra.app.worker.MotivationReminderWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +80,7 @@ class AstraApplication : Application() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         AuthRepository.initialize(this)
+        runCatching { MotivationReminderWorker.ensureScheduled(this) }
         applicationScope.launch {
             try {
                 val bootBinding = sessionBinding.value
