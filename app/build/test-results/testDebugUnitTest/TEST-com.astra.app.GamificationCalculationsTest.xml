@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.GamificationCalculationsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:27:54.551Z" hostname="Mac.bwrouter" time="0.001">
+<testsuite name="com.astra.app.GamificationCalculationsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:54:00.160Z" hostname="Mac.bwrouter" time="0.002">
   <properties/>
-  <testcase name="badges stay locked until thresholds are reached" classname="com.astra.app.GamificationCalculationsTest" time="0.0"/>
+  <testcase name="badges stay locked until thresholds are reached" classname="com.astra.app.GamificationCalculationsTest" time="0.001"/>
   <testcase name="xp levels and milestone badges unlock accurately from real consistency" classname="com.astra.app.GamificationCalculationsTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

@@ -84,12 +84,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,7 +112,7 @@ private val CobaltStageBottom = Color(0xFF0047B3)
 private val OctagonSurfaceBlack = Color(0xFF000000)
 private val OctagonEdgeHighlight = Color(0xFFE8EEF8)
 private val OctagonInnerGlowBlue = Color(0xFF3E8EF7)
-private val OctagonHeadlineAccent = Color(0xFF7AC9FF)
+private val OctagonEyebrowInk = Color(0xFF9DA3B2)
 private val OctagonCopySecondary = Color(0xFFB8BDC8)
 private val OctagonDotInactive = Color(0xFF34353E)
 
@@ -128,27 +124,31 @@ private data class OnboardingVideoStep(
     @param:RawRes val videoResId: Int,
     val headlineLead: String,
     val headlineAccent: String,
+    val singleLineHeadline: Boolean,
     val subtitle: String
 )
 
 private val onboardingSteps = listOf(
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a1,
-        headlineLead = "Welcome to the\n",
-        headlineAccent = "ultimate shift.",
-        subtitle = "Your comfort zone won't build who you want to become."
+        headlineLead = "WELCOME TO THE",
+        headlineAccent = "ULTIMATE SHIFT",
+        singleLineHeadline = false,
+        subtitle = "Comfort won't build who you're meant to be"
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a2,
-        headlineLead = "Do it ",
-        headlineAccent = "anyway.",
-        subtitle = "No excuses, no waiting—show up and outwork yesterday."
+        headlineLead = "DO IT",
+        headlineAccent = "ANYWAY",
+        singleLineHeadline = true,
+        subtitle = "Zero excuses, zero waiting — outwork yesterday"
     ),
     OnboardingVideoStep(
         videoResId = R.raw.onboarding_a3,
-        headlineLead = "Become your\n",
-        headlineAccent = "best version.",
-        subtitle = "Every rep and habit compounds—sync your progress across every device."
+        headlineLead = "BECOME YOUR",
+        headlineAccent = "BEST VERSION",
+        singleLineHeadline = false,
+        subtitle = "Every rep compounds — sync your progress everywhere"
     )
 )
 
@@ -327,8 +327,20 @@ fun OnboardingScreen(
         val stageWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val stageWidthDp = maxWidth
 
-        // Size the regular octagon so only its upper half (~302dp + navBarBottomDp) protrudes at bottom
-        val visibleUpperHalfDp = maxOf(stageWidthDp * 0.76f, 302.dp + navBarBottomDp)
+        // Smoothly size the visible upper half of the octagon to match each step's exact copy height
+        val targetUpperHalfDp = when (currentStep) {
+            1 -> maxOf(stageWidthDp * 0.56f, 224.dp + navBarBottomDp)
+            2 -> maxOf(
+                stageWidthDp * 0.62f,
+                (if (authError.isNullOrBlank()) 282.dp else 324.dp) + navBarBottomDp
+            )
+            else -> maxOf(stageWidthDp * 0.58f, 238.dp + navBarBottomDp)
+        }
+        val visibleUpperHalfDp by animateDpAsState(
+            targetValue = targetUpperHalfDp,
+            animationSpec = tween(durationMillis = OCTAGON_TURN_MS, easing = FastOutSlowInEasing),
+            label = "octagonHalfHeight"
+        )
         val octagonSideDp = visibleUpperHalfDp * 2f
         val halfSidePx = with(density) { visibleUpperHalfDp.toPx() }
 
@@ -597,8 +609,8 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .height(visibleUpperHalfDp)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.TopCenter
             ) {
                 AnimatedContent(
                     targetState = currentStep,
@@ -647,6 +659,7 @@ fun OnboardingScreen(
                         stepCount = stepCount,
                         headlineLead = step.headlineLead,
                         headlineAccent = step.headlineAccent,
+                        singleLineHeadline = step.singleLineHeadline,
                         subtitle = step.subtitle,
                         isFinalStep = isFinalStep,
                         isSigningIn = isSigningIn,
@@ -668,6 +681,7 @@ private fun OnboardingStepContent(
     stepCount: Int,
     headlineLead: String,
     headlineAccent: String,
+    singleLineHeadline: Boolean,
     subtitle: String,
     isFinalStep: Boolean,
     isSigningIn: Boolean,
@@ -677,21 +691,12 @@ private fun OnboardingStepContent(
     onContinueWithGoogle: () -> Unit,
     onContinueAsGuest: () -> Unit
 ) {
-    val styledHeadline: AnnotatedString = remember(headlineLead, headlineAccent) {
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.ExtraBold)) {
-                append(headlineLead)
-            }
-            withStyle(SpanStyle(color = OctagonHeadlineAccent, fontWeight = FontWeight.Black)) {
-                append(headlineAccent)
-            }
-        }
-    }
-
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -717,30 +722,72 @@ private fun OnboardingStepContent(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
-        Text(
-            text = styledHeadline,
-            fontSize = 29.sp,
-            lineHeight = 34.sp,
-            letterSpacing = (-0.6).sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2
-        )
+        if (singleLineHeadline) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = headlineLead,
+                    color = OctagonCopySecondary,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline()
+                )
+                Text(
+                    text = headlineAccent,
+                    color = Color.White,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.6).sp,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline()
+                )
+            }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = headlineLead,
+                    color = OctagonEyebrowInk,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 2.2.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+                Text(
+                    text = headlineAccent,
+                    color = Color.White,
+                    fontSize = 33.sp,
+                    lineHeight = 35.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.4).sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
+        }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
 
         Text(
             text = subtitle,
             color = OctagonCopySecondary,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.5.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Normal,
             textAlign = TextAlign.Center,
             maxLines = 2,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
 
         if (!isFinalStep) {
             Button(

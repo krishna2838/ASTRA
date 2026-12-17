@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.ThemeResolutionTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:27:54.731Z" hostname="Mac.bwrouter" time="0.015">
+<testsuite name="com.astra.app.ThemeResolutionTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:54:00.621Z" hostname="Mac.bwrouter" time="0.023">
   <properties/>
-  <testcase name="themeRegistryResolvesObsidianBentoNebulaAndUnknownFallbacksCleanly" classname="com.astra.app.ThemeResolutionTest" time="0.007"/>
+  <testcase name="themeRegistryResolvesObsidianBentoNebulaAndUnknownFallbacksCleanly" classname="com.astra.app.ThemeResolutionTest" time="0.009"/>
   <testcase name="newUserProfileDefaultsToLightTheme" classname="com.astra.app.ThemeResolutionTest" time="0.0"/>
-  <testcase name="ui8ElectricTokensAndTabularTypographyMatchSpecification" classname="com.astra.app.ThemeResolutionTest" time="0.008"/>
-  <testcase name="lightAndDarkTokenPairsMeetAccessibilityContrast" classname="com.astra.app.ThemeResolutionTest" time="0.0"/>
+  <testcase name="ui8ElectricTokensAndTabularTypographyMatchSpecification" classname="com.astra.app.ThemeResolutionTest" time="0.012"/>
+  <testcase name="lightAndDarkTokenPairsMeetAccessibilityContrast" classname="com.astra.app.ThemeResolutionTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

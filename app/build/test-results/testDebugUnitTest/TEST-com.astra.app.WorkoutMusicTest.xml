@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.WorkoutMusicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:27:54.750Z" hostname="Mac.bwrouter" time="0.003">
+<testsuite name="com.astra.app.WorkoutMusicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:54:00.649Z" hostname="Mac.bwrouter" time="0.006">
   <properties/>
-  <testcase name="missingMetadataNoTrackAndRevokedPermissionStatesAreAccurate" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
+  <testcase name="missingMetadataNoTrackAndRevokedPermissionStatesAreAccurate" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
   <testcase name="playSearchInBackgroundNeverForcesBrowserUriWhenUnhandled" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
-  <testcase name="searchAndPlayTargetsInstalledProviderAndFallsBackCleanly" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
-  <testcase name="seekArithmeticClampsWithinTrackBoundsAndParsesSearchResults" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
-  <testcase name="bothInstalledLaunchesChosenProviderWithoutPermissions" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
+  <testcase name="searchAndPlayTargetsInstalledProviderAndFallsBackCleanly" classname="com.astra.app.WorkoutMusicTest" time="0.001"/>
+  <testcase name="seekArithmeticClampsWithinTrackBoundsAndParsesSearchResults" classname="com.astra.app.WorkoutMusicTest" time="0.002"/>
+  <testcase name="bothInstalledLaunchesChosenProviderWithoutPermissions" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="stopAndClearMarksInAppPlayerDismissedAndClearDismissedResetsFlag" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="competingMediaSessionsPreferChosenProviderAndRespectCapabilities" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
   <testcase name="missingProviderFallsBackToStoreOrWebAndRecoversWhenNoHandler" classname="com.astra.app.WorkoutMusicTest" time="0.0"/>
