@@ -38,7 +38,7 @@ fun MusicSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val musicPrefs = remember(context) { MusicPreferences.getInstance(context) }
+    val musicPrefs = remember(context, state.activeUserId) { MusicPreferences.getInstance(context) }
     val persistedProvider by musicPrefs.preferredProvider.collectAsStateWithLifecycle()
     val activeMusicProvider = MusicProvider.fromPackageName(state.preferredMusicPackage)
         ?: persistedProvider
@@ -74,7 +74,7 @@ fun MusicSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "In-App Music Mini-Player",
+                            text = "Workout Music Mini-Player",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
@@ -86,7 +86,7 @@ fun MusicSettingsScreen(
                     ElectricToggle(
                         checked = state.miniPlayerEnabled,
                         onCheckedChange = onToggleMiniPlayer,
-                        accessibilityLabel = "In-App Music Mini-Player"
+                        accessibilityLabel = "Workout Music Mini-Player"
                     )
                 }
             }

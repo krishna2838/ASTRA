@@ -27,6 +27,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricGlow
 import com.astra.app.ui.effects.electricLightningBurst
+import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.electricKeycap
 import com.astra.app.ui.theme.AstraTheme
@@ -528,4 +531,66 @@ fun SectionHeader(
             }
         }
     }
+}
+
+/**
+ * Prominent disclosure dialog required before directing users to Usage Access settings.
+ */
+@Composable
+fun UsageAccessDisclosureDialog(
+    onConfirmContinue: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ElectricDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Usage Access Disclosure") },
+        text = {
+            Text(
+                text = "ASTRA reads screen-on and screen-off event timestamps only to estimate overnight bedtime, wake time, and sleep duration. App names, content, and activity are ignored, and all sleep detection runs strictly on your device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            ElectricButton(
+                text = "Continue to Settings",
+                onClick = onConfirmContinue,
+                primaryAccent = true
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Not Now") }
+        }
+    )
+}
+
+/**
+ * Prominent disclosure dialog required before directing users to Notification Access settings.
+ */
+@Composable
+fun NotificationAccessDisclosureDialog(
+    onConfirmContinue: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ElectricDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Notification Access Disclosure") },
+        text = {
+            Text(
+                text = "ASTRA reads active media session state (Spotify, YouTube Music, or other music players) strictly to show the current track and playback controls during workouts. Personal messages and other notifications are never read, saved, or sent off your device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            ElectricButton(
+                text = "Continue to Settings",
+                onClick = onConfirmContinue,
+                primaryAccent = true
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Not Now") }
+        }
+    )
 }

@@ -458,7 +458,7 @@ fun EditFoodLogDialog(
 ) {
     var servingsText by remember(log) { mutableStateOf(log.servings.toString()) }
     var meal by remember(log) { mutableStateOf(log.mealType) }
-    val newServings = (servingsText.toDoubleOrNull() ?: log.servings).coerceAtLeast(0.05)
+    val newServings = (servingsText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: log.servings).coerceAtLeast(0.05)
     val factor = newServings / log.servings.coerceAtLeast(0.05)
     val newKcal = (log.calories * factor).roundToInt()
 
@@ -555,7 +555,8 @@ fun CopyPreviousMealDialog(
             .sortedWith(compareByDescending<Pair<Pair<Long, MealType>, List<FoodLogEntity>>> { it.first.first }.thenBy { it.first.second.ordinal })
             .take(12)
     }
-    var selectedIdx by remember { mutableStateOf(0) }
+    var selectedIdx by remember(candidates) { mutableStateOf(0) }
+    val safeIdx = selectedIdx.coerceIn(0, (candidates.size - 1).coerceAtLeast(0))
 
     ElectricDialog(
         onDismissRequest = onDismiss,
@@ -605,7 +606,7 @@ fun CopyPreviousMealDialog(
                 ElectricButton(
                     text = "Copy Items",
                     onClick = {
-                        val chosen = candidates[selectedIdx].first
+                        val chosen = candidates[safeIdx].first
                         onConfirmCopy(chosen.first, chosen.second)
                     }
                 )

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.HealthCalculationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:54:00.170Z" hostname="Mac.bwrouter" time="0.019">
+<testsuite name="com.astra.app.HealthCalculationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-19T05:41:13.560Z" hostname="Krishnas-MacBook-Air.local" time="0.007">
   <properties/>
-  <testcase name="small 2kg fat loss cut folds micro remainder into 1 clean 4-week phase" classname="com.astra.app.HealthCalculationsTest" time="0.005"/>
+  <testcase name="small 2kg fat loss cut folds micro remainder into 1 clean 4-week phase" classname="com.astra.app.HealthCalculationsTest" time="0.002"/>
   <testcase name="calorie and macro targets adapt to fitness goal" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
   <testcase name="epley estimated 1rm increases with weight and reps" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
-  <testcase name="exponential smoothing dampens noisy weight fluctuations" classname="com.astra.app.HealthCalculationsTest" time="0.004"/>
-  <testcase name="seed catalog prioritizes indian foods and starter workout plans" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
-  <testcase name="weekly adherence strip computes protein water workout and sleep compliance accurately" classname="com.astra.app.HealthCalculationsTest" time="0.006"/>
-  <testcase name="mifflin st jeor bmr and tdee calculations are accurate" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
+  <testcase name="exponential smoothing dampens noisy weight fluctuations" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
+  <testcase name="seed catalog prioritizes indian foods and starter workout plans" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
+  <testcase name="weekly adherence strip computes protein water workout and sleep compliance accurately" classname="com.astra.app.HealthCalculationsTest" time="0.003"/>
+  <testcase name="mifflin st jeor bmr and tdee calculations are accurate" classname="com.astra.app.HealthCalculationsTest" time="0.0"/>
   <testcase name="goal roadmap builds achievable steps and accurate macro sums across all 4 body tracks" classname="com.astra.app.HealthCalculationsTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

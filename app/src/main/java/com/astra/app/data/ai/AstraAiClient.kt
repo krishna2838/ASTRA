@@ -2,8 +2,11 @@ package com.astra.app.data.ai
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -13,8 +16,10 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URI
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 data class AstraAiCitation(
     val title: String,
@@ -310,27 +315,41 @@ object AstraAiClient {
         return deferred.await()
     }
 
-    private fun chatViaRest(cleanBase: String, payloadJson: String): AstraChatOutcome {
-        return runCatching {
+    private suspend fun chatViaRest(cleanBase: String, payloadJson: String): AstraChatOutcome =
+        suspendCancellableCoroutine { cont ->
             val body = payloadJson.toRequestBody("application/json; charset=utf-8".toMediaType())
             val req = Request.Builder()
                 .url("$cleanBase/api/v1/chat")
                 .post(body)
                 .build()
-            client.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) {
-                    return@use AstraChatOutcome.FallbackOffline("HTTP ${resp.code}")
+            val call = client.newCall(req)
+            cont.invokeOnCancellation { runCatching { call.cancel() } }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (!cont.isCompleted) {
+                        cont.resume(AstraChatOutcome.FallbackOffline(e.message ?: "Server unreachable"))
+                    }
                 }
-                val parsed = parseChatResponseJson(raw)
-                if (parsed != null) {
-                    AstraChatOutcome.Success(parsed)
-                } else {
-                    AstraChatOutcome.FallbackOffline("Malformed server response")
+
+                override fun onResponse(call: Call, response: Response) {
+                    response.use { resp ->
+                        val raw = runCatching { resp.body?.string().orEmpty() }.getOrDefault("")
+                        val outcome = when {
+                            !resp.isSuccessful -> AstraChatOutcome.FallbackOffline("HTTP ${resp.code}")
+                            else -> {
+                                val parsed = parseChatResponseJson(raw)
+                                if (parsed != null) {
+                                    AstraChatOutcome.Success(parsed)
+                                } else {
+                                    AstraChatOutcome.FallbackOffline("Malformed server response")
+                                }
+                            }
+                        }
+                        if (!cont.isCompleted) {
+                            cont.resume(outcome)
+                        }
+                    }
                 }
-            }
-        }.getOrElse { err ->
-            AstraChatOutcome.FallbackOffline(err.message ?: "Server unreachable")
+            })
         }
-    }
 }

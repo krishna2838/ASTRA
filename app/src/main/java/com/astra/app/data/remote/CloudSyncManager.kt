@@ -8,6 +8,7 @@ import com.astra.app.widget.PlannerWidgetUpdater
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -293,7 +294,7 @@ object CloudSyncManager {
                     synced
                 } catch (t: Throwable) {
                     if (t is CancellationException) throw t
-                    Log.e(TAG, "syncOnSignIn failed", t)
+                    Log.e(TAG, "syncOnSignIn failed (${t.javaClass.simpleName})")
                     _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud sync failed")
                     false
                 }
@@ -376,7 +377,7 @@ object CloudSyncManager {
                     synced
                 } catch (t: Throwable) {
                     if (t is CancellationException) throw t
-                    Log.e(TAG, "pushNow initial cloud reconciliation failed", t)
+                    Log.e(TAG, "pushNow initial cloud reconciliation failed (${t.javaClass.simpleName})")
                     _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud sync failed")
                     false
                 }
@@ -406,7 +407,7 @@ object CloudSyncManager {
                 true
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                Log.e(TAG, "pushNow failed", t)
+                Log.e(TAG, "pushNow failed (${t.javaClass.simpleName})")
                 _syncState.value = CloudSyncStatus.Error(t.message ?: "Cloud upload failed")
                 false
             }
@@ -477,7 +478,7 @@ object CloudSyncManager {
                 true
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                Log.e(TAG, "pullIfNewer failed", t)
+                Log.e(TAG, "pullIfNewer failed (${t.javaClass.simpleName})")
                 false
             }
         }
@@ -497,7 +498,7 @@ object CloudSyncManager {
                 downloader(appContext, userId, repository)
             }.onFailure { err ->
                 if (err !is CancellationException) {
-                    Log.w(TAG, "Post-sync photo download skipped/failed", err)
+                    Log.w(TAG, "Post-sync photo download skipped/failed (${err.javaClass.simpleName})")
                 }
             }
         }
@@ -509,5 +510,70 @@ object CloudSyncManager {
         inFlightSignInSyncUsers.clear()
         completedSignInSyncUsers.clear()
         _syncState.value = CloudSyncStatus.Idle
+    }
+
+    suspend fun deleteCloudAccountData(expectedUserId: String): Pair<Boolean, String?> {
+        val client = SupabaseManager.clientOrNull() ?: return true to null
+        runCatching { client.auth.awaitInitialization() }
+        val activeUid = client.auth.currentUserOrNull()?.id
+            ?: return false to "No active authenticated session for cloud deletion."
+        if (UserSessionManager.sanitizeUserId(activeUid) != UserSessionManager.sanitizeUserId(expectedUserId)) {
+            return false to "Authenticated session mismatch."
+        }
+
+        cancelPendingSyncForUser(expectedUserId)
+        resetStateForSignOut()
+
+        runCatching {
+            client.postgrest.from(VAULT_TABLE).delete {
+                filter { eq("user_id", activeUid) }
+            }
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.w(TAG, "Cloud vault delete failed (${err.javaClass.simpleName})")
+        }
+
+        runCatching {
+            client.postgrest.from("user_live_playback").delete {
+                filter { eq("user_id", activeUid) }
+            }
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.w(TAG, "Live playback delete failed (${err.javaClass.simpleName})")
+        }
+
+        runCatching {
+            client.postgrest.from("profiles").delete {
+                filter { eq("id", activeUid) }
+            }
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.w(TAG, "Profile row delete skipped (${err.javaClass.simpleName})")
+        }
+
+        runCatching {
+            val bucket = client.storage.from(SupabaseManager.WORKOUT_PHOTOS_BUCKET)
+            val entries = bucket.list(prefix = activeUid)
+            val paths = entries.mapNotNull { item ->
+                val name = item.name.trim()
+                if (name.isBlank() || name == ".emptyFolderPlaceholder") null else "$activeUid/$name"
+            }
+            if (paths.isNotEmpty()) {
+                bucket.delete(paths)
+            }
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.w(TAG, "Storage objects cleanup skipped (${err.javaClass.simpleName})")
+        }
+
+        var note: String? = null
+        runCatching {
+            client.postgrest.rpc("delete_user_account")
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Log.w(TAG, "delete_user_account RPC unavailable (${err.javaClass.simpleName})")
+            note = "Cloud data wiped and signed out. Visit https://astra-web-mu-three.vercel.app/delete-account to complete server auth removal if needed."
+        }
+        return true to note
     }
 }

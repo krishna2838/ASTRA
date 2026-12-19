@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.astra.app.WellnessCalculationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T14:54:00.646Z" hostname="Mac.bwrouter" time="0.002">
+<testsuite name="com.astra.app.WellnessCalculationsTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-19T05:41:13.790Z" hostname="Krishnas-MacBook-Air.local" time="0.02">
   <properties/>
-  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="weekly report surfaces sleep vs mood correlation insight" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="seed habits and journal prompts are populated" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="habit completion stays scoped to its dateKey so next day starts fresh" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
-  <testcase name="daily readiness scores day-wise sleep strain hydration and habits cleanly" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="muscle recovery 72h engine tracks fatigue windows and excludes old sessions" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="goal impact returns null alignment when all four drivers have no data" classname="com.astra.app.WellnessCalculationsTest" time="0.002"/>
+  <testcase name="daily readiness scores day-wise sleep strain hydration and habits cleanly" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="goal impact computes Today 7D and 14D shortfall deltas with exact daily and cumulative math" classname="com.astra.app.WellnessCalculationsTest" time="0.004"/>
+  <testcase name="recovery engine returns honest blank slate when no workouts or routines exist" classname="com.astra.app.WellnessCalculationsTest" time="0.002"/>
   <testcase name="sleep debt calculates hours owed against target" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
-  <testcase name="forgiving habit streak preserves streak across a single missed day" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="goal impact deduplicates same-day sessions avoids 0h fatigue and separates unlogged meals" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="forgiving habit streak preserves streak across a single missed day" classname="com.astra.app.WellnessCalculationsTest" time="0.001"/>
+  <testcase name="recovery engine rotates routines honors overrides and personalizes Bulk vs Cut" classname="com.astra.app.WellnessCalculationsTest" time="0.003"/>
   <testcase name="forgiving habit streak resets after two consecutive missed days" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
   <testcase name="daily readiness returns zero score when no real data exists" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="recovery plan auto-completes sleep and protein targets on fresh rest day" classname="com.astra.app.WellnessCalculationsTest" time="0.0"/>
+  <testcase name="protocol impact ignores today and rest days and updates live on complete or dismiss" classname="com.astra.app.WellnessCalculationsTest" time="0.004"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

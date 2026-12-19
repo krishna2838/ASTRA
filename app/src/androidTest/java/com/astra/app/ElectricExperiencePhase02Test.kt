@@ -3,6 +3,8 @@ package com.astra.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
@@ -28,7 +30,7 @@ import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.ui.AstraUiState
-import com.astra.app.ui.components.AiCoachHeaderPill
+import com.astra.app.ui.components.AstraAiLogoButton
 import com.astra.app.ui.effects.ElectricTokens
 import com.astra.app.ui.effects.electricBorder
 import com.astra.app.ui.effects.electricGlow
@@ -43,7 +45,7 @@ import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricToggle
 import com.astra.app.ui.electric.HapticStrength
-import com.astra.app.ui.screens.SettingsScreen
+import com.astra.app.ui.screens.ElectricExperienceCard
 import com.astra.app.ui.theme.AstraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,20 +82,9 @@ class ElectricExperiencePhase02Test {
         try {
             composeRule.setContent {
                 AstraTheme(themeMode = ThemeMode.DARK) {
-                    SettingsScreen(
-                        state = state,
-                        onEditProfile = {},
-                        onThemeModeChange = {},
-                        onToggleHydrationReminders = {},
-                        onToggleWindDownReminders = {},
-                        onExportJson = { "{}" },
-                        onExportCsv = { "" },
-                        onSaveGeminiKey = {},
-                        onSaveUsdaKey = {},
-                        onToggleMiniPlayer = {},
-                        onOpenChangelog = {},
-                        onWipeAllData = {}
-                    )
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        ElectricExperienceCard()
+                    }
                 }
             }
 
@@ -131,7 +122,7 @@ class ElectricExperiencePhase02Test {
         composeRule.setContent {
             AstraTheme(themeMode = ThemeMode.LIGHT) {
                 Column {
-                    AiCoachHeaderPill(onClick = {})
+                    AstraAiLogoButton(onClick = {})
                     ElectricSegmentedControl(
                         options = listOf("Today", "Progress", "More"),
                         selectedOption = segment,
@@ -150,7 +141,7 @@ class ElectricExperiencePhase02Test {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Open AI Coach").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Open ASTRA AI").assertIsDisplayed()
         composeRule.onNodeWithText("Coach").assertDoesNotExist()
         composeRule.onNodeWithText("Progress").performClick()
         composeRule.onNodeWithText("High Protein").assertIsDisplayed()
@@ -224,7 +215,7 @@ class ElectricExperiencePhase02Test {
             AstraTheme(themeMode = ThemeMode.DARK) {
                 val press = rememberElectricPressState()
                 Column {
-                    AiCoachHeaderPill(onClick = { coachTapped = true })
+                    AstraAiLogoButton(onClick = { coachTapped = true })
                     Box(
                         modifier = Modifier
                             .size(120.dp, 40.dp)
@@ -237,7 +228,7 @@ class ElectricExperiencePhase02Test {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Open AI Coach").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Open ASTRA AI").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertTrue(coachTapped)
         composeRule.onNodeWithText("Press Scale", substring = true).assertIsDisplayed()

@@ -1,6 +1,7 @@
 package com.astra.app.ui.electric
 
 import android.content.Context
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -113,7 +114,13 @@ class ElectricHaptics private constructor(
         }
 
         internal fun viewConstantFor(event: ElectricHapticEvent): Int = when (event) {
-            ElectricHapticEvent.TICK -> HapticFeedbackConstants.TEXT_HANDLE_MOVE
+            ElectricHapticEvent.TICK -> if (
+                Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
+            ) {
+                HapticFeedbackConstants.TEXT_HANDLE_MOVE
+            } else {
+                HapticFeedbackConstants.KEYBOARD_TAP
+            }
             ElectricHapticEvent.CONFIRM,
             ElectricHapticEvent.HEAVY_IMPACT,
             ElectricHapticEvent.PR_CELEBRATION -> HapticFeedbackConstants.LONG_PRESS

@@ -83,6 +83,8 @@ import com.astra.app.data.remote.REMOTE_CMD_STOP
 import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.data.reports.AstraReportTimeframe
 import com.astra.app.data.reports.AstraReportType
+import com.astra.app.data.wellness.HealthConnectAvailability
+import com.astra.app.data.wellness.HealthConnectManager
 import com.astra.app.media.InAppMusicPlayer
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicProvider
@@ -246,13 +248,36 @@ private fun AstraRoot(
     val profileSetupResolved by viewModel.profileSetupResolved.collectAsStateWithLifecycle()
     val cloudSyncOnSignInResolved by viewModel.cloudSyncOnSignInResolved.collectAsStateWithLifecycle()
     val celebrationSummary by viewModel.celebrationSummary.collectAsStateWithLifecycle()
+    val recoveryPlanChecks by viewModel.recoveryPlanChecks.collectAsStateWithLifecycle()
+    val recoveryProtocolState by viewModel.recoveryProtocolState.collectAsStateWithLifecycle()
+    val healthConnectState by viewModel.healthConnectState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val healthConnectPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = HealthConnectManager.createRequestPermissionsContract()
+    ) { granted ->
+        if (granted.containsAll(HealthConnectManager.REQUIRED_PERMISSIONS)) {
+            viewModel.syncHealthConnect()
+        }
+    }
+    val onConnectHealthConnect: () -> Unit = {
+        when (HealthConnectManager.getAvailability(context)) {
+            HealthConnectAvailability.AVAILABLE -> {
+                runCatching {
+                    healthConnectPermissionLauncher.launch(HealthConnectManager.REQUIRED_PERMISSIONS)
+                }
+            }
+            HealthConnectAvailability.UPDATE_REQUIRED -> {
+                HealthConnectManager.openHealthConnectStore(context)
+            }
+            HealthConnectAvailability.UNAVAILABLE -> Unit
+        }
+    }
     val externalNowPlaying by MediaPlaybackController.state.collectAsStateWithLifecycle()
     val inAppPlayerState by InAppMusicPlayer.state.collectAsStateWithLifecycle()
     val remotePlaybackState by LivePlaybackSyncManager.remotePlaybackState.collectAsStateWithLifecycle()
     val nowPlaying = remember(inAppPlayerState, externalNowPlaying) {
         InAppMusicPlayer.resolveMergedNowPlaying(inAppPlayerState, externalNowPlaying)
     }
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         InAppMusicPlayer.ensureInitialized(context)
@@ -275,6 +300,8 @@ private fun AstraRoot(
     var launchBarcodeScanToken by rememberSaveable { mutableStateOf(0L) }
     var dismissedTrackSignature by rememberSaveable { mutableStateOf("") }
     var dismissedSawPaused by rememberSaveable { mutableStateOf(false) }
+    var dismissedRemoteSignature by rememberSaveable { mutableStateOf("") }
+    var showMusicAccessDisclosure by remember { mutableStateOf(false) }
     var initialPermissionsPrompted by rememberSaveable {
         mutableStateOf(
             UserSessionManager.isInitialPermissionsPrompted(context) ||
@@ -287,12 +314,15 @@ private fun AstraRoot(
     }
 
     LaunchedEffect(currentTab, authState) {
-        if (currentTab == AstraTab.WELLNESS) {
+        if (currentTab == AstraTab.WELLNESS &&
+            com.astra.app.data.wellness.SleepInferenceManager.hasUsageAccess(context)
+        ) {
             viewModel.syncAutoDetectedSleep()
         }
         if (authState is AuthState.Authenticated) {
             viewModel.syncCloudIfNewerInForeground()
         }
+        viewModel.syncHealthConnect()
     }
 
     LaunchedEffect(authState, lifecycleOwner) {
@@ -345,6 +375,24 @@ private fun AstraRoot(
             }
         } else if (!externalNowPlaying.hasActiveSession) {
             dismissedSawPaused = false
+        }
+    }
+
+    LaunchedEffect(
+        remotePlaybackState?.sourceDeviceId,
+        remotePlaybackState?.title,
+        remotePlaybackState?.artist,
+        remotePlaybackState?.isPlaying
+    ) {
+        val remote = remotePlaybackState
+        if (remote == null) {
+            dismissedRemoteSignature = ""
+        } else {
+            val remoteSig = "${remote.sourceDeviceId}|${remote.title}|${remote.artist}"
+            if (remote.isPlaying && remoteSig != dismissedRemoteSignature) {
+                dismissedRemoteSignature = ""
+                isMiniPlayerDismissed = false
+            }
         }
     }
 
@@ -429,7 +477,9 @@ private fun AstraRoot(
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     MediaPlaybackController.syncPermissionAndRefresh(context)
-                    viewModel.syncAutoDetectedSleep()
+                    if (com.astra.app.data.wellness.SleepInferenceManager.hasUsageAccess(context)) {
+                        viewModel.syncAutoDetectedSleep()
+                    }
                     viewModel.syncCloudOnResume()
                     runCatching { MotivationReminderWorker.ensureScheduled(context) }
                     if (!initialPermissionsPrompted && PermissionHelper.areAllRequiredPermissionsGranted(context)) {
@@ -729,8 +779,11 @@ private fun AstraRoot(
                     externalNowPlaying.hasActiveSession &&
                     !isMiniPlayerDismissed
                 val hasLocalAudio = hasLocalInApp || hasLocalExternal
-                val activeRemotePlayback = if (!hasLocalAudio && authState is AuthState.Authenticated) {
-                    remotePlaybackState
+                val activeRemotePlayback = if (!hasLocalAudio && !isMiniPlayerDismissed && authState is AuthState.Authenticated) {
+                    remotePlaybackState?.takeIf { remote ->
+                        val remoteSig = "${remote.sourceDeviceId}|${remote.title}|${remote.artist}"
+                        remoteSig != dismissedRemoteSignature
+                    }
                 } else null
                 val barNowPlaying = remember(nowPlaying, activeRemotePlayback) {
                     activeRemotePlayback?.toNowPlayingState() ?: nowPlaying
@@ -838,6 +891,18 @@ private fun AstraRoot(
                             onOpenDataAndUnits = { secondaryScreen = SecondaryScreen.SETTINGS_DATA },
                             onOpenPdfReports = {
                                 reportCenterLaunch = AstraReportType.COMPLETE_PERFORMANCE to AstraReportTimeframe.SEVEN_DAYS
+                            },
+                            healthConnectState = healthConnectState,
+                            onConnectHealthConnect = onConnectHealthConnect,
+                            onSyncHealthConnect = { viewModel.syncHealthConnect() },
+                            onDeleteAccountAndData = { onDone ->
+                                viewModel.deleteAccountAndData { res ->
+                                    if (res.isSuccess) {
+                                        secondaryScreen = null
+                                        currentTab = AstraTab.TODAY
+                                    }
+                                    onDone(res)
+                                }
                             },
                             modifier = contentModifier
                         )
@@ -1047,6 +1112,8 @@ private fun AstraRoot(
                                 onQuickAddTask = { title, prio, due ->
                                     viewModel.addTask(title, prio, due)
                                 },
+                                healthConnectState = healthConnectState,
+                                onConnectHealthConnect = onConnectHealthConnect,
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 modifier = contentModifier
                             )
@@ -1142,7 +1209,7 @@ private fun AstraRoot(
                                 onDownloadExerciseDemo = viewModel::downloadExerciseDemo,
                                 onOpenWorkoutMusic = { showWorkoutMusicSheet = true },
                                 musicNotificationAccessGranted = nowPlaying.hasPermission,
-                                onConnectMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                                onConnectMusicAccess = { showMusicAccessDisclosure = true },
                                 onDismissMusicPrompt = viewModel::dismissMusicPrompt,
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 onRetryPhotoUpload = viewModel::retryWorkoutPhotoUpload,
@@ -1172,6 +1239,23 @@ private fun AstraRoot(
                                 onDeleteHabit = viewModel::deleteHabit,
                                 onToggleHabit = viewModel::toggleHabitToday,
                                 onSyncAutoSleep = viewModel::syncAutoDetectedSleep,
+                                completedRecoveryPlanIds = recoveryPlanChecks[state.selectedEpochDay].orEmpty(),
+                                onToggleRecoveryPlanItem = { itemId ->
+                                    viewModel.toggleRecoveryPlanItem(state.selectedEpochDay, itemId)
+                                },
+                                recoveryProtocolState = recoveryProtocolState,
+                                onSelectNextRoutineOverride = { overrideValue ->
+                                    viewModel.setNextRoutineOverride(state.selectedEpochDay, overrideValue)
+                                },
+                                onToggleProtocolStep = { phase, stepId ->
+                                    viewModel.toggleProtocolManualStep(state.selectedEpochDay, phase, stepId)
+                                },
+                                onResolveProtocolMiss = { epochDay, phaseKey, stepId, status ->
+                                    viewModel.resolveProtocolMiss(epochDay, phaseKey, stepId, status)
+                                },
+                                healthConnectState = healthConnectState,
+                                onConnectHealthConnect = onConnectHealthConnect,
+                                onSyncHealthConnect = { viewModel.syncHealthConnect() },
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 modifier = contentModifier
@@ -1180,6 +1264,7 @@ private fun AstraRoot(
                                 state = state,
                                 onSaveTaskDraft = viewModel::saveTaskDraft,
                                 onToggleTask = viewModel::toggleTask,
+                                onRestoreTask = viewModel::restoreTask,
                                 onToggleTaskFlag = viewModel::toggleTaskFlag,
                                 onDeleteTask = viewModel::deleteTask,
                                 onToggleTaskSubTask = viewModel::toggleTaskSubTask,
@@ -1204,6 +1289,9 @@ private fun AstraRoot(
                                 onAddQuickNote = viewModel::addQuickNote,
                                 onTogglePinNote = viewModel::togglePinQuickNote,
                                 onDeleteQuickNote = viewModel::deleteQuickNote,
+                                onAddHabit = viewModel::addHabit,
+                                onDeleteHabit = viewModel::deleteHabit,
+                                onToggleHabit = viewModel::toggleHabitToday,
                                 onOpenProfile = { secondaryScreen = SecondaryScreen.PROFILE },
                                 onOpenAiCoach = { secondaryScreen = SecondaryScreen.AI_COACH },
                                 deepLinkRequest = deepLinkRequest,
@@ -1301,11 +1389,13 @@ private fun AstraRoot(
                                                 else -> MediaPlaybackController.skipPrevious()
                                             }
                                         },
-                                        onGrantMusicAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                                        onGrantMusicAccess = { showMusicAccessDisclosure = true },
                                         onOpenMusicSheet = { showWorkoutMusicSheet = true },
                                         onDismissMusic = {
                                             val authed = authState as? AuthState.Authenticated
                                             if (activeRemotePlayback != null && authed != null) {
+                                                dismissedRemoteSignature = "${activeRemotePlayback.sourceDeviceId}|${activeRemotePlayback.title}|${activeRemotePlayback.artist}"
+                                                isMiniPlayerDismissed = true
                                                 LivePlaybackSyncManager.sendRemoteCommand(
                                                     context = context,
                                                     userId = authed.userId,
@@ -1326,8 +1416,10 @@ private fun AstraRoot(
                                     )
                                     Spacer(Modifier.height(8.dp))
                                 }
-                                val todayEpoch = remember { LocalDate.now().toEpochDay() }
-                                val dockEventStore = remember(context) { DockBadgeEventStore.getInstance(context) }
+                                val todayEpoch = LocalDate.now().toEpochDay()
+                                val dockEventStore = remember(context, state.activeUserId) {
+                                    DockBadgeEventStore.getInstance(context)
+                                }
                                 val dockEvents by dockEventStore.events.collectAsStateWithLifecycle()
                                 val dockBadges = computeDockBadges(
                                     todayEpoch = todayEpoch,
@@ -1428,14 +1520,28 @@ private fun AstraRoot(
                         MediaPlaybackController.skipBySeconds(delta)
                     }
                 },
-                onGrantNotificationAccess = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                onGrantNotificationAccess = { showMusicAccessDisclosure = true },
                 onDismiss = { showWorkoutMusicSheet = false }
+            )
+        }
+        if (showMusicAccessDisclosure) {
+            com.astra.app.ui.components.NotificationAccessDisclosureDialog(
+                onConfirmContinue = {
+                    showMusicAccessDisclosure = false
+                    MediaPlaybackController.openNotificationAccessSettings(context)
+                },
+                onDismiss = { showMusicAccessDisclosure = false }
             )
         }
         reportCenterLaunch?.let { (initialType, initialTimeframe) ->
             ReportCenterSheet(
                 initialReportType = initialType,
                 initialTimeframe = initialTimeframe,
+                recordRefreshKey = Triple(
+                    state.allFoodLogs.size,
+                    state.allWaterLogs.size,
+                    state.workoutSessions.size + state.sleepLogs.size + state.rawWeights.size
+                ),
                 onComputeCounts = viewModel::computeReportRecordCounts,
                 onGeneratePdf = viewModel::generatePdfReport,
                 onShowMessage = {},

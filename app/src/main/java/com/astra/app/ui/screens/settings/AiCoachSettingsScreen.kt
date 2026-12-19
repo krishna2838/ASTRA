@@ -56,7 +56,7 @@ fun AiCoachSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val config = remember(context) { AstraAiServerConfig.getInstance(context) }
+    val config = remember(context, state.activeUserId) { AstraAiServerConfig.getInstance(context) }
     val settings by config.settings.collectAsStateWithLifecycle()
 
     var showApiKeysExpanded by rememberSaveable { mutableStateOf(false) }

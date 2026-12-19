@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 fun ReportCenterSheet(
     initialReportType: AstraReportType = AstraReportType.COMPLETE_PERFORMANCE,
     initialTimeframe: AstraReportTimeframe = AstraReportTimeframe.SEVEN_DAYS,
+    recordRefreshKey: Any = Unit,
     onComputeCounts: (AstraReportTimeframe) -> ReportRecordCounts,
     onGeneratePdf: suspend (AstraReportType, AstraReportTimeframe) -> Result<GeneratedPdfReport>,
     onShowMessage: (String) -> Unit,
@@ -81,7 +82,7 @@ fun ReportCenterSheet(
     var generatedReport by remember { mutableStateOf<GeneratedPdfReport?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    val counts = remember(selectedTimeframe) {
+    val counts = remember(selectedTimeframe, recordRefreshKey) {
         onComputeCounts(selectedTimeframe)
     }
 

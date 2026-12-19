@@ -66,6 +66,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.astra.app.data.permissions.PermissionHelper
 import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.ui.components.AstraLogoMark
+import com.astra.app.ui.components.NotificationAccessDisclosureDialog
+import com.astra.app.ui.components.UsageAccessDisclosureDialog
 import com.astra.app.ui.theme.tabular
 
 private val PermBg = Color(0xFF0A0A0B)
@@ -92,6 +94,8 @@ fun PermissionSetupScreen(
     var hasAutoPromptedRuntime by rememberSaveable { mutableStateOf(false) }
     var runtimePromptCompletedOnce by rememberSaveable { mutableStateOf(false) }
     var triggeredSleepSync by rememberSaveable { mutableStateOf(false) }
+    var showUsageDisclosure by remember { mutableStateOf(false) }
+    var showNotificationDisclosure by remember { mutableStateOf(false) }
 
     fun refreshStatus() {
         val updated = PermissionHelper.getStatus(context)
@@ -171,11 +175,11 @@ fun PermissionSetupScreen(
             return
         }
         if (!status.usageAccess) {
-            PermissionHelper.openUsageAccessSettings(context)
+            showUsageDisclosure = true
             return
         }
         if (!status.notificationListener) {
-            PermissionHelper.openMusicListenerSettings(context)
+            showNotificationDisclosure = true
             return
         }
         completeFlow()
@@ -278,7 +282,7 @@ fun PermissionSetupScreen(
                         granted = status.usageAccess,
                         requiresSettings = true,
                         onAllowClick = {
-                            PermissionHelper.openUsageAccessSettings(context)
+                            showUsageDisclosure = true
                         }
                     )
                     PermissionDivider()
@@ -289,7 +293,7 @@ fun PermissionSetupScreen(
                         granted = status.notificationListener,
                         requiresSettings = true,
                         onAllowClick = {
-                            PermissionHelper.openMusicListenerSettings(context)
+                            showNotificationDisclosure = true
                         }
                     )
                 }
@@ -343,6 +347,26 @@ fun PermissionSetupScreen(
                 }
             }
         }
+    }
+
+    if (showUsageDisclosure) {
+        UsageAccessDisclosureDialog(
+            onConfirmContinue = {
+                showUsageDisclosure = false
+                PermissionHelper.openUsageAccessSettings(context)
+            },
+            onDismiss = { showUsageDisclosure = false }
+        )
+    }
+
+    if (showNotificationDisclosure) {
+        NotificationAccessDisclosureDialog(
+            onConfirmContinue = {
+                showNotificationDisclosure = false
+                PermissionHelper.openMusicListenerSettings(context)
+            },
+            onDismiss = { showNotificationDisclosure = false }
+        )
     }
 }
 

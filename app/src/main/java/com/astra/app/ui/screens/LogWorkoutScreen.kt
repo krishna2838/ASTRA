@@ -461,9 +461,13 @@ fun LogWorkoutScreen(
                     val orderedSets = remember(exGroup.sets) { exGroup.sets.sortedBy { it.position } }
 
                     // Query repository getLastSetForExercise(exerciseId)
-                    LaunchedEffect(sessEx.exerciseId) {
+                    LaunchedEffect(
+                        sessEx.exerciseId,
+                        state.allSets.size,
+                        state.workoutSessions.size
+                    ) {
                         val catId = sessEx.exerciseId
-                        if (catId != null && catId > 0L && !lastSetCache.containsKey(catId)) {
+                        if (catId != null && catId > 0L) {
                             lastSetCache[catId] = onLoadLastSetForExercise(catId)
                         }
                     }

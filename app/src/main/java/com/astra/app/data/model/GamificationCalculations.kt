@@ -75,7 +75,7 @@ object GamificationCalculations {
         }
 
         val totalXp = (completedWorkouts * 20) +
-            (habitLogs.size * 10) +
+            (habitLogs.count { it.completed } * 10) +
             (distinctFoodDays * 15) +
             (distinctSleepDays * 10) +
             (distinctMoodDays * 10) +

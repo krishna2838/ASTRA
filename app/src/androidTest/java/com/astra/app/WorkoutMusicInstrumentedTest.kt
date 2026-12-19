@@ -6,6 +6,7 @@ import com.astra.app.data.ai.AiPreferences
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicLaunchOutcome
 import com.astra.app.media.MusicProvider
+import com.astra.app.media.MusicSearchClient
 import com.astra.app.media.ProviderLauncher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,5 +60,14 @@ class WorkoutMusicInstrumentedTest {
         assertFalse(prefs.isRememberMusicProvider())
         assertNull(prefs.getPreferredMusicPackage())
         assertTrue(prefs.isMiniPlayerEnabled())
+    }
+
+    @Test
+    fun workoutSuggestionsHaveNoUnauthorizedStreamingUrls() {
+        val suggestions = MusicSearchClient.defaultWorkoutSuggestions()
+        assertTrue(suggestions.isNotEmpty())
+        assertTrue(suggestions.any { it.title == "High Energy Workout" })
+        assertTrue(suggestions.any { it.title == "Heavy Lifting" })
+        assertTrue(suggestions.all { it.artworkUrl.isBlank() && it.isCuratedFallback })
     }
 }

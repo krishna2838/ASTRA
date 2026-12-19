@@ -2,6 +2,7 @@ package com.astra.app.data.remote
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.astra.app.data.local.AstraDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -365,5 +366,33 @@ object UserSessionManager {
     ): File {
         val sanitized = sanitizeUserId(userId)
         return File(context.filesDir, "users/$sanitized/workout_photos").apply { mkdirs() }
+    }
+
+    fun clearAllUserScopedData(context: Context, userId: String) {
+        val appContext = context.applicationContext
+        val sanitized = sanitizeUserId(userId)
+        AstraDatabase.closeDatabaseForUser(sanitized)
+        runCatching { appContext.deleteDatabase(databaseNameForUser(sanitized)) }
+        runCatching {
+            val userRoot = File(appContext.filesDir, "users/$sanitized")
+            if (userRoot.exists()) userRoot.deleteRecursively()
+        }
+        val scopedPrefBases = listOf(
+            "astra_prefs",
+            SYNC_PREFS_BASE,
+            "astra_ai_prefs",
+            "astra_ai_server_prefs",
+            "astra_ai_payloads",
+            "astra_electric_prefs",
+            "astra_music_prefs",
+            "astra_dock_badge_events"
+        )
+        scopedPrefBases.forEach { base ->
+            val prefName = userPrefsName(base, sanitized)
+            runCatching {
+                appContext.getSharedPreferences(prefName, Context.MODE_PRIVATE).edit().clear().commit()
+                appContext.deleteSharedPreferences(prefName)
+            }
+        }
     }
 }

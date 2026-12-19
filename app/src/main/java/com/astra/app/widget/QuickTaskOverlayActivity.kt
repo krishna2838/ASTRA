@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.entity.TaskEntity
+import com.astra.app.data.remote.CloudSyncManager
+import com.astra.app.data.repository.AstraRepository
 import com.astra.app.data.model.TaskNaturalParser
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
@@ -71,7 +73,8 @@ class QuickTaskOverlayActivity : ComponentActivity() {
                     onSave = { title, priority, dueEpochDay, dueMinuteOfDay ->
                         val appContext = applicationContext
                         UserSessionManager.ensureInitialized(appContext)
-                        val db = AstraDatabase.getInstance(appContext)
+                        val userId = UserSessionManager.getActiveUserId(appContext)
+                        val db = AstraDatabase.getInstance(appContext, userId)
                         val now = System.currentTimeMillis()
                         val reminderAt = com.astra.app.data.model.PlannerDateTime.computeReminderAtMillis(
                             dueEpochDay = dueEpochDay,
@@ -93,6 +96,7 @@ class QuickTaskOverlayActivity : ComponentActivity() {
                         if (saved != null) {
                             TaskReminderScheduler.scheduleOrCancelForTask(appContext, saved)
                         }
+                        CloudSyncManager.scheduleDebouncedPush(appContext, userId, AstraRepository(db))
                         PlannerWidgetUpdater.refreshAll(appContext)
                         finish()
                     },
@@ -108,7 +112,7 @@ private fun QuickTaskOverlayCard(
     onSave: suspend (String, TaskPriority, Long?, Int?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 

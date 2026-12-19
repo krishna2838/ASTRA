@@ -137,12 +137,12 @@ fun TaskComposerSheet(
     onDismiss: () -> Unit,
     onCreateCategory: ((String, String) -> Unit)? = null
 ) {
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     val titleFocusRequester = remember { FocusRequester() }
 
     var title by remember(editingTask?.task?.id) { mutableStateOf(editingTask?.task?.title ?: "") }
     var categoryId by remember(editingTask?.task?.id) {
-        mutableStateOf(editingTask?.task?.categoryId ?: initialCategoryId)
+        mutableStateOf(if (editingTask != null) editingTask.task.categoryId else initialCategoryId)
     }
     var dueEpochDay by remember(editingTask?.task?.id) {
         mutableStateOf(editingTask?.task?.dueEpochDay ?: initialDueEpochDay)
@@ -180,10 +180,13 @@ fun TaskComposerSheet(
     }
 
     var dateManuallyConfirmed by remember(editingTask?.task?.id) { mutableStateOf(editingTask != null) }
+    var lastAutoDay by remember(editingTask?.task?.id) { mutableStateOf<Long?>(null) }
+    var lastAutoMinute by remember(editingTask?.task?.id) { mutableStateOf<Int?>(null) }
+    var lastAutoReminderApplied by remember(editingTask?.task?.id) { mutableStateOf(false) }
     var showDateTimeDialog by remember { mutableStateOf(false) }
     var showDictationFallbackDialog by remember { mutableStateOf(false) }
 
-    val parsedSuggestion = remember(title) {
+    val parsedSuggestion = remember(title, today) {
         TaskNaturalParser.parse(title, referenceDate = today)
     }
 
@@ -205,11 +208,24 @@ fun TaskComposerSheet(
         if (!dateManuallyConfirmed) {
             if (parsedSuggestion.inferredEpochDay != null) {
                 dueEpochDay = parsedSuggestion.inferredEpochDay
+                lastAutoDay = parsedSuggestion.inferredEpochDay
+            } else if (lastAutoDay != null && dueEpochDay == lastAutoDay) {
+                dueEpochDay = initialDueEpochDay
+                lastAutoDay = null
             }
             if (parsedSuggestion.inferredMinuteOfDay != null) {
                 dueMinuteOfDay = parsedSuggestion.inferredMinuteOfDay
+                lastAutoMinute = parsedSuggestion.inferredMinuteOfDay
                 if (reminderOffsetMinutes == null && dueEpochDay != null) {
                     reminderOffsetMinutes = 0
+                    lastAutoReminderApplied = true
+                }
+            } else if (lastAutoMinute != null && dueMinuteOfDay == lastAutoMinute) {
+                dueMinuteOfDay = null
+                lastAutoMinute = null
+                if (lastAutoReminderApplied) {
+                    reminderOffsetMinutes = null
+                    lastAutoReminderApplied = false
                 }
             }
         }
@@ -790,7 +806,7 @@ fun DateTimeReminderDialog(
     onConfirm: (Long?, Int?, Int?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     var chosenDate by remember {
         mutableStateOf(initialEpochDay?.let { LocalDate.ofEpochDay(it) })
     }
@@ -1008,7 +1024,7 @@ fun MonthCalendarView(
     var agendaOnlyMode by remember { mutableStateOf(false) }
     var filterMenuOpen by remember { mutableStateOf(false) }
 
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     val filteredTasks = remember(allTasks, selectedCategoryId) {
         allTasks.filter { selectedCategoryId == null || it.task.categoryId == selectedCategoryId }
     }

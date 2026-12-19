@@ -357,11 +357,11 @@ class ElectricKitAndDataVizPhase03Test {
             }
         }
 
-        assertEquals(Color(0xFFF6F7F9), observedBg)
+        assertEquals(Color(0xFFF3F2EF), observedBg)
         assertEquals(Color(0xFFFFFFFF), observedSurface)
-        assertEquals(Color(0xFFE2E8F0), observedBorder)
-        assertEquals(Color(0xFF0F172A), observedOnSurface)
-        assertEquals(Color(0xFF1D4ED8), observedPrimary)
+        assertEquals(Color(0xFFE5E4E0), observedBorder)
+        assertEquals(Color(0xFF111113), observedOnSurface)
+        assertEquals(Color(0xFFFF4522), observedPrimary)
 
         composeRule.onNodeWithText("Reminder Time").assertIsDisplayed()
         composeRule.onNodeWithText("Save Time").performClick()

@@ -59,6 +59,9 @@ import com.astra.app.data.permissions.PermissionHelper
 import com.astra.app.data.remote.AstraCloudSnapshot
 import com.astra.app.data.remote.CloudAiCitation
 import com.astra.app.data.remote.CloudAiCoachConfig
+import com.astra.app.data.remote.CloudRecoveryProtocolState
+import com.astra.app.data.wellness.RecoveryProtocolState
+import com.astra.app.data.wellness.RecoveryProtocolStore
 import com.astra.app.data.remote.CloudAiMessage
 import com.astra.app.data.remote.CloudAiMessagePayload
 import com.astra.app.data.remote.CloudAuthoredRecipe
@@ -156,6 +159,7 @@ suspend fun AstraRepository.exportFullUserSnapshotImpl(
     val musicProvider = MusicPreferences.getForUser(context, sanitizedUserId)
     val aiServerCfg = AstraAiServerConfig.getForUser(context, sanitizedUserId)
     val aiPayloadsByMessageId = AiMessagePayloadStore.forUser(context, sanitizedUserId).getAll()
+    val recoveryState = RecoveryProtocolStore.loadForUser(context, sanitizedUserId)
     val deletedTombstones = UserSessionManager.getDeletedTombstones(context, sanitizedUserId)
 
     val prefsSnapshot = CloudUserPreferences(
@@ -195,6 +199,11 @@ suspend fun AstraRepository.exportFullUserSnapshotImpl(
             serverBaseUrl = aiServerCfg.serverBaseUrl
                 .takeIf { it.isNotBlank() && it != AstraAiServerConfig.DEFAULT_SERVER_URL }
                 .orEmpty()
+        ),
+        recoveryProtocolState = CloudRecoveryProtocolState(
+            routineOverrideByDate = recoveryState.routineOverrideByDate,
+            manualCheckoffs = recoveryState.manualCheckoffs,
+            resolvedMisses = recoveryState.resolvedMisses
         )
     )
 
@@ -1717,6 +1726,18 @@ suspend fun AstraRepository.applyCloudSnapshotImpl(
             }
         }
         aiPrefs.setRememberMusicProvider(prefs.musicPreferences?.rememberMusicProvider ?: prefs.rememberMusicProvider)
+
+        prefs.recoveryProtocolState?.let { rp ->
+            RecoveryProtocolStore.applyCloudState(
+                context = context,
+                userId = sanitizedUserId,
+                cloudState = RecoveryProtocolState(
+                    routineOverrideByDate = rp.routineOverrideByDate,
+                    manualCheckoffs = rp.manualCheckoffs,
+                    resolvedMisses = rp.resolvedMisses
+                )
+            )
+        }
 
         prefs.aiCoachConfig?.let { ac ->
             AstraAiServerConfig.applyCloudSettings(

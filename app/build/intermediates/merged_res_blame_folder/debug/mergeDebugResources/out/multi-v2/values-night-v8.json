@@ -1,8 +1,25 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-71:/values-night-v8/values-night-v8.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-72:/values-night-v8/values-night-v8.xml",
             "map": [
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/32ba930c716dc8871e6a9e54b91cb128/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,125,209,293,389,491,593,687",
+                        "endColumns": "69,83,83,95,101,101,93,88",
+                        "endOffsets": "120,204,288,384,486,588,682,771"
+                    },
+                    "to": {
+                        "startLines": "25,26,27,28,29,30,31,32",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "1375,1445,1529,1613,1709,1811,1913,2007",
+                        "endColumns": "69,83,83,95,101,101,93,88",
+                        "endOffsets": "1440,1524,1608,1704,1806,1908,2002,2091"
+                    }
+                },
                 {
                     "source": "/Users/krishnaghodke/ASTRA/app/src/main/res/values-night/themes.xml",
                     "from": {
@@ -37,23 +54,6 @@
                         "startOffsets": "55,105,160,223,281,331,379,428,482,538,585",
                         "endColumns": "49,54,62,57,49,47,48,53,55,46,51",
                         "endOffsets": "100,155,218,276,326,374,423,477,533,580,632"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d37e8a82aafb45932c23e8a2152929be/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,125,209,293,389,491,593,687",
-                        "endColumns": "69,83,83,95,101,101,93,88",
-                        "endOffsets": "120,204,288,384,486,588,682,771"
-                    },
-                    "to": {
-                        "startLines": "25,26,27,28,29,30,31,32",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "1375,1445,1529,1613,1709,1811,1913,2007",
-                        "endColumns": "69,83,83,95,101,101,93,88",
-                        "endOffsets": "1440,1524,1608,1704,1806,1908,2002,2091"
                     }
                 }
             ]

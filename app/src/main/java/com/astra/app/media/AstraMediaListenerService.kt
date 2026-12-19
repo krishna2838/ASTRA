@@ -219,7 +219,7 @@ internal fun resolveNowPlayingSnapshot(
 class AstraMediaListenerService : NotificationListenerService() {
 
     private var sessionManager: MediaSessionManager? = null
-    private var activeController: MediaController? = null
+    private val registeredControllers = mutableListOf<MediaController>()
     private var trackedControllers: List<MediaController> = emptyList()
 
     private val controllerCallback = object : MediaController.Callback() {
@@ -256,8 +256,10 @@ class AstraMediaListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
-        runCatching { activeController?.unregisterCallback(controllerCallback) }
-        activeController = null
+        registeredControllers.forEach { controller ->
+            runCatching { controller.unregisterCallback(controllerCallback) }
+        }
+        registeredControllers.clear()
         trackedControllers = emptyList()
         sessionManager = null
         MediaPlaybackController.detachService()
@@ -279,13 +281,18 @@ class AstraMediaListenerService : NotificationListenerService() {
     }
 
     private fun bindControllers(controllers: List<MediaController>) {
-        runCatching { activeController?.unregisterCallback(controllerCallback) }
+        registeredControllers.forEach { prev ->
+            runCatching { prev.unregisterCallback(controllerCallback) }
+        }
+        registeredControllers.clear()
         trackedControllers = controllers
         val preferred = MediaPlaybackController.pickController(controllers)
-        activeController = preferred
         MediaPlaybackController.setActiveController(preferred)
-        preferred?.let { controller ->
-            runCatching { controller.registerCallback(controllerCallback) }
+        controllers.forEach { controller ->
+            runCatching {
+                controller.registerCallback(controllerCallback)
+                registeredControllers.add(controller)
+            }
         }
         MediaPlaybackController.publishControllers(controllers, hasPermission = true)
     }
@@ -300,6 +307,9 @@ object MediaPlaybackController {
 
     @Volatile
     private var tickerJob: Job? = null
+
+    @Volatile
+    private var appContext: Context? = null
 
     @Volatile
     private var serviceRef: AstraMediaListenerService? = null
@@ -326,12 +336,23 @@ object MediaPlaybackController {
         }
 
         override fun onSessionDestroyed() {
-            clearControllerAndMetadata(hasPermission = _state.value.hasPermission)
+            val ctx = appContext
+            if (ctx != null) {
+                syncPermissionAndRefresh(ctx)
+            } else {
+                val remaining = lastKnownControllers.filterNot { it == fallbackCallbackController }
+                if (remaining.isEmpty()) {
+                    clearControllerAndMetadata(hasPermission = _state.value.hasPermission)
+                } else {
+                    publishControllers(remaining, hasPermission = _state.value.hasPermission)
+                }
+            }
         }
     }
 
     fun attachService(service: AstraMediaListenerService) {
         unregisterFallbackCallback()
+        appContext = service.applicationContext
         serviceRef = service
     }
 
@@ -346,8 +367,9 @@ object MediaPlaybackController {
 
     fun setPreferredPackage(packageName: String?, context: Context? = null) {
         preferredPackage = packageName?.takeIf { it.isNotBlank() }
-        if (context != null) {
-            syncPermissionAndRefresh(context)
+        val resolvedContext = context?.applicationContext ?: appContext
+        if (resolvedContext != null) {
+            syncPermissionAndRefresh(resolvedContext)
         } else {
             val service = serviceRef
             if (service != null) {
@@ -375,6 +397,7 @@ object MediaPlaybackController {
     }
 
     fun syncPermissionAndRefresh(context: Context) {
+        appContext = context.applicationContext
         val granted = isNotificationAccessEnabled(context)
         if (!granted) {
             clearControllerAndMetadata(hasPermission = false)

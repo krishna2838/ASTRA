@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -31,7 +33,6 @@ import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.media.MusicProvider
-import com.astra.app.media.MusicTrackResult
 import com.astra.app.media.NowPlayingState
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.MealFoodPickerSheet
@@ -268,9 +269,13 @@ class NavigationAndPickerPolishPhase05Test {
 
         screenMode = 1
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Daily Readiness Score").assertIsDisplayed()
-        composeRule.onNodeWithText("Moderate").assertIsDisplayed()
-        composeRule.onNodeWithText("1-Min Box Breathing").assertIsDisplayed()
+        composeRule.onNodeWithText("Readiness").assertIsDisplayed()
+        composeRule.onNodeWithText("Calibrating Readiness").assertIsDisplayed()
+        composeRule.onNodeWithText("Recovery Protocol").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("All muscle groups fresh — ready for any routine").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Mindful Breathing").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("1-Minute Calm").assertIsDisplayed()
     }
 
     @Test
@@ -316,18 +321,7 @@ class NavigationAndPickerPolishPhase05Test {
                         onPrevious = {},
                         onGrantNotificationAccess = {},
                         onDismiss = { openedSheet = false },
-                        onSkipBySeconds = { delta -> skippedDelta = delta },
-                        onTrackSearchRequested = { q ->
-                            listOf(
-                                MusicTrackResult(
-                                    id = "track-1",
-                                    title = "METAMORPHOSIS",
-                                    artist = "INTERWORLD",
-                                    durationMs = 142_000L
-                                )
-                            ).filter { it.title.contains(q, ignoreCase = true) || q.isNotBlank() }
-                        },
-                        onPlayTrackResult = { _, _ -> true }
+                        onSkipBySeconds = { delta -> skippedDelta = delta }
                     )
                 }
             }
@@ -339,21 +333,24 @@ class NavigationAndPickerPolishPhase05Test {
 
         composeRule.onNodeWithText("Till I Collapse").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("This phone").assertIsDisplayed()
-        composeRule.onNodeWithText("Search & Play Track").assertIsDisplayed()
+        composeRule.onNodeWithText("Default player: Spotify").assertIsDisplayed()
+        composeRule.onNodeWithText("Find Workout Music").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Open in Spotify ↗").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Open in YT Music ↗").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("High Energy Workout").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Heavy Lifting").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Cardio 140 BPM").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Warm-Up Lo-Fi").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Cooldown Stretch").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("HIIT Intervals").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("Phonk Gym").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("Heavy Metal Lift").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("Deep Focus").fetchSemanticsNodes().isEmpty())
 
-        composeRule.onNodeWithContentDescription("Save track").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Shuffle or radio").assertIsDisplayed()
-
-        composeRule.onNodeWithText("Search any song or artist...").performTextInput("METAMORPHOSIS")
-        composeRule.onNodeWithContentDescription("Search tracks in ASTRA").performClick()
+        composeRule.onNode(hasSetTextAction()).performScrollTo().performTextClearance()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Deadlift Mix")
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("METAMORPHOSIS").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("Playing METAMORPHOSIS...").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Search in Spotify").assertIsDisplayed()
     }
 
     @Test
@@ -428,9 +425,9 @@ class NavigationAndPickerPolishPhase05Test {
         assertTrue(composeRule.onAllNodesWithText("More").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithContentDescription("Nutrition routes menu").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("BMR / TDEE & Macro Calculator").performClick()
+        composeRule.onNodeWithText("BMR & Macro Calculator").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Recommended Daily Target").assertIsDisplayed()
+        composeRule.onNodeWithText("BMR / TDEE & Macro Calculator").assertIsDisplayed()
     }
 
     @Test
@@ -483,12 +480,12 @@ class NavigationAndPickerPolishPhase05Test {
         composeRule.onNode(hasStateDescription("Front"), useUnmergedTree = true).assertExists()
         composeRule.onNode(hasStateDescription("Back"), useUnmergedTree = true).assertExists()
 
+        composeRule.onNodeWithContentDescription("Expand workout").performClick()
+        assertTrue(expanded)
+
         composeRule.onNodeWithText("Workout").performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Numb").assertIsDisplayed()
-
-        composeRule.onNodeWithContentDescription("Expand workout").performClick()
-        assertTrue(expanded)
     }
 
     @Test

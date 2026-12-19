@@ -123,7 +123,9 @@ import com.astra.app.data.model.ProgressSubTab
 import com.astra.app.data.model.ReportRangeOption
 import com.astra.app.data.model.RoadmapTrack
 import com.astra.app.data.model.StepDayStatus
+import com.astra.app.data.model.UnitConverters
 import com.astra.app.data.model.WeightSummary
+import com.astra.app.data.model.WeightUnit
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricDatePickerDialog
@@ -134,6 +136,7 @@ import com.astra.app.ui.electric.ElectricSlider
 import com.astra.app.ui.electric.ElectricStatCard
 import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.theme.AstraTheme
+import com.astra.app.ui.theme.LocalBottomDockClearance
 import com.astra.app.ui.theme.tabular
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -315,6 +318,7 @@ fun NutritionProgressSection(
                         report = report,
                         weightLogs = state.rawWeights,
                         weightSummary = weightSummary,
+                        weightUnit = state.weightUnit,
                         onOpenCalories = { onSelectTab(ProgressSubTab.CALORIES) },
                         onOpenWeight = { onOpenMeasurements(MeasurementsMetric.WEIGHT) },
                         onOpenMacros = { onSelectTab(ProgressSubTab.MACROS) },
@@ -401,6 +405,7 @@ private fun ProgressOverviewContent(
     report: NutritionPeriodReport,
     weightLogs: List<WeightLogEntity>,
     weightSummary: WeightSummary,
+    weightUnit: WeightUnit = WeightUnit.KG,
     onOpenCalories: () -> Unit,
     onOpenWeight: () -> Unit,
     onOpenMacros: () -> Unit,
@@ -408,11 +413,12 @@ private fun ProgressOverviewContent(
     onOpenWeeklyDigest: () -> Unit,
     onApplyRoadmapTargets: (GoalRoadmapPlan) -> Unit
 ) {
+    val bottomClearance = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = bottomClearance),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (profile != null) {
@@ -420,6 +426,7 @@ private fun ProgressOverviewContent(
                 profile = profile,
                 effectiveGoals = effectiveGoals,
                 weightLogs = weightLogs,
+                weightUnit = weightUnit,
                 onApplyRoadmapTargets = onApplyRoadmapTargets
             )
         }
@@ -501,7 +508,7 @@ private fun ProgressOverviewContent(
                 ) {
                     Text("Start", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        text = weightSummary.startKg?.let { "${fmtOneDec(it)} kg" } ?: "--",
+                        text = weightSummary.startKg?.let { UnitConverters.formatWeight(it, weightUnit) } ?: "--",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -514,7 +521,7 @@ private fun ProgressOverviewContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = weightSummary.currentKg?.let { "${fmtOneDec(it)} kg" } ?: "--",
+                        text = weightSummary.currentKg?.let { UnitConverters.formatWeight(it, weightUnit) } ?: "--",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -522,15 +529,16 @@ private fun ProgressOverviewContent(
                     val ch = weightSummary.changeKg
                     val chText = when {
                         ch == null -> "--"
-                        ch > 0.0 -> "↗ +${fmtOneDec(ch)} kg"
-                        ch < 0.0 -> "↘ ${fmtOneDec(ch)} kg"
-                        else -> "→ 0 kg"
+                        ch > 0.0 -> "↗ +${UnitConverters.formatWeight(ch, weightUnit)}"
+                        ch < 0.0 -> "↘ ${UnitConverters.formatWeight(ch, weightUnit)}"
+                        else -> "→ 0 ${weightUnit.label}"
                     }
                     Text(chText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
 
                 ObservedWeightMiniChart(
                     weights = weightLogs,
+                    weightUnit = weightUnit,
                     modifier = Modifier
                         .weight(1.35f)
                         .height(132.dp)
@@ -671,7 +679,8 @@ private fun MiniWeekBarStrip(
 @Composable
 private fun ObservedWeightMiniChart(
     weights: List<WeightLogEntity>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val sorted = remember(weights) {
         weights.sortedWith(compareBy<WeightLogEntity> { it.dateEpochDay }.thenBy { it.loggedAt }.thenBy { it.id })
@@ -697,16 +706,16 @@ private fun ObservedWeightMiniChart(
                 modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(fmtOneDec(maxW), style = MaterialTheme.typography.labelSmall, color = textColor)
-                Text(fmtOneDec(minW + span / 2.0), style = MaterialTheme.typography.labelSmall, color = textColor)
-                Text(fmtOneDec(minW), style = MaterialTheme.typography.labelSmall, color = textColor)
+                Text(fmtOneDec(UnitConverters.displayWeight(maxW, weightUnit)), style = MaterialTheme.typography.labelSmall, color = textColor)
+                Text(fmtOneDec(UnitConverters.displayWeight(minW + span / 2.0, weightUnit)), style = MaterialTheme.typography.labelSmall, color = textColor)
+                Text(fmtOneDec(UnitConverters.displayWeight(minW, weightUnit)), style = MaterialTheme.typography.labelSmall, color = textColor)
             }
             Canvas(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .semantics {
-                        contentDescription = "Weight trend from ${fmtOneDec(sorted.first().weightKg)} to ${fmtOneDec(sorted.last().weightKg)} kg"
+                        contentDescription = "Weight trend from ${UnitConverters.formatWeight(sorted.first().weightKg, weightUnit)} to ${UnitConverters.formatWeight(sorted.last().weightKg, weightUnit)}"
                     }
             ) {
                 val w = size.width
@@ -881,10 +890,12 @@ private fun CaloriesDetailContent(
     onSelectRangeOption: (ReportRangeOption) -> Unit,
     onSetMode: (CaloriesChartMode) -> Unit
 ) {
+    val bottomClearance = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = bottomClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SharedIntervalPickerBar(
@@ -1060,10 +1071,12 @@ private fun NutrientsDetailContent(
     onShiftPeriod: (Int) -> Unit,
     onSelectRangeOption: (ReportRangeOption) -> Unit
 ) {
+    val bottomClearance = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = bottomClearance),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SharedIntervalPickerBar(
@@ -1165,10 +1178,12 @@ private fun MacrosDetailContent(
     onShiftPeriod: (Int) -> Unit,
     onSelectRangeOption: (ReportRangeOption) -> Unit
 ) {
+    val bottomClearance = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = bottomClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SharedIntervalPickerBar(
@@ -1596,9 +1611,10 @@ fun MeasurementsScreen(
         NutritionCalculations.buildStepStatusesForRange(startDay, endDay, state.stepsLogs)
     }
 
+    val listBottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // N11 / N12 Action Bar: Metric selector + Range selector + Export + Add
@@ -1705,11 +1721,12 @@ fun MeasurementsScreen(
                     if (pts.size >= 2) pts else if (pts.size == 1) listOf(pts.first(), pts.first()) else listOf(0f, 0f)
                 }
                 val chStr = summary.changeKg?.let {
-                    if (it > 0.0) "+${fmtOneDec(it)} kg" else "${fmtOneDec(it)} kg"
-                } ?: "0.0 kg"
+                    val disp = UnitConverters.displayWeight(it, state.weightUnit)
+                    if (disp > 0.0) "+${fmtOneDec(disp)} ${state.weightUnit.label}" else "${fmtOneDec(disp)} ${state.weightUnit.label}"
+                } ?: "0.0 ${state.weightUnit.label}"
                 ElectricStatCard(
                     title = "Weight Trend (${summary.observedCount} entries)",
-                    value = summary.currentKg?.let { "${fmtOneDec(it)} kg" } ?: "--",
+                    value = summary.currentKg?.let { UnitConverters.formatWeight(it, state.weightUnit) } ?: "--",
                     deltaText = chStr,
                     sparklinePoints = sparkline,
                     positiveDelta = (summary.changeKg ?: 0.0) <= 0.0
@@ -1726,10 +1743,11 @@ fun MeasurementsScreen(
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text("Weight Trend", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             val chStr = summary.changeKg?.let {
-                                if (it > 0.0) "+${fmtOneDec(it)} kg" else "${fmtOneDec(it)} kg"
+                                val disp = UnitConverters.displayWeight(it, state.weightUnit)
+                                if (disp > 0.0) "+${fmtOneDec(disp)} ${state.weightUnit.label}" else "${fmtOneDec(disp)} ${state.weightUnit.label}"
                             } ?: "--"
                             Text(
-                                text = "Current: ${summary.currentKg?.let { "${fmtOneDec(it)} kg" } ?: "--"} • Change: $chStr (${summary.observedCount} entries)",
+                                text = "Current: ${summary.currentKg?.let { UnitConverters.formatWeight(it, state.weightUnit) } ?: "--"} • Change: $chStr (${summary.observedCount} entries)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1744,6 +1762,7 @@ fun MeasurementsScreen(
                     Spacer(Modifier.height(10.dp))
                     ObservedWeightMiniChart(
                         weights = weightsInRange,
+                        weightUnit = state.weightUnit,
                         modifier = Modifier.fillMaxWidth().height(175.dp)
                     )
                 }
@@ -1797,7 +1816,7 @@ fun MeasurementsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(dateStr, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = "${fmtOneDec(entry.weightKg)} kg" + if (entry.note.isNotBlank()) " • ${entry.note}" else "",
+                                    text = UnitConverters.formatWeight(entry.weightKg, state.weightUnit) + if (entry.note.isNotBlank()) " • ${entry.note}" else "",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1853,7 +1872,7 @@ fun MeasurementsScreen(
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "BMI ${t.bmi} (${t.bmiCategory}) · BMR ${t.bmr} kcal · TDEE ${t.tdee} kcal · Ideal ${t.idealWeightMinKg}–${t.idealWeightMaxKg} kg",
+                            text = "BMI ${t.bmi} (${t.bmiCategory}) · BMR ${t.bmr} kcal · TDEE ${t.tdee} kcal · Ideal ${UnitConverters.formatWeightNumber(t.idealWeightMinKg, state.weightUnit)}–${UnitConverters.formatWeight(t.idealWeightMaxKg, state.weightUnit)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1964,6 +1983,7 @@ fun MeasurementsScreen(
             initialNote = "",
             existingPhotoPath = null,
             isEditing = false,
+            weightUnit = state.weightUnit,
             onDismiss = { showAddWeightDialog = false },
             onSave = { weightKg, day, note, photoBytes, _ ->
                 onLogWeight(weightKg, note, day, photoBytes)
@@ -1979,6 +1999,7 @@ fun MeasurementsScreen(
             initialNote = editing.note,
             existingPhotoPath = editing.photoPath,
             isEditing = true,
+            weightUnit = state.weightUnit,
             onDismiss = { showWeightEditorFor = null },
             onSave = { weightKg, day, note, newPhotoBytes, clearPhoto ->
                 onUpdateWeight(editing, weightKg, day, note, newPhotoBytes, clearPhoto)
@@ -1996,7 +2017,7 @@ fun MeasurementsScreen(
             onDismissRequest = { viewingPhotoEntry = null },
             title = {
                 val d = LocalDate.ofEpochDay(entry.dateEpochDay).format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
-                Text("${fmtOneDec(entry.weightKg)} kg · $d")
+                Text("${UnitConverters.formatWeight(entry.weightKg, state.weightUnit)} · $d")
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2132,11 +2153,14 @@ private fun WeightEntryEditorDialog(
     initialNote: String,
     existingPhotoPath: String?,
     isEditing: Boolean,
+    weightUnit: WeightUnit = WeightUnit.KG,
     onDismiss: () -> Unit,
     onSave: (weightKg: Double, epochDay: Long, note: String, newPhotoBytes: ByteArray?, clearPhoto: Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    var weightText by remember { mutableStateOf(fmtOneDec(initialWeightKg)) }
+    var weightText by remember(initialWeightKg, weightUnit) {
+        mutableStateOf(UnitConverters.formatWeightNumber(initialWeightKg, weightUnit))
+    }
     var noteText by remember { mutableStateOf(initialNote) }
     var selectedDay by remember { mutableStateOf(initialEpochDay) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -2197,7 +2221,10 @@ private fun WeightEntryEditorDialog(
         }
     }
 
-    val validWeight = weightText.toDoubleOrNull()?.takeIf { it in 20.0..300.0 }
+    val validWeight = weightText.toDoubleOrNull()
+        ?.takeIf { it.isFinite() }
+        ?.let { UnitConverters.toStorageKg(it, weightUnit) }
+        ?.takeIf { it.isFinite() && it in 20.0..300.0 }
 
     ElectricDialog(
         onDismissRequest = onDismiss,
@@ -2218,7 +2245,7 @@ private fun WeightEntryEditorDialog(
                 ElectricTextField(
                     value = weightText,
                     onValueChange = { weightText = it },
-                    label = { Text("Weight (kg)") },
+                    label = { Text("Weight (${weightUnit.label})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -2380,6 +2407,7 @@ private fun GoalRoadmapCard(
     profile: UserProfileEntity,
     effectiveGoals: EffectiveNutritionGoals,
     weightLogs: List<WeightLogEntity>,
+    weightUnit: WeightUnit = WeightUnit.KG,
     onApplyRoadmapTargets: (GoalRoadmapPlan) -> Unit
 ) {
     val roadmap = remember(profile, weightLogs) {
@@ -2439,7 +2467,7 @@ private fun GoalRoadmapCard(
                             color = AstraTheme.colors.contrastHeroMuted
                         )
                         Text(
-                            text = "${fmtOneDec(roadmap.startWeightKg)} kg",
+                            text = UnitConverters.formatWeight(roadmap.startWeightKg, weightUnit),
                             style = MaterialTheme.typography.titleSmall.tabular(),
                             fontWeight = FontWeight.SemiBold,
                             color = AstraTheme.colors.contrastHeroContent
@@ -2455,7 +2483,7 @@ private fun GoalRoadmapCard(
                             color = AstraTheme.colors.contrastHeroMuted
                         )
                         Text(
-                            text = "${fmtOneDec(roadmap.currentWeightKg)} kg",
+                            text = UnitConverters.formatWeight(roadmap.currentWeightKg, weightUnit),
                             style = MaterialTheme.typography.titleSmall.tabular(),
                             fontWeight = FontWeight.Bold,
                             color = AstraTheme.colors.accentSecondary
@@ -2471,7 +2499,7 @@ private fun GoalRoadmapCard(
                             color = AstraTheme.colors.contrastHeroMuted
                         )
                         Text(
-                            text = "${fmtOneDec(roadmap.targetWeightKg)} kg",
+                            text = UnitConverters.formatWeight(roadmap.targetWeightKg, weightUnit),
                             style = MaterialTheme.typography.titleSmall.tabular(),
                             fontWeight = FontWeight.SemiBold,
                             color = AstraTheme.colors.contrastHeroContent
@@ -2495,9 +2523,10 @@ private fun GoalRoadmapCard(
                     )
                 }
 
+                val paceVal = UnitConverters.displayWeight(roadmap.weeklyPaceKg, weightUnit)
                 val paceText = when {
-                    roadmap.weeklyPaceKg > 0.0 -> "+${fmtOneDec(roadmap.weeklyPaceKg)} kg/wk"
-                    roadmap.weeklyPaceKg < 0.0 -> "${fmtOneDec(roadmap.weeklyPaceKg)} kg/wk"
+                    roadmap.weeklyPaceKg > 0.0 -> "+${fmtOneDec(paceVal)} ${weightUnit.label}/wk"
+                    roadmap.weeklyPaceKg < 0.0 -> "${fmtOneDec(paceVal)} ${weightUnit.label}/wk"
                     else -> "Maintenance pace"
                 }
                 Text(
@@ -2654,7 +2683,7 @@ private fun GoalRoadmapCard(
                                             step.isDietBreak -> "Maintenance refeed · ${fmtNum(step.dailyCalories)} kcal"
                                             roadmap.track == RoadmapTrack.RECOMP || roadmap.track == RoadmapTrack.MAINTENANCE ->
                                                 step.focusSummary
-                                            else -> "${fmtOneDec(step.startWeightKg)} → ${fmtOneDec(step.targetWeightKg)} kg"
+                                            else -> "${UnitConverters.formatWeightNumber(step.startWeightKg, weightUnit)} → ${UnitConverters.formatWeight(step.targetWeightKg, weightUnit)}"
                                         }
                                         Text(
                                             text = stepSubtitle,

@@ -1,10 +1,20 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-71:/values-v23/values-v23.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-72:/values-v23/values-v23.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d37e8a82aafb45932c23e8a2152929be/transformed/appcompat-1.6.1/res/values-v23/values-v23.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/44b2826350562f3f9b63f37fafde4a1a/transformed/work-runtime-2.10.1/res/values-v23/values-v23.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,121",
+                        "endColumns": "65,62",
+                        "endOffsets": "116,179"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/32ba930c716dc8871e6a9e54b91cb128/transformed/appcompat-1.6.1/res/values-v23/values-v23.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,20,34,35,36,39,43,44,45,46",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -20,16 +30,6 @@
                         "endLines": "4,5,6,7,21,35,36,37,40,44,45,46,47,51",
                         "endColumns": "134,134,74,86,12,12,118,126,12,12,114,106,112,12",
                         "endOffsets": "314,449,524,611,1349,2099,2218,2345,2567,2791,2906,3013,3126,3356"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/989cfcbb2e20f3fd0c601fe0f1da26f5/transformed/work-runtime-2.10.1/res/values-v23/values-v23.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,121",
-                        "endColumns": "65,62",
-                        "endOffsets": "116,179"
                     }
                 }
             ]

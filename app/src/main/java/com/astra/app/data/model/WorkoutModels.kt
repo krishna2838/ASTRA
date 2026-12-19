@@ -205,24 +205,34 @@ object PersonalRecordEngine {
             )
         }
 
+        val isUnweightedBw = isBodyweight && safeWeight <= 0.0
+        val comparableSets = if (isUnweightedBw) {
+            priorSets.filter { it.weightKg <= 0.0 }
+        } else {
+            priorSets.filter { it.weightKg > 0.0 }
+        }
         val prevMaxWeight = priorSets.maxOf { it.weightKg }
         val prevMaxVol = priorSets.maxOf { it.weightKg * it.reps }
-        val prevMax1Rm = priorSets.maxOf { prev ->
-            if (isBodyweight && prev.weightKg <= 0.0) {
-                prev.reps.toDouble()
-            } else {
-                HealthCalculations.estimateOneRepMax(prev.weightKg, prev.reps)
+        val prevMax1Rm = if (comparableSets.isEmpty()) {
+            0.0
+        } else {
+            comparableSets.maxOf { prev ->
+                if (isUnweightedBw) {
+                    prev.reps.toDouble()
+                } else {
+                    HealthCalculations.estimateOneRepMax(prev.weightKg, prev.reps)
+                }
             }
         }
 
         val weightPr = safeWeight > 0.0 && safeWeight > prevMaxWeight + 0.01
         val volumePr = curVolume > 0.0 && curVolume > prevMaxVol + 0.01
-        val epleyPr = cur1Rm > prevMax1Rm + 0.01
+        val epleyPr = comparableSets.isNotEmpty() && cur1Rm > prevMax1Rm + 0.01
 
         val label = when {
             weightPr -> "+${fmtKg(safeWeight - prevMaxWeight)} kg"
             volumePr -> "Best Vol"
-            epleyPr -> if (isBodyweight && safeWeight <= 0.0) "$safeReps reps" else "+${fmtKg(cur1Rm - prevMax1Rm)} 1RM"
+            epleyPr -> if (isUnweightedBw) "$safeReps reps" else "+${fmtKg(cur1Rm - prevMax1Rm)} 1RM"
             else -> ""
         }
 

@@ -75,7 +75,8 @@ class DockBadgeEventStore private constructor(
     userId: String
 ) {
 
-    private val prefs: SharedPreferences = UserSessionManager.scopedPrefs(
+    @Volatile
+    private var prefs: SharedPreferences = UserSessionManager.scopedPrefs(
         context = context,
         baseName = PREFS_NAME,
         userId = userId
@@ -83,6 +84,11 @@ class DockBadgeEventStore private constructor(
 
     private val _events = MutableStateFlow(readState())
     val events: StateFlow<DockBadgeEventState> = _events.asStateFlow()
+
+    private fun rebindPrefs(newPrefs: SharedPreferences) {
+        prefs = newPrefs
+        _events.value = readState()
+    }
 
     private fun readState(): DockBadgeEventState {
         fun optLong(key: String): Long? =
@@ -167,9 +173,16 @@ class DockBadgeEventStore private constructor(
         fun reloadForUser(context: Context, userId: String): DockBadgeEventStore {
             return synchronized(this) {
                 val sanitized = UserSessionManager.sanitizeUserId(userId)
-                DockBadgeEventStore(context.applicationContext, sanitized).also {
-                    instance = it
-                    boundUserId = sanitized
+                val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                boundUserId = sanitized
+                val current = instance
+                if (current != null) {
+                    current.rebindPrefs(scoped)
+                    current
+                } else {
+                    DockBadgeEventStore(context.applicationContext, sanitized).also {
+                        instance = it
+                    }
                 }
             }
         }

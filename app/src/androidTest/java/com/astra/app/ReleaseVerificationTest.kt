@@ -340,8 +340,8 @@ class ReleaseVerificationTest {
         }
 
         composeRule.onNodeWithText("Upper A").assertIsDisplayed()
-        // Previous 12 x 9 is shown separately alongside edited actual 11 and planned target hint
-        composeRule.onNodeWithText("12kg × 9").assertIsDisplayed()
+        // Previous 12 kg x 9 is shown separately alongside edited actual 11 and planned target hint
+        composeRule.onNodeWithText("12 kg × 9").assertIsDisplayed()
         composeRule.onNodeWithText("11").assertIsDisplayed()
         composeRule.onNodeWithText("Slide to Finish Workout").performScrollTo().assertIsDisplayed()
     }
@@ -422,7 +422,8 @@ class ReleaseVerificationTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Export nutrition progress").assertIsDisplayed()
+        composeRule.onNodeWithText("Progress").assertIsDisplayed()
+        composeRule.onNodeWithText("Overview").assertIsDisplayed()
         composeRule.onNodeWithText("62.9 cal").assertIsDisplayed()
         composeRule.onAllNodesWithText("Calories")[0].performClick()
         composeRule.onNodeWithText("Calories Under Period Goal", substring = true).performScrollTo().assertIsDisplayed()

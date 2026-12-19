@@ -1,5 +1,8 @@
 package com.astra.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +18,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +57,8 @@ import com.astra.app.data.remote.AuthState
 import com.astra.app.data.remote.CloudSyncManager
 import com.astra.app.media.MusicPreferences
 import com.astra.app.media.MusicProvider
+import com.astra.app.data.wellness.HealthConnectAvailability
+import com.astra.app.data.wellness.HealthConnectSyncState
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AccountSessionCard
 import com.astra.app.ui.components.AstraLogoMark
@@ -61,6 +70,7 @@ import com.astra.app.ui.effects.electricLightningBurst
 import com.astra.app.ui.electric.ElectricButton
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricHaptics
+import com.astra.app.ui.electric.ElectricHoldButton
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricPreferences
 import com.astra.app.ui.electric.ElectricSegmentedControl
@@ -105,14 +115,20 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit = {},
     onOpenDataAndUnits: () -> Unit = {},
     onOpenPdfReports: () -> Unit = {},
+    healthConnectState: HealthConnectSyncState = HealthConnectSyncState(),
+    onConnectHealthConnect: () -> Unit = {},
+    onSyncHealthConnect: () -> Unit = {},
+    onDeleteAccountAndData: ((onComplete: (Result<String>) -> Unit) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
     val context = LocalContext.current
+    var showDeleteAccountConfirm by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
     val aiPrefs = remember(context, state.activeUserId) { AiPreferences(context, state.activeUserId) }
-    val musicPrefs = remember(context) { MusicPreferences.getInstance(context) }
-    val aiServerConfig = remember(context) { AstraAiServerConfig.getInstance(context) }
+    val musicPrefs = remember(context, state.activeUserId) { MusicPreferences.getInstance(context) }
+    val aiServerConfig = remember(context, state.activeUserId) { AstraAiServerConfig.getInstance(context) }
 
     val persistedProvider by musicPrefs.preferredProvider.collectAsStateWithLifecycle()
     val aiServerSettings by aiServerConfig.settings.collectAsStateWithLifecycle()
@@ -133,7 +149,8 @@ fun SettingsScreen(
     val activeReminderCount = remember(
         profile.hydrationRemindersEnabled,
         profile.windDownRemindersEnabled,
-        state.activeUserId
+        state.activeUserId,
+        cloudSyncStatus
     ) {
         var count = 0
         if (profile.hydrationRemindersEnabled) count++
@@ -185,6 +202,26 @@ fun SettingsScreen(
             )
         }
 
+        if (onDeleteAccountAndData != null) {
+            item {
+                BentoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 0.dp
+                ) {
+                    SettingsListRow(
+                        icon = Icons.Default.DeleteForever,
+                        label = "Delete Account & Data",
+                        subtitle = if (authState is AuthState.Authenticated) {
+                            "Permanently delete cloud & local account data"
+                        } else {
+                            "Erase all local data and start fresh"
+                        },
+                        onClick = { showDeleteAccountConfirm = true }
+                    )
+                }
+            }
+        }
+
         item {
             SectionHeader(title = "Preferences")
         }
@@ -210,6 +247,31 @@ fun SettingsScreen(
                         activeMusicProvider.displayName
                     },
                     onClick = onOpenMusic
+                )
+                HorizontalDivider(color = AstraTheme.colors.divider)
+                val hcSubtitle = when {
+                    healthConnectState.hasPermissions && healthConnectState.lastSyncedAtMillis > 0L -> {
+                        val timeStr = java.time.Instant.ofEpochMilli(healthConnectState.lastSyncedAtMillis)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.US))
+                        "Connected · Synced $timeStr"
+                    }
+                    healthConnectState.hasPermissions -> "Connected · Sync Now"
+                    healthConnectState.availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Update Health Connect"
+                    healthConnectState.availability == HealthConnectAvailability.UNAVAILABLE -> "Not available on this device"
+                    else -> "Connect Health Connect"
+                }
+                SettingsListRow(
+                    icon = Icons.Default.FavoriteBorder,
+                    label = "Health Connect",
+                    subtitle = hcSubtitle,
+                    onClick = {
+                        if (healthConnectState.hasPermissions) {
+                            onSyncHealthConnect()
+                        } else {
+                            onConnectHealthConnect()
+                        }
+                    }
                 )
                 HorizontalDivider(color = AstraTheme.colors.divider)
                 SettingsListRow(
@@ -240,6 +302,97 @@ fun SettingsScreen(
                 )
             }
         }
+
+        item {
+            SectionHeader(title = "About & Legal")
+        }
+
+        item {
+            BentoCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = 0.dp
+            ) {
+                SettingsListRow(
+                    icon = Icons.Default.Policy,
+                    label = "Privacy Policy",
+                    subtitle = "How ASTRA handles fitness and sync data",
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://astra-web-mu-three.vercel.app/privacy"))
+                            )
+                        }.onFailure {
+                            Toast.makeText(context, "No browser app available.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+                HorizontalDivider(color = AstraTheme.colors.divider)
+                SettingsListRow(
+                    icon = Icons.Default.DeleteOutline,
+                    label = "Request Account Deletion Online",
+                    subtitle = "Open web account deletion page",
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://astra-web-mu-three.vercel.app/delete-account"))
+                            )
+                        }.onFailure {
+                            Toast.makeText(context, "No browser app available.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+                HorizontalDivider(color = AstraTheme.colors.divider)
+                Text(
+                    text = "ASTRA is for general fitness and wellness tracking only and is not a medical device. It does not diagnose, treat, cure, or prevent any medical condition.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+    }
+
+    if (showDeleteAccountConfirm && onDeleteAccountAndData != null) {
+        ElectricDialog(
+            onDismissRequest = { if (!isDeletingAccount) showDeleteAccountConfirm = false },
+            title = { Text("Delete Account & Data?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = if (authState is AuthState.Authenticated) {
+                            "This permanently deletes your cloud backup, live playback state, uploaded workout photos, and all local workouts, nutrition logs, wellness history, tasks, and preferences on this device."
+                        } else {
+                            "This permanently erases your local Guest profile, workouts, nutrition logs, wellness history, tasks, and preferences on this device."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    ElectricHoldButton(
+                        label = if (isDeletingAccount) "Deleting..." else "Hold to Delete Account & Data",
+                        enabled = !isDeletingAccount,
+                        onConfirmed = {
+                            if (isDeletingAccount) return@ElectricHoldButton
+                            isDeletingAccount = true
+                            onDeleteAccountAndData { res ->
+                                isDeletingAccount = false
+                                showDeleteAccountConfirm = false
+                                val msg = res.getOrElse { it.message ?: "Could not finish account deletion." }
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = { showDeleteAccountConfirm = false }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

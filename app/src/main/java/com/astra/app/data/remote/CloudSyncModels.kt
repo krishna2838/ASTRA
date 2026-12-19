@@ -125,6 +125,13 @@ data class CloudAiCoachConfig(
 )
 
 @Serializable
+data class CloudRecoveryProtocolState(
+    val routineOverrideByDate: Map<Long, String> = emptyMap(),
+    val manualCheckoffs: Map<String, Boolean> = emptyMap(),
+    val resolvedMisses: Map<String, String> = emptyMap()
+)
+
+@Serializable
 data class CloudUserPreferences(
     val preferredWeightUnit: String = "KG",
     val preferredHeightUnit: String = "CM",
@@ -147,7 +154,8 @@ data class CloudUserPreferences(
     val electricPreferences: CloudElectricPreferences? = null,
     val musicPreferences: CloudMusicPreferences? = null,
     val reminderPreferences: CloudReminderPreferences? = null,
-    val aiCoachConfig: CloudAiCoachConfig? = null
+    val aiCoachConfig: CloudAiCoachConfig? = null,
+    val recoveryProtocolState: CloudRecoveryProtocolState? = null
 )
 
 @Serializable
@@ -697,7 +705,11 @@ internal fun mergeCloudSnapshots(
                     secondary.aiCoachConfig != null && secondary.aiCoachConfig.serverBaseUrl.isNotBlank() -> secondary.aiCoachConfig
                     else -> primary.aiCoachConfig ?: secondary.aiCoachConfig
                 },
-                profileSetupCompleted = primary.profileSetupCompleted || secondary.profileSetupCompleted
+                profileSetupCompleted = primary.profileSetupCompleted || secondary.profileSetupCompleted,
+                recoveryProtocolState = mergeRecoveryProtocolStates(
+                    primary = primary.recoveryProtocolState,
+                    secondary = secondary.recoveryProtocolState
+                )
             )
         }
         else -> cloud.preferences ?: local.preferences
@@ -885,5 +897,19 @@ internal fun mergeCloudSnapshots(
         quickNotes = mergedNotes,
         aiMessages = mergedAiMessages,
         deletedRecordKeys = tombstones
+    )
+}
+
+private fun mergeRecoveryProtocolStates(
+    primary: CloudRecoveryProtocolState?,
+    secondary: CloudRecoveryProtocolState?
+): CloudRecoveryProtocolState? {
+    if (primary == null && secondary == null) return null
+    val p = primary ?: CloudRecoveryProtocolState()
+    val s = secondary ?: CloudRecoveryProtocolState()
+    return CloudRecoveryProtocolState(
+        routineOverrideByDate = s.routineOverrideByDate + p.routineOverrideByDate,
+        manualCheckoffs = s.manualCheckoffs + p.manualCheckoffs,
+        resolvedMisses = s.resolvedMisses + p.resolvedMisses
     )
 }

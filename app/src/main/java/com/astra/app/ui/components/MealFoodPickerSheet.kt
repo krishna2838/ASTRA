@@ -286,7 +286,10 @@ fun MealFoodPickerSheet(
             // Rounded search field
             ElectricTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    onClearOnlineSearch()
+                },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 placeholder = {
                     Text(
@@ -1084,7 +1087,7 @@ private fun FoodPortionDialog(
     onDismiss: () -> Unit
 ) {
     var servingsText by remember(item) { mutableStateOf("1.0") }
-    val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.05)
+    val servings = (servingsText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 1.0).coerceAtLeast(0.05)
     val scaled = remember(item, servings) { NutritionCalculations.scaleFoodItem(item, servings) }
 
     ElectricDialog(
@@ -1272,7 +1275,7 @@ private fun AuthoredRecipeEditorDialog(
     var searchIng by remember { mutableStateOf("") }
     var logToMeal by remember { mutableStateOf<MealType?>(null) } // Default Save Only!
 
-    val yieldVal = (yieldText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.1)
+    val yieldVal = (yieldText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 1.0).coerceAtLeast(0.1)
     val computedTotals = remember(ingredients.toList(), yieldVal) {
         if (ingredients.isNotEmpty()) {
             NutritionCalculations.computeRecipePerServingTotals(ingredients, yieldVal)

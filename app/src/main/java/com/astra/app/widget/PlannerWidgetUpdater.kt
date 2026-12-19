@@ -277,7 +277,7 @@ object PlannerWidgetUpdater {
         }.sortedWith(
             compareBy<TaskEntity> { it.dueEpochDay ?: Long.MAX_VALUE }
                 .thenBy { it.dueMinuteOfDay ?: Int.MAX_VALUE }
-                .thenByDescending { it.priority.ordinal }
+                .thenBy { it.priority.sortOrder }
         )
         val displayTasks = pendingTodayOrOverdue.ifEmpty {
             scoped.filter { !it.isCompleted }.sortedBy { it.dueEpochDay ?: Long.MAX_VALUE }
@@ -285,10 +285,11 @@ object PlannerWidgetUpdater {
         val catName = categoryId?.let { cid -> categories.firstOrNull { it.id == cid }?.name }
         views.setTextViewText(R.id.tasks_title, catName ?: "Today's Tasks")
         views.setTextViewText(R.id.tasks_count, "${displayTasks.size} pending")
-        views.setOnClickPendingIntent(R.id.tasks_btn_add, quickTaskOverlayPendingIntent(context, 4300 + appWidgetId))
+        val basePiCode = 100_000 + ((appWidgetId and 0xFFFF) * 50)
+        views.setOnClickPendingIntent(R.id.tasks_btn_add, quickTaskOverlayPendingIntent(context, basePiCode))
         views.setOnClickPendingIntent(
             R.id.tasks_root,
-            openPlanPendingIntent(context, 4350 + appWidgetId, taskId = null, categoryId = categoryId)
+            openPlanPendingIntent(context, basePiCode + 1, taskId = null, categoryId = categoryId)
         )
 
         val rowIds = listOf(R.id.task_row_1, R.id.task_row_2, R.id.task_row_3, R.id.task_row_4)
@@ -325,14 +326,14 @@ object PlannerWidgetUpdater {
                 }
                 val togglePi = PendingIntent.getBroadcast(
                     context,
-                    4400 + (appWidgetId * 10) + idx,
+                    basePiCode + 10 + idx,
                     toggleIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(checkIds[idx], togglePi)
                 views.setOnClickPendingIntent(
                     titleIds[idx],
-                    openPlanPendingIntent(context, 4500 + (appWidgetId * 10) + idx, taskId = task.id, categoryId = categoryId)
+                    openPlanPendingIntent(context, basePiCode + 20 + idx, taskId = task.id, categoryId = categoryId)
                 )
             }
         }
@@ -352,7 +353,8 @@ object PlannerWidgetUpdater {
         waterMl = snapshot.waterMl,
         waterTargetMl = snapshot.waterTargetMl,
         readinessScore = snapshot.readinessScore,
-        readinessLabel = if (snapshot.hasReadinessData) snapshot.readinessTierLabel else "Log sleep/water"
+        readinessLabel = if (snapshot.hasReadinessData) snapshot.readinessTierLabel else "Log sleep/water",
+        hasReadinessData = snapshot.hasReadinessData
     )
 
     fun buildDailySnapshotRemoteViews(
@@ -364,7 +366,8 @@ object PlannerWidgetUpdater {
         waterMl: Int,
         waterTargetMl: Int,
         readinessScore: Int,
-        readinessLabel: String
+        readinessLabel: String,
+        hasReadinessData: Boolean = true
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_daily_snapshot)
         views.setTextViewText(R.id.snap_cal_value, "$caloriesLeft kcal")
@@ -377,7 +380,7 @@ object PlannerWidgetUpdater {
         views.setTextViewText(R.id.snap_water_value, "${formatLiters(waterMl)} / ${formatLiters(safeWaterTarget)}")
         views.setTextViewText(R.id.snap_water_sub, "$waterPct% of goal")
 
-        views.setTextViewText(R.id.snap_readiness_value, "$readinessScore%")
+        views.setTextViewText(R.id.snap_readiness_value, if (hasReadinessData) "$readinessScore%" else "--%")
         views.setTextViewText(R.id.snap_readiness_sub, readinessLabel)
 
         val nutritionPi = launchActionActivityPendingIntent(context, 4601, ACTION_LAUNCH_NUTRITION)

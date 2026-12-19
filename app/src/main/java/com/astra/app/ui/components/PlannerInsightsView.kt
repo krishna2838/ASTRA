@@ -47,7 +47,7 @@ fun PlannerInsightsView(
     onOpenWidgetGallery: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     val insights = remember(tasks, categories, today) {
         PlannerStatistics.computeCompactInsights(
             tasks = tasks,

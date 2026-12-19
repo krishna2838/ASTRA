@@ -1,10 +1,20 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-71:/values-v24/values-v24.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-72:/values-v24/values-v24.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/921b94475f35b5368315cfa51387fa03/transformed/media3-session-1.5.1/res/values-v24/values-v24.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/32ba930c716dc8871e6a9e54b91cb128/transformed/appcompat-1.6.1/res/values-v24/values-v24.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,212",
+                        "endColumns": "156,134",
+                        "endOffsets": "207,342"
+                    }
+                },
+                {
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/a8f1c454c5c391b69632af895d373f9e/transformed/media3-session-1.5.1/res/values-v24/values-v24.xml",
                     "from": {
                         "startLines": "2,3,4,5",
                         "startColumns": "4,4,4,4",
@@ -18,16 +28,6 @@
                         "startOffsets": "347,413,474,540",
                         "endColumns": "65,60,65,66",
                         "endOffsets": "408,469,535,602"
-                    }
-                },
-                {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d37e8a82aafb45932c23e8a2152929be/transformed/appcompat-1.6.1/res/values-v24/values-v24.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,212",
-                        "endColumns": "156,134",
-                        "endOffsets": "207,342"
                     }
                 }
             ]

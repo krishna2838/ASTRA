@@ -236,16 +236,17 @@ object SleepInferenceManager {
         val sorted = events
             .filter { it.timestampMs in windowStartMs..windowEndMs }
             .sortedBy { it.timestampMs }
-        if (sorted.isEmpty()) return null
 
         val lastBefore = events
             .filter { it.timestampMs < windowStartMs }
             .maxByOrNull { it.timestampMs }
-        var inactiveSinceMs: Long? = if (
+        val hasPreWindowInactive =
             lastBefore?.kind == ScreenEventKind.INTERACTIVE_END &&
-            (windowStartMs - lastBefore.timestampMs) <= 2L * 3_600_000L
-        ) {
-            lastBefore.timestampMs
+                (windowStartMs - lastBefore.timestampMs) <= 2L * 3_600_000L
+        if (sorted.isEmpty() && !hasPreWindowInactive) return null
+
+        var inactiveSinceMs: Long? = if (hasPreWindowInactive) {
+            lastBefore!!.timestampMs
         } else {
             null
         }

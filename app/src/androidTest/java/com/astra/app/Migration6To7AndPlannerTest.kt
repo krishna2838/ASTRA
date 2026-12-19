@@ -62,12 +62,7 @@ class Migration6To7AndPlannerTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val roomDb = Room.databaseBuilder(context, AstraDatabase::class.java, dbName)
-            .addMigrations(
-                AstraDatabase.MIGRATION_6_7,
-                AstraDatabase.MIGRATION_7_8,
-                AstraDatabase.MIGRATION_8_9,
-                AstraDatabase.MIGRATION_9_10
-            )
+            .addMigrations(*AstraDatabase.allMigrations())
             .allowMainThreadQueries()
             .build()
         try {

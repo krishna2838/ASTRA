@@ -55,6 +55,8 @@ import com.astra.app.data.model.AuthoredRecipeDraft
 import com.astra.app.data.model.BarcodeLookupOutcome
 import com.astra.app.data.model.CustomFoodDraft
 import com.astra.app.data.wellness.DetectedSleepEstimate
+import com.astra.app.data.wellness.HealthConnectManager
+import com.astra.app.data.wellness.HealthConnectSleepNight
 import com.astra.app.data.model.FitnessGoal
 import com.astra.app.data.model.Gender
 import com.astra.app.data.model.GoalCategory
@@ -75,6 +77,9 @@ import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.remote.CloudSyncTombstones
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -494,18 +499,45 @@ class AstraRepository(private val db: AstraDatabase) {
         note: String
     ) {
         val dateKey = LocalDate.ofEpochDay(epochDay).toString()
-        wellnessDao.insertSleepLog(
-            SleepLogEntity(
-                dateEpochDay = epochDay,
-                durationHours = durationHours.coerceIn(0.5, 18.0),
-                qualityRating = qualityRating.coerceIn(1, 5),
-                bedtimeLabel = bedtimeLabel.trim().ifEmpty { "11:00 PM" },
-                wakeTimeLabel = wakeTimeLabel.trim().ifEmpty { "07:00 AM" },
-                factorsCsv = factors.joinToString(", "),
-                note = note.trim(),
-                dateKey = dateKey
-            )
-        )
+        val normalizedDuration = durationHours.coerceIn(0.5, 18.0)
+        val normalizedQuality = qualityRating.coerceIn(1, 5)
+        val cleanBed = bedtimeLabel.trim().ifEmpty { "11:00 PM" }
+        val cleanWake = wakeTimeLabel.trim().ifEmpty { "07:00 AM" }
+        val factorsCsv = factors.joinToString(", ")
+        val cleanNote = note.trim()
+
+        db.withTransaction {
+            val existing = wellnessDao.getAllSleepLogsOnce()
+                .filter { it.dateEpochDay == epochDay || (it.dateKey.isNotBlank() && it.dateKey == dateKey) }
+            val primary = existing.firstOrNull { !it.note.startsWith("Auto-detected") } ?: existing.firstOrNull()
+            val entry = if (primary != null) {
+                primary.copy(
+                    dateEpochDay = epochDay,
+                    durationHours = normalizedDuration,
+                    qualityRating = normalizedQuality,
+                    bedtimeLabel = cleanBed,
+                    wakeTimeLabel = cleanWake,
+                    factorsCsv = factorsCsv,
+                    note = cleanNote,
+                    dateKey = dateKey
+                )
+            } else {
+                SleepLogEntity(
+                    dateEpochDay = epochDay,
+                    durationHours = normalizedDuration,
+                    qualityRating = normalizedQuality,
+                    bedtimeLabel = cleanBed,
+                    wakeTimeLabel = cleanWake,
+                    factorsCsv = factorsCsv,
+                    note = cleanNote,
+                    dateKey = dateKey
+                )
+            }
+            wellnessDao.insertSleepLog(entry)
+            existing.filter { it.id != entry.id }.forEach { duplicate ->
+                wellnessDao.deleteSleepLog(duplicate)
+            }
+        }
         notifyUserDataMutated()
     }
 
@@ -563,6 +595,88 @@ class AstraRepository(private val db: AstraDatabase) {
                         )
                     )
                     updatedCount++
+                }
+            }
+        }
+        if (updatedCount > 0) {
+            notifyUserDataMutated()
+        }
+        return updatedCount
+    }
+
+    /**
+     * Upserts real wearable sleep sessions from Android Health Connect.
+     * Takes priority over phone-inactivity "Auto-detected" entries for the same night
+     * without duplicating rows or overwriting manually logged sleep entries.
+     */
+    suspend fun upsertHealthConnectSleepSessions(nights: List<HealthConnectSleepNight>): Int {
+        if (nights.isEmpty()) return 0
+        var updatedCount = 0
+        val sourceNote = HealthConnectManager.SOURCE_LABEL
+        db.withTransaction {
+            val allExisting = wellnessDao.getAllSleepLogsOnce()
+            val byDay = allExisting.groupBy { it.dateEpochDay }
+            for (night in nights) {
+                val epochDay = night.targetEpochDay
+                if (epochDay <= 0L) continue
+                val dateKey = night.dateKey.ifBlank { LocalDate.ofEpochDay(epochDay).toString() }
+                val normalizedDuration = night.durationHours.coerceIn(0.5, 18.0)
+                val existingForDay = byDay[epochDay].orEmpty()
+                val existingHc = existingForDay.firstOrNull { HealthConnectManager.isHealthConnectSleepNote(it.note) }
+                val existingAuto = existingForDay.firstOrNull { HealthConnectManager.isPhoneInferredSleepNote(it.note) }
+                when {
+                    existingHc != null -> {
+                        val unchanged = kotlin.math.abs(existingHc.durationHours - normalizedDuration) < 0.05 &&
+                            existingHc.bedtimeLabel == night.bedtimeLabel &&
+                            existingHc.wakeTimeLabel == night.wakeTimeLabel &&
+                            existingHc.bedtimeMillis == night.bedtimeMillis &&
+                            existingHc.wakeTimeMillis == night.wakeTimeMillis
+                        if (!unchanged) {
+                            wellnessDao.insertSleepLog(
+                                existingHc.copy(
+                                    durationHours = normalizedDuration,
+                                    bedtimeLabel = night.bedtimeLabel,
+                                    wakeTimeLabel = night.wakeTimeLabel,
+                                    note = sourceNote,
+                                    dateKey = dateKey,
+                                    bedtimeMillis = night.bedtimeMillis,
+                                    wakeTimeMillis = night.wakeTimeMillis
+                                )
+                            )
+                            updatedCount++
+                        }
+                    }
+                    existingAuto != null -> {
+                        wellnessDao.insertSleepLog(
+                            existingAuto.copy(
+                                durationHours = normalizedDuration,
+                                bedtimeLabel = night.bedtimeLabel,
+                                wakeTimeLabel = night.wakeTimeLabel,
+                                note = sourceNote,
+                                dateKey = dateKey,
+                                bedtimeMillis = night.bedtimeMillis,
+                                wakeTimeMillis = night.wakeTimeMillis
+                            )
+                        )
+                        updatedCount++
+                    }
+                    existingForDay.isEmpty() -> {
+                        wellnessDao.insertSleepLog(
+                            SleepLogEntity(
+                                dateEpochDay = epochDay,
+                                durationHours = normalizedDuration,
+                                qualityRating = 4,
+                                bedtimeLabel = night.bedtimeLabel,
+                                wakeTimeLabel = night.wakeTimeLabel,
+                                factorsCsv = "",
+                                note = sourceNote,
+                                dateKey = dateKey,
+                                bedtimeMillis = night.bedtimeMillis,
+                                wakeTimeMillis = night.wakeTimeMillis
+                            )
+                        )
+                        updatedCount++
+                    }
                 }
             }
         }
@@ -802,7 +916,18 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun restoreFoodLog(log: FoodLogEntity): Long =
-        nutritionDao.insertFoodLog(log.copy(id = 0)).also { notifyUserDataMutated() }
+        nutritionDao.insertFoodLog(log.copy(id = 0)).also {
+            clearDeletedTombstone(
+                CloudSyncTombstones.foodKey(
+                    dateEpochDay = log.dateEpochDay,
+                    mealType = log.mealType.name,
+                    foodName = log.foodName,
+                    loggedAt = log.loggedAt,
+                    calories = log.calories
+                )
+            )
+            notifyUserDataMutated()
+        }
 
     suspend fun copyMealToDestination(
         sourceEpochDay: Long,
@@ -1222,15 +1347,21 @@ class AstraRepository(private val db: AstraDatabase) {
         val results = mutableListOf<FoodItemEntity>()
 
         val effectiveUsdaKey = usdaApiKey.trim().ifEmpty { "DEMO_KEY" }
-        val usdaAttempt = runCatching {
-            NutritionApiClients.usda.searchFoods(query = q, apiKey = effectiveUsdaKey, pageSize = 10)
+        val (usdaAttempt, offAttempt) = coroutineScope {
+            val usdaDeferred = async {
+                runCatching {
+                    NutritionApiClients.usda.searchFoods(query = q, apiKey = effectiveUsdaKey, pageSize = 10)
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            val offDeferred = async {
+                runCatching {
+                    NutritionApiClients.openFoodFacts.searchProducts(query = q)
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            usdaDeferred.await() to offDeferred.await()
         }
         usdaAttempt.getOrNull()?.foods.orEmpty().forEach { usdaFood ->
             NutritionMappers.mapUsdaFoodToFoodItem(usdaFood)?.let { results.add(it) }
-        }
-
-        val offAttempt = runCatching {
-            NutritionApiClients.openFoodFacts.searchProducts(query = q)
         }
         offAttempt.getOrNull()?.products.orEmpty().take(10).forEach { prod ->
             NutritionMappers.mapOffProductToFoodItem(prod)?.let { results.add(it) }
@@ -1244,7 +1375,6 @@ class AstraRepository(private val db: AstraDatabase) {
                 }
                 .take(15)
             if (roomCached.isNotEmpty()) {
-                synchronized(cacheLock) { onlineSearchMemoryCache[normKey] = roomCached }
                 return OnlineSearchOutcome.Success(roomCached)
             }
             return OnlineSearchOutcome.Error("No network connection — check connection or add custom food below")
@@ -1254,6 +1384,9 @@ class AstraRepository(private val db: AstraDatabase) {
             val id = cacheFoodItem(item)
             item.copy(id = id)
         }
+        if (cached.isEmpty() && (usdaAttempt.isFailure || offAttempt.isFailure)) {
+            return OnlineSearchOutcome.Error("One nutrition service timed out — try again or add custom food below")
+        }
         if (cached.isNotEmpty()) {
             synchronized(cacheLock) { onlineSearchMemoryCache[normKey] = cached }
         }
@@ -1261,7 +1394,7 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun cacheExerciseDemo(context: Context, exercise: ExerciseEntity): ExerciseEntity? {
-        if (exercise.gifUrl.isBlank()) return null
+        if (exercise.gifUrl.isBlank() && exercise.videoUrl.isBlank()) return null
         val path = AstraMediaHelper.downloadExerciseMedia(
             context = context,
             exerciseId = exercise.id,
@@ -1353,15 +1486,33 @@ class AstraRepository(private val db: AstraDatabase) {
     }
 
     suspend fun logWater(amountMl: Int, label: String, epochDay: Long) {
-        if (amountMl <= 0) return
-        hydrationDao.insertWaterLog(
-            WaterLogEntity(
-                dateEpochDay = epochDay,
-                amountMl = amountMl,
-                label = label
-            )
-        )
-        notifyUserDataMutated()
+        if (amountMl == 0) return
+        val inserted = db.withTransaction {
+            val effectiveAmount = if (amountMl < 0) {
+                val dayTotal = hydrationDao.getAllWaterLogsOnce()
+                    .filter { it.dateEpochDay == epochDay }
+                    .sumOf { it.amountMl }
+                    .coerceAtLeast(0)
+                if (dayTotal <= 0) 0 else -((-amountMl).coerceAtMost(dayTotal))
+            } else {
+                amountMl
+            }
+            if (effectiveAmount == 0) {
+                false
+            } else {
+                hydrationDao.insertWaterLog(
+                    WaterLogEntity(
+                        dateEpochDay = epochDay,
+                        amountMl = effectiveAmount,
+                        label = label.ifBlank { if (effectiveAmount < 0) "Adjustment" else "Water" }
+                    )
+                )
+                true
+            }
+        }
+        if (inserted) {
+            notifyUserDataMutated()
+        }
     }
 
     suspend fun deleteWaterLog(log: WaterLogEntity) {
@@ -1666,7 +1817,10 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long) {
         db.withTransaction {
             val sets = workoutDao.getSessionSetsOnce(sessionExerciseId)
-            sets.forEach { workoutDao.deleteSetBySessionSetId(it.id) }
+            sets.forEach {
+                workoutDao.deletePersonalRecordBySessionSetId(it.id)
+                workoutDao.deleteSetBySessionSetId(it.id)
+            }
             val target = workoutDao.getSessionExerciseById(sessionExerciseId) ?: return@withTransaction
             workoutDao.deleteSessionExercise(target)
             reindexSessionExercises(sessionId)
@@ -1745,6 +1899,7 @@ class AstraRepository(private val db: AstraDatabase) {
     suspend fun deleteSessionSetRow(sessionSetId: Long) {
         db.withTransaction {
             val target = workoutDao.getSessionSetById(sessionSetId) ?: return@withTransaction
+            workoutDao.deletePersonalRecordBySessionSetId(target.id)
             workoutDao.deleteSetBySessionSetId(target.id)
             workoutDao.deleteSessionSet(target)
             val remaining = workoutDao.getSessionSetsOnce(target.sessionExerciseId).sortedBy { it.position }
@@ -1767,7 +1922,7 @@ class AstraRepository(private val db: AstraDatabase) {
         sessionSetId: Long,
         draftKgText: String,
         draftRepsText: String
-    ) {
+    ) = setToggleMutex.withLock {
         db.withTransaction {
             val setRow = workoutDao.getSessionSetById(sessionSetId) ?: return@withTransaction
             val exRow = workoutDao.getSessionExerciseById(setRow.sessionExerciseId) ?: return@withTransaction
@@ -1783,15 +1938,43 @@ class AstraRepository(private val db: AstraDatabase) {
                 val parsedKg = if (exRow.isBodyweight && draftKgText.isBlank()) {
                     0.0
                 } else {
-                    draftKgText.trim().toDoubleOrNull()
+                    draftKgText.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
                 }
                 if (parsedReps != null && parsedReps > 0 && parsedKg != null && parsedKg >= 0.0) {
+                    val catalogId = exRow.exerciseId ?: 0L
+                    val prEval = evaluatePrAgainstHistory(
+                        sessionId = exRow.sessionId,
+                        exerciseId = catalogId,
+                        exerciseName = exRow.nameSnapshot,
+                        isBodyweight = exRow.isBodyweight,
+                        weightKg = parsedKg,
+                        reps = parsedReps,
+                        excludeSessionSetId = setRow.id
+                    )
                     workoutDao.updateSet(
                         actual.copy(
                             reps = parsedReps,
-                            weightKg = parsedKg
+                            weightKg = parsedKg,
+                            isPersonalRecord = prEval.isPersonalRecord,
+                            prDetail = prEval.detailLabel
                         )
                     )
+                    workoutDao.deletePersonalRecordBySessionSetId(setRow.id)
+                    if (prEval.isPersonalRecord) {
+                        workoutDao.insertPersonalRecord(
+                            PersonalRecordEntity(
+                                exerciseId = catalogId,
+                                exerciseName = exRow.nameSnapshot,
+                                sessionId = exRow.sessionId,
+                                weightKg = parsedKg,
+                                reps = parsedReps,
+                                estimatedOneRmKg = prEval.estimated1RmKg,
+                                volumeKg = prEval.setVolumeKg,
+                                prDetail = prEval.detailLabel,
+                                sessionSetId = setRow.id
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -1833,7 +2016,7 @@ class AstraRepository(private val db: AstraDatabase) {
                 0.0
             } else {
                 setRow.draftKgText.trim().toDoubleOrNull()
-                    ?.takeIf { it >= 0.0 }
+                    ?.takeIf { it.isFinite() && it >= 0.0 }
                     ?: return@withTransaction ToggleSessionSetResult.InvalidInput
             }
 
@@ -1875,8 +2058,8 @@ class AstraRepository(private val db: AstraDatabase) {
                         sessionId = exRow.sessionId,
                         weightKg = parsedKg,
                         reps = parsedReps,
-                        estimatedOneRmKg = parsedKg * (1.0 + parsedReps / 30.0),
-                        volumeKg = parsedKg * parsedReps,
+                        estimatedOneRmKg = prEval.estimated1RmKg,
+                        volumeKg = prEval.setVolumeKg,
                         prDetail = prEval.detailLabel,
                         sessionSetId = setRow.id
                     )
@@ -2926,6 +3109,12 @@ class AstraRepository(private val db: AstraDatabase) {
         productivityDao.updateTask(updated)
         notifyUserDataMutated()
         return updated
+    }
+
+    suspend fun restoreTask(task: TaskEntity): TaskEntity {
+        productivityDao.updateTask(task)
+        notifyUserDataMutated()
+        return task
     }
 
     suspend fun toggleTaskFlag(task: TaskEntity) {

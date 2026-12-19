@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.astra.app-mergeDebugResources-71:/values-watch-v20/values-watch-v20.xml",
+            "outputFile": "com.astra.app-mergeDebugResources-72:/values-watch-v20/values-watch-v20.xml",
             "map": [
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/d37e8a82aafb45932c23e8a2152929be/transformed/appcompat-1.6.1/res/values-watch-v20/values-watch-v20.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/32ba930c716dc8871e6a9e54b91cb128/transformed/appcompat-1.6.1/res/values-watch-v20/values-watch-v20.xml",
                     "from": {
                         "startLines": "2,5,8",
                         "startColumns": "4,4,4",
@@ -23,7 +23,7 @@
                     }
                 },
                 {
-                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/6c5c97b3bcebae43b8b00542cdb5c0d6/transformed/play-services-auth-21.1.1/res/values-watch-v20/values.xml",
+                    "source": "/Users/krishnaghodke/.gradle/caches/9.5.0/transforms/6586308acb96a3619091778dbc70ac7b/transformed/play-services-auth-21.1.1/res/values-watch-v20/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11",
                         "startColumns": "0,0,0,0,0,0,0,0",

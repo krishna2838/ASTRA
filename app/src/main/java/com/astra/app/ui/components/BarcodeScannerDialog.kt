@@ -86,11 +86,15 @@ fun BarcodeScannerDialog(
                 if (hasCameraPermission) {
                     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
                     val scanner = remember { BarcodeScanning.getClient() }
+                    var activeCameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+                    val isDisposed = remember { AtomicBoolean(false) }
 
                     DisposableEffect(Unit) {
                         onDispose {
-                            cameraExecutor.shutdown()
-                            scanner.close()
+                            isDisposed.set(true)
+                            runCatching { activeCameraProvider?.unbindAll() }
+                            runCatching { cameraExecutor.shutdown() }
+                            runCatching { scanner.close() }
                         }
                     }
 
@@ -111,33 +115,47 @@ fun BarcodeScannerDialog(
                                 }
                                 val providerFuture = ProcessCameraProvider.getInstance(ctx)
                                 providerFuture.addListener({
-                                    val cameraProvider = providerFuture.get()
-                                    val preview = Preview.Builder().build().also {
-                                        it.surfaceProvider = previewView.surfaceProvider
-                                    }
-                                    val analysis = ImageAnalysis.Builder()
-                                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                                        .build()
-                                    analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                        val mediaImage = imageProxy.image
-                                        if (mediaImage != null && !detectedFlag.get()) {
-                                            val img = InputImage.fromMediaImage(
-                                                mediaImage,
-                                                imageProxy.imageInfo.rotationDegrees
-                                            )
-                                            scanner.process(img)
-                                                .addOnSuccessListener { barcodes ->
-                                                    val raw = barcodes.firstOrNull()?.rawValue
-                                                    if (!raw.isNullOrBlank() && detectedFlag.compareAndSet(false, true)) {
-                                                        previewView.post { onBarcodeDetected(raw) }
-                                                    }
-                                                }
-                                                .addOnCompleteListener { imageProxy.close() }
-                                        } else {
-                                            imageProxy.close()
-                                        }
-                                    }
+                                    if (isDisposed.get()) return@addListener
                                     runCatching {
+                                        val cameraProvider = providerFuture.get()
+                                        if (isDisposed.get()) {
+                                            runCatching { cameraProvider.unbindAll() }
+                                            return@addListener
+                                        }
+                                        activeCameraProvider = cameraProvider
+                                        val preview = Preview.Builder().build().also {
+                                            it.surfaceProvider = previewView.surfaceProvider
+                                        }
+                                        val analysis = ImageAnalysis.Builder()
+                                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                                            .build()
+                                        analysis.setAnalyzer(cameraExecutor) { imageProxy ->
+                                            if (isDisposed.get() || detectedFlag.get()) {
+                                                imageProxy.close()
+                                                return@setAnalyzer
+                                            }
+                                            val mediaImage = imageProxy.image
+                                            if (mediaImage != null) {
+                                                val img = InputImage.fromMediaImage(
+                                                    mediaImage,
+                                                    imageProxy.imageInfo.rotationDegrees
+                                                )
+                                                scanner.process(img)
+                                                    .addOnSuccessListener { barcodes ->
+                                                        val raw = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
+                                                        if (!isDisposed.get() && raw != null && detectedFlag.compareAndSet(false, true)) {
+                                                            previewView.post {
+                                                                if (!isDisposed.get()) {
+                                                                    onBarcodeDetected(raw)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    .addOnCompleteListener { imageProxy.close() }
+                                            } else {
+                                                imageProxy.close()
+                                            }
+                                        }
                                         cameraProvider.unbindAll()
                                         cameraProvider.bindToLifecycle(
                                             lifecycleOwner,

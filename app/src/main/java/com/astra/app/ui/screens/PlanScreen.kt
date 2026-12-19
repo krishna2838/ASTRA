@@ -94,6 +94,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.astra.app.data.local.entity.FocusSessionEntity
 import com.astra.app.data.local.entity.GoalEntity
 import com.astra.app.data.local.entity.GoalSubTaskEntity
+import com.astra.app.data.local.entity.HabitEntity
 import com.astra.app.data.local.entity.QuickNoteEntity
 import com.astra.app.data.local.entity.TaskCategoryEntity
 import com.astra.app.data.local.entity.TaskEntity
@@ -110,12 +112,14 @@ import com.astra.app.data.local.entity.TaskSubTaskEntity
 import com.astra.app.data.local.entity.TaskWithDetails
 import com.astra.app.data.model.GoalCategory
 import com.astra.app.data.model.PlannerDateTime
+import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.TaskDraftInput
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.TaskSortOption
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AstraAiLogoButton
 import com.astra.app.ui.components.BentoCard
+import com.astra.app.ui.components.BentoHeroCard
 import com.astra.app.ui.components.MonthCalendarView
 import com.astra.app.ui.components.PlannerInsightsView
 import com.astra.app.ui.components.ProfileAvatarButton
@@ -128,10 +132,13 @@ import com.astra.app.ui.electric.AstraFilterTabs
 import com.astra.app.ui.electric.AstraSegmentedPicker
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
+import com.astra.app.ui.electric.ElectricCheckbox
 import com.astra.app.ui.electric.ElectricDialog
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricHaptics
 import com.astra.app.ui.electric.ElectricMeterBar
+import com.astra.app.ui.electric.ElectricStatusBadge
+import com.astra.app.ui.electric.electricWell
 import com.astra.app.ui.theme.tabular
 import com.astra.app.ui.electric.ElectricSegmentedControl
 import com.astra.app.ui.electric.ElectricSwipeRow
@@ -152,6 +159,7 @@ import java.time.format.DateTimeFormatter
 
 private enum class PlanSection(val label: String) {
     TASKS("Tasks"),
+    HABITS("Habits"),
     CALENDAR("Calendar"),
     MINE("Insights"),
     FOCUS("Focus"),
@@ -166,6 +174,7 @@ fun PlanScreen(
     state: AstraUiState,
     onSaveTaskDraft: (TaskDraftInput) -> Unit,
     onToggleTask: (TaskEntity) -> Unit,
+    onRestoreTask: (TaskEntity) -> Unit = onToggleTask,
     onToggleTaskFlag: (TaskEntity) -> Unit,
     onDeleteTask: (TaskEntity) -> Unit,
     onToggleTaskSubTask: (TaskSubTaskEntity) -> Unit,
@@ -190,6 +199,9 @@ fun PlanScreen(
     onAddQuickNote: (String) -> Unit,
     onTogglePinNote: (QuickNoteEntity) -> Unit,
     onDeleteQuickNote: (QuickNoteEntity) -> Unit,
+    onAddHabit: (String, RoutineTime, String) -> Unit = { _, _, _ -> },
+    onDeleteHabit: (HabitEntity) -> Unit = {},
+    onToggleHabit: (Long) -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenAiCoach: (() -> Unit)? = null,
     deepLinkRequest: PlannerWidgetUpdater.PlannerDeepLinkRequest? = null,
@@ -241,11 +253,12 @@ fun PlanScreen(
     }
 
     fun performToggleWithUndo(entry: TaskWithDetails) {
-        val wasDone = entry.task.isCompleted
-        onToggleTask(entry.task)
-        val label = if (wasDone) "Reopened \"${entry.task.title}\"" else "Completed \"${entry.task.title}\""
+        val original = entry.task
+        val wasDone = original.isCompleted
+        onToggleTask(original)
+        val label = if (wasDone) "Reopened \"${original.title}\"" else "Completed \"${original.title}\""
         undoNotice = label to {
-            onToggleTask(entry.task.copy(isCompleted = !wasDone))
+            onRestoreTask(original)
         }
     }
 
@@ -290,9 +303,14 @@ fun PlanScreen(
         } else if (req.taskId != null) {
             val found = state.tasksWithDetails.firstOrNull { it.task.id == req.taskId }
             if (found != null) {
+                if (req.categoryId == null) {
+                    selectedCategoryIdSaved = found.task.categoryId ?: -1L
+                }
                 editingTask = found
                 composerSeedDateEpochDay = found.task.dueEpochDay
                 showComposer = true
+                onConsumeDeepLink()
+            } else if (!state.isLoading) {
                 onConsumeDeepLink()
             }
         } else {
@@ -440,8 +458,9 @@ fun PlanScreen(
             )
         } else {
         Column(modifier = Modifier.fillMaxSize()) {
+            val primarySections = listOf(PlanSection.TASKS, PlanSection.HABITS, PlanSection.CALENDAR, PlanSection.MINE)
             ElectricTopBar(
-                title = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
+                title = if (section in primarySections) {
                     "Plan"
                 } else {
                     "Plan · ${section.label}"
@@ -464,10 +483,10 @@ fun PlanScreen(
                     )
                 },
                 bottomContent = {
-                    // Equal-weight full-width Electric segmented pill selector (Tasks / Calendar / Insights)
+                    // Equal-weight full-width Electric segmented pill selector (Tasks / Habits / Calendar / Insights)
                     ElectricSegmentedControl(
-                        options = listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE),
-                        selectedOption = if (section in listOf(PlanSection.TASKS, PlanSection.CALENDAR, PlanSection.MINE)) {
+                        options = primarySections,
+                        selectedOption = if (section in primarySections) {
                             section
                         } else {
                             PlanSection.TASKS
@@ -520,6 +539,15 @@ fun PlanScreen(
                     )
                 }
 
+                PlanSection.HABITS -> {
+                    PlanHabitsContent(
+                        state = state,
+                        onAddHabit = onAddHabit,
+                        onDeleteHabit = onDeleteHabit,
+                        onToggleHabit = onToggleHabit
+                    )
+                }
+
                 PlanSection.CALENDAR -> {
                     MonthCalendarView(
                         allTasks = state.tasksWithDetails,
@@ -530,7 +558,14 @@ fun PlanScreen(
                         onSelectCategoryId = { id -> selectedCategoryIdSaved = id ?: -1L },
                         showSubtasks = state.showTaskSubtasks,
                         overflowMenuButton = { PlannerOverflowMenuButton() },
-                        onToggleTask = onToggleTask,
+                        onToggleTask = { target ->
+                            val details = state.tasksWithDetails.firstOrNull { it.task.id == target.id }
+                            if (details != null) {
+                                performToggleWithUndo(details)
+                            } else {
+                                onToggleTask(target)
+                            }
+                        },
                         onToggleFlag = onToggleTaskFlag,
                         onToggleSubTask = onToggleTaskSubTask,
                         onEditTask = { details ->
@@ -691,6 +726,7 @@ fun PlanScreen(
                 )
                 listOf(
                     PlanSection.TASKS to "Agenda, categories & quick filters",
+                    PlanSection.HABITS to "Daily routines, streaks & check-offs",
                     PlanSection.CALENDAR to "Month grid & daily schedule",
                     PlanSection.MINE to "7-day rate, trend & streaks",
                     PlanSection.FOCUS to "Pomodoro focus timer & sessions",
@@ -2005,6 +2041,286 @@ private fun AddGoalDialog(
                         val subs = subTasksText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                         onAdd(title, category, targetOffsetDays?.let { today + it }, notes, subs)
                     }
+                },
+                primaryAccent = true
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlanHabitsContent(
+    state: AstraUiState,
+    onAddHabit: (String, RoutineTime, String) -> Unit,
+    onDeleteHabit: (HabitEntity) -> Unit,
+    onToggleHabit: (Long) -> Unit
+) {
+    var filterRoutine by remember { mutableStateOf<RoutineTime?>(null) }
+    var quickHabitTitle by remember { mutableStateOf("") }
+    var showAddHabitDialog by remember { mutableStateOf(false) }
+
+    val doneHabitsCount = remember(state.habitStats) { state.habitStats.count { it.completedToday } }
+    val totalHabitsCount = state.habitStats.size
+    val bestStreak = remember(state.habitStats) { state.habitStats.maxOfOrNull { it.forgivingStreakDays } ?: 0 }
+    val filteredHabits = remember(state.habitStats, filterRoutine) {
+        state.habitStats.filter { filterRoutine == null || it.habit.routineTime == filterRoutine }
+    }
+    val bottomPadding = (LocalBottomDockClearance.current + 12.dp).coerceAtLeast(96.dp)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(key = "habits_summary_header") {
+            BentoHeroCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "$doneHabitsCount/$totalHabitsCount completed",
+                            style = MaterialTheme.typography.titleMedium.tabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = AstraTheme.colors.contrastHeroContent
+                        )
+                        ElectricStatusBadge(
+                            label = "Best Streak: ${bestStreak}d",
+                            active = bestStreak > 0
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ElectricTextField(
+                            value = quickHabitTitle,
+                            onValueChange = { quickHabitTitle = it },
+                            placeholder = { Text("Add daily habit...") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ElectricButton(
+                            text = "Add",
+                            icon = Icons.Default.Add,
+                            onClick = {
+                                val trimmed = quickHabitTitle.trim()
+                                if (trimmed.isNotEmpty()) {
+                                    onAddHabit(trimmed, filterRoutine ?: RoutineTime.ANYTIME, "")
+                                    quickHabitTitle = ""
+                                } else {
+                                    showAddHabitDialog = true
+                                }
+                            },
+                            primaryAccent = true
+                        )
+                    }
+
+                    AstraFilterTabs(
+                        items = listOf(AstraFilterTabItem<RoutineTime?>(null, "All", totalHabitsCount)) +
+                            RoutineTime.entries.map { AstraFilterTabItem<RoutineTime?>(it, it.label) },
+                        selectedValue = filterRoutine,
+                        onSelect = { filterRoutine = it },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        if (state.habitStats.isEmpty()) {
+            item(key = "habits_empty_hint") {
+                Text(
+                    text = "Type a habit above and tap + Add to start your daily streak.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                )
+            }
+        } else if (filteredHabits.isEmpty()) {
+            item(key = "habits_filtered_empty") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "No ${filterRoutine?.label?.lowercase().orEmpty()} habits",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = { filterRoutine = null }) {
+                        Text("Show All")
+                    }
+                }
+            }
+        } else {
+            items(filteredHabits, key = { "habit_${it.habit.id}" }) { stats ->
+                ElectricSwipeRow(
+                    onSwipeComplete = { onToggleHabit(stats.habit.id) },
+                    actionLabel = if (stats.completedToday) "Undo" else "Complete",
+                    onSwipeLeftDelete = { onDeleteHabit(stats.habit) },
+                    deleteLabel = "Delete"
+                ) {
+                    BentoCard(
+                        cornerRadius = 16.dp,
+                        contentPadding = 12.dp,
+                        onClick = { onToggleHabit(stats.habit.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ElectricCheckbox(
+                                    checked = stats.completedToday,
+                                    onCheckedChange = { onToggleHabit(stats.habit.id) }
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stats.habit.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val stackText = if (stats.habit.stackAnchor.isNotBlank()) {
+                                        "${stats.habit.routineTime.label} · ${stats.habit.stackAnchor}"
+                                    } else {
+                                        stats.habit.routineTime.label
+                                    }
+                                    Text(
+                                        text = stackText,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .electricWell(cornerRadius = 10.dp)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "🔥 ${stats.forgivingStreakDays}d",
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (stats.forgivingStreakDays > 0) {
+                                            AstraTheme.colors.electricBlue
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                IconButton(onClick = { onDeleteHabit(stats.habit) }) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete habit")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddHabitDialog) {
+        PlanAddHabitDialog(
+            onDismiss = { showAddHabitDialog = false },
+            onAdd = { title, routine, anchor ->
+                onAddHabit(title, routine, anchor)
+                showAddHabitDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlanAddHabitDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, RoutineTime, String) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var routine by remember { mutableStateOf(RoutineTime.ANYTIME) }
+    var stackAnchor by remember { mutableStateOf("") }
+
+    val suggestions = listOf("After morning coffee", "Right after workout", "After dinner", "Before bed")
+
+    ElectricDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create Habit") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ElectricTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Habit Name") },
+                    placeholder = { Text("e.g. Read 15 pages") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Routine Window", style = MaterialTheme.typography.labelLarge)
+                AstraSegmentedPicker(
+                    options = RoutineTime.entries,
+                    selectedOption = routine,
+                    optionLabel = { it.label },
+                    onSelect = { routine = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ElectricTextField(
+                    value = stackAnchor,
+                    onValueChange = { stackAnchor = it },
+                    label = { Text("Anchor (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestions.forEach { s ->
+                        AstraActionTag(
+                            label = s,
+                            isActive = stackAnchor == s,
+                            onClick = { stackAnchor = s }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            ElectricButton(
+                text = "Add Habit",
+                onClick = {
+                    if (title.isNotBlank()) onAdd(title, routine, stackAnchor)
                 },
                 primaryAccent = true
             )

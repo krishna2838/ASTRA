@@ -8,13 +8,17 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.astra.app.AstraApplication
 import com.astra.app.BuildConfig
 import com.astra.app.worker.HydrationReminderWorker
+import com.astra.app.worker.MealReminderWorker
 import com.astra.app.worker.TaskReminderScheduler
 import com.astra.app.worker.WindDownReminderWorker
+import com.astra.app.worker.WorkoutReminderWorker
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -357,49 +361,35 @@ object AuthRepository {
                 .build()
 
             val credentialManager = CredentialManager.create(hostActivity)
-            var usedRawNonce: String? = rawNonce
-            val result = try {
-                withContext(Dispatchers.Main) {
+            val (result, usedRawNonce) = try {
+                val primaryResponse = withContext(Dispatchers.Main) {
                     credentialManager.getCredential(
                         context = hostActivity,
                         request = credentialRequest
                     )
                 }
+                primaryResponse to rawNonce
+            } catch (primaryNoCred: NoCredentialException) {
+                Log.w(TAG, "No authorized GoogleIdOption credential, opening explicit GetSignInWithGoogleOption", primaryNoCred)
+                fetchSignInWithGoogleFallback(
+                    credentialManager = credentialManager,
+                    hostActivity = hostActivity,
+                    webClientId = webClientId,
+                    rawNonce = rawNonce,
+                    hashedNonce = hashedNonce
+                )
             } catch (primaryErr: GetCredentialException) {
                 if (primaryErr is GetCredentialCancellationException) {
                     throw primaryErr
                 }
                 Log.w(TAG, "Primary GoogleIdOption failed, falling back to GetSignInWithGoogleOption", primaryErr)
-                try {
-                    val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
-                        .setNonce(hashedNonce)
-                        .build()
-                    val fallbackRequest = GetCredentialRequest.Builder()
-                        .addCredentialOption(signInWithGoogleOption)
-                        .build()
-                    withContext(Dispatchers.Main) {
-                        credentialManager.getCredential(
-                            context = hostActivity,
-                            request = fallbackRequest
-                        )
-                    }
-                } catch (nonceErr: GetCredentialException) {
-                    if (nonceErr is GetCredentialCancellationException) {
-                        throw nonceErr
-                    }
-                    Log.w(TAG, "Fallback with nonce failed, retrying GetSignInWithGoogleOption without nonce", nonceErr)
-                    usedRawNonce = null
-                    val plainOption = GetSignInWithGoogleOption.Builder(webClientId).build()
-                    val plainRequest = GetCredentialRequest.Builder()
-                        .addCredentialOption(plainOption)
-                        .build()
-                    withContext(Dispatchers.Main) {
-                        credentialManager.getCredential(
-                            context = hostActivity,
-                            request = plainRequest
-                        )
-                    }
-                }
+                fetchSignInWithGoogleFallback(
+                    credentialManager = credentialManager,
+                    hostActivity = hostActivity,
+                    webClientId = webClientId,
+                    rawNonce = rawNonce,
+                    hashedNonce = hashedNonce
+                )
             }
 
             val credential = result.credential
@@ -444,13 +434,13 @@ object AuthRepository {
                     )
                 )
             }.onFailure { profileErr ->
-                Log.w(TAG, "Profile upsert skipped/failed (non-fatal)", profileErr)
+                Log.w(TAG, "Profile upsert skipped/failed (${profileErr.javaClass.simpleName})")
             }
 
             Result.success(authUser)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            Log.e(TAG, "Google Sign-In failed: ${t.javaClass.simpleName}: ${t.message}", t)
+            Log.e(TAG, "Google Sign-In failed (${t.javaClass.simpleName})")
             val msg = when (t) {
                 is GetCredentialCancellationException -> "Google Sign-In was cancelled."
                 else -> "${t.javaClass.simpleName}: ${t.message ?: "Google Sign-In failed."}"
@@ -480,6 +470,7 @@ object AuthRepository {
                     }
                 }
             }
+            UserSessionManager.setLastCloudSyncedAtMillis(appContext, currentAuth.userId, 0L)
         }
         CloudSyncManager.resetStateForSignOut()
         LivePlaybackSyncManager.stopAndClearSession()
@@ -497,6 +488,116 @@ object AuthRepository {
                 CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
             }
         )
+    }
+
+    suspend fun deleteAccountAndData(context: Context): Result<String> {
+        val appContext = context.applicationContext
+        appContextRef = appContext
+        val currentAuth = authState.value
+        val activeUserId = when (currentAuth) {
+            is AuthState.Authenticated -> currentAuth.userId
+            is AuthState.Guest -> UserSessionManager.GUEST_USER_ID
+            else -> UserSessionManager.getActiveUserId(appContext)
+        }
+
+        var note: String? = null
+        if (currentAuth is AuthState.Authenticated) {
+            val (_, rpcNote) = CloudSyncManager.deleteCloudAccountData(currentAuth.userId)
+            note = rpcNote
+        } else {
+            CloudSyncManager.resetStateForSignOut()
+        }
+
+        LivePlaybackSyncManager.stopAndClearSession()
+        runCatching { HydrationReminderWorker.cancel(appContext) }
+        runCatching { MealReminderWorker.cancel(appContext) }
+        runCatching { WorkoutReminderWorker.cancel(appContext) }
+        runCatching { WindDownReminderWorker.cancel(appContext) }
+        runCatching { TaskReminderScheduler.cancelAll(appContext) }
+
+        if (currentAuth is AuthState.Authenticated) {
+            runCatching {
+                withTimeout(3_000L) {
+                    SupabaseManager.clientOrNull()?.auth?.signOut(SignOutScope.LOCAL)
+                }
+            }
+        }
+
+        UserSessionManager.clearAllUserScopedData(appContext, activeUserId)
+        UserSessionManager.clearSessionOnSignOut(appContext)
+
+        stateMachine.signOut(
+            cancelWorkers = {},
+            localSignOut = {},
+            clearCredentials = {
+                CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
+            }
+        )
+
+        return Result.success(
+            note ?: if (currentAuth is AuthState.Authenticated) {
+                "Account and all cloud & local data deleted."
+            } else {
+                "All local Guest data deleted."
+            }
+        )
+    }
+
+    private suspend fun fetchSignInWithGoogleFallback(
+        credentialManager: CredentialManager,
+        hostActivity: ComponentActivity,
+        webClientId: String,
+        rawNonce: String,
+        hashedNonce: String
+    ): Pair<GetCredentialResponse, String?> {
+        return try {
+            val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
+                .setNonce(hashedNonce)
+                .build()
+            val fallbackRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(signInWithGoogleOption)
+                .build()
+            val response = withContext(Dispatchers.Main) {
+                credentialManager.getCredential(
+                    context = hostActivity,
+                    request = fallbackRequest
+                )
+            }
+            response to rawNonce
+        } catch (nonceNoCred: NoCredentialException) {
+            Log.w(TAG, "No credential for nonce fallback, retrying GetSignInWithGoogleOption without nonce", nonceNoCred)
+            fetchPlainGoogleCredential(credentialManager, hostActivity, webClientId) to null
+        } catch (nonceErr: GetCredentialException) {
+            if (nonceErr is GetCredentialCancellationException) {
+                throw nonceErr
+            }
+            Log.w(TAG, "Fallback with nonce failed, retrying GetSignInWithGoogleOption without nonce", nonceErr)
+            fetchPlainGoogleCredential(credentialManager, hostActivity, webClientId) to null
+        }
+    }
+
+    private suspend fun fetchPlainGoogleCredential(
+        credentialManager: CredentialManager,
+        hostActivity: ComponentActivity,
+        webClientId: String
+    ): GetCredentialResponse {
+        val plainOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val plainRequest = GetCredentialRequest.Builder()
+            .addCredentialOption(plainOption)
+            .build()
+        return try {
+            withContext(Dispatchers.Main) {
+                credentialManager.getCredential(
+                    context = hostActivity,
+                    request = plainRequest
+                )
+            }
+        } catch (noCred: NoCredentialException) {
+            throw IllegalStateException(
+                "No Google account found on device. Add a Google account in Settings and try again.",
+                noCred
+            )
+        }
     }
 
     private suspend fun activateSupabaseUser(

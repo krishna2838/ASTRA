@@ -1,5 +1,6 @@
 package com.astra.app.data.ai
 
+import com.astra.app.data.model.NutritionCalculations
 import com.astra.app.ui.AstraUiState
 import org.json.JSONArray
 import org.json.JSONObject
@@ -88,20 +89,34 @@ object AstraContextSnapshotBuilder {
             put("top_prs", topPrsArr)
         }
 
-        val calTarget = targets?.calorieTarget ?: 2000
-        val proTarget = targets?.proteinTargetG ?: 140
-        val carbTarget = targets?.carbsTargetG ?: 220
-        val fatTarget = targets?.fatTargetG ?: 65
+        val effectiveTodayGoals = NutritionCalculations.effectiveGoalsForDay(
+            epochDay = todayEpochDay,
+            goalHistory = state.nutritionGoalHistory,
+            fallbackTargets = targets
+        )
+        val calTarget = effectiveTodayGoals.calorieTarget
+        val proTarget = effectiveTodayGoals.proteinTargetG
+        val carbTarget = effectiveTodayGoals.carbsTargetG
+        val fatTarget = effectiveTodayGoals.fatTargetG
+        val foodSource = if (state.allFoodLogs.isNotEmpty()) state.allFoodLogs else state.foodLogs
+        val waterSource = if (state.allWaterLogs.isNotEmpty()) state.allWaterLogs else state.waterLogs
+        val todayFoodLogs = foodSource.filter { it.dateEpochDay == todayEpochDay }
+        val todayWaterLogs = waterSource.filter { it.dateEpochDay == todayEpochDay }
+        val todayCalories = todayFoodLogs.sumOf { it.calories }
+        val todayProtein = todayFoodLogs.sumOf { it.proteinG }
+        val todayCarbs = todayFoodLogs.sumOf { it.carbsG }
+        val todayFat = todayFoodLogs.sumOf { it.fatG }
+        val todayWaterMl = todayWaterLogs.sumOf { it.amountMl }
         val nutritionObj = JSONObject().apply {
-            put("calories_logged", state.totalCalories)
-            put("calories_remaining", calTarget - state.totalCalories)
-            put("protein_g", round1(state.totalProteinG))
-            put("protein_remaining_g", max(0.0, proTarget - state.totalProteinG).roundToInt())
-            put("carbs_g", round1(state.totalCarbsG))
-            put("carbs_remaining_g", max(0.0, carbTarget - state.totalCarbsG).roundToInt())
-            put("fats_g", round1(state.totalFatG))
-            put("fats_remaining_g", max(0.0, fatTarget - state.totalFatG).roundToInt())
-            put("water_ml", state.totalWaterMl)
+            put("calories_logged", todayCalories)
+            put("calories_remaining", calTarget - todayCalories)
+            put("protein_g", round1(todayProtein))
+            put("protein_remaining_g", max(0.0, proTarget - todayProtein).roundToInt())
+            put("carbs_g", round1(todayCarbs))
+            put("carbs_remaining_g", max(0.0, carbTarget - todayCarbs).roundToInt())
+            put("fats_g", round1(todayFat))
+            put("fats_remaining_g", max(0.0, fatTarget - todayFat).roundToInt())
+            put("water_ml", todayWaterMl)
             put("water_goal_ml", targets?.waterTargetMl ?: 3000)
         }
 
@@ -146,13 +161,22 @@ object AstraContextSnapshotBuilder {
             put("planner", plannerObj)
         }
 
-        // Enforce compact ~1.5 KB wire payload if user has verbose session/task titles
+        // Enforce compact ~1.7 KB wire payload if user has verbose session/task/routine titles
         if (root.toString().length > MAX_SNAPSHOT_CHARS) {
             workoutsObj.put("recent_sessions", JSONArray())
-            if (root.toString().length > MAX_SNAPSHOT_CHARS) {
-                workoutsObj.put("top_prs", JSONArray())
-                plannerObj.put("pending_today_titles", JSONArray())
-            }
+        }
+        if (root.toString().length > MAX_SNAPSHOT_CHARS) {
+            workoutsObj.put("top_prs", JSONArray())
+            plannerObj.put("pending_today_titles", JSONArray())
+        }
+        if (root.toString().length > MAX_SNAPSHOT_CHARS) {
+            workoutsObj.put("routines", JSONArray())
+        }
+        if (root.toString().length > MAX_SNAPSHOT_CHARS) {
+            plannerObj.put("habit_streaks", JSONArray())
+        }
+        if (root.toString().length > MAX_SNAPSHOT_CHARS) {
+            profileObj.put("name", profileObj.optString("name", "Athlete").take(16))
         }
         return root
     }

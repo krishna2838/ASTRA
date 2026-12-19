@@ -2,6 +2,7 @@ package com.astra.app.data.ai
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.astra.app.BuildConfig
 import com.astra.app.data.remote.UserSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,10 +17,15 @@ data class AstraAiServerSettings(
  * Persistent configuration store for the self-hosted ASTRA AI Brain Server URL & toggle.
  */
 class AstraAiServerConfig private constructor(
-    private val prefs: SharedPreferences
+    @Volatile private var prefs: SharedPreferences
 ) {
     private val _settings = MutableStateFlow(readSettings())
     val settings: StateFlow<AstraAiServerSettings> = _settings.asStateFlow()
+
+    private fun rebindPrefs(newPrefs: SharedPreferences) {
+        prefs = newPrefs
+        _settings.value = readSettings()
+    }
 
     private fun readSettings(): AstraAiServerSettings {
         val rawUrl = prefs.getString(KEY_SERVER_BASE_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
@@ -49,7 +55,7 @@ class AstraAiServerConfig private constructor(
     }
 
     companion object {
-        const val DEFAULT_SERVER_URL = "http://10.0.2.2:8000"
+        val DEFAULT_SERVER_URL: String = if (BuildConfig.DEBUG) "http://10.0.2.2:8000" else ""
         private const val PREFS_NAME = "astra_ai_server_prefs"
         private const val KEY_SERVER_BASE_URL = "server_base_url"
         private const val KEY_USE_SELF_HOSTED_AI = "use_self_hosted_ai"
@@ -90,11 +96,14 @@ class AstraAiServerConfig private constructor(
         fun reloadForUser(context: Context, userId: String): AstraAiServerConfig {
             return synchronized(this) {
                 val sanitized = UserSessionManager.sanitizeUserId(userId)
-                AstraAiServerConfig(
-                    UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
-                ).also {
-                    instance = it
-                    boundUserId = sanitized
+                val scoped = UserSessionManager.scopedPrefs(context, PREFS_NAME, sanitized)
+                boundUserId = sanitized
+                val current = instance
+                if (current != null) {
+                    current.rebindPrefs(scoped)
+                    current
+                } else {
+                    AstraAiServerConfig(scoped).also { instance = it }
                 }
             }
         }
@@ -127,7 +136,7 @@ class AstraAiServerConfig private constructor(
                     }
                 }.apply()
                 if (boundUserId == sanitized) {
-                    instance = AstraAiServerConfig(scoped)
+                    instance?.rebindPrefs(scoped)
                 }
             }
         }
@@ -135,13 +144,19 @@ class AstraAiServerConfig private constructor(
         fun normalizeBaseUrl(raw: String): String {
             val trimmed = raw.trim().trimEnd('/')
             if (trimmed.isEmpty()) return ""
-            return if (trimmed.startsWith("http://", ignoreCase = true) ||
+            if (trimmed.startsWith("http://", ignoreCase = true) ||
                 trimmed.startsWith("https://", ignoreCase = true)
             ) {
-                trimmed
-            } else {
-                "http://$trimmed"
+                return trimmed
             }
+            val host = trimmed.substringBefore('/').substringBefore(':').lowercase()
+            val isLocalOrLanHost = host == "localhost" ||
+                host == "127.0.0.1" ||
+                host == "10.0.2.2" ||
+                host.startsWith("192.168.") ||
+                host.startsWith("10.")
+            val scheme = if (isLocalOrLanHost) "http" else "https"
+            return "$scheme://$trimmed"
         }
     }
 }

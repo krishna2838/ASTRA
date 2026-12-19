@@ -1,5 +1,6 @@
 package com.astra.app
 
+import com.astra.app.data.ai.ApiKeyKeystoreCipher
 import com.astra.app.data.ai.AstraAiActionExecutor
 import com.astra.app.data.ai.AstraAiClient
 import com.astra.app.data.ai.AstraAiServerConfig
@@ -47,9 +48,28 @@ class AstraAiClientTest {
             AstraAiServerConfig.normalizeBaseUrl(" 192.168.1.42:8000/ ")
         )
         assertEquals(
+            "http://10.0.2.2:8000",
+            AstraAiServerConfig.normalizeBaseUrl("10.0.2.2:8000")
+        )
+        assertEquals(
+            "http://localhost:8000",
+            AstraAiServerConfig.normalizeBaseUrl("localhost:8000")
+        )
+        assertEquals(
+            "https://ai.astra.fit",
+            AstraAiServerConfig.normalizeBaseUrl("ai.astra.fit/")
+        )
+        assertEquals(
             "https://astra.trycloudflare.com",
             AstraAiServerConfig.normalizeBaseUrl("https://astra.trycloudflare.com/")
         )
+        val enc1 = ApiKeyKeystoreCipher.encrypt("AIzaTestSecretKey123")
+        val enc2 = ApiKeyKeystoreCipher.encrypt("AIzaTestSecretKey123")
+        assertTrue(enc1.startsWith(ApiKeyKeystoreCipher.ENC_PREFIX))
+        assertTrue(enc2.startsWith(ApiKeyKeystoreCipher.ENC_PREFIX))
+        assertFalse(enc1 == enc2)
+        assertEquals("AIzaTestSecretKey123", ApiKeyKeystoreCipher.decrypt(enc1))
+        assertEquals("AIzaTestSecretKey123", ApiKeyKeystoreCipher.decrypt(enc2))
         assertEquals(
             "ws://192.168.1.42:8000/ws/chat",
             AstraAiClient.buildWebSocketUrl("http://192.168.1.42:8000/")

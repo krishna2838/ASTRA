@@ -165,15 +165,17 @@ fun NowBarStack(
                                     targetValue = exitTarget,
                                     animationSpec = spring(stiffness = Spring.StiffnessMedium)
                                 )
+                                dragOffsetPx.snapTo(0f)
                                 swapDeckCards()
-                            }
-                            dragOffsetPx.animateTo(
-                                targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
+                            } else {
+                                dragOffsetPx.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
                                 )
-                            )
+                            }
                         }
                     },
                     onDragCancel = {
@@ -240,17 +242,17 @@ fun NowBarStack(
                 activeSession = activeSession,
                 currentExerciseName = currentExerciseName,
                 setsCount = setsCount,
-                onExpandWorkout = onExpandWorkout,
-                onDiscardWorkout = onDiscardWorkout,
+                onExpandWorkout = if (isFront) onExpandWorkout else ({ swapDeckCards() }),
+                onDiscardWorkout = if (isFront) onDiscardWorkout else ({}),
                 nowPlaying = nowPlaying,
-                onTogglePlayPause = onTogglePlayPause,
-                onPlay = onPlay,
-                onPause = onPause,
-                onNextTrack = onNextTrack,
-                onPreviousTrack = onPreviousTrack,
-                onGrantMusicAccess = onGrantMusicAccess,
-                onOpenMusicSheet = onOpenMusicSheet,
-                onDismissMusic = onDismissMusic,
+                onTogglePlayPause = if (isFront) onTogglePlayPause else ({ swapDeckCards() }),
+                onPlay = if (isFront) onPlay else null,
+                onPause = if (isFront) onPause else null,
+                onNextTrack = if (isFront) onNextTrack else ({}),
+                onPreviousTrack = if (isFront) onPreviousTrack else ({}),
+                onGrantMusicAccess = if (isFront) onGrantMusicAccess else ({ swapDeckCards() }),
+                onOpenMusicSheet = if (isFront) onOpenMusicSheet else ({ swapDeckCards() }),
+                onDismissMusic = if (isFront) onDismissMusic else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp)

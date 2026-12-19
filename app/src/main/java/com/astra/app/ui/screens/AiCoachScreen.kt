@@ -290,7 +290,7 @@ fun AiCoachScreen(
     val listState = rememberLazyListState()
     val accent = AstraTheme.colors.accentPrimary
 
-    val isOnline = state.aiConnectionOnline == true || state.hasGeminiKey
+    val isOnline = state.aiConnectionOnline == true || (!state.aiServerSettings.useSelfHostedAi && state.hasGeminiKey)
     val statusDotColor = if (isOnline) Color(0xFF22C55E) else Color(0xFFF59E0B)
 
     LaunchedEffect(state.aiMessages.size, state.aiBusy, state.aiStreamingReply.length) {

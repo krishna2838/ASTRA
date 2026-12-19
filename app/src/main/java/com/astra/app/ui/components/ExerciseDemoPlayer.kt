@@ -153,6 +153,7 @@ fun ExerciseDemoPlayer(
         if (videoSource != null) {
             var isFirstFrameReady by remember(videoSource) { mutableStateOf(false) }
             var isBuffering by remember(videoSource) { mutableStateOf(true) }
+            var hasVideoError by remember(videoSource) { mutableStateOf(false) }
 
             val exoPlayer = remember(videoSource) {
                 ExoPlayer.Builder(context.applicationContext)
@@ -172,13 +173,20 @@ fun ExerciseDemoPlayer(
                     override fun onRenderedFirstFrame() {
                         isFirstFrameReady = true
                         isBuffering = false
+                        hasVideoError = false
                     }
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         isBuffering = playbackState == Player.STATE_BUFFERING
                         if (playbackState == Player.STATE_READY) {
                             isFirstFrameReady = true
+                            hasVideoError = false
                         }
+                    }
+
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        isBuffering = false
+                        hasVideoError = true
                     }
                 }
                 exoPlayer.addListener(listener)
@@ -188,27 +196,29 @@ fun ExerciseDemoPlayer(
                 }
             }
 
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
-                        player = exoPlayer
-                    }
-                },
-                update = { view ->
-                    if (view.player !== exoPlayer) {
-                        view.player = exoPlayer
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
+            if (!hasVideoError) {
+                AndroidView(
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                            player = exoPlayer
+                        }
+                    },
+                    update = { view ->
+                        if (view.player !== exoPlayer) {
+                            view.player = exoPlayer
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
-            if (!isFirstFrameReady && primaryImageModel != null) {
+            if ((!isFirstFrameReady || hasVideoError) && primaryImageModel != null) {
                 AsyncImage(
                     model = primaryImageModel,
                     imageLoader = gifImageLoader,
@@ -216,15 +226,22 @@ fun ExerciseDemoPlayer(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
+            } else if (hasVideoError) {
+                Icon(
+                    imageVector = Icons.Default.FitnessCenter,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                )
             }
 
-            if (isBuffering || !isFirstFrameReady) {
+            if (!hasVideoError && (isBuffering || !isFirstFrameReady)) {
                 ElectricSpinner(spinnerSize = 26.dp)
             }
         } else if (primaryImageModel != null) {
             var primaryLoading by remember(primaryImageModel) { mutableStateOf(true) }
+            var primaryError by remember(primaryImageModel) { mutableStateOf(false) }
             var showSecondFrame by remember(exercise.id) { mutableStateOf(false) }
-            val hasTwoFrames = secondaryImageModel != null
+            val hasTwoFrames = secondaryImageModel != null && !primaryError
 
             LaunchedEffect(exercise.id, hasTwoFrames) {
                 if (!hasTwoFrames) return@LaunchedEffect
@@ -240,30 +257,47 @@ fun ExerciseDemoPlayer(
                 label = "exerciseDemoKeyframeCrossfade"
             )
 
-            // Layered AsyncImages keep both bitmaps warm in memory for zero-flicker 60fps crossfade
-            AsyncImage(
-                model = primaryImageModel,
-                imageLoader = gifImageLoader,
-                contentDescription = "${exercise.name} demo",
-                contentScale = ContentScale.Crop,
-                onLoading = { primaryLoading = true },
-                onSuccess = { primaryLoading = false },
-                onError = { primaryLoading = false },
-                modifier = Modifier.fillMaxSize()
-            )
-            if (secondaryImageModel != null) {
-                AsyncImage(
-                    model = secondaryImageModel,
-                    imageLoader = gifImageLoader,
+            if (primaryError) {
+                Icon(
+                    imageVector = Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(secondFrameAlpha)
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
                 )
-            }
-            if (primaryLoading) {
-                ElectricSpinner(spinnerSize = 26.dp)
+            } else {
+                // Layered AsyncImages keep both bitmaps warm in memory for zero-flicker 60fps crossfade
+                AsyncImage(
+                    model = primaryImageModel,
+                    imageLoader = gifImageLoader,
+                    contentDescription = "${exercise.name} demo",
+                    contentScale = ContentScale.Crop,
+                    onLoading = {
+                        primaryLoading = true
+                        primaryError = false
+                    },
+                    onSuccess = {
+                        primaryLoading = false
+                        primaryError = false
+                    },
+                    onError = {
+                        primaryLoading = false
+                        primaryError = true
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (secondaryImageModel != null) {
+                    AsyncImage(
+                        model = secondaryImageModel,
+                        imageLoader = gifImageLoader,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(secondFrameAlpha)
+                    )
+                }
+                if (primaryLoading) {
+                    ElectricSpinner(spinnerSize = 26.dp)
+                }
             }
         } else {
             Icon(

@@ -1052,15 +1052,19 @@ fun NutritionScreen(
                                                                 SavedMealDraft(
                                                                     name = "${mealType.label} (${selectedDateLabel})",
                                                                     lines = mealLogs.map { item ->
+                                                                        val safeServings = item.servings.coerceAtLeast(0.05)
                                                                         SavedMealLineDraft(
                                                                             foodItemId = item.foodItemId,
                                                                             foodName = item.foodName,
                                                                             servingLabel = item.servingLabel,
                                                                             servings = item.servings,
-                                                                            baseCalories = (item.calories / item.servings.coerceAtLeast(0.1)).roundToInt(),
-                                                                            baseProteinG = item.proteinG / item.servings.coerceAtLeast(0.1),
-                                                                            baseCarbsG = item.carbsG / item.servings.coerceAtLeast(0.1),
-                                                                            baseFatG = item.fatG / item.servings.coerceAtLeast(0.1)
+                                                                            baseCalories = (item.calories / safeServings).roundToInt(),
+                                                                            baseProteinG = item.proteinG / safeServings,
+                                                                            baseCarbsG = item.carbsG / safeServings,
+                                                                            baseFatG = item.fatG / safeServings,
+                                                                            baseFiberG = item.fiberG / safeServings,
+                                                                            baseSugarG = item.sugarG / safeServings,
+                                                                            baseSodiumMg = (item.sodiumMg / safeServings).roundToInt()
                                                                         )
                                                                     }
                                                                 )
@@ -1153,6 +1157,7 @@ fun NutritionScreen(
                                                         )
                                                         IconButton(
                                                             onClick = {
+                                                                val safeServings = log.servings.coerceAtLeast(0.05)
                                                                 onSaveSavedMeal(
                                                                     SavedMealDraft(
                                                                         name = log.foodName,
@@ -1162,10 +1167,13 @@ fun NutritionScreen(
                                                                                 foodName = log.foodName,
                                                                                 servingLabel = log.servingLabel,
                                                                                 servings = log.servings,
-                                                                                baseCalories = (log.calories / log.servings.coerceAtLeast(0.1)).roundToInt(),
-                                                                                baseProteinG = log.proteinG / log.servings.coerceAtLeast(0.1),
-                                                                                baseCarbsG = log.carbsG / log.servings.coerceAtLeast(0.1),
-                                                                                baseFatG = log.fatG / log.servings.coerceAtLeast(0.1)
+                                                                                baseCalories = (log.calories / safeServings).roundToInt(),
+                                                                                baseProteinG = log.proteinG / safeServings,
+                                                                                baseCarbsG = log.carbsG / safeServings,
+                                                                                baseFatG = log.fatG / safeServings,
+                                                                                baseFiberG = log.fiberG / safeServings,
+                                                                                baseSugarG = log.sugarG / safeServings,
+                                                                                baseSodiumMg = (log.sodiumMg / safeServings).roundToInt()
                                                                             )
                                                                         )
                                                                     )
@@ -1501,7 +1509,7 @@ fun NutritionScreen(
         val destDay = state.scannedFoodTargetEpochDay ?: state.selectedEpochDay
         var meal by remember(scanned) { mutableStateOf(state.scannedFoodTargetMeal) }
         var servingsText by remember(scanned) { mutableStateOf("1.0") }
-        val servings = (servingsText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.05)
+        val servings = (servingsText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 1.0).coerceAtLeast(0.05)
 
         ElectricDialog(
             onDismissRequest = onClearScannedFood,
@@ -2078,8 +2086,8 @@ private fun BmrTdeeCalculatorView(
     var activity by remember(profile.activityLevel) { mutableStateOf(profile.activityLevel) }
     var goal by remember(profile.goal) { mutableStateOf(profile.goal) }
 
-    val w = (weightText.toDoubleOrNull() ?: profile.currentWeightKg).coerceIn(30.0, 250.0)
-    val h = (heightText.toDoubleOrNull() ?: profile.heightCm).coerceIn(120.0, 230.0)
+    val w = (weightText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: profile.currentWeightKg).coerceIn(30.0, 250.0)
+    val h = (heightText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: profile.heightCm).coerceIn(120.0, 230.0)
     val a = (ageText.toIntOrNull() ?: profile.age).coerceIn(14, 95)
 
     val computed = remember(w, h, a, gender, activity, goal) {

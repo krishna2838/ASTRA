@@ -27,10 +27,12 @@ import com.astra.app.data.model.RoutineTime
 import com.astra.app.data.model.TaskPriority
 import com.astra.app.data.model.ThemeMode
 import com.astra.app.data.model.WellnessCalculations
+import com.astra.app.data.remote.UserSessionManager
 import com.astra.app.data.repository.AstraRepository
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.screens.DashboardScreen
 import com.astra.app.ui.screens.NutritionScreen
+import com.astra.app.ui.screens.PlanScreen
 import com.astra.app.ui.screens.ProfileScreen
 import com.astra.app.ui.screens.WellnessScreen
 import com.astra.app.ui.theme.AstraTheme
@@ -55,6 +57,7 @@ class BlankSlatePersistencePhase01Test {
         val dbName = "phase01_blank_slate_initial.db"
         ctx.deleteDatabase(dbName)
         ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        UserSessionManager.scopedPrefs(ctx, "astra_prefs").edit().clear().commit()
 
         val db = Room.databaseBuilder(ctx, AstraDatabase::class.java, dbName)
             .allowMainThreadQueries()
@@ -66,7 +69,7 @@ class BlankSlatePersistencePhase01Test {
 
             assertTrue(AstraRepository.hasCompletedInitialSeed(ctx, dbName))
             assertTrue(
-                ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+                UserSessionManager.scopedPrefs(ctx, "astra_prefs")
                     .getBoolean("initial_setup_completed_$dbName", false)
             )
             // Reference catalogs intact
@@ -95,6 +98,7 @@ class BlankSlatePersistencePhase01Test {
         val dbName = "phase01_persistent_deletion.db"
         ctx.deleteDatabase(dbName)
         ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        UserSessionManager.scopedPrefs(ctx, "astra_prefs").edit().clear().commit()
 
         // Session 1: initialize, create a habit + routine, then delete both
         val db1 = Room.databaseBuilder(ctx, AstraDatabase::class.java, dbName)
@@ -160,7 +164,7 @@ class BlankSlatePersistencePhase01Test {
 
             assertTrue(AstraRepository.hasCompletedInitialSeed(ctx, dbName))
             assertTrue(
-                ctx.getSharedPreferences("astra_prefs", Context.MODE_PRIVATE)
+                UserSessionManager.scopedPrefs(ctx, "astra_prefs")
                     .getBoolean("initial_setup_completed_$dbName", false)
             )
             assertTrue(db2.wellnessDao().getAllHabitsOnce().isEmpty())
@@ -262,6 +266,38 @@ class BlankSlatePersistencePhase01Test {
                         onDeleteHabit = {},
                         onToggleHabit = {}
                     )
+                    3 -> PlanScreen(
+                        state = state,
+                        onSaveTaskDraft = {},
+                        onToggleTask = {},
+                        onToggleTaskFlag = {},
+                        onDeleteTask = {},
+                        onToggleTaskSubTask = {},
+                        onBulkCompleteTasks = { _, _ -> },
+                        onBulkFlagTasks = { _, _ -> },
+                        onBulkMoveTasksCategory = { _, _ -> },
+                        onBulkDeleteTasks = {},
+                        onCreateTaskCategory = { _, _ -> },
+                        onRenameTaskCategory = { _, _ -> },
+                        onDeleteTaskCategory = { _, _ -> },
+                        onSetTaskSortOption = {},
+                        onSetShowTaskSubtasks = {},
+                        onDismissTaskReminderBanner = {},
+                        onStartFocus = { _, _, _ -> },
+                        onStopFocus = {},
+                        onDeleteFocusSession = {},
+                        onAddGoal = { _, _, _, _, _ -> },
+                        onDeleteGoal = {},
+                        onAddGoalSubTask = { _, _ -> },
+                        onToggleGoalSubTask = {},
+                        onDeleteGoalSubTask = {},
+                        onAddQuickNote = {},
+                        onTogglePinNote = {},
+                        onDeleteQuickNote = {},
+                        onAddHabit = { _, _, _ -> },
+                        onDeleteHabit = {},
+                        onToggleHabit = {}
+                    )
                     else -> NutritionScreen(
                         state = state,
                         onSelectEpochDay = {},
@@ -317,21 +353,28 @@ class BlankSlatePersistencePhase01Test {
         composeRule.runOnUiThread { screenIdx = 1 }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("0 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("workouts (7d)").assertIsDisplayed()
+        composeRule.onNodeWithText("Workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("No workouts logged yet").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("/5", substring = true).fetchSemanticsNodes().isEmpty())
 
-        // Wellness Habits & Automated Sleep empty states
+        // Wellness Automated Sleep & Impact placeholder empty states
         composeRule.runOnUiThread { screenIdx = 2 }
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText("Sleep")[0].performClick()
-        composeRule.onNodeWithText("No sleep window detected yet").assertIsDisplayed()
-        composeRule.onNodeWithText("Auto-Tracking Active").assertIsDisplayed()
+        composeRule.onNodeWithText("No sleep detected").assertIsDisplayed()
+        composeRule.onNodeWithText("Impact").performClick()
+        composeRule.onNodeWithText("Start Logging").assertIsDisplayed()
+        composeRule.onNodeWithText("Goal Drivers").assertIsDisplayed()
+
+        // Plan Habits empty state
+        composeRule.runOnUiThread { screenIdx = 3 }
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Habits").performClick()
-        composeRule.onNodeWithText("No daily habits yet").assertIsDisplayed()
-        composeRule.onNodeWithText("Create First Habit").assertIsDisplayed()
+        composeRule.onNodeWithText("0/0 completed").assertIsDisplayed()
+        composeRule.onNodeWithText("Type a habit above and tap + Add to start your daily streak.").assertIsDisplayed()
 
         // Nutrition Today empty state
-        composeRule.runOnUiThread { screenIdx = 3 }
+        composeRule.runOnUiThread { screenIdx = 4 }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("No meals logged for Today").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Log First Meal").performScrollTo().assertIsDisplayed()

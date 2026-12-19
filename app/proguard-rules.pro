@@ -70,3 +70,15 @@
 -dontwarn com.google.mlkit.**
 -dontwarn com.google.android.gms.**
 -dontwarn javax.annotation.**
+
+# Android Health Connect SDK
+-keep class androidx.health.connect.** { *; }
+-dontwarn androidx.health.connect.**
+
+# Strip debug, verbose, and info logs in Release builds (preserve warnings/errors)
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

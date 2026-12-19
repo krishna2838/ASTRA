@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import com.astra.app.data.local.AstraDatabase
 import com.astra.app.data.local.entity.WaterLogEntity
+import com.astra.app.data.remote.CloudSyncManager
 import com.astra.app.data.remote.UserSessionManager
+import com.astra.app.data.repository.AstraRepository
 import com.astra.app.worker.TaskReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +31,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
         suspend fun handleIntent(context: Context, intent: Intent) {
             val appContext = context.applicationContext
             UserSessionManager.ensureInitialized(appContext)
-            val db = AstraDatabase.getInstance(appContext)
+            val userId = UserSessionManager.getActiveUserId(appContext)
+            val db = AstraDatabase.getInstance(appContext, userId)
             when (intent.action) {
                 PlannerWidgetUpdater.ACTION_WIDGET_ADD_WATER -> {
                     val amountMl = intent.getIntExtra(PlannerWidgetUpdater.EXTRA_WATER_ML, 250)
@@ -44,6 +47,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                             label = label
                         )
                     )
+                    CloudSyncManager.scheduleDebouncedPush(appContext, userId, AstraRepository(db))
                     PlannerWidgetUpdater.refreshAll(appContext)
                 }
 
@@ -60,6 +64,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                             )
                             dao.updateTask(updated)
                             TaskReminderScheduler.scheduleOrCancelForTask(appContext, updated)
+                            CloudSyncManager.scheduleDebouncedPush(appContext, userId, AstraRepository(db))
                         }
                     }
                     PlannerWidgetUpdater.refreshAll(appContext)

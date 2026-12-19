@@ -187,7 +187,11 @@ fun <T> ElectricSegmentedControl(
                 ) {
                     Text(
                         text = optionLabel(option),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (options.size >= 4) {
+                            MaterialTheme.typography.labelMedium
+                        } else {
+                            MaterialTheme.typography.labelLarge
+                        },
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = when {
                             !enabled -> inactiveTextColor.copy(alpha = 0.5f)
@@ -195,7 +199,9 @@ fun <T> ElectricSegmentedControl(
                             else -> inactiveTextColor
                         },
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }

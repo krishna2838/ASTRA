@@ -14,6 +14,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
     <uses-feature
@@ -21,6 +24,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="com.google.android.apps.healthdata" />
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.youtube.music" />
 
@@ -99,6 +103,28 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.ASTRA.Translucent" />
+
+        <!-- Health Connect permissions rationale (Android 13 and below) -->
+        <activity
+            android:name="com.astra.app.data.wellness.HealthConnectRationaleActivity"
+            android:exported="true"
+            android:label="ASTRA Health Connect Privacy"
+            android:theme="@style/Theme.ASTRA" >
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity> <!-- Health Connect permission usage disclosure (Android 14+) -->
+        <activity-alias
+            android:name="com.astra.app.ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity="com.astra.app.data.wellness.HealthConnectRationaleActivity" >
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver
             android:name="com.astra.app.widget.QuickActionsWidgetProvider"
@@ -185,6 +211,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+            android:enabled="true"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="androidx.health.platform.client.ACTION_BIND_SDK_SERVICE" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name="androidx.compose.ui.tooling.PreviewActivity"

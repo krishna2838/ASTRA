@@ -84,6 +84,7 @@ import com.astra.app.data.model.DailyAdherenceDay
 import com.astra.app.data.model.HealthCalculations
 import com.astra.app.data.model.MealType
 import com.astra.app.data.model.TaskPriority
+import com.astra.app.data.wellness.HealthConnectSyncState
 import com.astra.app.ui.AstraUiState
 import com.astra.app.ui.components.AstraAiLogoButton
 import com.astra.app.ui.components.AstraBrandDefaults
@@ -142,6 +143,8 @@ fun DashboardScreen(
     onLogSavedMeal: (SavedMealWithItems, MealType, Double) -> Unit = { _, _, _ -> },
     onQuickLogFood: (String, MealType, Int, Double, Double, Double) -> Unit = { _, _, _, _, _, _ -> },
     onQuickAddTask: (String, TaskPriority, Long?) -> Unit = { _, _, _ -> },
+    healthConnectState: HealthConnectSyncState = HealthConnectSyncState(),
+    onConnectHealthConnect: () -> Unit = {},
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -179,17 +182,18 @@ fun DashboardScreen(
     }
 
     val numberFmt = remember { NumberFormat.getIntegerInstance() }
-    val remainingCals = (targets.calorieTarget - state.totalCalories).coerceAtLeast(0)
-    val calPercent = if (targets.calorieTarget > 0) {
-        ((remainingCals.toFloat() / targets.calorieTarget.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+    val effectiveGoals = state.effectiveDayGoals
+    val remainingCals = (effectiveGoals.calorieTarget - state.totalCalories).coerceAtLeast(0)
+    val calPercent = if (effectiveGoals.calorieTarget > 0) {
+        ((remainingCals.toFloat() / effectiveGoals.calorieTarget.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
     } else 0
-    val calProgress = if (targets.calorieTarget > 0) {
-        (remainingCals.toFloat() / targets.calorieTarget.toFloat()).coerceIn(0f, 1f)
+    val calProgress = if (effectiveGoals.calorieTarget > 0) {
+        (remainingCals.toFloat() / effectiveGoals.calorieTarget.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    val remProtein = (targets.proteinTargetG - state.totalProteinG.roundToInt()).coerceAtLeast(0)
-    val remCarbs = (targets.carbsTargetG - state.totalCarbsG.roundToInt()).coerceAtLeast(0)
-    val remFat = (targets.fatTargetG - state.totalFatG.roundToInt()).coerceAtLeast(0)
+    val remProtein = (effectiveGoals.proteinTargetG - state.totalProteinG.roundToInt()).coerceAtLeast(0)
+    val remCarbs = (effectiveGoals.carbsTargetG - state.totalCarbsG.roundToInt()).coerceAtLeast(0)
+    val remFat = (effectiveGoals.fatTargetG - state.totalFatG.roundToInt()).coerceAtLeast(0)
 
     val maxStreak = remember(state.habitStats) {
         state.habitStats.maxOfOrNull { it.forgivingStreakDays } ?: 0
@@ -317,7 +321,7 @@ fun DashboardScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Readiness ${if (state.readiness.hasAnyRealData) "${state.readiness.score}%" else "—"} · $readinessLabel",
+                                        text = "Recovered ${if (state.readiness.hasAnyRealData) "${state.readiness.score}%" else "—"} · $readinessLabel",
                                         style = MaterialTheme.typography.labelLarge.tabular(),
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -335,7 +339,7 @@ fun DashboardScreen(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "/ ${numberFmt.format(targets.calorieTarget)} kcal",
+                                        text = "/ ${numberFmt.format(effectiveGoals.calorieTarget)} kcal",
                                         style = MaterialTheme.typography.bodyMedium.tabular(),
                                         color = AstraTheme.colors.contrastHeroMuted,
                                         modifier = Modifier.padding(bottom = 4.dp)
@@ -616,7 +620,7 @@ fun DashboardScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "Readiness",
+                                text = "Recovery",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -646,6 +650,93 @@ fun DashboardScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // Health Connect Activity Strip (real Steps & Active Burn when connected; compact CTA otherwise)
+        item {
+            if (healthConnectState.hasPermissions &&
+                (healthConnectState.stepsToday != null || healthConnectState.activeCaloriesToday != null)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    healthConnectState.stepsToday?.let { steps ->
+                        BentoCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 18.dp,
+                            contentPadding = 14.dp,
+                            onClick = onNavigateToWellness
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Steps",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${NumberFormat.getIntegerInstance().format(steps)} steps",
+                                    style = MaterialTheme.typography.titleMedium.tabular(),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    healthConnectState.activeCaloriesToday?.let { kcal ->
+                        BentoCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 18.dp,
+                            contentPadding = 14.dp,
+                            onClick = onNavigateToWellness
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Active Burn",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${NumberFormat.getIntegerInstance().format(kcal)} kcal",
+                                    style = MaterialTheme.typography.titleMedium.tabular(),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (!healthConnectState.hasPermissions) {
+                BentoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 18.dp,
+                    contentPadding = 14.dp,
+                    onClick = onConnectHealthConnect
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Connect Health Connect",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Sync steps, active burn & wearable sleep",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "Connect",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }

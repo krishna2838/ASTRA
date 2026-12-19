@@ -35,37 +35,28 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shop
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,40 +76,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.astra.app.media.InAppMusicPlayer
 import com.astra.app.media.MediaPlaybackController
 import com.astra.app.media.MusicLaunchOutcome
 import com.astra.app.media.MusicPreferences
 import com.astra.app.media.MusicProvider
-import com.astra.app.media.MusicSearchClient
 import com.astra.app.media.MusicTrackResult
 import com.astra.app.media.NowPlayingState
 import com.astra.app.media.ProviderLauncher
+import com.astra.app.ui.electric.AstraActionTag
 import com.astra.app.ui.electric.ElectricBottomSheet
 import com.astra.app.ui.electric.ElectricButton
-import com.astra.app.ui.electric.AstraActionTag
 import com.astra.app.ui.electric.ElectricIconButton
 import com.astra.app.ui.electric.ElectricSegmentedControl
-import com.astra.app.ui.electric.ElectricSpinner
 import com.astra.app.ui.electric.ElectricStatusBadge
 import com.astra.app.ui.electric.ElectricTextField
 import com.astra.app.ui.electric.electricWell
 import com.astra.app.ui.theme.AstraTheme
 import com.astra.app.ui.theme.tabular
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
  * Clean 2-section workout music sheet:
- * 1. Dynamic Album-Art Fire-Wave Player Card (in-app ExoPlayer or external session mirror)
- * 2. Clean Search & Play Track (plays directly inside ASTRA via ExoPlayer without leaving the app)
+ * 1. Live MediaSession playback controls & Fire-Wave progress bar for the user's active music app
+ * 2. Workout search & mood suggestions that launch cleanly in Spotify or YouTube Music via ProviderLauncher
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -136,19 +122,10 @@ fun WorkoutMusicSheet(
     onGrantNotificationAccess: () -> Unit,
     onDismiss: () -> Unit,
     onSeekTo: (Long) -> Unit = { pos ->
-        if (InAppMusicPlayer.state.value.currentTrack != null) {
-            InAppMusicPlayer.seekTo(pos)
-        } else {
-            MediaPlaybackController.seekTo(pos)
-        }
+        MediaPlaybackController.seekTo(pos)
     },
     onSkipBySeconds: (Int) -> Unit = { delta ->
-        if (InAppMusicPlayer.state.value.currentTrack != null) {
-            if (delta >= 0) InAppMusicPlayer.skipForward(delta * 1000L)
-            else InAppMusicPlayer.skipBackward(-delta * 1000L)
-        } else {
-            MediaPlaybackController.skipBySeconds(delta)
-        }
+        MediaPlaybackController.skipBySeconds(delta)
     },
     onTrackSearchRequested: (suspend (String) -> List<MusicTrackResult>)? = null,
     onPlayTrackResult: ((MusicProvider, MusicTrackResult) -> Boolean)? = null
@@ -157,72 +134,43 @@ fun WorkoutMusicSheet(
     val launcher = remember(context) { ProviderLauncher(context) }
     val musicPrefs = remember(context) { MusicPreferences.getInstance(context) }
     val persistedProvider by musicPrefs.preferredProvider.collectAsStateWithLifecycle()
-    val inAppState by InAppMusicPlayer.state.collectAsStateWithLifecycle()
     val activeProvider = preferredProvider ?: persistedProvider
-    val scope = rememberCoroutineScope()
 
     var launchFeedback by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
-    var isSearchingTracks by remember { mutableStateOf(false) }
-    var searchResults by remember { mutableStateOf<List<MusicTrackResult>>(emptyList()) }
-    var inAppPlayingPill by remember { mutableStateOf<String?>(null) }
-
-    val mergedNowPlaying = remember(inAppState, nowPlaying) {
-        InAppMusicPlayer.resolveMergedNowPlaying(inAppState, nowPlaying)
-    }
-
-    LaunchedEffect(inAppState.statusMessage) {
-        inAppState.statusMessage?.let { msg ->
-            launchFeedback = msg
-        }
-    }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    fun runTrackSearch(rawQuery: String) {
-        val clean = rawQuery.trim()
-        if (clean.isEmpty()) {
-            searchResults = emptyList()
-            isSearchingTracks = false
-            return
+    fun toggleDefaultProvider() {
+        val next = if (activeProvider == MusicProvider.SPOTIFY) {
+            MusicProvider.YOUTUBE_MUSIC
+        } else {
+            MusicProvider.SPOTIFY
         }
+        musicPrefs.setPreferredProvider(next)
+        onSelectProvider(next)
+    }
+
+    fun launchInExternalProvider(provider: MusicProvider, rawQuery: String = searchQuery) {
         launchFeedback = null
-        isSearchingTracks = true
-        scope.launch {
-            val found = runCatching {
-                onTrackSearchRequested?.invoke(clean) ?: MusicSearchClient.searchTracks(clean)
-            }.getOrElse {
-                MusicSearchClient.searchCuratedWorkoutTracks(clean)
+        val cleanQuery = rawQuery.trim()
+        val outcome = if (cleanQuery.isBlank()) {
+            launcher.launchProvider(provider)
+        } else {
+            when (val searchOutcome = launcher.searchAndPlay(provider, cleanQuery)) {
+                is MusicLaunchOutcome.NotInstalled -> launcher.openSearchWebFallback(provider, cleanQuery)
+                else -> searchOutcome
             }
-            searchResults = found
-            isSearchingTracks = false
         }
-    }
-
-    fun handlePlayTrackInApp(track: MusicTrackResult) {
-        launchFeedback = null
-        inAppPlayingPill = "Playing ${track.title}..."
-
-        if (onPlayTrackResult?.invoke(activeProvider, track) == true) {
-            return
-        }
-
-        // Play directly inside ASTRA via native ExoPlayer + MediaSession without launching external apps
-        InAppMusicPlayer.playTrack(
-            context = context,
-            track = track,
-            queue = searchResults.ifEmpty { listOf(track) }
-        )
-    }
-
-    fun handleOpenExternal(provider: MusicProvider) {
-        when (val res = launcher.launchProvider(provider)) {
-            is MusicLaunchOutcome.LaunchedApp -> onDismiss()
+        when (outcome) {
+            is MusicLaunchOutcome.LaunchedApp,
+            is MusicLaunchOutcome.LaunchedSearch,
+            is MusicLaunchOutcome.OpenedWeb -> onDismiss()
             is MusicLaunchOutcome.NotInstalled -> {
                 launchFeedback = "${provider.displayName} is not installed on this device."
             }
             is MusicLaunchOutcome.NoHandler -> {
-                launchFeedback = res.reason
+                launchFeedback = outcome.reason
             }
             else -> Unit
         }
@@ -252,125 +200,74 @@ fun WorkoutMusicSheet(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             text = "Workout Music",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = if (inAppState.currentTrack != null) {
-                                "Playing inside ASTRA"
-                            } else {
-                                "Preferred external player: ${activeProvider.displayName}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Surface(
+                            onClick = { toggleDefaultProvider() },
+                            shape = CircleShape,
+                            color = AstraTheme.colors.recessedTrack,
+                            border = BorderStroke(1.dp, AstraTheme.colors.recessedBorder)
+                        ) {
+                            Text(
+                                text = "Default player: ${activeProvider.displayName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
-                    if (mergedNowPlaying.hasPermission && mergedNowPlaying.hasActiveSession && mergedNowPlaying.providerLabel.isNotBlank()) {
+                    if (nowPlaying.hasPermission && nowPlaying.hasActiveSession && nowPlaying.providerLabel.isNotBlank()) {
                         ElectricStatusBadge(
-                            label = mergedNowPlaying.providerLabel,
-                            active = mergedNowPlaying.isPlaying
+                            label = nowPlaying.providerLabel,
+                            active = nowPlaying.isPlaying
                         )
                     }
                 }
 
-                // SECTION 1: Full-Bleed Dynamic Fire-Wave Album Art Player Card
-                val hasAnyActivePlayback = inAppState.currentTrack != null ||
-                    (mergedNowPlaying.hasPermission && mergedNowPlaying.hasActiveSession)
-
-                if (hasAnyActivePlayback) {
-                    val isUsingInApp = inAppState.currentTrack != null
-                    val effectiveTitle = if (isUsingInApp) {
-                        inAppState.currentTrack?.title.orEmpty()
-                    } else {
-                        mergedNowPlaying.title
+                // SECTION 1: Active MediaSession Player Controls
+                val hasActiveSession = nowPlaying.hasPermission && nowPlaying.hasActiveSession
+                if (hasActiveSession) {
+                    val paletteColors = remember(nowPlaying.albumArt) {
+                        nowPlaying.albumArt?.let { InAppMusicPlayer.extractPaletteColors(it) }
+                            ?: (0xFF3E8EF7L to 0xFF7AC9FFL)
                     }
-                    val effectiveArtist = if (isUsingInApp) {
-                        inAppState.currentTrack?.artist.orEmpty()
-                    } else {
-                        mergedNowPlaying.artist
-                    }
-                    val effectiveDurationMs = if (isUsingInApp) {
-                        inAppState.durationMs
-                    } else {
-                        mergedNowPlaying.durationMs
-                    }
-                    val effectivePositionMs = if (isUsingInApp) {
-                        inAppState.currentPositionMs
-                    } else {
-                        mergedNowPlaying.positionMs
-                    }
-                    val effectiveIsPlaying = if (isUsingInApp) {
-                        inAppState.isPlaying
-                    } else {
-                        mergedNowPlaying.isPlaying
-                    }
-                    val effectiveArtworkBitmap = if (isUsingInApp) {
-                        inAppState.artworkBitmap
-                    } else {
-                        mergedNowPlaying.albumArt
-                    }
-                    val effectiveArtworkUrl = if (isUsingInApp) {
-                        inAppState.currentTrack?.artworkUrl.orEmpty()
-                    } else {
-                        ""
-                    }
-                    val vibrantColor = Color(inAppState.vibrantColorArgb)
-                    val coreHighlight = Color(inAppState.coreHighlightArgb)
-
                     FireWaveMusicPlayerCard(
-                        title = effectiveTitle,
-                        artist = effectiveArtist,
-                        sourceLabel = if (isUsingInApp) "This phone" else (mergedNowPlaying.providerLabel.ifBlank { "This phone" }),
-                        isPlaying = effectiveIsPlaying,
-                        positionMs = effectivePositionMs,
-                        durationMs = effectiveDurationMs,
-                        artworkBitmap = effectiveArtworkBitmap,
-                        artworkUrl = effectiveArtworkUrl,
-                        vibrantColor = vibrantColor,
-                        coreHighlightColor = coreHighlight,
-                        isSaved = inAppState.isCurrentSaved,
-                        shuffleEnabled = inAppState.shuffleEnabled,
-                        onSaveToggle = {
-                            if (isUsingInApp) {
-                                InAppMusicPlayer.toggleSaveCurrentTrack()
-                            } else {
-                                onSkipBySeconds(-15)
-                            }
-                        },
-                        onPrevious = {
-                            if (isUsingInApp) InAppMusicPlayer.previous() else onPrevious()
-                        },
-                        onTogglePlayPause = {
-                            if (isUsingInApp) InAppMusicPlayer.togglePlayPause() else onTogglePlayPause()
-                        },
-                        onNext = {
-                            if (isUsingInApp) InAppMusicPlayer.next() else onNext()
-                        },
-                        onShuffleToggle = {
-                            if (isUsingInApp) {
-                                InAppMusicPlayer.toggleShuffle()
-                            } else {
-                                onSkipBySeconds(15)
-                            }
-                        },
-                        onSeekTo = { targetMs ->
-                            onSeekTo(targetMs)
-                        }
+                        title = nowPlaying.title,
+                        artist = nowPlaying.artist,
+                        sourceLabel = nowPlaying.providerLabel.ifBlank { "This phone" },
+                        isPlaying = nowPlaying.isPlaying,
+                        positionMs = nowPlaying.positionMs,
+                        durationMs = nowPlaying.durationMs,
+                        artworkBitmap = nowPlaying.albumArt,
+                        vibrantColor = Color(paletteColors.first),
+                        coreHighlightColor = Color(paletteColors.second),
+                        canPlayPause = nowPlaying.canPlayPause,
+                        canSkipPrevious = nowPlaying.canSkipPrevious,
+                        canSkipNext = nowPlaying.canSkipNext,
+                        onPrevious = onPrevious,
+                        onTogglePlayPause = onTogglePlayPause,
+                        onNext = onNext,
+                        onSeekTo = onSeekTo
                     )
 
-                    if (!isUsingInApp && mergedNowPlaying.competingSessions.size > 1) {
+                    if (nowPlaying.competingSessions.size > 1) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            mergedNowPlaying.competingSessions.forEach { session ->
+                            nowPlaying.competingSessions.forEach { session ->
                                 val stateBadge = if (session.isPlaying) "Playing" else "Paused"
                                 AstraActionTag(
                                     label = "${session.displayName} ($stateBadge)",
-                                    isActive = session.packageName == mergedNowPlaying.packageName,
+                                    isActive = session.packageName == nowPlaying.packageName,
                                     onClick = { onSwitchActiveSessionPackage(session.packageName) }
                                 )
                             }
@@ -392,12 +289,20 @@ fun WorkoutMusicSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Ready for In-App Playback",
+                                    text = if (nowPlaying.hasPermission) {
+                                        "No Active Session"
+                                    } else {
+                                        "Connect Music Controls"
+                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Search any song below to play inside ASTRA.",
+                                    text = if (nowPlaying.hasPermission) {
+                                        "Start playback in Spotify or YouTube Music to control it here."
+                                    } else {
+                                        "Grant notification access to control your active music app from ASTRA."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -405,7 +310,7 @@ fun WorkoutMusicSheet(
                             if (!nowPlaying.hasPermission) {
                                 Spacer(Modifier.width(8.dp))
                                 ElectricButton(
-                                    text = "Sync",
+                                    text = "Grant Access",
                                     onClick = onGrantNotificationAccess
                                 )
                             }
@@ -415,42 +320,28 @@ fun WorkoutMusicSheet(
 
                 HorizontalDivider(color = AstraTheme.colors.divider)
 
-                // SECTION 2: Clean Search & Play Track (In-App Playback Only)
+                // SECTION 2: Search & Handoff to Spotify / YouTube Music
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Search & Play Track",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        val activeStatus = inAppState.currentTrack?.title?.let { "Playing $it..." } ?: inAppPlayingPill
-                        if (activeStatus != null) {
-                            ElectricStatusBadge(
-                                label = activeStatus,
-                                active = true
-                            )
-                        }
-                    }
+                    Text(
+                        text = "Find Workout Music",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
 
                     ElectricTextField(
                         value = searchQuery,
-                        onValueChange = { next ->
-                            searchQuery = next
-                            if (next.isBlank()) searchResults = emptyList()
-                        },
-                        placeholder = { Text("Search any song or artist...") },
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Search song, mood, or artist...") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { runTrackSearch(searchQuery) }),
+                        keyboardActions = KeyboardActions(
+                            onSearch = { launchInExternalProvider(activeProvider, searchQuery) }
+                        ),
                         trailingIcon = {
                             ElectricIconButton(
                                 icon = Icons.Default.Search,
-                                contentDescription = "Search tracks in ASTRA",
-                                onClick = { runTrackSearch(searchQuery) },
+                                contentDescription = "Search in ${activeProvider.displayName}",
+                                onClick = { launchInExternalProvider(activeProvider, searchQuery) },
                                 active = searchQuery.isNotBlank(),
                                 sizeDp = 32.dp
                             )
@@ -458,27 +349,6 @@ fun WorkoutMusicSheet(
                         showClearButton = false,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    if (isSearchingTracks) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ElectricSpinner(label = "Searching tracks...", spinnerSize = 24.dp)
-                        }
-                    } else if (searchResults.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            searchResults.take(8).forEach { track ->
-                                InAppTrackResultRow(
-                                    track = track,
-                                    isActive = inAppState.currentTrack?.id == track.id,
-                                    onPlay = { handlePlayTrackInApp(track) }
-                                )
-                            }
-                        }
-                    }
                 }
 
                 if (launchFeedback != null) {
@@ -506,29 +376,6 @@ fun WorkoutMusicSheet(
                         }
                     }
                 }
-
-                // Small secondary external-app menu row — never triggered on song tap
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = { handleOpenExternal(MusicProvider.SPOTIFY) }) {
-                        Text(
-                            text = "Open in Spotify ↗",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { handleOpenExternal(MusicProvider.YOUTUBE_MUSIC) }) {
-                        Text(
-                            text = "Open in YT Music ↗",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
         }
     }
@@ -542,9 +389,8 @@ private fun formatFireWaveTime(ms: Long): String {
 }
 
 /**
- * Full-bleed `24.dp`-rounded `190.dp`-tall album-art player card with Palette dynamic color extraction,
- * "This phone" / Cast top row, centered title • artist, continuous flowing flame-wave Canvas scrubber
- * with glowing 18.dp thumb, and 5 balanced circular controls.
+ * Full-bleed `24.dp`-rounded `190.dp`-tall MediaSession card with Palette dynamic color extraction
+ * from the active system session's album art bitmap, Fire-Wave Canvas scrubber, and transport controls.
  */
 @Composable
 fun FireWaveMusicPlayerCard(
@@ -555,16 +401,14 @@ fun FireWaveMusicPlayerCard(
     positionMs: Long,
     durationMs: Long,
     artworkBitmap: Bitmap?,
-    artworkUrl: String,
     vibrantColor: Color,
     coreHighlightColor: Color,
-    isSaved: Boolean,
-    shuffleEnabled: Boolean,
-    onSaveToggle: () -> Unit,
+    canPlayPause: Boolean = true,
+    canSkipPrevious: Boolean = true,
+    canSkipNext: Boolean = true,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
-    onShuffleToggle: () -> Unit,
     onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -594,17 +438,9 @@ fun FireWaveMusicPlayerCard(
             .background(Color(0xFF121216))
             .border(1.dp, vibrantColor.copy(alpha = 0.78f), RoundedCornerShape(24.dp))
     ) {
-        // Crisp vivid high-res full-bleed artwork (zero blur) + directional dark-bottom & radial vignette scrim
         if (artworkBitmap != null) {
             Image(
                 bitmap = artworkBitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else if (artworkUrl.isNotBlank()) {
-            AsyncImage(
-                model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -643,7 +479,6 @@ fun FireWaveMusicPlayerCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Row: "This phone" pill on left + Cast / output icon on right
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -681,7 +516,6 @@ fun FireWaveMusicPlayerCard(
                 )
             }
 
-            // Center Title: Source Icon + Bold Track • Artist
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -707,7 +541,6 @@ fun FireWaveMusicPlayerCard(
                 )
             }
 
-            // Animated Fire-Wave Canvas Scrubber + Tabular Timestamps
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Box(
                     modifier = Modifier
@@ -750,7 +583,6 @@ fun FireWaveMusicPlayerCard(
                         val cy = size.height / 2f
                         val playedX = (size.width * displayProgress).coerceIn(0f, size.width)
 
-                        // Unplayed right-side rail
                         drawLine(
                             color = Color.White.copy(alpha = 0.30f),
                             start = Offset(playedX, cy),
@@ -769,7 +601,7 @@ fun FireWaveMusicPlayerCard(
                             val flameHarmonicPath = Path()
                             for (i in 0..steps) {
                                 val x = i * dx
-                                val env = kotlin.math.sin((i.toFloat() / steps) * PI).toFloat()
+                                val env = sin((i.toFloat() / steps) * PI).toFloat()
                                 val y1 = cy + sin((x * 0.090f) - activePhase) * waveAmp1 * env
                                 val y2 = cy + sin((x * 0.155f) + (activePhase * 1.45f)) * waveAmp2 * env
                                 if (i == 0) {
@@ -786,21 +618,18 @@ fun FireWaveMusicPlayerCard(
                                 startX = 0f,
                                 endX = playedX
                             )
-                            // Outer flame glow halo
                             drawPath(
                                 path = primaryPath,
                                 brush = flameBrush,
                                 alpha = 0.28f,
                                 style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
-                            // Harmonic secondary flame ripple
                             drawPath(
                                 path = flameHarmonicPath,
                                 brush = flameBrush,
                                 alpha = 0.68f,
                                 style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
-                            // Main bold 4.8.dp flame wave curve
                             drawPath(
                                 path = primaryPath,
                                 brush = flameBrush,
@@ -808,7 +637,6 @@ fun FireWaveMusicPlayerCard(
                             )
                         }
 
-                        // Glowing circular thumb (20.dp halo + colored ring + bright white core)
                         drawCircle(
                             color = vibrantColor.copy(alpha = 0.55f),
                             radius = 10.dp.toPx(),
@@ -847,51 +675,41 @@ fun FireWaveMusicPlayerCard(
                 }
             }
 
-            // Bottom Row: 5 balanced circular controls (+, Previous, Play/Pause, Next, Shuffle)
+            // Live MediaSession Transport Controls: Previous, Play/Pause, Next
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FireWaveControlCircle(
-                    icon = if (isSaved) Icons.Default.Check else Icons.Default.Add,
-                    contentDescription = if (isSaved) "Saved track" else "Save track",
-                    highlighted = isSaved,
-                    highlightColor = coreHighlightColor,
-                    onClick = onSaveToggle
-                )
-                FireWaveControlCircle(
                     icon = Icons.Default.SkipPrevious,
                     contentDescription = "Previous track",
+                    enabled = canSkipPrevious,
                     onClick = onPrevious
                 )
                 Box(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f))
+                        .background(
+                            Color.White.copy(alpha = if (canPlayPause) 0.22f else 0.10f)
+                        )
                         .border(1.dp, Color.White.copy(alpha = 0.36f), CircleShape)
-                        .clickable(onClick = onTogglePlayPause),
+                        .clickable(enabled = canPlayPause, onClick = onTogglePlayPause),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = Color.White,
+                        tint = Color.White.copy(alpha = if (canPlayPause) 1f else 0.45f),
                         modifier = Modifier.size(26.dp)
                     )
                 }
                 FireWaveControlCircle(
                     icon = Icons.Default.SkipNext,
                     contentDescription = "Next track",
+                    enabled = canSkipNext,
                     onClick = onNext
-                )
-                FireWaveControlCircle(
-                    icon = if (shuffleEnabled) Icons.Default.Shuffle else Icons.Default.Radio,
-                    contentDescription = "Shuffle or radio",
-                    highlighted = shuffleEnabled,
-                    highlightColor = coreHighlightColor,
-                    onClick = onShuffleToggle
                 )
             }
         }
@@ -902,120 +720,28 @@ fun FireWaveMusicPlayerCard(
 private fun FireWaveControlCircle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    onClick: () -> Unit,
-    highlighted: Boolean = false,
-    highlightColor: Color = Color.White
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(36.dp)
             .clip(CircleShape)
-            .background(
-                if (highlighted) highlightColor.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f)
-            )
-            .clickable(onClick = onClick),
+            .background(Color.White.copy(alpha = if (enabled) 0.14f else 0.06f))
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (highlighted) highlightColor else Color.White.copy(alpha = 0.92f),
-            modifier = Modifier.size(18.dp)
+            tint = Color.White.copy(alpha = if (enabled) 0.92f else 0.40f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
 
-@Composable
-private fun InAppTrackResultRow(
-    track: MusicTrackResult,
-    isActive: Boolean,
-    onPlay: () -> Unit
-) {
-    val durText = if (track.durationMs > 0L) {
-        val sec = track.durationMs / 1000L
-        "${sec / 60L}:${(sec % 60L).toString().padStart(2, '0')}"
-    } else ""
-
-    Surface(
-        onClick = onPlay,
-        shape = RoundedCornerShape(14.dp),
-        color = AstraTheme.colors.recessedTrack,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isActive) AstraTheme.colors.electricBlue else AstraTheme.colors.recessedBorder
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (track.artworkUrl.isNotBlank()) {
-                AsyncImage(
-                    model = track.artworkUrl,
-                    contentDescription = "${track.title} cover art",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .electricWell(cornerRadius = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = AstraTheme.colors.electricBlue,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isActive) AstraTheme.colors.electricBlue else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val metaLine = buildString {
-                    if (track.artist.isNotBlank()) append(track.artist)
-                    if (durText.isNotBlank()) {
-                        if (isNotEmpty()) append(" · ")
-                        append(durText)
-                    }
-                }
-                if (metaLine.isNotBlank()) {
-                    Text(
-                        text = metaLine,
-                        style = MaterialTheme.typography.labelSmall.tabular(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            ElectricIconButton(
-                icon = if (isActive) Icons.Default.GraphicEq else Icons.Default.PlayArrow,
-                contentDescription = "Play ${track.title}",
-                onClick = onPlay,
-                active = true,
-                sizeDp = 34.dp
-            )
-        }
-    }
-}
-
 /**
- * Shared settings card rendered inside ProfileScreen and SettingsScreen to configure the
+ * Shared settings card rendered inside SettingsScreen to configure the
  * default music app, notification listener status, and 1-tap Spotify / YT Music launch buttons.
  */
 @Composable
@@ -1032,6 +758,7 @@ fun WorkoutMusicPlayerSettingsCard(
         mutableStateOf(MediaPlaybackController.isNotificationAccessEnabled(context))
     }
     var launchNote by remember { mutableStateOf<String?>(null) }
+    var showNotificationAccessDisclosure by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1114,7 +841,7 @@ fun WorkoutMusicPlayerSettingsCard(
                 if (!hasNotificationAccess) {
                     ElectricButton(
                         text = "Grant Access",
-                        onClick = { MediaPlaybackController.openNotificationAccessSettings(context) },
+                        onClick = { showNotificationAccessDisclosure = true },
                         primaryAccent = true
                     )
                 } else {
@@ -1160,5 +887,15 @@ fun WorkoutMusicPlayerSettingsCard(
                 )
             }
         }
+    }
+
+    if (showNotificationAccessDisclosure) {
+        NotificationAccessDisclosureDialog(
+            onConfirmContinue = {
+                showNotificationAccessDisclosure = false
+                MediaPlaybackController.openNotificationAccessSettings(context)
+            },
+            onDismiss = { showNotificationAccessDisclosure = false }
+        )
     }
 }
